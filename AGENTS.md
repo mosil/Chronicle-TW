@@ -1,0 +1,59 @@
+# AGENTS.md — 「島嶼氣息」跨模型開發協作準則
+
+本檔案為所有開啟本專案之 AI 開發助理（Gemini、Claude、Codex、Cursor 等）與工程師的共同最高指導原則。開始檢視或修改任何程式碼前，請先閱讀本指南並嚴格遵守。
+
+---
+
+## 1. 專案定位與實際目錄結構
+
+- **專案名稱**：島嶼氣息 — 臺灣空品立體紙雕視覺化與時空比對平台
+- **核心架構**：Next.js 15（App Router）+ React 19 + TypeScript 5.9 + Tailwind CSS v4 + `taiwan-atlas` + `d3-geo` + `topojson-client` + `roughjs` + `lucide-react`
+- **套件鎖定檔**：`bun.lock`（亦相容 Node.js >= 20 與 npm 指令）
+- **重要目錄對照（本專案「沒有 `src/` 目錄」）**：
+  - `app/`：Next.js 路由進入點（`layout.tsx`、`page.tsx`、`globals.css`）
+  - `components/`：所有互動 UI 元件（三主分頁、立體紙雕地圖、拉簾對比、任期對決、偵探面板、公式手札彈出視窗）
+  - `hooks/`：共用 React Hooks
+  - `lib/`：純 TypeScript 邏輯（`types.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
+  - `public/data/`：靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`，未來新增 `events/`）
+  - `scripts/`：離線資料建置工具程式（`build-seed-data.mjs`、`build-terms-data.mjs`）
+  - `docs/spec/`：分階段與分主題之完整系統規格書
+  - `.agents/skills/env-check/SKILL.md`：跨電腦安全透明環境檢查指南
+
+---
+
+## 2. 不可違反的強制鐵則
+
+1. **語言規範（最高優先）**：
+   - 全站介面文案、註解、規格書、說明手冊與回覆內容，一律使用**臺灣正體中文慣用詞**（如：技術架構、目前、彈出視窗、側邊面板、醒目顯示、滑鼠移至、載入、快取、預設、檔案、介面、連結／網址、元件、專案、拉簾）。
+   - 嚴禁夾雜中國大陸用語。
+   - 縣市名稱一律以「**臺**」字正規化（臺北市、臺中市、臺南市、臺東縣）。
+2. **禁止更換底圖引擎**：
+   - 必須持續使用本機離線 `taiwan-atlas` + `d3-geo` + `topojson-client` + `roughjs` 繪製立體紙雕向量地圖。
+   - **嚴禁**改用 Leaflet、Google Maps 圖磚底圖，亦不可於前端即時向外部網址抓取 TopoJSON。
+3. **保護已完成階段功能（變更前須確認）**：
+   - Step 1（立體紙雕地圖與雙模式比較器）、Step 2（首長任期對決與污染成因偵探）、Step 2.5（生活體感首頁、三主分頁與資料透明呈現）皆已完成並通過測試。
+   - **未經使用者明確同意，禁止擅自刪除、簡化或更動已完成階段的核心互動、視覺紙雕風格或既有網址參數相容性**。
+4. **雙軌授權與開源資安**：
+   - 本專案原始碼採 **MIT License**；新增任何相依套件前須確認授權與 MIT 相容（MIT、ISC、Apache-2.0、BSD），禁止引入 GPL 套件。
+   - 政府開放資料須註明出處並遵守「政府資料開放授權條款-第 1 版 (OGDL 1.0)」。
+   - **嚴禁**在程式碼、設定檔、規格書或 Git 提交紀錄中寫入任何真實 API Key、私鑰或機密憑證；範例設定一律僅放置於 `.env.example`（留空或假字串）。
+5. **環境操作透明原則**：
+   - 協助開發者於新電腦檢查或建立開發環境時，必須先執行純唯讀檢查並列出完整計畫，**未經使用者明確確認前不得自動安裝套件或修改系統設定**。
+6. **驗證紀律**：
+   - 若涉及邏輯或介面變更，送出前須執行單元測試（`npx --yes tsx --test lib/*.test.ts` 或對應 `bun test`）、型別建置（`npm run build` / `bun run build`）與程式碼規範檢查（`npm run lint`）。
+
+---
+
+## 3. 依任務快速查閱索引
+
+| 任務類型 | 請優先查閱之規格檔案 |
+| :--- | :--- |
+| 了解專案全貌、用語對照與進度總覽 | `docs/spec/README.md` |
+| 查閱 JSON 資料格式與 AQHI／好空氣分數／等效吸菸支數公式 | `docs/spec/data-schema.md` |
+| 維護預設主題 A（復古木桌立體書紙雕） | `docs/spec/themes/01-papercraft.md` |
+| 設計或實作主題 B（惡魔城・死靈奇幻古堡） | `docs/spec/themes/02-castlevania.md` |
+| 檢視已完成之 Step 1 / Step 2 / Step 2.5 規格 | `docs/spec/steps/step-1-core-map.md`、`step-2-terms-detective.md`、`step-2.5-home-ux.md` |
+| 準備開發 Step 3（歷史 CSV 轉檔與 Firebase Functions 排程） | `docs/spec/steps/step-3-etl-firebase.md` |
+| 準備開發 Step 4（多世界觀主題引擎） | `docs/spec/steps/step-4-world-themes.md` |
+| 準備開發 Step 5（環團空污事件時間軸） | `docs/spec/steps/step-5-advocacy-events.md` |
+| 新電腦環境檢查與安全啟動 | `.agents/skills/env-check/SKILL.md` |

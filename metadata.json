@@ -1,0 +1,6 @@
+{
+  "name": "島嶼氣息 — 臺灣空品手繪視覺化與時空比對平台",
+  "description": "結合繪本水彩手繪美學與環境數據科學的臺灣空氣品質互動地圖，支援單時探索、左右並排同步對比與捲簾滑桿時空比較。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

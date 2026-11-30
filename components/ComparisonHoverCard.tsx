@@ -1,0 +1,386 @@
+'use client';
+
+import React from 'react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Compass, MapPin, Minus, X } from 'lucide-react';
+import {
+  AIR_QUALITY_ZONES,
+  computeComparisonDelta,
+  formatPollutantValue,
+  formatWindCompass,
+  getPollutantColor,
+  getPollutantLevel,
+  getZoneForCounty,
+  POLLUTANT_CONFIGS,
+  POLLUTANT_LIST,
+  STATION_TYPE_META,
+} from '@/lib/air-quality';
+import { getStationsForCounty } from '@/lib/dataset';
+import { getRpgLevelSubtitle } from '@/lib/themes';
+import type {
+  HourSnapshot,
+  PaletteMode,
+  PollutantKey,
+  TimeSlot,
+  ViewMode,
+  WorldThemeId,
+} from '@/lib/types';
+
+interface ComparisonHoverCardProps {
+  countyName: string | null;
+  mode: ViewMode;
+  metric: PollutantKey;
+  palette: PaletteMode;
+  snapshotA: HourSnapshot | null;
+  snapshotB: HourSnapshot | null;
+  timeA: TimeSlot;
+  timeB: TimeSlot;
+  worldTheme?: WorldThemeId;
+  showRpgSubtitles?: boolean;
+}
+
+export function ComparisonFloatingCard({
+  countyName,
+  mode,
+  metric,
+  palette,
+  snapshotA,
+  snapshotB,
+  timeA,
+  timeB,
+  worldTheme = 'papercraft',
+  showRpgSubtitles = false,
+}: ComparisonHoverCardProps) {
+  const isCastle = worldTheme === 'castlevania';
+  const cfg = POLLUTANT_CONFIGS[metric];
+
+  if (!countyName) {
+    return (
+      <div
+        data-testid="floating-comparison-card"
+        className="desk-cardstock flex min-h-[68px] items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs text-[#5E4D3D] castle:text-[#C5BACF]"
+      >
+        <span>
+          {mode === 'single'
+            ? isCastle
+              ? '滑鼠移至魔導古卷任一縣市即可觸發浮雕光暈與即時預覽，點擊任一縣市立即展開「污染成因偵探手札」與境內測站明細。'
+              : '滑鼠移至地圖任一縣市即可觸發立體書彈起與即時預覽，點擊任一縣市立即展開「污染成因偵探手札」與境內測站明細。'
+            : mode === 'split'
+              ? '滑鼠移至左圖或右圖任一縣市，雙圖同步立體彈起醒目顯示並計算增減幅度，點擊可檢視污染成因偵探手札。'
+              : isCastle
+                ? '左右拖曳古銀黑曜哥德權杖拉桿對比兩時段，或點擊任一縣市展開污染成因偵探手札。'
+                : '左右拖曳復古黃銅拉簾拉桿對比兩時段，或點擊任一縣市展開污染成因偵探手札。'}
+        </span>
+        <span className="hidden font-mono text-[11px] text-[#8A755E] castle:text-[#D8B878] sm:inline whitespace-nowrap shrink-0">
+          指標：{cfg.shortLabel} ({cfg.unit})
+        </span>
+      </div>
+    );
+  }
+
+  const readingA = snapshotA?.counties[countyName];
+  const readingB = snapshotB?.counties[countyName];
+  const zoneId = getZoneForCounty(countyName);
+  const zoneLabel = AIR_QUALITY_ZONES.find((z) => z.id === zoneId)?.label ?? '臺灣';
+
+  if (mode === 'single') {
+    if (!readingA) return null;
+    const val = readingA[metric];
+    const level = getPollutantLevel(metric, val);
+    const swatch = getPollutantColor(metric, val, palette, worldTheme);
+
+    return (
+      <div
+        data-testid="floating-county-card"
+        className="desk-cardstock flex min-h-[68px] flex-col justify-center rounded-xl px-4 py-2.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-baseline gap-2">
+            <h3 className="font-serif text-base font-bold text-[#2C2825] castle:text-[#F0E8D8]">
+              {countyName}
+            </h3>
+            <span className="text-xs text-[#6E655D] castle:text-[#BDB2CD]">
+              {zoneLabel}空品區 · {formatWindCompass(readingA.wd)} {readingA.ws} m/s
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span
+              className="inline-block h-3 w-3 rounded-xs border border-[#2C2825]/35 castle:border-[#D8B878]/70"
+              style={{ backgroundColor: swatch }}
+              aria-hidden="true"
+            />
+            <span className="font-mono text-lg font-semibold text-[#2C2825] castle:text-[#F6E2B3] tabular-nums">
+              {formatPollutantValue(metric, val)}
+            </span>
+            <span className="text-xs text-[#6E655D] castle:text-[#C5BACF]">
+              {cfg.unit} · {level?.shortName ?? '—'}
+              {isCastle && showRpgSubtitles && level ? `（${getRpgLevelSubtitle(level.index)}）` : ''}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const delta = computeComparisonDelta(metric, readingA, readingB);
+  if (!readingA || !readingB || !delta) return null;
+
+  const colorA = getPollutantColor(metric, delta.valueA, palette, worldTheme);
+  const colorB = getPollutantColor(metric, delta.valueB, palette, worldTheme);
+
+  const deltaColor =
+    delta.direction === 'improved'
+      ? 'text-[#2B6649] castle:text-[#6EE7B7]'
+      : delta.direction === 'worsened'
+        ? 'text-[#A83828] castle:text-[#FF8599]'
+        : 'text-[#6E655D] castle:text-[#BDB2CD]';
+
+  const DeltaIcon =
+    delta.direction === 'improved'
+      ? ArrowDownRight
+      : delta.direction === 'worsened'
+        ? ArrowUpRight
+        : Minus;
+
+  return (
+    <div
+      data-testid="floating-comparison-card"
+      className="desk-cardstock flex min-h-[68px] flex-col justify-center rounded-xl px-4 py-2.5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <h3 className="font-serif text-base font-bold text-[#2C2825] castle:text-[#F0E8D8]">
+            {countyName}
+          </h3>
+          <span className="text-xs text-[#6E655D] castle:text-[#BDB2CD]">{zoneLabel}空品區</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {/* Time A */}
+          <div className="flex items-center gap-1.5">
+            <span
+              className="h-3 w-3 rounded-xs border border-[#2C2825]/35 castle:border-[#D8B878]/70"
+              style={{ backgroundColor: colorA }}
+              aria-hidden="true"
+            />
+            <span className="text-xs text-[#6E655D] castle:text-[#BDB2CD]">A ({timeA.hour}時)</span>
+            <span className="font-mono font-semibold text-[#2C2825] castle:text-[#F0E8D8] tabular-nums">
+              {cfg.shortLabel} {formatPollutantValue(metric, delta.valueA)}
+            </span>
+          </div>
+
+          <ArrowRight className="h-3.5 w-3.5 text-[#8D8273] castle:text-[#9E8FB5]" aria-hidden="true" />
+
+          {/* Time B */}
+          <div className="flex items-center gap-1.5">
+            <span
+              className="h-3 w-3 rounded-xs border border-[#2C2825]/35 castle:border-[#D8B878]/70"
+              style={{ backgroundColor: colorB }}
+              aria-hidden="true"
+            />
+            <span className="text-xs text-[#6E655D] castle:text-[#BDB2CD]">B ({timeB.hour}時)</span>
+            <span className="font-mono font-semibold text-[#2C2825] castle:text-[#F0E8D8] tabular-nums">
+              {cfg.shortLabel} {formatPollutantValue(metric, delta.valueB)}
+            </span>
+          </div>
+
+          <span aria-hidden="true" className="text-[#CFC6B4] castle:text-[#5B4D72]">
+            |
+          </span>
+
+          {/* Explicit Direction + Signed Numeric Delta */}
+          <div className={`flex items-center gap-1 font-mono text-xs font-semibold tabular-nums ${deltaColor}`}>
+            <DeltaIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{delta.summaryLabel}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E655D] castle:text-[#BDB2CD]">
+        <span>
+          風場變化：{formatWindCompass(readingA.wd)} {readingA.ws} m/s ➔{' '}
+          {formatWindCompass(readingB.wd)} {readingB.ws} m/s
+        </span>
+        <span className="font-mono tabular-nums">
+          {timeA.date.replace(/-/g, '/')} {timeA.hour}:00 vs {timeB.date.replace(/-/g, '/')} {timeB.hour}:00
+        </span>
+      </div>
+    </div>
+  );
+}
+
+interface CountyStationDrawerProps {
+  countyName: string;
+  metric: PollutantKey;
+  palette: PaletteMode;
+  snapshot: HourSnapshot | null;
+  timeSlot: TimeSlot;
+  onClose: () => void;
+  worldTheme?: WorldThemeId;
+}
+
+export function CountyStationInspector({
+  countyName,
+  metric,
+  palette,
+  snapshot,
+  timeSlot,
+  onClose,
+}: CountyStationDrawerProps) {
+  const reading = snapshot?.counties[countyName];
+  const stations = getStationsForCounty(countyName);
+  const zoneId = getZoneForCounty(countyName);
+  const zoneLabel = AIR_QUALITY_ZONES.find((z) => z.id === zoneId)?.label ?? '臺灣';
+
+  return (
+    <section
+      data-testid="county-station-inspector"
+      aria-label={`${countyName} 測站與污染明細`}
+      className="desk-cardstock rounded-xl p-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E1D8C8] pb-3">
+        <div>
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="font-serif text-lg font-bold text-[#2C2825]">{countyName}</h2>
+            <span className="text-xs text-[#6E655D]">
+              {zoneLabel}空品區 · {stations.length} 座代表測站 · {timeSlot.date.replace(/-/g, '/')}{' '}
+              {timeSlot.hour}:00
+            </span>
+          </div>
+          {reading ? (
+            <div className="mt-1 flex items-center gap-3 text-xs text-[#5E554C]">
+              <span className="inline-flex items-center gap-1">
+                <Compass className="h-3.5 w-3.5 text-[#3E6B5C]" aria-hidden="true" />
+                {formatWindCompass(reading.wd)} ({reading.wd}°) · 風速 {reading.ws} m/s
+              </span>
+            </div>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-1 rounded-lg border border-[#CFC6B4] bg-[#FAF6EE] px-3 py-1.5 text-xs font-medium text-[#2C2825] hover:bg-[#EFE8DA] transition-colors whitespace-nowrap shrink-0"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>返回全臺總覽</span>
+        </button>
+      </div>
+
+      {/* 7-Pollutant County Snapshot */}
+      {reading ? (
+        <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-7">
+          {POLLUTANT_LIST.map((p) => {
+            const val = reading[p.key];
+            const active = p.key === metric;
+            const swatch = getPollutantColor(p.key, val, palette);
+            return (
+              <div
+                key={p.key}
+                className={`rounded-lg border px-2.5 py-2 ${
+                  active
+                    ? 'border-[#2C2825] bg-[#FAF6EE]'
+                    : 'border-[#E2D9C9] bg-[#FAF6EE]/70'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-medium text-[#6E655D]">{p.shortLabel}</span>
+                  <span
+                    className="h-2.5 w-2.5 rounded-xs border border-[#2C2825]/30"
+                    style={{ backgroundColor: swatch }}
+                    aria-hidden="true"
+                  />
+                </div>
+                <div className="mt-1 font-mono text-base font-semibold text-[#2C2825] tabular-nums">
+                  {formatPollutantValue(p.key, val)}
+                </div>
+                <div className="text-[10px] text-[#8B8175]">{p.unit}</div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {/* Individual Stations Table with Official Station Attribute Types */}
+      <div className="mt-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-serif text-sm font-bold text-[#2C2825]">
+            境內測站明細與屬性分類
+          </h3>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#6E655D]">
+            <span>● 一般站</span>
+            <span>▲ 交通站</span>
+            <span>■ 工業站</span>
+            <span>◆ 背景站</span>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-lg border border-[#DDD4C5] bg-[#FAF6EE]">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#E5DDD0] bg-[#F3EDE0] text-[#5C534A]">
+                <th className="px-3 py-2 font-medium">測站</th>
+                <th className="px-3 py-2 font-medium">屬性</th>
+                <th className="px-3 py-2 text-right font-mono font-medium">AQI</th>
+                <th className="px-3 py-2 text-right font-mono font-medium">PM2.5</th>
+                <th className="px-3 py-2 text-right font-mono font-medium">O3</th>
+                <th className="px-3 py-2 text-right font-mono font-medium">NO2</th>
+                <th className="px-3 py-2 text-right font-mono font-medium">SO2</th>
+                <th className="px-3 py-2 text-right font-medium">風場</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#ECE5D7]">
+              {stations.map((st) => {
+                const stReading = snapshot?.stations[st.name];
+                const meta = STATION_TYPE_META[st.type];
+                const shapeSymbol =
+                  meta.shape === 'circle'
+                    ? '●'
+                    : meta.shape === 'triangle'
+                      ? '▲'
+                      : meta.shape === 'square'
+                        ? '■'
+                        : '◆';
+
+                return (
+                  <tr key={st.id} className="hover:bg-[#F4EFE4]">
+                    <td className="px-3 py-2 font-medium text-[#2C2825] whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="h-3 w-3 text-[#7D7367]" aria-hidden="true" />
+                        {st.name}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <span style={{ color: meta.color }} className="font-medium">
+                        {shapeSymbol} {meta.label}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono font-semibold text-[#2C2825] tabular-nums">
+                      {formatPollutantValue('aqi', stReading?.aqi)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono text-[#2C2825] tabular-nums">
+                      {formatPollutantValue('pm25', stReading?.pm25)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono text-[#2C2825] tabular-nums">
+                      {formatPollutantValue('o3', stReading?.o3)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono text-[#2C2825] tabular-nums">
+                      {formatPollutantValue('no2', stReading?.no2)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono text-[#2C2825] tabular-nums">
+                      {formatPollutantValue('so2', stReading?.so2)}
+                    </td>
+                    <td className="px-3 py-2 text-right text-[#6E655D] whitespace-nowrap font-mono tabular-nums">
+                      {stReading
+                        ? `${formatWindCompass(stReading.wd)} ${stReading.ws}m/s`
+                        : '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}

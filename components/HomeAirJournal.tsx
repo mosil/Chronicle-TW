@@ -1,0 +1,1019 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Baby,
+  Bookmark,
+  Box,
+  Cigarette,
+  Columns2,
+  Compass,
+  Footprints,
+  Gauge,
+  HeartPulse,
+  HelpCircle,
+  Map as MapIcon,
+  Microscope,
+  Shirt,
+  Square,
+  Wind,
+} from 'lucide-react';
+import {
+  AIR_QUALITY_ZONES,
+  formatWindCompass,
+  getZoneForCounty,
+  normalizeCountyName,
+  parseTimeSlotKey,
+} from '@/lib/air-quality';
+import { DATA_INDEX } from '@/lib/dataset';
+import {
+  ACTIVITY_META,
+  buildCitizenHealthSummary,
+  CITIZEN_MODE_OPTIONS,
+  getCitizenMapVisual,
+  getGoodAirScoreColor,
+  TRAFFIC_LIGHT_COLORS,
+} from '@/lib/healthMetrics';
+import {
+  CASTLEVANIA_TRAFFIC_BADGES,
+  getRpgAqhiSubtitle,
+  getRpgScoreSubtitle,
+  getThemePollutantFill,
+  WORLD_THEMES,
+} from '@/lib/themes';
+import type {
+  ActivityKey,
+  AirQualityZoneId,
+  BookmarkPreset,
+  CitizenMetricMode,
+  HourSnapshot,
+  MapLayerToggles,
+  PaletteMode,
+  PollutantReading,
+  TimeSlot,
+  WorldThemeId,
+} from '@/lib/types';
+import WatercolorMap from './WatercolorMap';
+import SwipeComparisonStage from './SwipeComparisonStage';
+import TimeControlBar from './TimeControlBar';
+
+interface HomeAirJournalProps {
+  citizenMode: CitizenMetricMode;
+  activityKey: ActivityKey;
+  palette: PaletteMode;
+  worldTheme?: WorldThemeId;
+  showRpgSubtitles?: boolean;
+  layers: MapLayerToggles;
+  zone: AirQualityZoneId;
+  selectedCounty: string;
+  hoveredCounty: string | null;
+  timeA: TimeSlot;
+  timeB: TimeSlot;
+  snapshotA: HourSnapshot | null;
+  snapshotB: HourSnapshot | null;
+  onChangeCitizenMode: (mode: CitizenMetricMode) => void;
+  onChangeActivityKey: (key: ActivityKey) => void;
+  onSelectCounty: (county: string) => void;
+  onHoverCounty: (county: string | null) => void;
+  onChangeTimeA: (slot: TimeSlot) => void;
+  onChangeTimeB: (slot: TimeSlot) => void;
+  onOpenSourcesModal: () => void;
+  onInspectExpert: (countyName: string) => void;
+}
+
+const CITIZEN_MODE_ICONS: Record<CitizenMetricMode, React.ComponentType<{ className?: string }>> = {
+  score: Gauge,
+  aqhi: HeartPulse,
+  cigs: Cigarette,
+  activity: Footprints,
+};
+
+const ACTIVITY_ICONS: Record<ActivityKey, React.ComponentType<{ className?: string }>> = {
+  jogging: Footprints,
+  ventilation: Wind,
+  sensitive: Baby,
+  laundry: Shirt,
+};
+
+export default function HomeAirJournal({
+  citizenMode,
+  activityKey,
+  palette,
+  worldTheme = 'papercraft',
+  showRpgSubtitles = false,
+  layers,
+  zone,
+  selectedCounty,
+  hoveredCounty,
+  timeA,
+  timeB,
+  snapshotA,
+  snapshotB,
+  onChangeCitizenMode,
+  onChangeActivityKey,
+  onSelectCounty,
+  onHoverCounty,
+  onChangeTimeA,
+  onChangeTimeB,
+  onOpenSourcesModal,
+  onInspectExpert,
+}: HomeAirJournalProps) {
+  const [compareCurtain, setCompareCurtain] = useState<boolean>(false);
+  const [perspective3d, setPerspective3d] = useState<boolean>(false);
+
+  const isCastle = worldTheme === 'castlevania';
+  const activeCounty = normalizeCountyName(hoveredCounty ?? selectedCounty);
+  const activeReading = snapshotA?.counties[activeCounty];
+  const activeReadingB = snapshotB?.counties[activeCounty];
+
+  const healthA = useMemo(
+    () => (activeReading ? buildCitizenHealthSummary(activeCounty, activeReading) : null),
+    [activeCounty, activeReading]
+  );
+  const healthB = useMemo(
+    () => (activeReadingB ? buildCitizenHealthSummary(activeCounty, activeReadingB) : null),
+    [activeCounty, activeReadingB]
+  );
+
+  const citizenVisualResolver = useMemo(() => {
+    return (countyName: string, reading: PollutantReading | undefined) =>
+      getCitizenMapVisual(countyName, reading, citizenMode, activityKey, palette, worldTheme);
+  }, [citizenMode, activityKey, palette, worldTheme]);
+
+  // All-Taiwan citizen score ranking for quick browsing
+  const islandCitizenRank = useMemo(() => {
+    if (!snapshotA) return { freshest: [], alert: [], avgScore: 0 };
+    const list = Object.entries(snapshotA.counties).map(([name, r]) => {
+      const h = buildCitizenHealthSummary(name, r);
+      return { name, score: h.score, band: h.scoreBand, cigs: h.cigsPerDay };
+    });
+    list.sort((a, b) => b.score - a.score);
+    const avgScore =
+      list.length > 0 ? Math.round(list.reduce((s, item) => s + item.score, 0) / list.length) : 0;
+    return {
+      freshest: list.slice(0, 3),
+      alert: list.slice(-3).reverse(),
+      avgScore,
+    };
+  }, [snapshotA]);
+
+  const handleApplyHomeBookmark = (bm: BookmarkPreset) => {
+    const parsedA = parseTimeSlotKey(bm.timeA, DATA_INDEX.availableDates);
+    const parsedB = parseTimeSlotKey(bm.timeB, DATA_INDEX.availableDates);
+    if (parsedA) onChangeTimeA(parsedA);
+    if (parsedB) onChangeTimeB(parsedB);
+    setCompareCurtain(true);
+  };
+
+  const zoneId = getZoneForCounty(activeCounty);
+  const zoneLabel = AIR_QUALITY_ZONES.find((z) => z.id === zoneId)?.label ?? '臺灣';
+
+  const activeModeMeta =
+    CITIZEN_MODE_OPTIONS.find((m) => m.id === citizenMode) ?? CITIZEN_MODE_OPTIONS[0];
+  const activeActivityMeta =
+    ACTIVITY_META.find((a) => a.key === activityKey) ?? ACTIVITY_META[0];
+
+  const allCounties = useMemo(
+    () => (snapshotA ? Object.keys(snapshotA.counties) : ['臺北市', '臺中市', '高雄市']),
+    [snapshotA]
+  );
+
+  const scoreDiff = healthA && healthB ? healthB.score - healthA.score : null;
+  const cigsDiff =
+    healthA && healthB ? Math.round((healthB.cigsPerDay - healthA.cigsPerDay) * 10) / 10 : null;
+
+  return (
+    <div className="space-y-4" data-testid="home-air-journal">
+      {/* Top 4-in-1 Citizen Switcher + Minimalist Curtain Toggle */}
+      <section className="desk-cardstock rounded-xl p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* 4-in-1 Citizen Map Mode Selector */}
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label="民眾體感地圖切換"
+          >
+            {CITIZEN_MODE_OPTIONS.map((opt) => {
+              const Icon = CITIZEN_MODE_ICONS[opt.id];
+              const active = citizenMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onChangeCitizenMode(opt.id)}
+                  aria-pressed={active}
+                  data-testid={`citizen-mode-${opt.id}`}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                      : 'border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right: Minimalist Single vs Curtain Comparison Switch */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
+              role="group"
+              aria-label="切換單一時段或拉簾對比"
+            >
+              <button
+                type="button"
+                onClick={() => setCompareCurtain(false)}
+                aria-pressed={!compareCurtain}
+                data-testid="home-mode-single"
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  !compareCurtain
+                    ? 'border-transparent bg-[#FFFBF2] text-[#332419] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                    : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                }`}
+              >
+                <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>單一時段</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCompareCurtain(true)}
+                aria-pressed={compareCurtain}
+                data-testid="home-mode-curtain"
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  compareCurtain
+                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                    : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                }`}
+              >
+                <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>拉簾對比</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Sub-row when Lifestyle Activity Map is active */}
+        {citizenMode === 'activity' ? (
+          <div
+            className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2D5BE] pt-3 castle:border-[#3D3155]"
+            role="group"
+            aria-label="選擇生活行動地圖類別"
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs font-medium text-[#6D5C4B] castle:text-[#BEB2D1]">
+                選擇活動類別：
+              </span>
+              {ACTIVITY_META.map((act) => {
+                const ActIcon = ACTIVITY_ICONS[act.key];
+                const active = activityKey === act.key;
+                return (
+                  <button
+                    key={act.key}
+                    type="button"
+                    onClick={() => onChangeActivityKey(act.key)}
+                    aria-pressed={active}
+                    data-testid={`activity-sub-${act.key}`}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#3B6253] text-[#FAF5E8] castle:border castle:border-[#5FD9A6]/70 castle:bg-[#193A31] castle:text-[#9AF0C9]'
+                        : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240]'
+                    }`}
+                  >
+                    <ActIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{act.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+              {activeActivityMeta.ruleHint}
+            </span>
+          </div>
+        ) : (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5D9C4] pt-2 text-[11px] text-[#6D5C4B] castle:border-[#3D3155] castle:text-[#BEB2D1]">
+            <span>{activeModeMeta.subtitle}</span>
+            <span>
+              全臺平均好空氣分數：
+              <strong className="ml-1 font-mono text-xs font-bold text-[#332419] tabular-nums castle:text-[#F2D591]">
+                {islandCitizenRank.avgScore} 分
+              </strong>
+            </span>
+          </div>
+        )}
+      </section>
+
+      {/* Main 2-Column Workspace: Left Pop-Up Taiwan Map Stage + Right Citizen Air Journal Card */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,580px)_minmax(0,1fr)]">
+        {/* LEFT COLUMN: Map Stage + Quick Bookmarks + Citizen Legend */}
+        <div className="min-w-0 space-y-3.5">
+          {/* Featured Event Bookmarks & Angle Toggle */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#E5D4BB] castle:text-[#D9CEE6]">
+                <Bookmark
+                  className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
+                  aria-hidden="true"
+                />
+                早晚變化書籤：
+              </span>
+              {DATA_INDEX.bookmarks.map((bm) => (
+                <button
+                  key={bm.id}
+                  type="button"
+                  onClick={() => handleApplyHomeBookmark(bm)}
+                  className="rounded-lg border border-[#6E533D] bg-[#2D2017]/90 px-2.5 py-1 text-xs font-medium text-[#F5E6CC] hover:border-[#E6B85C] hover:text-white transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#181226]/90 castle:text-[#EAE0F2] castle:hover:border-[#D8B878]"
+                >
+                  {bm.title}
+                </button>
+              ))}
+            </div>
+
+            {!compareCurtain ? (
+              <div
+                className="inline-flex rounded-lg border border-[#5B4330] bg-[#251A13]/85 p-0.5 castle:border-[#5D4C7A] castle:bg-[#140F20]/90"
+                role="group"
+                aria-label="切換首頁地圖角度"
+              >
+                <button
+                  type="button"
+                  onClick={() => setPerspective3d(false)}
+                  aria-pressed={!perspective3d}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                    !perspective3d
+                      ? 'bg-[#F7EFE0] text-[#332419] castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                      : 'text-[#CBB89E] hover:text-[#FAF0DD] castle:text-[#AFA2C4] castle:hover:text-[#F0E8D8]'
+                  }`}
+                >
+                  <Square className="h-3 w-3" aria-hidden="true" />
+                  <span>平面</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPerspective3d(true)}
+                  aria-pressed={perspective3d}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                    perspective3d
+                      ? 'bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#26180C] font-semibold castle:from-[#C9A66B] castle:to-[#8B6A37] castle:text-[#150F1E]'
+                      : 'text-[#CBB89E] hover:text-[#FAF0DD] castle:text-[#AFA2C4] castle:hover:text-[#F0E8D8]'
+                  }`}
+                >
+                  <Box className="h-3 w-3" aria-hidden="true" />
+                  <span>2.5D 立體</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Curtain Live Comparison Strip when comparing A vs B */}
+          {compareCurtain && healthA && healthB && scoreDiff !== null && cigsDiff !== null ? (
+            <div
+              data-testid="home-curtain-delta-bar"
+              className="desk-cardstock flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <strong className="font-serif text-sm text-[#332419] castle:text-[#F2D591]">
+                  {activeCounty}
+                </strong>
+                <span className="font-mono text-[#5C4B3B] tabular-nums castle:text-[#D5C9E2]">
+                  好空氣分數：{healthA.score} ➔{' '}
+                  <strong className="castle:text-[#F5EFE2]">{healthB.score} 分</strong>
+                </span>
+                <span
+                  className={`inline-flex items-center gap-0.5 font-mono font-semibold tabular-nums ${
+                    scoreDiff > 0
+                      ? 'text-[#2B6649] castle:text-[#5FD9A6]'
+                      : scoreDiff < 0
+                        ? 'text-[#A83828] castle:text-[#FF8A96]'
+                        : 'text-[#6D5C4B] castle:text-[#B4A7C9]'
+                  }`}
+                >
+                  {scoreDiff >= 0 ? (
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {scoreDiff > 0 ? `+${scoreDiff}` : scoreDiff} 分
+                </span>
+              </div>
+              <div className="font-mono text-[11px] text-[#6D5C4B] tabular-nums castle:text-[#BEB2D1]">
+                等效吸菸：{healthA.cigsPerDay.toFixed(1)} ➔{' '}
+                <strong className="text-[#332419] castle:text-[#F5EFE2]">
+                  {healthB.cigsPerDay.toFixed(1)} 支/日
+                </strong>
+                （{cigsDiff > 0 ? `+${cigsDiff.toFixed(1)}` : cigsDiff.toFixed(1)} 支）
+              </div>
+            </div>
+          ) : null}
+
+          {/* Map Stage: Single Pop-Up Map or Brushed Brass / Gothic Scepter Curtain Slider */}
+          {!compareCurtain ? (
+            <div className="w-full">
+              <WatercolorMap
+                mapId="home-single"
+                snapshot={snapshotA}
+                metric="aqi"
+                palette={palette}
+                worldTheme={worldTheme}
+                layers={layers}
+                zone={zone}
+                focusedCounty={null}
+                highlightedCounty={activeCounty}
+                hoveredCounty={hoveredCounty}
+                onHoverCounty={onHoverCounty}
+                onSelectCounty={(name) => onSelectCounty(normalizeCountyName(name))}
+                labelOverlay={`${activeModeMeta.shortLabel} · ${timeA.date.replace(/-/g, '/')} ${timeA.hour}:00`}
+                perspective3d={perspective3d}
+                customCountyVisual={citizenVisualResolver}
+                hintText={
+                  isCastle
+                    ? '滑鼠移至或點擊任一縣市與離島魔導紋章框，即時閱讀魔導手札'
+                    : '滑鼠移至或點擊任一縣市與離島立體郵票卡，即時閱讀生活手札'
+                }
+                mapAriaLabel={`臺灣今日空氣手札${isCastle ? '惡魔城魔導古卷' : '立體紙雕'}地圖 (${activeModeMeta.label})`}
+              />
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <TimeControlBar
+                  label="左側拉簾 A"
+                  slot={timeA}
+                  availableDates={DATA_INDEX.availableDates}
+                  onChangeSlot={onChangeTimeA}
+                  compact
+                />
+                <TimeControlBar
+                  label="右側拉簾 B"
+                  slot={timeB}
+                  availableDates={DATA_INDEX.availableDates}
+                  onChangeSlot={onChangeTimeB}
+                  compact
+                />
+              </div>
+              <SwipeComparisonStage
+                mapIdPrefix="home-swipe"
+                snapshotA={snapshotA}
+                snapshotB={snapshotB}
+                timeA={timeA}
+                timeB={timeB}
+                metric="aqi"
+                palette={palette}
+                worldTheme={worldTheme}
+                layers={layers}
+                zone={zone}
+                focusedCounty={null}
+                highlightedCounty={activeCounty}
+                hoveredCounty={hoveredCounty}
+                onHoverCounty={onHoverCounty}
+                onSelectCounty={(name) => onSelectCounty(normalizeCountyName(name))}
+                customCountyVisual={citizenVisualResolver}
+                hintText={
+                  isCastle
+                    ? '左右拖曳古銀權杖拉簾比較早晚分數與吸菸支數變化'
+                    : '左右拖曳黃銅拉簾比較早晚分數與吸菸支數變化'
+                }
+              />
+            </div>
+          )}
+
+          {/* Compact Time Selector in Single Mode */}
+          {!compareCurtain ? (
+            <TimeControlBar
+              label="觀測時段選擇"
+              slot={timeA}
+              availableDates={DATA_INDEX.availableDates}
+              onChangeSlot={onChangeTimeA}
+              compact
+            />
+          ) : null}
+
+          {/* Citizen-Friendly Legend Card with Tier 2 Micro-Attribution */}
+          <section
+            aria-label="民眾體感地圖色階圖例"
+            className="desk-cardstock rounded-xl px-4 py-3"
+          >
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-serif text-xs font-bold text-[#332419] castle:text-[#F2D591]">
+                {citizenMode === 'activity'
+                  ? `生活行動地圖圖例：${activeActivityMeta.label}`
+                  : `${activeModeMeta.label}色階對照`}
+              </span>
+              <span className="text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
+                資料來源：環境部監測站・台電發電機組
+              </span>
+            </div>
+
+            {citizenMode === 'activity' ? (
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { light: 'green', label: '綠燈 · 適合', desc: '可安心進行活動' },
+                    { light: 'yellow', label: '黃燈 · 留意', desc: '適度調整或縮短時間' },
+                    { light: 'red', label: '紅燈 · 不建議', desc: '建議改為室內替代' },
+                  ] as const
+                ).map((item) => {
+                  const colors = TRAFFIC_LIGHT_COLORS[item.light];
+                  const swatch =
+                    palette === 'watercolor'
+                      ? WORLD_THEMES[worldTheme].trafficLightFills[item.light]
+                      : colors.official;
+                  return (
+                    <div key={item.light} className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="h-4 w-4 shrink-0 rounded-xs border border-[#FFFDF8] shadow-xs castle:border-[#8E77A8]"
+                        style={{ backgroundColor: swatch }}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 leading-tight">
+                        <div className="truncate text-xs font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                          {item.label}
+                        </div>
+                        <div className="truncate text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                          {item.desc}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : citizenMode === 'score' ? (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  { label: '森林清新', range: '90–100 分', score: 95 },
+                  { label: '舒適宜人', range: '70–89 分', score: 80 },
+                  { label: '尚可留意', range: '60–69 分', score: 64 },
+                  { label: '空污警戒', range: '59 分以下', score: 40 },
+                ].map((item) => {
+                  const swatch = getGoodAirScoreColor(item.score, palette, worldTheme).fill;
+                  return (
+                    <div key={item.label} className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="h-4 w-4 shrink-0 rounded-xs border border-[#FFFDF8] shadow-xs castle:border-[#8E77A8]"
+                        style={{ backgroundColor: swatch }}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 leading-tight">
+                        <div className="truncate text-xs font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                          {item.label}
+                        </div>
+                        <div className="truncate font-mono text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                          {item.range}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : citizenMode === 'aqhi' ? (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  { label: '低風險', range: '1–3 分', levelIdx: 0 },
+                  { label: '中風險', range: '4–6 分', levelIdx: 1 },
+                  { label: '高風險', range: '7–9 分', levelIdx: 3 },
+                  { label: '極高風險', range: '10+ 分', levelIdx: 4 },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="h-4 w-4 shrink-0 rounded-xs border border-[#FFFDF8] shadow-xs castle:border-[#8E77A8]"
+                      style={{
+                        backgroundColor: getThemePollutantFill(item.levelIdx, palette, worldTheme),
+                      }}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 leading-tight">
+                      <div className="truncate text-xs font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                        {item.label}
+                      </div>
+                      <div className="truncate font-mono text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        {item.range}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  {
+                    label: '極低負擔',
+                    range: '≤ 0.5 支/日',
+                    color: getGoodAirScoreColor(95, palette, worldTheme).fill,
+                  },
+                  {
+                    label: '輕微暴露',
+                    range: '0.6–1.0 支/日',
+                    color: getGoodAirScoreColor(80, palette, worldTheme).fill,
+                  },
+                  {
+                    label: '中度暴露',
+                    range: '1.1–2.0 支/日',
+                    color: getThemePollutantFill(1, palette, worldTheme),
+                  },
+                  {
+                    label: '高暴露警戒',
+                    range: '> 2.0 支/日',
+                    color: getThemePollutantFill(3, palette, worldTheme),
+                  },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="h-4 w-4 shrink-0 rounded-xs border border-[#FFFDF8] shadow-xs castle:border-[#8E77A8]"
+                      style={{ backgroundColor: item.color }}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 leading-tight">
+                      <div className="truncate text-xs font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                        {item.label}
+                      </div>
+                      <div className="truncate font-mono text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        {item.range}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* RIGHT COLUMN: Archival Cardstock / Gothic Grimoire 「縣市生活手札卡」 */}
+        <div className="min-w-0 space-y-4">
+          {healthA && activeReading ? (
+            <section
+              data-testid="citizen-journal-card"
+              aria-label={`${activeCounty} 今日空氣生活手札`}
+              className="desk-cardstock rounded-2xl p-5"
+            >
+              {/* Card Header + County Switcher */}
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD1B8] pb-3.5 castle:border-[#3D3155]">
+                <div>
+                  <div className="flex items-baseline gap-2">
+                    <h2 className="font-serif text-xl font-bold text-[#332419] castle:text-[#F2D591]">
+                      {activeCounty}
+                    </h2>
+                    <span className="text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
+                      {zoneLabel}空品區
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center gap-2 text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
+                    <Compass
+                      className="h-3.5 w-3.5 text-[#3B6253] castle:text-[#5FD9A6]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {formatWindCompass(activeReading.wd)} {activeReading.ws} m/s ·{' '}
+                      <span className="font-mono tabular-nums castle:text-[#E8DFF2]">
+                        {timeA.date.replace(/-/g, '/')} {timeA.hour}:00
+                      </span>
+                    </span>
+                  </div>
+                </div>
+
+                <label className="inline-flex items-center gap-1.5 text-xs text-[#5C4B3B] castle:text-[#D5C9E2]">
+                  <span className="sr-only">切換手札縣市</span>
+                  <select
+                    aria-label="切換縣市生活手札"
+                    value={selectedCounty}
+                    onChange={(e) => onSelectCounty(e.target.value)}
+                    className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-serif text-xs font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
+                  >
+                    {allCounties.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {/* Hero Primary Citizen Metric + Side-by-Side AQHI & Cigarettes Badges */}
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1.15fr_0.85fr]">
+                {/* Primary Hero Score Block */}
+                <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#6D5C4B] castle:text-[#BEB2D1]">
+                      今日好空氣分數
+                    </span>
+                    <span
+                      className="rounded-md px-2 py-0.5 text-[11px] font-bold"
+                      style={{
+                        backgroundColor: getGoodAirScoreColor(
+                          healthA.score,
+                          palette,
+                          worldTheme
+                        ).fill,
+                        color:
+                          isCastle && healthA.score >= 60 && healthA.score < 70
+                            ? '#1E1608'
+                            : !isCastle && healthA.score >= 60
+                              ? '#24301E'
+                              : '#FAF4E6',
+                      }}
+                    >
+                      {healthA.scoreBand}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
+                      <span
+                        data-testid="citizen-good-air-score"
+                        className="text-4xl font-bold tracking-tight text-[#332419] castle:text-[#F5EFE2]"
+                      >
+                        {healthA.score}
+                      </span>
+                      <span className="text-sm font-medium text-[#7A6855] castle:text-[#AEA1C4]">
+                        / 100 分
+                      </span>
+                    </div>
+                    {isCastle && showRpgSubtitles ? (
+                      <span
+                        data-testid="rpg-score-subtitle"
+                        className="rounded-sm border border-[#B89962]/45 bg-[#2A203E] px-2 py-0.5 font-serif text-[11px] font-semibold text-[#E8C984]"
+                      >
+                        {getRpgScoreSubtitle(healthA.score)}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {/* 0-100 Score Progress Meter with 60-point passing line */}
+                  <div className="mt-3">
+                    <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[#E8DEC9] castle:bg-[#2B2240]">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${healthA.score}%`,
+                          backgroundColor: getGoodAirScoreColor(
+                            healthA.score,
+                            palette,
+                            worldTheme
+                          ).fill,
+                        }}
+                      />
+                      <div
+                        aria-hidden="true"
+                        title="60 分及格線"
+                        className="absolute inset-y-0 w-0.5 bg-[#332419]/60 castle:bg-[#F0E8D8]/70"
+                        style={{ left: '60%' }}
+                      />
+                    </div>
+                    <div className="mt-1 flex justify-between font-mono text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
+                      <span>0 警戒</span>
+                      <span>60 及格</span>
+                      <span>100 清新</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Side-by-Side AQHI & Equivalent Cigarettes Mini Cards */}
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-1">
+                  <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2.5 castle:border-[#4A3C63] castle:bg-[#191426]">
+                    <div className="flex items-center justify-between text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+                      <span>健康風險 AQHI</span>
+                      <HeartPulse
+                        className="h-3.5 w-3.5 text-[#9A3412] castle:text-[#E56B7A]"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <div className="mt-1 flex items-baseline justify-between gap-1">
+                      <span className="font-mono text-xl font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+                        {healthA.aqhi.toFixed(1)}
+                      </span>
+                      <span className="text-xs font-semibold text-[#5E4935] castle:text-[#D8B878]">
+                        {healthA.aqhiBand}
+                        {isCastle && showRpgSubtitles
+                          ? ` · ${getRpgAqhiSubtitle(healthA.aqhi)}`
+                          : ''}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2.5 castle:border-[#4A3C63] castle:bg-[#191426]">
+                    <div className="flex items-center justify-between text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+                      <span>等效吸菸支數</span>
+                      <Cigarette
+                        className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878]"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <div className="mt-1 flex items-baseline justify-between gap-1">
+                      <span className="font-mono text-xl font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+                        {healthA.cigsPerDay.toFixed(1)}
+                      </span>
+                      <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        支／日（24h 估算）
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 1-Sentence Plain-Language Translation Inset Box */}
+              <div className="mt-3.5 rounded-xl border border-[#D8C5A3] bg-[#F8EFE0] px-4 py-3 castle:border-[#B89962]/45 castle:bg-[#211932]">
+                <div className="text-[11px] font-semibold text-[#8A5A1E] castle:text-[#E3C27A]">
+                  今日空氣白話翻譯
+                </div>
+                <p className="mt-1 text-sm leading-relaxed font-medium text-[#332419] castle:text-[#F0E8D8]">
+                  {healthA.plainSummary}
+                </p>
+              </div>
+
+              {/* 4 Everyday Action Traffic-Light Cards */}
+              <div className="mt-4">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-serif font-bold text-[#332419] castle:text-[#F2D591]">
+                    四大生活行動建議
+                  </span>
+                  <span className="text-[11px] text-[#7A6855] castle:text-[#A99CBE]">
+                    點擊卡片可切換全臺行動地圖
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {ACTIVITY_META.map((meta) => {
+                    const advice = healthA.activities[meta.key];
+                    const ActIcon = ACTIVITY_ICONS[meta.key];
+                    const paperStyle = TRAFFIC_LIGHT_COLORS[advice.light];
+                    const castleStyle = CASTLEVANIA_TRAFFIC_BADGES[advice.light];
+                    const badgeBg = isCastle ? castleStyle.badgeBg : paperStyle.badgeBg;
+                    const badgeText = isCastle ? castleStyle.badgeText : paperStyle.badgeText;
+                    const dotColor = isCastle ? castleStyle.dot : paperStyle.watercolor;
+                    const selectedOnMap = citizenMode === 'activity' && activityKey === meta.key;
+
+                    return (
+                      <button
+                        key={meta.key}
+                        type="button"
+                        onClick={() => {
+                          onChangeCitizenMode('activity');
+                          onChangeActivityKey(meta.key);
+                        }}
+                        className={`rounded-xl border p-3 text-left transition-colors ${
+                          selectedOnMap
+                            ? 'border-[#3B6253] bg-[#F2F7F3] castle:border-[#5FD9A6]/80 castle:bg-[#19332C]'
+                            : 'border-[#DFD1B8] bg-[#FFFBF2] hover:border-[#B68438] hover:bg-[#FAF2E2] castle:border-[#4A3C63] castle:bg-[#191426] castle:hover:border-[#C9A66B] castle:hover:bg-[#231B36]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#332419] castle:text-[#F0E8D8]">
+                            <ActIcon
+                              className="h-3.5 w-3.5 text-[#6D5C4B] castle:text-[#C5B4D9]"
+                              aria-hidden="true"
+                            />
+                            <span>{advice.title}</span>
+                          </span>
+                          <span
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold"
+                            style={{
+                              backgroundColor: badgeBg,
+                              color: badgeText,
+                            }}
+                          >
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: dotColor }}
+                              aria-hidden="true"
+                            />
+                            {advice.statusLabel}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-[11px] leading-snug text-[#5E4D3D] castle:text-[#C5BACF]">
+                          {advice.reason}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Action Footer: Formula Help + Direct Jump to Tab 2 Expert Detective */}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#DFD1B8] pt-3.5 castle:border-[#3D3155]">
+                <button
+                  type="button"
+                  onClick={onOpenSourcesModal}
+                  data-testid="open-formula-modal-btn"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-3 py-2 text-xs font-medium text-[#4E3E30] hover:border-[#9A3412] hover:text-[#332419] transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#D5C9E2] castle:hover:border-[#D8B878] castle:hover:text-[#F6E2B3]"
+                >
+                  <HelpCircle
+                    className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878]"
+                    aria-hidden="true"
+                  />
+                  <span>怎麼算出來的</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onInspectExpert(activeCounty)}
+                  data-testid="jump-to-expert-detective-btn"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#352418] px-4 py-2 text-xs font-semibold text-[#FCEAC6] shadow-xs hover:bg-[#4B3423] transition-colors whitespace-nowrap castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#49326B]"
+                >
+                  <Microscope
+                    className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#F2D591]"
+                    aria-hidden="true"
+                  />
+                  <span>查看詳細化學參數與污染成因</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
+              {/* Tier 2 Corner Micro-Attribution */}
+              <div className="mt-3 text-[10px] leading-normal text-[#7A6855] castle:text-[#A99CBE]">
+                公式依據：加拿大環境部 AQHI 模型・Berkeley Earth 24 小時群體暴露科普換算（非個人醫療診斷）
+              </div>
+            </section>
+          ) : null}
+
+          {/* Quick Jump Archival Index Card: Freshest vs Watchlist Counties */}
+          <section className="desk-cardstock rounded-xl p-4">
+            <div className="mb-2.5 flex items-baseline justify-between gap-2">
+              <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+                此刻全臺空氣最清新 vs 需留意縣市
+              </h3>
+              <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">點擊切換手札</span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <div className="mb-1.5 text-[11px] font-semibold text-[#2B6649] castle:text-[#5FD9A6]">
+                  空氣最清新
+                </div>
+                <div className="space-y-1">
+                  {islandCitizenRank.freshest.map((item) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onMouseEnter={() => onHoverCounty(item.name)}
+                      onMouseLeave={() => onHoverCounty(null)}
+                      onClick={() => onSelectCounty(item.name)}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-[#ECE1CE] transition-colors castle:hover:bg-[#261D3A]"
+                    >
+                      <span className="flex items-center gap-2 font-medium text-[#332419] castle:text-[#F0E8D8]">
+                        <span
+                          className="h-2.5 w-2.5 rounded-xs border border-[#332419]/25 castle:border-[#8E77A8]"
+                          style={{
+                            backgroundColor: getGoodAirScoreColor(
+                              item.score,
+                              palette,
+                              worldTheme
+                            ).fill,
+                          }}
+                          aria-hidden="true"
+                        />
+                        {item.name}
+                      </span>
+                      <span className="font-mono text-[#2B6649] font-semibold tabular-nums castle:text-[#5FD9A6]">
+                        {item.score} 分
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 text-[11px] font-semibold text-[#9A3412] castle:text-[#FF8A96]">
+                  建議多留意
+                </div>
+                <div className="space-y-1">
+                  {islandCitizenRank.alert.map((item) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onMouseEnter={() => onHoverCounty(item.name)}
+                      onMouseLeave={() => onHoverCounty(null)}
+                      onClick={() => onSelectCounty(item.name)}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-[#ECE1CE] transition-colors castle:hover:bg-[#261D3A]"
+                    >
+                      <span className="flex items-center gap-2 font-medium text-[#332419] castle:text-[#F0E8D8]">
+                        <span
+                          className="h-2.5 w-2.5 rounded-xs border border-[#332419]/25 castle:border-[#8E77A8]"
+                          style={{
+                            backgroundColor: getGoodAirScoreColor(
+                              item.score,
+                              palette,
+                              worldTheme
+                            ).fill,
+                          }}
+                          aria-hidden="true"
+                        />
+                        {item.name}
+                      </span>
+                      <span className="font-mono text-[#9A3412] font-semibold tabular-nums castle:text-[#FF8A96]">
+                        {item.score} 分 · {item.cigs.toFixed(1)}支
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

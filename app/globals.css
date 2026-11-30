@@ -1,0 +1,321 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@custom-variant castle (&:where([data-world-theme="castlevania"], [data-world-theme="castlevania"] *));
+
+@theme inline {
+  --font-serif: var(--font-serif-tc), "Noto Serif TC", Georgia, serif;
+  --font-sans: var(--font-sans-tc), "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-mono-data), "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Instantaneous theme swap: avoid mid-transition dark-on-dark text flash */
+[data-theme-switching="true"] *,
+[data-theme-switching="true"] *::before,
+[data-theme-switching="true"] *::after {
+  transition-property: none;
+}
+
+@layer base {
+  html {
+    background-color: #221811;
+    color: #2C241D;
+  }
+
+  /* Vintage Walnut Desk Surface + Warm Tungsten Desk Lamp Spotlight + Soft Vignette */
+  .walnut-desk-surface {
+    background-color: #241A13;
+    background-image:
+      /* Warm tungsten banker's lamp spotlight from upper-left */
+      radial-gradient(
+        ellipse 78% 64% at 22% 8%,
+        rgba(255, 214, 146, 0.24) 0%,
+        rgba(232, 173, 92, 0.1) 38%,
+        rgba(38, 26, 17, 0) 74%
+      ),
+      /* Soft secondary desk-edge bounce */
+      radial-gradient(
+        ellipse 60% 55% at 72% 45%,
+        rgba(246, 198, 124, 0.08) 0%,
+        rgba(28, 19, 13, 0) 72%
+      ),
+      /* Atmospheric depth-of-field edge vignette */
+      radial-gradient(
+        ellipse 96% 96% at 50% 44%,
+        rgba(0, 0, 0, 0) 52%,
+        rgba(12, 7, 4, 0.62) 100%
+      ),
+      /* Subtle horizontal walnut woodgrain planks */
+      repeating-linear-gradient(
+        180deg,
+        rgba(255, 232, 196, 0.022) 0px,
+        rgba(255, 232, 196, 0.022) 2px,
+        rgba(14, 8, 4, 0.05) 3px,
+        rgba(14, 8, 4, 0.05) 7px,
+        rgba(78, 52, 34, 0.04) 8px,
+        rgba(78, 52, 34, 0.04) 15px
+      ),
+      linear-gradient(155deg, #3A2A1E 0%, #2B1F16 45%, #1E150F 100%);
+  }
+
+  /* Castlevania Abyssal Obsidian Stone Desk + Cold Moonlight + Blood Moon Crimson-Violet Vignette */
+  .castle-stone-surface {
+    background-color: #0D0A14;
+    background-image:
+      /* Cold silver-blue moonlight wash from upper-left cathedral lancet */
+      radial-gradient(
+        ellipse 74% 58% at 18% 6%,
+        rgba(164, 186, 234, 0.16) 0%,
+        rgba(116, 98, 176, 0.09) 38%,
+        rgba(13, 10, 20, 0) 72%
+      ),
+      /* Subtle creeping blood-moon crimson-violet glow along right & lower perimeter */
+      radial-gradient(
+        ellipse 68% 62% at 86% 24%,
+        rgba(168, 32, 68, 0.17) 0%,
+        rgba(96, 26, 78, 0.07) 44%,
+        rgba(13, 10, 20, 0) 76%
+      ),
+      /* Deep blood-moon obsidian edge vignette */
+      radial-gradient(
+        ellipse 96% 96% at 50% 44%,
+        rgba(0, 0, 0, 0) 48%,
+        rgba(56, 8, 26, 0.34) 84%,
+        rgba(5, 3, 9, 0.84) 100%
+      ),
+      /* Subtle chiseled obsidian stone slab grain */
+      repeating-linear-gradient(
+        135deg,
+        rgba(196, 184, 224, 0.018) 0px,
+        rgba(196, 184, 224, 0.018) 1px,
+        rgba(8, 5, 14, 0.06) 2px,
+        rgba(8, 5, 14, 0.06) 9px
+      ),
+      linear-gradient(160deg, #171224 0%, #100C19 48%, #09070F 100%);
+  }
+
+  /* Thick Archival Cardstock Index Card resting on the Walnut Desk */
+  .desk-cardstock {
+    background: linear-gradient(180deg, #FBF5E8 0%, #F4EBDB 100%);
+    border: 1px solid #D8C9AE;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 253, 246, 0.82),
+      0 2px 0 #C7B699,
+      0 10px 26px rgba(10, 6, 3, 0.36);
+  }
+
+  /* Castlevania Gothic Grimoire Obsidian Panel */
+  [data-world-theme="castlevania"] .desk-cardstock {
+    background: linear-gradient(180deg, #1B1628 0%, #161221 100%);
+    border: 1px solid rgba(184, 153, 98, 0.56);
+    box-shadow:
+      inset 0 1px 0 rgba(216, 184, 120, 0.16),
+      0 2px 0 #0B0812,
+      0 12px 28px rgba(4, 2, 10, 0.64);
+  }
+
+  /* Thick Heavyweight Cotton Watercolor Map Sheet resting on the Desk */
+  .desk-map-sheet {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 244, 0.9),
+      0 3px 0 #DDD0B9,
+      0 6px 0 #BFA98B,
+      0 20px 44px rgba(10, 6, 3, 0.56),
+      0 4px 12px rgba(255, 206, 126, 0.08);
+  }
+
+  [data-world-theme="castlevania"] .desk-map-sheet {
+    box-shadow:
+      inset 0 1px 0 rgba(216, 184, 120, 0.22),
+      0 3px 0 #261E36,
+      0 6px 0 #100C1A,
+      0 22px 48px rgba(3, 1, 8, 0.78),
+      0 0 24px rgba(139, 66, 214, 0.14);
+  }
+
+  /* 2.5D Tabletop Perspective Stage for Single View */
+  .map-tabletop-stage {
+    perspective: 1450px;
+  }
+
+  .map-tabletop-plane {
+    transform-origin: center 54%;
+    transition:
+      transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .map-tabletop-tilted {
+    transform: rotateX(18deg) rotateZ(-1.2deg) translateY(-6px) scale(0.98);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 244, 0.92),
+      0 5px 0 #DDD0B9,
+      0 10px 0 #BFA98B,
+      0 32px 62px rgba(8, 5, 2, 0.72),
+      0 0 28px rgba(246, 198, 120, 0.14);
+  }
+
+  [data-world-theme="castlevania"] .map-tabletop-tilted {
+    box-shadow:
+      inset 0 1px 0 rgba(216, 184, 120, 0.26),
+      0 5px 0 #28203B,
+      0 10px 0 #100C1A,
+      0 34px 66px rgba(2, 1, 6, 0.88),
+      0 0 32px rgba(184, 41, 61, 0.2);
+  }
+
+  /* Golden Particle Wind Trail Smooth Flow Animation */
+  @keyframes golden-wind-flow {
+    0% {
+      stroke-dashoffset: 64;
+    }
+    100% {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .golden-wind-trail {
+    animation-name: golden-wind-flow;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  /* Creeping Necrotic Miasma Fog subtle horizontal/vertical drift (compositor-only) */
+  @keyframes miasma-drift {
+    0%,
+    100% {
+      transform: translate3d(-2px, 0px, 0);
+      opacity: 0.42;
+    }
+    50% {
+      transform: translate3d(3px, -2px, 0);
+      opacity: 0.68;
+    }
+  }
+
+  .miasma-fog-drift {
+    animation: miasma-drift 5.2s ease-in-out infinite;
+  }
+
+  /* Subtle Warm Lantern Glow Breathe for Magical Realism Landmarks & Active Plants */
+  @keyframes lantern-breathe {
+    0%,
+    100% {
+      opacity: 0.68;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .magic-lantern-glow {
+    animation: lantern-breathe 3.4s ease-in-out infinite;
+  }
+
+  /* Gentle Rising Luminous Ember Particles above Active Power Plants */
+  @keyframes ember-drift {
+    0% {
+      transform: translate(0px, 0px);
+      opacity: 0.25;
+    }
+    45% {
+      opacity: 0.95;
+    }
+    100% {
+      transform: translate(6px, -11px);
+      opacity: 0;
+    }
+  }
+
+  .plant-ember-particle {
+    animation: ember-drift 2.8s ease-out infinite;
+  }
+
+  /* Vintage Brass & Ivory Hand-Crafted Range Slider */
+  input[type="range"].watercolor-range {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type="range"].watercolor-range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #E2D5BE 0%, #D4C1A1 100%);
+    border: 1px solid #BEA986;
+  }
+
+  input[type="range"].watercolor-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 35% 35%, #FCE4A8 0%, #C89643 72%, #8A6122 100%);
+    border: 2px solid #FFF9EB;
+    margin-top: -7px;
+    box-shadow: 0 2px 5px rgba(28, 18, 9, 0.42);
+    transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  input[type="range"].watercolor-range::-webkit-slider-thumb:hover {
+    transform: scale(1.14);
+  }
+
+  input[type="range"].watercolor-range::-moz-range-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #E2D5BE 0%, #D4C1A1 100%);
+    border: 1px solid #BEA986;
+  }
+
+  input[type="range"].watercolor-range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 35% 35%, #FCE4A8 0%, #C89643 72%, #8A6122 100%);
+    border: 2px solid #FFF9EB;
+    box-shadow: 0 2px 5px rgba(28, 18, 9, 0.42);
+  }
+
+  /* Castlevania Gothic Silver-Gold Range Slider */
+  [data-world-theme="castlevania"] input[type="range"].watercolor-range::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #241D35 0%, #3A2C54 100%);
+    border: 1px solid #8E7448;
+  }
+
+  [data-world-theme="castlevania"] input[type="range"].watercolor-range::-webkit-slider-thumb {
+    background: radial-gradient(circle at 35% 35%, #F4E0B0 0%, #B89962 68%, #594426 100%);
+    border: 2px solid #161221;
+    box-shadow: 0 0 10px rgba(216, 184, 120, 0.45);
+  }
+
+  [data-world-theme="castlevania"] input[type="range"].watercolor-range::-moz-range-track {
+    background: linear-gradient(90deg, #241D35 0%, #3A2C54 100%);
+    border: 1px solid #8E7448;
+  }
+
+  [data-world-theme="castlevania"] input[type="range"].watercolor-range::-moz-range-thumb {
+    background: radial-gradient(circle at 35% 35%, #F4E0B0 0%, #B89962 68%, #594426 100%);
+    border: 2px solid #161221;
+    box-shadow: 0 0 10px rgba(216, 184, 120, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .golden-wind-trail,
+  .miasma-fog-drift,
+  .magic-lantern-glow,
+  .plant-ember-particle {
+    animation: none;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

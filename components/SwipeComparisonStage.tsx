@@ -1,0 +1,247 @@
+'use client';
+
+import React, { useCallback, useRef, useState } from 'react';
+import { MoveHorizontal } from 'lucide-react';
+import WatercolorMap, { type CustomCountyVisualResult } from './WatercolorMap';
+import type {
+  AirQualityZoneId,
+  HourSnapshot,
+  MapLayerToggles,
+  PaletteMode,
+  PollutantKey,
+  PollutantReading,
+  TimeSlot,
+  WorldThemeId,
+} from '@/lib/types';
+
+interface SwipeComparisonStageProps {
+  snapshotA: HourSnapshot | null;
+  snapshotB: HourSnapshot | null;
+  timeA: TimeSlot;
+  timeB: TimeSlot;
+  metric: PollutantKey;
+  palette: PaletteMode;
+  layers: MapLayerToggles;
+  zone: AirQualityZoneId;
+  focusedCounty: string | null;
+  highlightedCounty?: string | null;
+  hoveredCounty: string | null;
+  onHoverCounty: (countyName: string | null) => void;
+  onSelectCounty: (countyName: string) => void;
+  mapIdPrefix?: string;
+  customCountyVisual?: (
+    countyName: string,
+    reading: PollutantReading | undefined
+  ) => CustomCountyVisualResult;
+  hintText?: string;
+  worldTheme?: WorldThemeId;
+}
+
+export default function SwipeComparisonStage({
+  snapshotA,
+  snapshotB,
+  timeA,
+  timeB,
+  metric,
+  palette,
+  layers,
+  zone,
+  focusedCounty,
+  highlightedCounty = null,
+  hoveredCounty,
+  onHoverCounty,
+  onSelectCounty,
+  mapIdPrefix = 'swipe',
+  customCountyVisual,
+  hintText,
+  worldTheme = 'papercraft',
+}: SwipeComparisonStageProps) {
+  const isCastle = worldTheme === 'castlevania';
+  const [splitPct, setSplitPct] = useState<number>(50);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const updateFromClientX = useCallback((clientX: number) => {
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const raw = ((clientX - rect.left) / rect.width) * 100;
+    const clamped = Math.max(6, Math.min(94, raw));
+    setSplitPct(clamped);
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDragging(true);
+    updateFromClientX(e.clientX);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!isDragging) return;
+    updateFromClientX(e.clientX);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setIsDragging(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setSplitPct((prev) => Math.max(6, prev - 4));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setSplitPct((prev) => Math.min(94, prev + 4));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setSplitPct(10);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setSplitPct(90);
+    }
+  };
+
+  const labelA = `A · ${timeA.date.replace(/-/g, '/')} ${timeA.hour}:00`;
+  const labelB = `B · ${timeB.date.replace(/-/g, '/')} ${timeB.hour}:00`;
+
+  return (
+    <div
+      ref={containerRef}
+      data-testid="swipe-comparison-stage"
+      className="relative mx-auto w-full max-w-[600px] select-none overflow-hidden rounded-xl desk-map-sheet"
+    >
+      {/* Bottom Layer: Map B (Right / After — strictly 100% flat precision alignment) */}
+      <div className="relative w-full">
+        <WatercolorMap
+          mapId={`${mapIdPrefix}-b`}
+          snapshot={snapshotB}
+          metric={metric}
+          palette={palette}
+          layers={layers}
+          zone={zone}
+          focusedCounty={focusedCounty}
+          highlightedCounty={highlightedCounty}
+          hoveredCounty={hoveredCounty}
+          onHoverCounty={onHoverCounty}
+          onSelectCounty={onSelectCounty}
+          interactive
+          compact
+          perspective3d={false}
+          customCountyVisual={customCountyVisual}
+          hintText={hintText}
+          worldTheme={worldTheme}
+        />
+      </div>
+
+      {/* Top Clipped Layer: Map A (Left / Before — strictly 100% flat precision alignment) */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
+        aria-hidden="true"
+      >
+        <WatercolorMap
+          mapId={`${mapIdPrefix}-a`}
+          snapshot={snapshotA}
+          metric={metric}
+          palette={palette}
+          layers={layers}
+          zone={zone}
+          focusedCounty={focusedCounty}
+          highlightedCounty={highlightedCounty}
+          hoveredCounty={hoveredCounty}
+          interactive={false}
+          compact
+          perspective3d={false}
+          customCountyVisual={customCountyVisual}
+          worldTheme={worldTheme}
+        />
+      </div>
+
+      {/* Bottom Corner Timestamp Tags */}
+      <div className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-xs font-semibold text-[#35261A] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)]">
+        {labelA}
+      </div>
+      <div className="pointer-events-none absolute bottom-3 right-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-xs font-semibold text-[#9A3412] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#B8293D]/80 castle:bg-[#221224]/95 castle:text-[#FF9EAA] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)]">
+        {labelB}
+      </div>
+
+      {/* Brushed Brass Rod (Papercraft) vs Ancient Silver & Obsidian Gothic Scepter Rod (Castlevania) */}
+      <div
+        className="pointer-events-none absolute inset-y-0 z-30 w-0"
+        style={{ left: `${splitPct}%` }}
+      >
+        <div
+          aria-hidden="true"
+          className={`absolute inset-y-0 left-0.5 w-4 ${
+            isCastle
+              ? 'bg-gradient-to-r from-[#050308]/65 via-[#090612]/25 to-transparent'
+              : 'bg-gradient-to-r from-[#241508]/36 via-[#241508]/14 to-transparent'
+          }`}
+        />
+        <div
+          aria-hidden="true"
+          className={`absolute inset-y-0 -left-[2.5px] w-[5px] ${
+            isCastle
+              ? 'bg-gradient-to-r from-[#261E38] via-[#D6D0E8] to-[#584972] shadow-[0_0_10px_rgba(157,107,255,0.45)]'
+              : 'bg-gradient-to-r from-[#4E351B] via-[#F2D184] to-[#6E4D24] shadow-[0_0_8px_rgba(245,200,104,0.35)]'
+          }`}
+        />
+        {/* Top & Bottom Finials (Brass Spheres vs Gothic Silver-Gold Diamonds) */}
+        <div
+          aria-hidden="true"
+          className={
+            isCastle
+              ? 'absolute top-2.5 left-0 h-3 w-3 -translate-x-1/2 rotate-45 border border-[#F0E2C4] bg-gradient-to-br from-[#D8B878] via-[#8B42D6] to-[#1D152C] shadow-sm'
+              : 'absolute top-2 left-0 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-[#FFF7DF] bg-gradient-to-br from-[#FCE29F] to-[#8C6123] shadow-sm'
+          }
+        />
+        <div
+          aria-hidden="true"
+          className={
+            isCastle
+              ? 'absolute bottom-2.5 left-0 h-3 w-3 -translate-x-1/2 rotate-45 border border-[#F0E2C4] bg-gradient-to-br from-[#D8B878] via-[#8B42D6] to-[#1D152C] shadow-sm'
+              : 'absolute bottom-2 left-0 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-[#FFF7DF] bg-gradient-to-br from-[#FCE29F] to-[#8C6123] shadow-sm'
+          }
+        />
+
+        {/* Interactive Slider Handle */}
+        <button
+          type="button"
+          role="slider"
+          aria-label={
+            isCastle
+              ? '拖曳古銀黑曜哥德權杖拉桿對比時間 A 與時間 B'
+              : '拖曳復古黃銅拉簾拉桿對比時間 A 與時間 B'
+          }
+          aria-valuemin={6}
+          aria-valuemax={94}
+          aria-valuenow={Math.round(splitPct)}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onKeyDown={handleKeyDown}
+          className={`pointer-events-auto absolute top-1/2 left-0 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize items-center justify-center rounded-full border-2 transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 ${
+            isCastle
+              ? `border-[#D8B878] bg-gradient-to-br from-[#2B2042] via-[#171226] to-[#0B0812] text-[#E6D6B8] shadow-[0_0_0_2px_rgba(157,107,255,0.45),0_6px_18px_rgba(0,0,0,0.75)] focus-visible:outline-[#9D6BFF] ${
+                  isDragging
+                    ? 'scale-110 shadow-[0_0_22px_rgba(157,107,255,0.68),0_8px_22px_rgba(0,0,0,0.85)]'
+                    : 'hover:scale-105'
+                }`
+              : `border-[#F8DF9C] bg-gradient-to-br from-[#4D3624] via-[#342317] to-[#21150D] text-[#F9DF96] shadow-[0_0_0_2px_rgba(140,97,35,0.65),0_6px_16px_rgba(14,8,3,0.55)] focus-visible:outline-[#F5C76B] ${
+                  isDragging
+                    ? 'scale-110 shadow-[0_0_20px_rgba(246,200,105,0.65),0_8px_20px_rgba(14,8,3,0.65)]'
+                    : 'hover:scale-105'
+                }`
+          }`}
+        >
+          <MoveHorizontal className="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+  );
+}

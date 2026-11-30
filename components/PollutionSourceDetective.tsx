@@ -1,0 +1,964 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import {
+  Activity,
+  Compass,
+  Factory,
+  Flame,
+  Gauge,
+  MapPin,
+  PieChart,
+  Radio,
+  Search,
+  Wind,
+  X,
+} from 'lucide-react';
+import {
+  formatPollutantValue,
+  formatWindCompass,
+  getPollutantColor,
+  POLLUTANT_LIST,
+  STATION_TYPE_META,
+} from '@/lib/air-quality';
+import { analyzePollutionSources } from '@/lib/analytics';
+import { getStationsForCounty } from '@/lib/dataset';
+import type { HourSnapshot, PaletteMode, PollutantKey, TimeSlot, WorldThemeId } from '@/lib/types';
+
+interface PollutionSourceDetectiveProps {
+  countyName: string;
+  metric: PollutantKey;
+  palette: PaletteMode;
+  worldTheme?: WorldThemeId;
+  snapshot: HourSnapshot | null;
+  timeSlot: TimeSlot;
+  onClose: () => void;
+}
+
+const VERDICT_STYLES = {
+  transboundary:
+    'border-[#9A3412]/40 bg-[#9A3412]/10 text-[#8A2E0F] castle:border-[#E05A6D]/55 castle:bg-[#3A1622] castle:text-[#FF9EAA]',
+  mixed:
+    'border-[#B3833A]/50 bg-[#C78F37]/15 text-[#6D470F] castle:border-[#D8B878]/55 castle:bg-[#332714] castle:text-[#F4DF7E]',
+  local_accumulation:
+    'border-[#7D3C5A]/45 bg-[#7D3C5A]/12 text-[#5E2842] castle:border-[#A66BFF]/55 castle:bg-[#2A1940] castle:text-[#DFB8FF]',
+  clean_dispersion:
+    'border-[#2E6B52]/45 bg-[#2E6B52]/12 text-[#23543F] castle:border-[#49B58C]/55 castle:bg-[#143329] castle:text-[#84E6BD]',
+};
+
+const CASTLE_STATION_TYPE_COLORS: Record<string, string> = {
+  general: '#5FD9A6',
+  traffic: '#FF8A75',
+  industrial: '#C894FF',
+  background: '#7CC8F8',
+};
+
+/**
+ * Handmade cardstock / obsidian grimoire SVG donut chart for MOENV TEDS emission inventory shares.
+ */
+function TedsDonutSvg({
+  point,
+  line,
+  area,
+  isCastle = false,
+}: {
+  point: number;
+  line: number;
+  area: number;
+  isCastle?: boolean;
+}) {
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+  const pointLen = (point / 100) * circumference;
+  const lineLen = (line / 100) * circumference;
+  const areaLen = (area / 100) * circumference;
+
+  const pointStroke = isCastle ? '#E05A47' : '#B4533C';
+  const lineStroke = isCastle ? '#E5A93B' : '#C98A32';
+  const areaStroke = isCastle ? '#49B58C' : '#4C7A67';
+
+  return (
+    <svg
+      viewBox="0 0 104 104"
+      className="h-24 w-24 shrink-0"
+      role="img"
+      aria-label={`TEDS 排放結構：點源 ${point}%、線源 ${line}%、面源 ${area}%`}
+    >
+      <circle
+        cx="52"
+        cy="52"
+        r={radius}
+        fill={isCastle ? '#171226' : '#FAF4E6'}
+        stroke={isCastle ? '#342A4C' : '#E5D8C0'}
+        strokeWidth="13"
+      />
+      <g transform="rotate(-90 52 52)">
+        {/* Point Source */}
+        <circle
+          cx="52"
+          cy="52"
+          r={radius}
+          fill="none"
+          stroke={pointStroke}
+          strokeWidth="12"
+          strokeDasharray={`${pointLen} ${circumference}`}
+          strokeDashoffset="0"
+        />
+        {/* Line Source */}
+        <circle
+          cx="52"
+          cy="52"
+          r={radius}
+          fill="none"
+          stroke={lineStroke}
+          strokeWidth="12"
+          strokeDasharray={`${lineLen} ${circumference}`}
+          strokeDashoffset={-pointLen}
+        />
+        {/* Area Source */}
+        <circle
+          cx="52"
+          cy="52"
+          r={radius}
+          fill="none"
+          stroke={areaStroke}
+          strokeWidth="12"
+          strokeDasharray={`${areaLen} ${circumference}`}
+          strokeDashoffset={-(pointLen + lineLen)}
+        />
+      </g>
+      <circle
+        cx="52"
+        cy="52"
+        r="27"
+        fill={isCastle ? '#171226' : '#FBF7EE'}
+        stroke={isCastle ? '#534470' : '#DFD1B8'}
+        strokeWidth="1"
+      />
+      <text
+        x="52"
+        y="49"
+        textAnchor="middle"
+        fontSize="10"
+        fontWeight="700"
+        fill={isCastle ? '#F0E8D8' : '#332419'}
+        fontFamily="var(--font-serif)"
+      >
+        TEDS
+      </text>
+      <text x="52" y="61" textAnchor="middle" fontSize="8.5" fill={isCastle ? '#C4B8D4' : '#7A6855'}>
+        排放清冊
+      </text>
+    </svg>
+  );
+}
+
+/**
+ * Handmade cardstock / obsidian grimoire 24-hour chemical fingerprint SVG curve chart.
+ */
+function ChemicalFingerprintChart({
+  series,
+  activeHour,
+  mode,
+  isCastle = false,
+}: {
+  series: { hour: string; no2: number; co: number; so2: number }[];
+  activeHour: string;
+  mode: 'traffic' | 'industrial';
+  isCastle?: boolean;
+}) {
+  const width = 380;
+  const height = 132;
+  const padL = 32;
+  const padR = 14;
+  const padT = 16;
+  const padB = 24;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+
+  const xForHour = (h: number) => padL + (h / 23) * plotW;
+
+  const maxNo2 = Math.max(36, ...series.map((d) => d.no2 * 1.15));
+  const maxCo = Math.max(0.9, ...series.map((d) => d.co * 1.2));
+  const maxSo2 = Math.max(6, ...series.map((d) => d.so2 * 1.25));
+
+  const yNo2 = (v: number) => padT + plotH - (v / maxNo2) * plotH;
+  const yCo = (v: number) => padT + plotH - (v / maxCo) * plotH;
+  const ySo2 = (v: number) => padT + plotH - (v / maxSo2) * plotH;
+
+  const buildPath = (fn: (pt: (typeof series)[number]) => number) =>
+    series
+      .map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${xForHour(Number(pt.hour)).toFixed(1)},${fn(pt).toFixed(1)}`)
+      .join(' ');
+
+  const no2Path = buildPath((pt) => yNo2(pt.no2));
+  const coPath = buildPath((pt) => yCo(pt.co));
+  const so2Path = buildPath((pt) => ySo2(pt.so2));
+  const so2Area =
+    series.length > 0
+      ? `${so2Path} L${xForHour(Number(series[series.length - 1].hour)).toFixed(1)},${padT + plotH} L${xForHour(Number(series[0].hour)).toFixed(1)},${padT + plotH} Z`
+      : '';
+
+  const activeX = xForHour(Number(activeHour));
+  const activePt = series.find((s) => s.hour === activeHour);
+
+  const no2Stroke = isCastle ? '#FF7A66' : '#B4533C';
+  const coStroke = isCastle ? '#5EEAD4' : '#4C7A67';
+  const so2Stroke = isCastle ? '#C084FC' : '#7A4972';
+  const axisFill = isCastle ? '#C5BACF' : '#6D5C4B';
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="w-full h-auto"
+      role="img"
+      aria-label={mode === 'traffic' ? '24小時交通化學指紋 NO2 與 CO 曲線' : '24小時工業燃煤指紋 SO2 曲線'}
+    >
+      <rect
+        x={padL}
+        y={padT}
+        width={plotW}
+        height={plotH}
+        rx="4"
+        fill={isCastle ? '#120E1D' : '#FBF7EE'}
+        stroke={isCastle ? '#4D3F68' : '#DFD1B8'}
+        strokeWidth="1"
+      />
+
+      {[0.25, 0.5, 0.75].map((ratio) => {
+        const y = padT + plotH * ratio;
+        return (
+          <line
+            key={ratio}
+            x1={padL}
+            y1={y}
+            x2={padL + plotW}
+            y2={y}
+            stroke={isCastle ? '#302647' : '#E7DCC7'}
+            strokeDasharray="3 3"
+            strokeWidth="0.8"
+          />
+        );
+      })}
+
+      {mode === 'traffic' ? (
+        <>
+          <rect
+            x={xForHour(7)}
+            y={padT}
+            width={xForHour(9) - xForHour(7)}
+            height={plotH}
+            fill={isCastle ? '#B89962' : '#C98A32'}
+            opacity={isCastle ? '0.16' : '0.14'}
+          />
+          <rect
+            x={xForHour(17)}
+            y={padT}
+            width={xForHour(19) - xForHour(17)}
+            height={plotH}
+            fill={isCastle ? '#B89962' : '#C98A32'}
+            opacity={isCastle ? '0.16' : '0.14'}
+          />
+          <text
+            x={xForHour(8)}
+            y={padT + 10}
+            textAnchor="middle"
+            fontSize="8"
+            fill={isCastle ? '#E3C27A' : '#8C5A21'}
+          >
+            早尖峰
+          </text>
+          <text
+            x={xForHour(18)}
+            y={padT + 10}
+            textAnchor="middle"
+            fontSize="8"
+            fill={isCastle ? '#E3C27A' : '#8C5A21'}
+          >
+            晚尖峰
+          </text>
+        </>
+      ) : null}
+
+      <line
+        x1={activeX}
+        y1={padT}
+        x2={activeX}
+        y2={padT + plotH}
+        stroke={isCastle ? '#D8B878' : '#B3833A'}
+        strokeWidth="1.4"
+        strokeDasharray="3 2"
+      />
+
+      {mode === 'traffic' ? (
+        <>
+          <path d={coPath} fill="none" stroke={coStroke} strokeWidth="1.8" strokeDasharray="4 2.5" />
+          <path d={no2Path} fill="none" stroke={no2Stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          {series.map((pt) => {
+            const isCur = pt.hour === activeHour;
+            return (
+              <circle
+                key={pt.hour}
+                cx={xForHour(Number(pt.hour))}
+                cy={yNo2(pt.no2)}
+                r={isCur ? 3.8 : 2.1}
+                fill={isCur ? '#F5CF7B' : no2Stroke}
+                stroke={isCastle ? '#120E1D' : '#332419'}
+                strokeWidth={isCur ? 1.2 : 0.5}
+              />
+            );
+          })}
+          {activePt ? (
+            <circle
+              cx={xForHour(Number(activePt.hour))}
+              cy={yCo(activePt.co)}
+              r="3.2"
+              fill={coStroke}
+              stroke={isCastle ? '#120E1D' : '#FFFBF2'}
+              strokeWidth="1"
+            />
+          ) : null}
+        </>
+      ) : (
+        <>
+          {so2Area ? (
+            <path d={so2Area} fill={isCastle ? '#C084FC' : '#B3833A'} opacity="0.16" />
+          ) : null}
+          <path d={so2Path} fill="none" stroke={so2Stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          {series.map((pt) => {
+            const isCur = pt.hour === activeHour;
+            return (
+              <circle
+                key={pt.hour}
+                cx={xForHour(Number(pt.hour))}
+                cy={ySo2(pt.so2)}
+                r={isCur ? 3.8 : 2.1}
+                fill={isCur ? '#F5CF7B' : so2Stroke}
+                stroke={isCastle ? '#120E1D' : '#332419'}
+                strokeWidth={isCur ? 1.2 : 0.5}
+              />
+            );
+          })}
+        </>
+      )}
+
+      <text x={padL - 4} y={padT + 9} textAnchor="end" fontSize="9.5" fill={axisFill} fontFamily="monospace">
+        {mode === 'traffic' ? Math.round(maxNo2) : maxSo2.toFixed(1)}
+      </text>
+      <text x={padL - 4} y={padT + plotH} textAnchor="end" fontSize="9.5" fill={axisFill} fontFamily="monospace">
+        0
+      </text>
+
+      {[0, 6, 12, 18, 23].map((h) => (
+        <text
+          key={h}
+          x={xForHour(h)}
+          y={height - 5}
+          textAnchor="middle"
+          fontSize="9.5"
+          fill={isCastle ? '#C5BACF' : '#5C4B3B'}
+          fontFamily="monospace"
+        >
+          {String(h).padStart(2, '0')}時
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+export default function PollutionSourceDetective({
+  countyName,
+  metric,
+  palette,
+  worldTheme = 'papercraft',
+  snapshot,
+  timeSlot,
+  onClose,
+}: PollutionSourceDetectiveProps) {
+  const [activeTab, setActiveTab] = useState<'detective' | 'stations'>('detective');
+  const isCastle = worldTheme === 'castlevania';
+
+  const analysis = useMemo(
+    () => analyzePollutionSources(countyName, timeSlot.date, timeSlot.hour),
+    [countyName, timeSlot.date, timeSlot.hour]
+  );
+
+  const stations = useMemo(() => getStationsForCounty(countyName), [countyName]);
+
+  if (!analysis) return null;
+
+  const {
+    zoneLabel,
+    currentReading,
+    teds,
+    hourlySeries,
+    trafficPeakInsight,
+    industrialSo2Insight,
+    stationGroupAverages,
+    trafficIncrementPm25,
+    trafficIncrementNo2,
+    industrialIncrementPm25,
+    industrialIncrementSo2,
+    backgroundCheck,
+    powerPlantCorrelations,
+  } = analysis;
+
+  const chartSeries = hourlySeries.map((pt) => ({
+    hour: pt.hour,
+    no2: pt.reading.no2,
+    co: pt.reading.co,
+    so2: pt.reading.so2,
+  }));
+
+  const maxGroupPm25 = Math.max(25, ...stationGroupAverages.map((g) => g.pm25));
+  const topPlants = powerPlantCorrelations.slice(0, 4);
+
+  return (
+    <section
+      data-testid="pollution-source-detective"
+      aria-label={`${countyName} 污染成因偵探手札`}
+      className="desk-cardstock scroll-mt-20 rounded-xl p-4 sm:p-5"
+    >
+      {/* Header Band */}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD1B8] pb-3 castle:border-[#3D3155]">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#B3833A]/50 bg-[#B3833A]/15 px-2 py-0.5 text-[11px] font-semibold text-[#5E3E12] castle:border-[#B89962]/55 castle:bg-[#2A203E] castle:text-[#E8C984]">
+              <Search className="h-3 w-3" aria-hidden="true" />
+              污染成因偵探手札
+            </span>
+            <h2 className="font-serif text-lg font-bold text-[#332419] castle:text-[#F2D591]">
+              {countyName}
+            </h2>
+            <span className="text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
+              {zoneLabel}空品區 · {stations.length} 座測站 · {timeSlot.date.replace(/-/g, '/')}{' '}
+              {timeSlot.hour}:00
+            </span>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#5E4D3D] castle:text-[#C5BACF]">
+            <span className="inline-flex items-center gap-1">
+              <Compass
+                className="h-3.5 w-3.5 text-[#3B6253] castle:text-[#5FD9A6]"
+                aria-hidden="true"
+              />
+              {formatWindCompass(currentReading.wd)} ({currentReading.wd}°) · 風速{' '}
+              <span className="font-mono font-semibold tabular-nums castle:text-[#F0E8D8]">
+                {currentReading.ws} m/s
+              </span>
+            </span>
+            <span
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${VERDICT_STYLES[backgroundCheck.verdictCode]}`}
+            >
+              判讀：{backgroundCheck.verdictLabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div
+            className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 text-xs castle:border-[#4A3C63] castle:bg-[#141020]"
+            role="tablist"
+            aria-label="縣市檢視分頁"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'detective'}
+              onClick={() => setActiveTab('detective')}
+              className={`rounded-md px-2.5 py-1 font-medium transition-colors whitespace-nowrap ${
+                activeTab === 'detective'
+                  ? 'bg-[#FFFBF2] text-[#332419] shadow-xs castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                  : 'text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+              }`}
+            >
+              成因溯源（4大證據）
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'stations'}
+              onClick={() => setActiveTab('stations')}
+              className={`rounded-md px-2.5 py-1 font-medium transition-colors whitespace-nowrap ${
+                activeTab === 'stations'
+                  ? 'bg-[#FFFBF2] text-[#332419] shadow-xs castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                  : 'text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+              }`}
+            >
+              境內測站明細 ({stations.length})
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#CBBBA0] bg-[#FFFBF2] px-2.5 py-1.5 text-xs font-medium text-[#332419] hover:bg-[#EFE5D3] transition-colors whitespace-nowrap shrink-0 castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E5DBEE] castle:hover:bg-[#2B2240]"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>關閉</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Compact 7-Pollutant Ribbon */}
+      <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-7">
+        {POLLUTANT_LIST.map((p) => {
+          const val = currentReading[p.key];
+          const active = p.key === metric;
+          const swatch = getPollutantColor(p.key, val, palette, worldTheme);
+          return (
+            <div
+              key={p.key}
+              className={`rounded-lg border px-2.5 py-1.5 ${
+                active
+                  ? 'border-[#332419] bg-[#FFFBF2] castle:border-[#D8B878] castle:bg-[#241B38]'
+                  : 'border-[#E2D6C0] bg-[#FBF6EB]/85 castle:border-[#3D3155] castle:bg-[#181325]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[11px] font-medium text-[#6D5C4B] castle:text-[#BEB2D1]">
+                  {p.shortLabel}
+                </span>
+                <span
+                  className="h-2.5 w-2.5 rounded-xs border border-[#332419]/30 castle:border-[#8E77A8]"
+                  style={{ backgroundColor: swatch }}
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="mt-0.5 font-mono text-sm font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+                {formatPollutantValue(p.key, val)}
+              </div>
+              <div className="text-[10px] text-[#8B7B68] castle:text-[#A99CBE]">{p.unit}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      {activeTab === 'detective' ? (
+        <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {/* EVIDENCE 1: MOENV TEDS Emission Inventory Structure */}
+          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155]">
+              <div className="flex items-center gap-1.5">
+                <PieChart
+                  className="h-4 w-4 text-[#9A3412] castle:text-[#E56B7A]"
+                  aria-hidden="true"
+                />
+                <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+                  1. 官方排放清冊結構 (TEDS)
+                </h3>
+              </div>
+              <span className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">
+                點・線・面污染源佔比
+              </span>
+            </div>
+
+            <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row">
+              <TedsDonutSvg
+                point={teds.point}
+                line={teds.line}
+                area={teds.area}
+                isCastle={isCastle}
+              />
+
+              <div className="w-full flex-1 space-y-2.5 text-xs">
+                {[
+                  {
+                    label: '點源（電廠／大型工廠）',
+                    pct: teds.point,
+                    color: isCastle ? '#E05A47' : '#B4533C',
+                  },
+                  {
+                    label: '線源（汽機車／柴油大貨車）',
+                    pct: teds.line,
+                    color: isCastle ? '#E5A93B' : '#C98A32',
+                  },
+                  {
+                    label: '面源（餐飲油煙／營建揚塵）',
+                    pct: teds.area,
+                    color: isCastle ? '#49B58C' : '#4C7A67',
+                  },
+                ].map((item) => (
+                  <div key={item.label}>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span className="font-medium text-[#332419] castle:text-[#F0E8D8]">
+                        {item.label}
+                      </span>
+                      <span className="font-mono font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+                        {item.pct}%
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE0CE] castle:bg-[#2B2240]">
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${item.pct}%`, backgroundColor: item.color }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-2.5 text-right text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
+              出處：環境部空氣污染物排放清冊 TEDS 13.0
+            </div>
+          </div>
+
+          {/* EVIDENCE 2: 24-Hour Chemical Fingerprint Curves (NO2/CO & SO2) */}
+          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155]">
+              <div className="flex items-center gap-1.5">
+                <Activity
+                  className="h-4 w-4 text-[#B4533C] castle:text-[#FF7A66]"
+                  aria-hidden="true"
+                />
+                <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+                  2. 24 小時化學指紋曲線
+                </h3>
+              </div>
+              <span className="font-mono text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">
+                目前標記 {timeSlot.hour}:00
+              </span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-1 text-[11px] whitespace-nowrap">
+                  <span className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                    交通特徵 (NO2 / CO)
+                  </span>
+                  <span className="font-mono text-[#B4533C] tabular-nums castle:text-[#FF8A75]">
+                    峰 {trafficPeakInsight.peakNo2} ppb
+                  </span>
+                </div>
+                <ChemicalFingerprintChart
+                  series={chartSeries}
+                  activeHour={timeSlot.hour}
+                  mode="traffic"
+                  isCastle={isCastle}
+                />
+                <p className="mt-1 text-[11px] leading-snug text-[#6D5C4B] castle:text-[#C5BACF]">
+                  {trafficPeakInsight.summary}
+                </p>
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-1 text-[11px] whitespace-nowrap">
+                  <span className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                    燃煤工業 (SO2)
+                  </span>
+                  <span className="font-mono text-[#7A4972] tabular-nums castle:text-[#C894FF]">
+                    峰 {industrialSo2Insight.peakSo2} ppb
+                  </span>
+                </div>
+                <ChemicalFingerprintChart
+                  series={chartSeries}
+                  activeHour={timeSlot.hour}
+                  mode="industrial"
+                  isCastle={isCastle}
+                />
+                <p className="mt-1 text-[11px] leading-snug text-[#6D5C4B] castle:text-[#C5BACF]">
+                  {industrialSo2Insight.summary}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* EVIDENCE 3: Station Type Comparison & Transboundary Background Check */}
+          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155]">
+              <div className="flex items-center gap-1.5">
+                <Radio
+                  className="h-4 w-4 text-[#3C6E91] castle:text-[#7CC8F8]"
+                  aria-hidden="true"
+                />
+                <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+                  3. 測站屬性對照與境內外判讀
+                </h3>
+              </div>
+              <span className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">
+                富貴角／馬祖迎風基準
+              </span>
+            </div>
+
+            <div className="mt-3 rounded-lg border border-[#E5D8C2] bg-[#F7F0E2] p-3 castle:border-[#3D3155] castle:bg-[#141020]">
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#E5D8C2] castle:border-[#3D3155] castle:bg-[#1C162B]">
+                  <div className="text-[10px] text-[#6D5C4B] castle:text-[#BEB2D1]">富貴角背景站</div>
+                  <div className="font-mono text-sm font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8]">
+                    {backgroundCheck.fugueiPm25 !== null
+                      ? `${backgroundCheck.fugueiPm25}`
+                      : '—'}
+                  </div>
+                  <div className="text-[10px] text-[#8B7B68] castle:text-[#A99CBE]">PM2.5 µg/m³</div>
+                </div>
+                <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#E5D8C2] castle:border-[#3D3155] castle:bg-[#1C162B]">
+                  <div className="text-[10px] text-[#6D5C4B] castle:text-[#BEB2D1]">馬祖背景站</div>
+                  <div className="font-mono text-sm font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8]">
+                    {backgroundCheck.matsuPm25 !== null ? `${backgroundCheck.matsuPm25}` : '—'}
+                  </div>
+                  <div className="text-[10px] text-[#8B7B68] castle:text-[#A99CBE]">PM2.5 µg/m³</div>
+                </div>
+                <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#B3833A]/60 castle:border-[#C9A66B]/65 castle:bg-[#231B36]">
+                  <div className="text-[10px] font-medium text-[#332419] castle:text-[#F2D591]">
+                    {countyName}
+                  </div>
+                  <div className="font-mono text-sm font-bold text-[#9A3412] tabular-nums castle:text-[#FF8A96]">
+                    {backgroundCheck.countyPm25}
+                  </div>
+                  <div className="text-[10px] text-[#8B7B68] castle:text-[#B4A7C9]">
+                    差值 {backgroundCheck.localExcessPm25 >= 0 ? '+' : ''}
+                    {backgroundCheck.localExcessPm25}
+                  </div>
+                </div>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#524336] castle:text-[#D5C9E2]">
+                {backgroundCheck.rationale}
+              </p>
+            </div>
+
+            <div className="mt-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+                <span className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                  同縣市測站類型 PM2.5 均值對照
+                </span>
+                <div className="flex flex-wrap gap-2 font-mono">
+                  {trafficIncrementNo2 !== null ? (
+                    <span className="text-[#B4533C] castle:text-[#FF8A75]">
+                      交通站 NO2 {trafficIncrementNo2 >= 0 ? '+' : ''}
+                      {trafficIncrementNo2} ppb
+                    </span>
+                  ) : null}
+                  {industrialIncrementSo2 !== null ? (
+                    <span className="text-[#6E4F7D] castle:text-[#C894FF]">
+                      工業站 SO2 {industrialIncrementSo2 >= 0 ? '+' : ''}
+                      {industrialIncrementSo2} ppb
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              {stationGroupAverages.map((grp) => {
+                const meta = STATION_TYPE_META[grp.type];
+                const barColor = isCastle
+                  ? CASTLE_STATION_TYPE_COLORS[grp.type] ?? meta.color
+                  : meta.color;
+                const widthPct = Math.min(100, Math.round((grp.pm25 / maxGroupPm25) * 100));
+                return (
+                  <div key={grp.type} className="space-y-0.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium" style={{ color: barColor }}>
+                        {meta.label}（{grp.count} 站）
+                      </span>
+                      <span className="font-mono text-[#332419] tabular-nums castle:text-[#E8DFF2]">
+                        PM2.5 <strong>{grp.pm25}</strong> · NO2 {grp.no2} · SO2 {grp.so2}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE0CE] castle:bg-[#2B2240]">
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${widthPct}%`, backgroundColor: barColor }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+
+              {trafficIncrementPm25 !== null || industrialIncrementPm25 !== null ? (
+                <div className="pt-1 text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                  {trafficIncrementPm25 !== null
+                    ? `交通測站較一般站 PM2.5 ${trafficIncrementPm25 >= 0 ? `高出 +${trafficIncrementPm25}` : `低 ${trafficIncrementPm25}`} µg/m³；`
+                    : ''}
+                  {industrialIncrementPm25 !== null
+                    ? `工業測站較一般站 PM2.5 ${industrialIncrementPm25 >= 0 ? `高出 +${industrialIncrementPm25}` : `低 ${industrialIncrementPm25}`} µg/m³。`
+                    : ''}
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {/* EVIDENCE 4: Thermal Power Plant Capacity Load & Upwind Vector */}
+          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155]">
+              <div className="flex items-center gap-1.5">
+                <Factory
+                  className="h-4 w-4 text-[#8C5E22] castle:text-[#D8B878]"
+                  aria-hidden="true"
+                />
+                <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+                  4. {isCastle ? '煉金黑塔電廠負載與上下風關聯' : '火力電廠運轉率與上下風關聯'}
+                </h3>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">
+                <Wind className="h-3 w-3" aria-hidden="true" />
+                {formatWindCompass(currentReading.wd)}流向分析
+              </span>
+            </div>
+
+            <div className="mt-3 space-y-2.5">
+              {topPlants.map((item) => {
+                const barColor =
+                  item.loadPct >= 80
+                    ? isCastle
+                      ? '#E05A47'
+                      : '#C95A49'
+                    : item.loadPct >= 60
+                      ? isCastle
+                        ? '#E5A93B'
+                        : '#D48C3B'
+                      : isCastle
+                        ? '#49B58C'
+                        : '#4C7A67';
+                return (
+                  <div
+                    key={item.plant.id}
+                    className={`rounded-lg border px-3 py-2 ${
+                      item.isUpwind
+                        ? 'border-[#C98A32]/65 bg-[#FBF2DF] castle:border-[#C9A66B]/65 castle:bg-[#261D38]'
+                        : 'border-[#E6DAC5] bg-[#FAF5EA]/70 castle:border-[#3D3155] castle:bg-[#141020]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Flame
+                          className={`h-3.5 w-3.5 ${
+                            item.isUpwind
+                              ? 'text-[#B4533C] castle:text-[#FF7A66]'
+                              : 'text-[#8E7B65] castle:text-[#9889B0]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className="text-xs font-bold text-[#332419] castle:text-[#F0E8D8]">
+                          {item.plant.name}
+                        </span>
+                        <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                          {item.plant.fuel} · {item.plant.capacityMW.toLocaleString()} MW
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        {item.isUpwind ? (
+                          <span className="rounded-sm border border-[#B4533C]/40 bg-[#B4533C]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#8F3522] castle:border-[#FF7A66]/50 castle:bg-[#3A1622] castle:text-[#FF9EAA]">
+                            位於上風處 · {item.distanceKm} km
+                          </span>
+                        ) : (
+                          <span className="font-mono text-[10px] text-[#7A6855] tabular-nums castle:text-[#A99CBE]">
+                            距離 {item.distanceKm} km
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-1.5 flex items-center gap-2.5">
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E8DEC9] castle:bg-[#2B2240]">
+                        <div
+                          className="h-full rounded-full"
+                          style={{ width: `${item.loadPct}%`, backgroundColor: barColor }}
+                        />
+                      </div>
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#332419] tabular-nums whitespace-nowrap castle:text-[#E8DFF2]">
+                        <Gauge
+                          className="h-3 w-3 text-[#8C5E22] castle:text-[#D8B878]"
+                          aria-hidden="true"
+                        />
+                        {item.loadPct}% · {item.statusLabel}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-2.5 text-right text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
+              出處：台灣電力公司各機組即時發電量（001.json）與測站風向
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-4">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+              境內測站明細與屬性分類
+            </h3>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+              <span>● 一般站</span>
+              <span>▲ 交通站</span>
+              <span>■ 工業站</span>
+              <span>◆ 背景站</span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-[#DDD1BC] bg-[#FFFBF2] castle:border-[#4A3C63] castle:bg-[#171226]">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#E3D7C3] bg-[#F2E9D8] text-[#5C4E41] castle:border-[#3D3155] castle:bg-[#221A34] castle:text-[#D8B878]">
+                  <th className="px-3 py-2 font-medium">測站</th>
+                  <th className="px-3 py-2 font-medium">屬性</th>
+                  <th className="px-3 py-2 text-right font-mono font-medium">AQI</th>
+                  <th className="px-3 py-2 text-right font-mono font-medium">PM2.5</th>
+                  <th className="px-3 py-2 text-right font-mono font-medium">O3</th>
+                  <th className="px-3 py-2 text-right font-mono font-medium">NO2</th>
+                  <th className="px-3 py-2 text-right font-mono font-medium">SO2</th>
+                  <th className="px-3 py-2 text-right font-medium">風場</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#ECE3D3] castle:divide-[#2D2342]">
+                {stations.map((st) => {
+                  const stReading = snapshot?.stations[st.name];
+                  const meta = STATION_TYPE_META[st.type];
+                  const typeColor = isCastle
+                    ? CASTLE_STATION_TYPE_COLORS[st.type] ?? meta.color
+                    : meta.color;
+                  const shapeSymbol =
+                    meta.shape === 'circle'
+                      ? '●'
+                      : meta.shape === 'triangle'
+                        ? '▲'
+                        : meta.shape === 'square'
+                          ? '■'
+                          : '◆';
+
+                  return (
+                    <tr key={st.id} className="hover:bg-[#F5EEE0] castle:hover:bg-[#251D38]">
+                      <td className="px-3 py-2 font-medium text-[#332419] whitespace-nowrap castle:text-[#F0E8D8]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin
+                            className="h-3 w-3 text-[#7D6C5A] castle:text-[#B4A7C9]"
+                            aria-hidden="true"
+                          />
+                          {st.name}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        <span style={{ color: typeColor }} className="font-medium">
+                          {shapeSymbol} {meta.label}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+                        {formatPollutantValue('aqi', stReading?.aqi)}
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE]">
+                        {formatPollutantValue('pm25', stReading?.pm25)}
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE]">
+                        {formatPollutantValue('o3', stReading?.o3)}
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE]">
+                        {formatPollutantValue('no2', stReading?.no2)}
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE]">
+                        {formatPollutantValue('so2', stReading?.so2)}
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono text-[#6D5C4B] whitespace-nowrap tabular-nums castle:text-[#B4A7C9]">
+                        {stReading
+                          ? `${formatWindCompass(stReading.wd)} ${stReading.ws}m/s`
+                          : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
