@@ -111,7 +111,7 @@ test('valid-time lookup rejects missing hours and steps only across available ho
   });
 });
 
-test('URL search params serialize and parse cleanly with fallback validation', () => {
+test('URL search params serialize comparison state only (no palette/theme) and parse legacy keys cleanly', () => {
   const available = {
     '2025-12-10': ['06', '18'],
     '2026-07-18': ['08', '14'],
@@ -136,14 +136,32 @@ test('URL search params serialize and parse cleanly with fallback validation', (
     county: '台中市',
   });
 
+  // Personal visual preference (palette / theme) must NEVER leak into share URLs
+  assert.doesNotMatch(query, /palette=/);
+  assert.doesNotMatch(query, /theme=/);
+  assert.match(query, /timeA=2026-07-18_08/);
+  assert.match(query, /timeB=2026-07-18_14/);
+  assert.match(query, /region=central/);
+
   const parsed = parseUrlState(new URLSearchParams(query), available, defaults);
   assert.equal(parsed.mode, 'swipe');
   assert.equal(parsed.metric, 'o3');
-  assert.equal(parsed.palette, 'official');
+  assert.equal(parsed.palette, 'watercolor');
   assert.deepEqual(parsed.timeA, { date: '2026-07-18', hour: '08' });
   assert.deepEqual(parsed.timeB, { date: '2026-07-18', hour: '14' });
   assert.equal(parsed.zone, 'central');
   assert.equal(parsed.county, '臺中市');
+
+  // Legacy URLs with tA / tB / zone / palette still parse gracefully
+  const legacyParsed = parseUrlState(
+    new URLSearchParams('mode=swipe&tA=2026-07-18_08&tB=2026-07-18_14&zone=central&palette=official'),
+    available,
+    defaults
+  );
+  assert.equal(legacyParsed.palette, 'official');
+  assert.equal(legacyParsed.zone, 'central');
+  assert.deepEqual(legacyParsed.timeA, { date: '2026-07-18', hour: '08' });
+  assert.deepEqual(legacyParsed.timeB, { date: '2026-07-18', hour: '14' });
 
   const invalid = parseUrlState(
     new URLSearchParams('mode=invalid&tA=2025-12-10_99&metric=unknown'),

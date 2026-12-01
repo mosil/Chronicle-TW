@@ -444,7 +444,7 @@ export default function PollutionSourceDetective({
   const maxGroupPm25 = Math.max(25, ...stationGroupAverages.map((g) => g.pm25));
   const topPlants = powerPlantCorrelations.slice(0, 4);
 
-  const powerHref = isCastle ? '/power?theme=castlevania' : '/power';
+  const powerHref = '/power';
 
   return (
     <section

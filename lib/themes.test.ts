@@ -164,7 +164,7 @@ test('selectRepresentativeSpirits spaces spirits cleanly and always preserves ho
   assert.equal(hoveredPicked.some((s) => s.countyName === '屏東縣'), true);
 });
 
-test('URL serialization & parsing roundtrips ?theme=castlevania and accepts ?theme=ghost without losing state', () => {
+test('URL share serialization omits theme & palette while parseUrlState stays backward-compatible with legacy ?theme=', () => {
   const availableDates = { '2025-12-10': ['06', '18'] };
   const defaults: AppUrlState = {
     theme: 'papercraft',
@@ -181,21 +181,34 @@ test('URL serialization & parsing roundtrips ?theme=castlevania and accepts ?the
   const castlevaniaState: AppUrlState = {
     ...defaults,
     theme: 'castlevania',
+    palette: 'official',
     tab: 'params',
     mode: 'swipe',
     metric: 'pm25',
     county: '高雄市',
   };
 
+  // Share links MUST exclude personal preferences (theme / palette)
   const qs = serializeUrlState(castlevaniaState);
-  assert.match(qs, /theme=castlevania/);
+  assert.doesNotMatch(qs, /theme=/);
+  assert.doesNotMatch(qs, /palette=/);
 
   const parsed = parseUrlState(new URLSearchParams(qs), availableDates, defaults);
-  assert.equal(parsed.theme, 'castlevania');
+  assert.equal(parsed.theme, 'papercraft');
+  assert.equal(parsed.palette, 'watercolor');
   assert.equal(parsed.tab, 'params');
   assert.equal(parsed.mode, 'swipe');
   assert.equal(parsed.metric, 'pm25');
   assert.equal(parsed.county, '高雄市');
+
+  // Legacy shared URLs containing ?theme=castlevania or ?theme=ghost remain backward-compatible
+  const parsedLegacyCastlevania = parseUrlState(
+    new URLSearchParams('theme=castlevania&tab=params&county=高雄市'),
+    availableDates,
+    defaults
+  );
+  assert.equal(parsedLegacyCastlevania.theme, 'castlevania');
+  assert.equal(parsedLegacyCastlevania.county, '高雄市');
 
   const parsedGhostAlias = parseUrlState(
     new URLSearchParams('theme=ghost&tab=home&county=花蓮縣'),
@@ -205,9 +218,10 @@ test('URL serialization & parsing roundtrips ?theme=castlevania and accepts ?the
   assert.equal(parsedGhostAlias.theme, 'castlevania');
   assert.equal(parsedGhostAlias.county, '花蓮縣');
 
-  // Default papercraft omits ?theme= to stay clean and backward-compatible
+  // Default state omits theme & palette cleanly
   const defaultQs = serializeUrlState(defaults);
   assert.doesNotMatch(defaultQs, /theme=/);
+  assert.doesNotMatch(defaultQs, /palette=/);
   const parsedDefault = parseUrlState(new URLSearchParams(defaultQs), availableDates, defaults);
   assert.equal(parsedDefault.theme, 'papercraft');
 });

@@ -1,6 +1,6 @@
 # 主題 B：惡靈風（暗黑古堡古墓 × 動態靈體異象，已上線可切換）
 
-> **主題識別碼**：`castlevania`（網址參數同時相容 `?theme=castlevania` 與 `?theme=ghost`）
+> **主題識別碼**：`castlevania`（個人主題偏好儲存於瀏覽器 `localStorage` 跨頁記憶、日常瀏覽網址列不附帶 `?theme=`；仍向下相容舊版 `?theme=castlevania` 與 `?theme=ghost` 連結，落地套用後自動清理回純淨網址）
 > **目前狀態**：**已完成（已上線可切換）**（隸屬 [Step 4：多世界觀主題引擎](../steps/step-4-world-themes.md)）。
 > **實作原則**：本主題以**獨立佈景層（`data-world-theme="castlevania"`）與 `lib/themes.ts` 主題設定檔**實作，完整保留既有主題 A（`01-papercraft.md`）的所有版面結構與功能。
 
@@ -58,4 +58,4 @@
 
 - 延續主題 A 已驗證的繪圖效能經驗：**禁止**在 SVG `<pattern>` 內放置 `<feTurbulence>`，亦**禁止**替單一縣市或數十條風軌套用高耗能 `<feGaussianBlur>`，改以純向量漸層（`radialGradient` / `linearGradient`）與疊層透明描邊呈現月光、靈體與魂火發光感。
 - 所有動態效果（蝙蝠盤旋、幽靈漂浮、怨靈盤旋、魔爐煙塵）均納入 `@media (prefers-reduced-motion: reduce)` 靜止防護，且所有 `<defs>` ID 嚴格加註 `${mapId}-` 前綴避免並排與拉簾模式衝突。
-- 必須支援無縫切換回主題 A（`papercraft`），且網址參數（`?theme=castlevania` 或 `?theme=ghost`）可完整保留並分享。
+- 必須支援無縫切換回主題 A（`papercraft`），所有個人視覺偏好（主題、色階、圖層開關、2.5D 立體俯視、RPG 副標）一律透過 `localStorage` 跨 `/`、`/air`、`/power` 自動記住且不污染網址列；若開啟舊版 `?theme=castlevania` 或 `?theme=ghost` 連結，仍自動套用並以 `history.replaceState` 整理回純淨路徑。

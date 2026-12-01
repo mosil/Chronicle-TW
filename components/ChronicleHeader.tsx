@@ -72,9 +72,6 @@ export default function ChronicleHeader({
   const activeVolume = CHRONICLE_VOLUMES.find((v) => v.id === activeRoute) ?? null;
   const ActiveVolumeIcon = activeVolume ? activeVolume.icon : Library;
 
-  const buildThemedHref = (baseHref: string) =>
-    isCastle ? `${baseHref}?theme=castlevania` : baseHref;
-
   const iconSrc = iconStage === 'primary' ? '/chronicle-icon.png' : '/app-icon.jpg';
 
   // 點擊外部或按下 Escape 關閉書目下拉選單
@@ -131,7 +128,7 @@ export default function ChronicleHeader({
           className="flex min-w-0 items-center gap-1.5 sm:gap-2.5"
         >
           <Link
-            href={buildThemedHref('/')}
+            href="/"
             data-testid="family-brand-link"
             className="inline-flex items-center gap-2 rounded-lg py-1 font-serif text-base font-bold tracking-wide text-[#F9EBD2] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap shrink-0 sm:text-lg castle:text-[#F6E8CC] castle:hover:text-white castle:focus-visible:outline-[#E5C17B]"
           >
@@ -227,7 +224,7 @@ export default function ChronicleHeader({
                     return (
                       <Link
                         key={vol.id}
-                        href={buildThemedHref(vol.href)}
+                        href={vol.href}
                         role="menuitem"
                         aria-current={isCurrent ? 'page' : undefined}
                         data-testid={`volume-menu-item-${vol.id}`}
@@ -273,7 +270,7 @@ export default function ChronicleHeader({
 
                 <div className="border-t border-[#DFCEB2] bg-[#F5ECDB] p-1.5 castle:border-[#392D52] castle:bg-[#130E20]">
                   <Link
-                    href={buildThemedHref('/')}
+                    href="/"
                     role="menuitem"
                     aria-current={activeRoute === 'home' ? 'page' : undefined}
                     data-testid="volume-menu-item-home"

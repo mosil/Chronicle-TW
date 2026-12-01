@@ -7,6 +7,7 @@ import {
   BarChart3,
   Building2,
   CalendarClock,
+  Database,
   ExternalLink,
   FilePenLine,
   Filter,
@@ -29,6 +30,7 @@ import {
   buildGitHubIssueSubmissionUrl,
   buildMediaSearchUrl,
   collectAdvocacyGroupCounts,
+  computeAdvocacyCoverageStats,
   computeEventAirQualityCrossRef,
   computeTermAdvocacyDensity,
   dateToTimelineFraction,
@@ -121,6 +123,12 @@ export default function AdvocacyChroniclePanel({
   const verifiedEvents = useMemo(
     () => ADVOCACY_EVENTS_DATA.events.filter((ev) => validateAdvocacyEvent(ev).valid),
     []
+  );
+
+  // Transparent coverage stats across the full public chronicle database
+  const coverageStats = useMemo(
+    () => computeAdvocacyCoverageStats(verifiedEvents),
+    [verifiedEvents]
   );
 
   // Event counts per county for clear county selector labeling
@@ -348,42 +356,104 @@ export default function AdvocacyChroniclePanel({
   return (
     <div className="min-w-0 max-w-full space-y-4" data-testid="advocacy-chronicle-panel">
       {/* =====================================================================
-          CARD 1: Header, Metric Toggle, Opt-in Party Band Switch, GitHub CTA & Filters
+          TRANSPARENT DATABASE COVERAGE BAR (Dual Theme: Papercraft / Castlevania)
+      ===================================================================== */}
+      <div
+        data-testid="advocacy-coverage-bar"
+        className="flex flex-col gap-2.5 rounded-xl border border-[#D4C3A3] bg-gradient-to-r from-[#F9F2E3] via-[#FDF8EC] to-[#F6ECDA] px-4 py-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between castle:border-[#4D3D6A] castle:from-[#1B142C] castle:via-[#221936] castle:to-[#1A1329]"
+      >
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[#4A3B2D] castle:text-[#DCD1EA]">
+          <span className="inline-flex items-center gap-1.5 font-serif font-bold text-[#332419] castle:text-[#F2D591]">
+            <Database
+              className="h-3.5 w-3.5 shrink-0 text-[#9A3412] castle:text-[#E5C17A]"
+              aria-hidden="true"
+            />
+            <span>公開編年史覆蓋統計</span>
+          </span>
+          <span className="hidden text-[#C5B293] sm:inline castle:text-[#584875]" aria-hidden="true">
+            •
+          </span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              目前共收錄{' '}
+              <strong
+                data-testid="coverage-total-count"
+                className="font-mono font-bold text-[#332419] tabular-nums castle:text-[#FFF3D1]"
+              >
+                {coverageStats.totalEvents}
+              </strong>{' '}
+              筆公開紀錄
+            </span>
+            <span className="text-[#C5B293] castle:text-[#584875]" aria-hidden="true">
+              ｜
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <ShieldCheck
+                className="h-3.5 w-3.5 shrink-0 text-[#2E6B52] castle:text-[#6EE7B7]"
+                aria-hidden="true"
+              />
+              <span>
+                已直連查證{' '}
+                <strong
+                  data-testid="coverage-verified-count"
+                  className="font-mono font-bold text-[#1E5641] tabular-nums castle:text-[#7EF0C0]"
+                >
+                  {coverageStats.directVerifiedCount}
+                </strong>{' '}
+                筆
+              </span>
+            </span>
+            <span className="text-[#C5B293] castle:text-[#584875]" aria-hidden="true">
+              ｜
+            </span>
+            <span>
+              涵蓋{' '}
+              <strong
+                data-testid="coverage-counties-count"
+                className="font-mono font-bold text-[#332419] tabular-nums castle:text-[#FFF3D1]"
+              >
+                {coverageStats.countiesCount}
+              </strong>{' '}
+              縣市
+            </span>
+          </div>
+        </div>
+
+        <a
+          href={githubIssueUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="github-submit-event-link"
+          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#B68438]/80 bg-gradient-to-b from-[#FBF0D6] to-[#EFE0BE] px-3 py-1.5 text-xs font-semibold text-[#4A2E0D] shadow-2xs transition-colors hover:from-[#FFF6E2] hover:to-[#F3E3BD] whitespace-nowrap shrink-0 sm:self-center castle:border-[#C9A66B]/80 castle:from-[#2C2042] castle:to-[#1E1630] castle:text-[#F4D99B] castle:hover:border-[#E8C984]"
+        >
+          <FilePenLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>發現遺漏？附新聞連結協助補登</span>
+          <ExternalLink className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+        </a>
+      </div>
+
+      {/* =====================================================================
+          CARD 1: Header, Metric Toggle, Opt-in Party Band Switch & Filters
       ===================================================================== */}
       <section className="desk-cardstock max-w-full overflow-hidden rounded-xl p-4">
         <div className="space-y-3 border-b border-[#DFD1B8] pb-3.5 castle:border-[#3D3155]">
-          {/* Row 1: Title + Subtitle (left) + Transparent GitHub Submission CTA (right) */}
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="inline-flex items-center gap-1.5 font-serif text-base font-bold text-[#332419] castle:text-[#F2D591]">
-                  <Scale
-                    className="h-4 w-4 shrink-0 text-[#9A3412] castle:text-[#E5C17A]"
-                    aria-hidden="true"
-                  />
-                  <span>{selectedCounty} · 環團空污發聲與空品編年史（2014–2026）</span>
-                </h2>
-                <span className="rounded-md border border-[#D4C4A8] bg-[#F5ECDB] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#5C4B3B] tabular-nums whitespace-nowrap castle:border-[#4E4068] castle:bg-[#231B36] castle:text-[#D9C8EE]">
-                  符合篩選 {filteredEvents.length} 筆
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
-                將歷年實際空品曲線、法定任期區間與可查證之公民環團倡議並置對照；僅呈現客觀數據與原始新聞出處，不下主觀政治定論。
-              </p>
+          {/* Row 1: Title + Subtitle */}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="inline-flex items-center gap-1.5 font-serif text-base font-bold text-[#332419] castle:text-[#F2D591]">
+                <Scale
+                  className="h-4 w-4 shrink-0 text-[#9A3412] castle:text-[#E5C17A]"
+                  aria-hidden="true"
+                />
+                <span>{selectedCounty} · 環團空污發聲與空品編年史（2014–2026）</span>
+              </h2>
+              <span className="rounded-md border border-[#D4C4A8] bg-[#F5ECDB] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#5C4B3B] tabular-nums whitespace-nowrap castle:border-[#4E4068] castle:bg-[#231B36] castle:text-[#D9C8EE]">
+                符合篩選 {filteredEvents.length} 筆
+              </span>
             </div>
-
-            {/* MIT Open-Source Transparent Submission CTA */}
-            <a
-              href={githubIssueUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="github-submit-event-link"
-              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#B68438]/75 bg-gradient-to-b from-[#FBF0D6] to-[#EFE0BE] px-2.5 py-1.5 text-xs font-semibold text-[#4A2E0D] shadow-2xs hover:from-[#FFF6E2] hover:to-[#F3E3BD] transition-colors whitespace-nowrap shrink-0 castle:border-[#C9A66B]/75 castle:from-[#2C2042] castle:to-[#1E1630] castle:text-[#F4D99B] castle:hover:border-[#E8C984]"
-            >
-              <FilePenLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>發現遺漏事件？附新聞連結協助補登</span>
-              <ExternalLink className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
-            </a>
+            <p className="mt-1 text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
+              將歷年實際空品曲線、法定任期區間與可查證之公民環團倡議並置對照；僅呈現客觀數據與原始新聞出處，不下主觀政治定論。
+            </p>
           </div>
 
           {/* Row 2: County Picker + Opt-in Party Bands Toggle + Curve Metric Switch */}

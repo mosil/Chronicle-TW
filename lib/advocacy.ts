@@ -750,6 +750,46 @@ export function collectAdvocacyGroups(
   return collectAdvocacyGroupCounts(events, county).map((g) => g.name);
 }
 
+export interface AdvocacyCoverageStats {
+  totalEvents: number;
+  directVerifiedCount: number;
+  searchFallbackCount: number;
+  countiesCount: number;
+  groupsCount: number;
+}
+
+/**
+ * Computes transparent coverage statistics for the advocacy chronicle dataset:
+ * total records, live-verified direct links, search-fallback records, distinct counties, and NGOs.
+ */
+export function computeAdvocacyCoverageStats(
+  events: AdvocacyEventRecord[]
+): AdvocacyCoverageStats {
+  const counties = new Set<string>();
+  const groups = new Set<string>();
+  let directVerifiedCount = 0;
+
+  for (const ev of events) {
+    if (ev.county) counties.add(normalizeCountyName(ev.county));
+    if (Array.isArray(ev.groups)) {
+      for (const g of ev.groups) {
+        if (g && g.trim()) groups.add(g.trim());
+      }
+    }
+    if (ev.linkVerified === true) {
+      directVerifiedCount += 1;
+    }
+  }
+
+  return {
+    totalEvents: events.length,
+    directVerifiedCount,
+    searchFallbackCount: events.length - directVerifiedCount,
+    countiesCount: counties.size,
+    groupsCount: groups.size,
+  };
+}
+
 /**
  * Builds the transparent MIT open-source GitHub Issue submission URL pre-filled in
  * Taiwanese Traditional Chinese requiring verifiable public news sources.

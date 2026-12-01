@@ -1,46 +1,64 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { resolveWorldTheme, WORLD_THEME_STORAGE_KEY } from '@/lib/themes';
+import {
+  cleanBrowserUrlQuery,
+  readUserPreferences,
+  writeUserPreferences,
+} from '@/lib/preferences';
+import { resolveWorldTheme } from '@/lib/themes';
 import type { WorldThemeId } from '@/lib/types';
+
+export interface UseWorldThemeOptions {
+  /**
+   * 頁面掛載後若網址列帶有舊版 ?theme= 參數，是否自動於套用後整理回乾淨路徑。
+   * 預設為 true（如首頁 /）；若該頁會一併解析其他分享參數（如 /power），可設為 false 交由主頁統一清理。
+   */
+  cleanLegacyQueryOnMount?: boolean;
+}
 
 /**
  * 全站共用的雙世界觀主題 Hook（papercraft ⇄ castlevania）：
- * - 優先讀取 URL ?theme= 參數
- * - 未指定時於掛載後安全退回 localStorage 偏好，避免 SSR Hydration 差異
- * - 切換主題時同步寫入 localStorage 與網址參數，保留既有其他 query string
+ * - 個人主題偏好一律儲存於 localStorage，絕不寫入網址列（維持乾淨路徑 /、/air、/power）
+ * - 掛載時安全讀取 localStorage，避免 SSR Hydration 差異
+ * - 向下相容舊版帶 ?theme=castlevania|ghost 之分享網址：套用並寫入偏好後隨即清理網址列
  */
-export function useWorldTheme() {
-  const searchParams = useSearchParams();
+export function useWorldTheme(options: UseWorldThemeOptions = {}) {
+  const { cleanLegacyQueryOnMount = true } = options;
   const rootRef = useRef<HTMLDivElement | null>(null);
-
-  const initialParam = searchParams?.get('theme');
-  const hasExplicitParam =
-    initialParam === 'papercraft' || initialParam === 'castlevania' || initialParam === 'ghost';
-
-  const [worldTheme, setWorldTheme] = useState<WorldThemeId>(() =>
-    hasExplicitParam ? resolveWorldTheme(initialParam) : 'papercraft'
-  );
+  const [worldTheme, setWorldTheme] = useState<WorldThemeId>('papercraft');
 
   useEffect(() => {
-    if (hasExplicitParam || typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return;
     let rafId = 0;
-    try {
-      const saved = window.localStorage.getItem(WORLD_THEME_STORAGE_KEY);
-      if (saved === 'castlevania' || saved === 'papercraft') {
-        const resolved = resolveWorldTheme(saved);
+
+    const params = new URLSearchParams(window.location.search);
+    const rawParam = params.get('theme');
+    const hasLegacyThemeParam =
+      rawParam === 'papercraft' || rawParam === 'castlevania' || rawParam === 'ghost';
+
+    if (hasLegacyThemeParam) {
+      const resolved = resolveWorldTheme(rawParam);
+      writeUserPreferences({ theme: resolved });
+      rafId = window.requestAnimationFrame(() => {
+        setWorldTheme(resolved);
+      });
+      if (cleanLegacyQueryOnMount) {
+        cleanBrowserUrlQuery(window);
+      }
+    } else {
+      const prefs = readUserPreferences();
+      if (prefs.theme !== 'papercraft') {
         rafId = window.requestAnimationFrame(() => {
-          setWorldTheme(resolved);
+          setWorldTheme(prefs.theme);
         });
       }
-    } catch {
-      // 忽略私密視窗或 iframe 環境之儲存空間存取限制
     }
+
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [hasExplicitParam]);
+  }, [cleanLegacyQueryOnMount]);
 
   const handleChangeWorldTheme = useCallback((nextTheme: WorldThemeId) => {
     const rootEl = rootRef.current;
@@ -48,32 +66,14 @@ export function useWorldTheme() {
       rootEl.dataset.themeSwitching = 'true';
     }
     setWorldTheme(nextTheme);
+    writeUserPreferences({ theme: nextTheme });
 
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(WORLD_THEME_STORAGE_KEY, nextTheme);
-      } catch {
-        // 忽略儲存空間存取限制
-      }
-      try {
-        const url = new URL(window.location.href);
-        if (nextTheme === 'castlevania') {
-          url.searchParams.set('theme', 'castlevania');
-        } else {
-          url.searchParams.delete('theme');
-        }
-        const nextUrl = `${url.pathname}${url.search}`;
-        window.history.replaceState(null, '', nextUrl);
-      } catch {
-        // 忽略歷史紀錄更新異常
-      }
-      if (rootEl) {
+    if (typeof window !== 'undefined' && rootEl) {
+      window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
-          window.requestAnimationFrame(() => {
-            delete rootEl.dataset.themeSwitching;
-          });
+          delete rootEl.dataset.themeSwitching;
         });
-      }
+      });
     }
   }, []);
 

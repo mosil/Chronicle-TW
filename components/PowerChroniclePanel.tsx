@@ -57,10 +57,8 @@ export default function PowerChroniclePanel({
     };
   }, [filteredEvents]);
 
-  const buildAirTrendHref = (county: string) => {
-    const base = `/air?tab=terms&sub=trends&county=${encodeURIComponent(county)}`;
-    return isCastle ? `${base}&theme=castlevania` : base;
-  };
+  const buildAirTrendHref = (county: string) =>
+    `/air?tab=terms&sub=trends&county=${encodeURIComponent(county)}`;
 
   return (
     <div className="space-y-5" data-testid="power-chronicle-panel">

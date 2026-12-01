@@ -108,6 +108,9 @@ npm run lint
    - 於 Cloudflare Pages 建立 Deploy Hook 並存入 GitHub Repository Secret `CF_PAGES_DEPLOY_HOOK` 後，即可透過以下任一方式觸發正式部署（`.github/workflows/release-deploy.yml` 會先重跑完整測試與建置，全數通過才呼叫 Deploy Hook）：
      - **方式 A（版本標籤發布）**：`git tag v1.0.0 && git push origin v1.0.0`
      - **方式 B（網頁手動觸發）**：前往 GitHub 專案的 **Actions** ➔ 選取 **Release Deploy（條件觸發正式部署）** ➔ 點選 **Run workflow**。
+6. **全雲端環團編年史歷史回補與每週新聞自動 PR（免本機執行）**：
+   - 支援於 GitHub **Actions** 手動觸發 **Advocacy Chronicle Backfill & Link Upgrade PR**（`.github/workflows/advocacy-backfill-pr.yml`，可選 `upgrade` 現有連結直連升級或 `backfill` 指定年份歷史回補），以及每週一自動執行的 **Weekly Advocacy News Scout PR**（`.github/workflows/weekly-advocacy-scout.yml`）；兩者皆須通過 HTTP 200 與網頁 `<title>` 關鍵詞實測驗證、`npm run verify:links` 與單元測試後才開立審核用 Pull Request（無異動時不建立空白 PR）。
+   - **初次啟用權限設定**：請前往 GitHub 專案的 **`Settings` ➔ `Actions` ➔ `General` ➔ `Workflow permissions`**，勾選 **`Allow GitHub Actions to create and approve pull requests`**。
 
 ### 4. 跨電腦協作與規格文件導覽
 

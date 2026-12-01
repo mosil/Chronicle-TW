@@ -48,6 +48,10 @@
 - **強制必填欄位**：發生日期（`YYYY-MM-DD`）、正規化縣市名稱（以「臺」開頭）、事件標題、行動類型（`protest`／`press`／`hearing`）、參與環保團體名單、訴求對象（`local_gov`／`central_gov`／`facility`／`candidates`）、中性客觀摘要，以及**可公開查證之新聞媒體或官方新聞稿 `https://` 原始網址**。
 - **語氣與中立要求**：摘要限以客觀事實描述訴求重點與時間地點，不得包含主觀政治評論、謾罵或未經查證之臆測。
 
+### 3.3 全雲端歷史回補、直連升級與每週自動 PR 審核流程
+- 維護者可於 GitHub **Actions** 手動執行 **Advocacy Chronicle Backfill & Link Upgrade PR**（`.github/workflows/advocacy-backfill-pr.yml`），選擇 `upgrade`（將現有 `linkVerified: false` 條目升級為實測直連）或 `backfill`（輸入指定年份自動回補公開報導）；系統僅於實測通過 HTTP 200 與網頁 `<title>` 關鍵詞核對，且通過 `npm run verify:links` 與單元測試後才開立 Pull Request 供人工複核合併。
+- **GitHub Repository 權限提醒**：欲讓自動化工作流程能建立 Pull Request，請於 GitHub 專案的 **`Settings` ➔ `Actions` ➔ `General` ➔ `Workflow permissions`** 勾選 **`Allow GitHub Actions to create and approve pull requests`**。
+
 ---
 
 ## 4. 提交 Pull Request 前的驗證清單
@@ -55,13 +59,16 @@
 送出 Pull Request 前，請於本機執行並確認以下檢查全數通過：
 
 ```bash
-# 1. 執行全站純邏輯、公式與資料結構單元測試
+# 1. 執行環團編年史真實連結與零猜測 ID 查核
+npm run verify:links
+
+# 2. 執行全站純邏輯、公式與資料結構單元測試
 npx --yes tsx --test lib/*.test.ts
 
-# 2. 驗證 Next.js TypeScript 型別與正式環境建置
+# 3. 驗證 Next.js TypeScript 型別與正式環境建置
 npm run build
 
-# 3. 執行 ESLint 程式碼品質檢查
+# 4. 執行 ESLint 程式碼品質檢查
 npm run lint
 ```
 

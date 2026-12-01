@@ -7,6 +7,7 @@ import {
   buildMediaSearchUrl,
   collectAdvocacyGroupCounts,
   collectAdvocacyGroups,
+  computeAdvocacyCoverageStats,
   computeDaysBeforeNearestElection,
   computeEventAirQualityCrossRef,
   computeTermAdvocacyDensity,
@@ -25,8 +26,20 @@ import {
 import {
   dedupeAndFilterCandidates,
   formatScoutIssueMarkdown,
+  formatWeeklyPrMarkdown,
   parseRssItems,
+  scoutAndVerifyNewEvents,
 } from '../scripts/scout-advocacy-news.mjs';
+import {
+  backfillYearEvents,
+  formatBackfillPrMarkdown,
+  inferCountyFromText,
+  inferTargetsFromText,
+  isDuplicateAdvocacyCandidate,
+  isWithin90DaysBeforeElection,
+  matchAdvocacyGroups,
+  upgradeUnverifiedEvents,
+} from '../scripts/backfill-advocacy-events.mjs';
 
 const REQUIRED_12_COUNTIES = [
   '臺中市',
@@ -364,4 +377,261 @@ test('scout-advocacy-news.mjs parses RSS XML, deduplicates existing records, and
   });
   assert.ok(md.includes('絕不會自動覆寫 `public/data/events/advocacy_events.json`'));
   assert.ok(md.includes('台灣護樹團體聯盟'));
+});
+
+test('computeAdvocacyCoverageStats computes accurate total, verified, fallback, county, and NGO counts', () => {
+  const stats = computeAdvocacyCoverageStats(ADVOCACY_EVENTS_DATA.events);
+  assert.equal(stats.totalEvents, ADVOCACY_EVENTS_DATA.events.length);
+  assert.equal(stats.totalEvents, 52);
+  assert.equal(stats.directVerifiedCount + stats.searchFallbackCount, stats.totalEvents);
+  assert.equal(stats.countiesCount, 12);
+  assert.ok(stats.groupsCount >= 22);
+
+  const mixed = computeAdvocacyCoverageStats([
+    { ...ADVOCACY_EVENTS_DATA.events[0], linkVerified: true },
+    { ...ADVOCACY_EVENTS_DATA.events[1], linkVerified: false },
+  ]);
+  assert.equal(mixed.totalEvents, 2);
+  assert.equal(mixed.directVerifiedCount, 1);
+  assert.equal(mixed.searchFallbackCount, 1);
+});
+
+test('backfill helpers accurately detect 90-day pre-election windows, NGOs (including tree-protection), counties, and duplicates', () => {
+  // 2024-01-13 election: 90 days before is 2023-10-15
+  assert.equal(isWithin90DaysBeforeElection('2023-10-15'), true);
+  assert.equal(isWithin90DaysBeforeElection('2024-01-13'), true);
+  assert.equal(isWithin90DaysBeforeElection('2023-10-14'), false);
+  assert.equal(isWithin90DaysBeforeElection('2024-01-14'), false);
+
+  const treeGroups = matchAdvocacyGroups('松菸護樹志工團與護樹聯盟赴臺中市府要求中火減煤');
+  assert.ok(treeGroups.includes('松菸護樹志工團'));
+  assert.ok(treeGroups.includes('台灣護樹團體聯盟'));
+
+  const southGroups = matchAdvocacyGroups('南部反空污要求興達電廠加速除役');
+  assert.ok(southGroups.includes('南部反空污大聯盟'));
+
+  assert.equal(inferCountyFromText('中火二期燃氣環評在台中市引發關注'), '臺中市');
+  assert.equal(inferCountyFromText('興達電廠與大林蒲居民發起連署'), '高雄市');
+
+  const targets = inferTargetsFromText('環團向環境部與台中市府要求台電中火減煤');
+  assert.ok(targets.includes('local_gov'));
+  assert.ok(targets.includes('central_gov'));
+  assert.ok(targets.includes('facility'));
+
+  const sampleEv = ADVOCACY_EVENTS_DATA.events[0];
+  assert.equal(
+    isDuplicateAdvocacyCandidate(
+      {
+        date: sampleEv.date,
+        county: sampleEv.county,
+        title: `${sampleEv.title} - 公視新聞網`,
+        sourceUrl: 'https://example.org/new-url',
+      },
+      ADVOCACY_EVENTS_DATA.events
+    ),
+    true
+  );
+  assert.equal(
+    isDuplicateAdvocacyCandidate(
+      {
+        date: '2024-06-18',
+        county: '花蓮縣',
+        title: '花蓮全新獨立空品監測公民行動發表會',
+        sourceUrl: 'https://e-info.org.tw/node/unique-999',
+      },
+      ADVOCACY_EVENTS_DATA.events
+    ),
+    false
+  );
+});
+
+test('upgradeUnverifiedEvents upgrades ONLY on HTTP 200 + title keyword match and strictly refuses on mismatch/404/Google wrapper', async () => {
+  const sampleEvents = [
+    {
+      ...ADVOCACY_EVENTS_DATA.events[0],
+      id: 'evt-upgrade-ok',
+      linkVerified: false,
+      verifyKeywords: ['松菸', '護樹'],
+    },
+    {
+      ...ADVOCACY_EVENTS_DATA.events[1],
+      id: 'evt-upgrade-mismatch',
+      linkVerified: false,
+      verifyKeywords: ['松菸護樹', '綠肺'],
+    },
+    {
+      ...ADVOCACY_EVENTS_DATA.events[2],
+      id: 'evt-upgrade-404',
+      linkVerified: false,
+      verifyKeywords: ['禁燒生煤', '六輕'],
+    },
+  ];
+
+  const mockFetch = (async (url: string) => {
+    const decoded = decodeURIComponent(url);
+    if (url.includes('news.google.com/rss/search')) {
+      if (decoded.includes('松菸 護樹')) {
+        return new Response(
+          `<?xml version="1.0"?><rss><channel><item>
+            <title>松菸護樹保衛都市綠肺行動登場 - 公視新聞網</title>
+            <link>https://news.pts.org.tw/article/verified-songyan</link>
+            <pubDate>Wed, 21 Jan 2015 08:00:00 GMT</pubDate>
+            <source>公視新聞網</source>
+          </item></channel></rss>`,
+          { status: 200 }
+        );
+      }
+      if (decoded.includes('松菸護樹')) {
+        return new Response(
+          `<?xml version="1.0"?><rss><channel><item>
+            <title>無關體育新聞標題 - 測試媒體</title>
+            <link>https://news.pts.org.tw/article/wrong-title</link>
+            <pubDate>Tue, 21 Apr 2015 08:00:00 GMT</pubDate>
+            <source>測試媒體</source>
+          </item></channel></rss>`,
+          { status: 200 }
+        );
+      }
+      return new Response(
+        `<?xml version="1.0"?><rss><channel><item>
+          <title>雲林六輕禁燒生煤 - 測試媒體</title>
+          <link>https://news.pts.org.tw/article/missing-404</link>
+          <pubDate>Tue, 19 May 2015 08:00:00 GMT</pubDate>
+          <source>測試媒體</source>
+        </item></channel></rss>`,
+        { status: 200 }
+      );
+    }
+
+    if (url === 'https://news.pts.org.tw/article/verified-songyan') {
+      const resp = new Response(
+        '<html><head><title>松菸護樹保衛都市綠肺行動登場｜公視新聞網</title></head></html>',
+        { status: 200 }
+      );
+      Object.defineProperty(resp, 'url', { value: url });
+      return resp;
+    }
+    if (url === 'https://news.pts.org.tw/article/wrong-title') {
+      const resp = new Response(
+        '<html><head><title>職棒開幕戰降雨延賽公告</title></head></html>',
+        { status: 200 }
+      );
+      Object.defineProperty(resp, 'url', { value: url });
+      return resp;
+    }
+    return new Response('Not Found', { status: 404 });
+  }) as unknown as typeof fetch;
+
+  const result = await upgradeUnverifiedEvents(sampleEvents, {
+    fetchImpl: mockFetch,
+    limit: 10,
+    throttleMs: 0,
+  });
+
+  assert.equal(result.upgraded.length, 1);
+  assert.equal(result.skipped.length, 2);
+
+  const upgradedEv = result.events.find((e) => e.id === 'evt-upgrade-ok');
+  assert.ok(upgradedEv);
+  assert.equal(upgradedEv.linkVerified, true);
+  assert.equal(upgradedEv.sourceUrl, 'https://news.pts.org.tw/article/verified-songyan');
+
+  const mismatchEv = result.events.find((e) => e.id === 'evt-upgrade-mismatch');
+  assert.ok(mismatchEv);
+  assert.equal(mismatchEv.linkVerified, false);
+  assert.equal(mismatchEv.sourceUrl, sampleEvents[1].sourceUrl);
+
+  const notFoundEv = result.events.find((e) => e.id === 'evt-upgrade-404');
+  assert.ok(notFoundEv);
+  assert.equal(notFoundEv.linkVerified, false);
+  assert.equal(notFoundEv.sourceUrl, sampleEvents[2].sourceUrl);
+
+  const prMd = formatBackfillPrMarkdown({
+    mode: 'upgrade',
+    runDateIso: '2026-12-01',
+    processedCount: 3,
+    upgraded: result.upgraded,
+    skipped: result.skipped,
+    totalAfter: result.events.length,
+    verifiedAfter: 1,
+  });
+  assert.ok(prMd.includes('實測直連驗證'));
+  assert.ok(prMd.includes('https://news.pts.org.tw/article/verified-songyan'));
+});
+
+test('backfillYearEvents and scoutAndVerifyNewEvents strictly verify articles and build PR markdown', async () => {
+  const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+  <rss version="2.0"><channel>
+    <item>
+      <title>台灣護樹團體聯盟聯合環團於臺中發起都市綠肺抗空污記者會 - 環境資訊中心</title>
+      <link>https://e-info.org.tw/node/verified-2024-tree</link>
+      <pubDate>Thu, 15 Aug 2024 03:00:00 GMT</pubDate>
+      <source>環境資訊中心</source>
+      <description>台灣護樹團體聯盟與中臺灣環團呼籲市府保留老樹降低熱島與空污。</description>
+    </item>
+    <item>
+      <title>爭好氣聯盟呼籲中火減煤卻跳轉錯題頁 - 公視新聞網</title>
+      <link>https://news.pts.org.tw/article/mismatched-topic</link>
+      <pubDate>Fri, 16 Aug 2024 03:00:00 GMT</pubDate>
+      <source>公視新聞網</source>
+      <description>爭好氣聯盟召開記者會。</description>
+    </item>
+  </channel></rss>`;
+
+  const mockFetch = (async (url: string) => {
+    if (url.includes('news.google.com/rss/search')) {
+      return new Response(rssXml, { status: 200 });
+    }
+    if (url === 'https://e-info.org.tw/node/verified-2024-tree') {
+      const resp = new Response(
+        '<html><head><title>台灣護樹團體聯盟於臺中發起都市綠肺抗空污記者會｜環境資訊中心</title></head></html>',
+        { status: 200 }
+      );
+      Object.defineProperty(resp, 'url', { value: url });
+      return resp;
+    }
+    if (url === 'https://news.pts.org.tw/article/mismatched-topic') {
+      const resp = new Response(
+        '<html><head><title>本週電影票房排行榜</title></head></html>',
+        { status: 200 }
+      );
+      Object.defineProperty(resp, 'url', { value: url });
+      return resp;
+    }
+    return new Response('Not Found', { status: 404 });
+  }) as unknown as typeof fetch;
+
+  const backfill = await backfillYearEvents(ADVOCACY_EVENTS_DATA.events, 2024, {
+    fetchImpl: mockFetch,
+    queries: ['台灣護樹團體聯盟 護樹'],
+    limit: 5,
+    throttleMs: 0,
+  });
+
+  assert.equal(backfill.added.length, 1);
+  assert.equal(backfill.added[0].county, '臺中市');
+  assert.equal(backfill.added[0].linkVerified, true);
+  assert.equal(backfill.added[0].isPreElection, false);
+  assert.ok(backfill.added[0].groups.includes('台灣護樹團體聯盟'));
+
+  const parsedItems = parseRssItems(rssXml, 'Google News｜測試');
+  const weekly = await scoutAndVerifyNewEvents(parsedItems, ADVOCACY_EVENTS_DATA.events, {
+    fetchImpl: mockFetch,
+    maxItems: 5,
+    throttleMs: 0,
+  });
+  assert.equal(weekly.addedEvents.length, 1);
+  assert.equal(weekly.skippedCandidates.length, 1);
+
+  const weeklyMd = formatWeeklyPrMarkdown({
+    runDateIso: '2026-12-01',
+    scannedFeeds: 7,
+    failedFeeds: [],
+    addedEvents: weekly.addedEvents,
+    skippedCandidates: weekly.skippedCandidates,
+    totalAfter: weekly.events.length,
+    verifiedAfter: 1,
+  });
+  assert.ok(weeklyMd.includes('每週環團空污與護樹公開報導自動補登'));
+  assert.ok(weeklyMd.includes('https://e-info.org.tw/node/verified-2024-tree'));
 });

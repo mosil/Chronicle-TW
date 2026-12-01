@@ -1,85 +1,103 @@
-name: Weekly Advocacy News Scout
+name: Weekly Advocacy News Scout PR
 
 on:
   schedule:
-    # 每週一臺灣時間上午 09:00（UTC 01:00）自動採集公開新聞草案
+    # 每週一臺灣時間上午 09:00（UTC 01:00）自動採集並實測驗證公開新聞，有新增時自動開立 PR
     - cron: '0 1 * * 1'
   workflow_dispatch:
 
 permissions:
-  contents: read
-  issues: write
+  contents: write
+  pull-requests: write
 
 jobs:
-  scout-news:
-    name: 採集本週環團空污與護樹公開新聞草案
+  scout-news-pr:
+    name: 每週採集環團空污與護樹公開報導並開立審核 PR
     runs-on: ubuntu-latest
     steps:
       - name: 檢出程式碼
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: 設定 Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: 執行現有編年史連結真實性查核
+      - name: 採集公開 RSS 並逐筆實測 HTTP 200 與標題關鍵詞核對
+        run: |
+          node scripts/scout-advocacy-news.mjs \
+            --apply-verified \
+            --limit 10 \
+            --summary-out weekly-pr-summary.md
+
+      - name: 檢查是否有新增通過實測之公開報導
+        id: check_diff
+        run: |
+          if git diff --quiet public/data/events/advocacy_events.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "ℹ️ 本週無新增且通過實測驗證之環團公開報導，不建立空白 PR。"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "✅ 本週發現新增且通過實測之公開報導，進入完整驗證與 PR 建立階段。"
+          fi
+
+      - name: 執行全站連結真實性查核
+        if: steps.check_diff.outputs.changed == 'true'
         run: npm run verify:links
 
-      - name: 採集公開 RSS 並產出待審核 Markdown 草案（絕不自動修改正式資料檔）
-        run: node scripts/scout-advocacy-news.mjs --out scout-report.md
+      - name: 執行環團編年史單元測試把關
+        if: steps.check_diff.outputs.changed == 'true'
+        run: npx --yes tsx --test lib/advocacy.test.ts
 
-      - name: 建立或更新 GitHub Issue 供人工審核補登
+      - name: 推送分支並建立或更新每週審核用 Pull Request
+        if: steps.check_diff.outputs.changed == 'true'
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('node:fs');
-            const body = fs.readFileSync('scout-report.md', 'utf8');
-            const labelName = 'advocacy-scout';
+            const { execFileSync } = require('node:child_process');
+
             const today = new Date().toISOString().slice(0, 10);
-            const title = `[每週新聞採集草案] 環團空污與護樹公開報導待審核（${today}）`;
+            const branchName = 'chore/weekly-advocacy-scout';
+            const prTitle = `docs(advocacy): 每週環團空污與護樹報導自動補登（${today}）`;
+            const body = fs.existsSync('weekly-pr-summary.md')
+              ? fs.readFileSync('weekly-pr-summary.md', 'utf8')
+              : '每週自動採集並通過實測驗證之環團空污與護樹事件補登。';
 
-            try {
-              await github.rest.issues.getLabel({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                name: labelName,
-              });
-            } catch {
-              await github.rest.issues.createLabel({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                name: labelName,
-                color: 'B68438',
-                description: '每週公開 RSS 自動採集之環團空污事件待人工審核草案',
-              });
-            }
+            execFileSync('git', ['config', 'user.name', 'github-actions[bot]'], { stdio: 'inherit' });
+            execFileSync('git', ['config', 'user.email', 'github-actions[bot]@users.noreply.github.com'], { stdio: 'inherit' });
+            execFileSync('git', ['checkout', '-B', branchName], { stdio: 'inherit' });
+            execFileSync('git', ['add', 'public/data/events/advocacy_events.json'], { stdio: 'inherit' });
+            execFileSync('git', ['commit', '-m', `docs(advocacy): weekly verified news scout (${today})`], { stdio: 'inherit' });
+            execFileSync('git', ['push', '--force', 'origin', branchName], { stdio: 'inherit' });
 
-            const existing = await github.rest.issues.listForRepo({
+            const existingPrs = await github.rest.pulls.list({
               owner: context.repo.owner,
               repo: context.repo.repo,
               state: 'open',
-              labels: labelName,
-              per_page: 5,
+              head: `${context.repo.owner}:${branchName}`,
             });
 
-            if (existing.data.length > 0) {
-              const target = existing.data[0];
-              await github.rest.issues.update({
+            if (existingPrs.data.length > 0) {
+              const target = existingPrs.data[0];
+              await github.rest.pulls.update({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                issue_number: target.number,
-                title,
+                pull_number: target.number,
+                title: prTitle,
                 body,
               });
-              core.info(`已更新既有待審核 Issue #${target.number}`);
+              core.info(`✅ 已更新每週審核 PR #${target.number}`);
             } else {
-              const created = await github.rest.issues.create({
+              const created = await github.rest.pulls.create({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                title,
+                title: prTitle,
+                head: branchName,
+                base: context.payload.repository.default_branch || 'main',
                 body,
-                labels: [labelName],
               });
-              core.info(`已建立新待審核 Issue #${created.data.number}`);
+              core.info(`✅ 已建立每週審核 PR #${created.data.number}`);
             }

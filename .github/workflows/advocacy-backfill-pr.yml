@@ -1,0 +1,149 @@
+name: Advocacy Chronicle Backfill & Link Upgrade PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '執行模式（upgrade：現有紀錄直連升級｜backfill：依年份歷史回補）'
+        required: true
+        default: 'upgrade'
+        type: choice
+        options:
+          - upgrade
+          - backfill
+      year:
+        description: '目標回補年份（僅 mode=backfill 時生效，例如 2024）'
+        required: false
+        default: '2024'
+        type: string
+      limit:
+        description: '單次最多處理或新增筆數（建議 10～20 避免請求過快）'
+        required: false
+        default: '15'
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  backfill-pr:
+    name: 環團編年史全雲端回補與直連升級 PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: 檢出程式碼
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 設定 Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 執行歷史回補或直連升級程式
+        env:
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_YEAR: ${{ inputs.year }}
+          INPUT_LIMIT: ${{ inputs.limit }}
+        run: |
+          if [ "$INPUT_MODE" = "backfill" ]; then
+            node scripts/backfill-advocacy-events.mjs \
+              --mode=backfill \
+              --year="$INPUT_YEAR" \
+              --limit="$INPUT_LIMIT" \
+              --summary-out=backfill-pr-summary.md
+          else
+            node scripts/backfill-advocacy-events.mjs \
+              --mode=upgrade \
+              --limit="$INPUT_LIMIT" \
+              --summary-out=backfill-pr-summary.md
+          fi
+
+      - name: 檢查是否有實際資料異動
+        id: check_diff
+        run: |
+          if git diff --quiet public/data/events/advocacy_events.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "ℹ️ 本次無新增或升級之實測驗證項目，略過開立空白 PR。"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "✅ 偵測到 public/data/events/advocacy_events.json 已更新，進入驗證與開立 PR 階段。"
+          fi
+
+      - name: 驗證所有連結真實性（HTTP 200 與標題關鍵詞核對）
+        if: steps.check_diff.outputs.changed == 'true'
+        run: npm run verify:links
+
+      - name: 執行環團編年史單元測試把關
+        if: steps.check_diff.outputs.changed == 'true'
+        run: npx --yes tsx --test lib/advocacy.test.ts
+
+      - name: 推送分支並建立或更新審核用 Pull Request
+        if: steps.check_diff.outputs.changed == 'true'
+        uses: actions/github-script@v7
+        env:
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_YEAR: ${{ inputs.year }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const { execFileSync } = require('node:child_process');
+
+            const mode = process.env.INPUT_MODE || 'upgrade';
+            const year = (process.env.INPUT_YEAR || '2024').replace(/[^0-9]/g, '') || '2024';
+            const today = new Date().toISOString().slice(0, 10);
+            const branchName =
+              mode === 'backfill'
+                ? `chore/advocacy-backfill-${year}`
+                : 'chore/advocacy-link-upgrade';
+
+            const prTitle =
+              mode === 'backfill'
+                ? `docs(advocacy): ${year} 年度環團空污事件實測回補（${today}）`
+                : `docs(advocacy): 環團空污編年史現有連結實測直連升級（${today}）`;
+
+            const commitMsg =
+              mode === 'backfill'
+                ? `docs(advocacy): backfill verified ${year} events via RSS`
+                : `docs(advocacy): upgrade verified direct links via RSS`;
+
+            const body = fs.existsSync('backfill-pr-summary.md')
+              ? fs.readFileSync('backfill-pr-summary.md', 'utf8')
+              : '自動化回補與連結實測升級 Pull Request。';
+
+            execFileSync('git', ['config', 'user.name', 'github-actions[bot]'], { stdio: 'inherit' });
+            execFileSync('git', ['config', 'user.email', 'github-actions[bot]@users.noreply.github.com'], { stdio: 'inherit' });
+            execFileSync('git', ['checkout', '-B', branchName], { stdio: 'inherit' });
+            execFileSync('git', ['add', 'public/data/events/advocacy_events.json'], { stdio: 'inherit' });
+            execFileSync('git', ['commit', '-m', commitMsg], { stdio: 'inherit' });
+            execFileSync('git', ['push', '--force', 'origin', branchName], { stdio: 'inherit' });
+
+            const existingPrs = await github.rest.pulls.list({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              head: `${context.repo.owner}:${branchName}`,
+            });
+
+            if (existingPrs.data.length > 0) {
+              const target = existingPrs.data[0];
+              await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: target.number,
+                title: prTitle,
+                body,
+              });
+              core.info(`✅ 已更新既有審核 PR #${target.number}`);
+            } else {
+              const created = await github.rest.pulls.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: prTitle,
+                head: branchName,
+                base: context.payload.repository.default_branch || 'main',
+                body,
+              });
+              core.info(`✅ 已建立新審核 PR #${created.data.number}`);
+            }

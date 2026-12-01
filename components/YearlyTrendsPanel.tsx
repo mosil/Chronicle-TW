@@ -1426,7 +1426,7 @@ export default function YearlyTrendsPanel({
               </div>
 
               <Link
-                href={isCastle ? '/power?theme=castlevania' : '/power'}
+                href="/power"
                 className="inline-flex items-center gap-1 font-semibold text-[#8A3B1E] hover:underline castle:text-[#E8C984]"
               >
                 <Zap className="h-3.5 w-3.5" aria-hidden="true" />

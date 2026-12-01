@@ -372,20 +372,54 @@ const VALID_TERM_SUBS = new Set(['duel', 'trends', 'chronicle']);
 const VALID_TERM_IDS = new Set(['2014-2018', '2018-2022', '2022-2026']);
 const VALID_SEASONS = new Set(['full', 'winter', 'months']);
 
+const AIR_SHARE_PARAM_KEYS = [
+  'tab',
+  'mode',
+  'metric',
+  'tA',
+  'tB',
+  'timeA',
+  'timeB',
+  'zone',
+  'region',
+  'county',
+  'termA',
+  'termB',
+  'season',
+  'termView',
+  'sub',
+  'citizen',
+  'activity',
+  'theme',
+  'palette',
+];
+
+export function hasAirShareParams(searchParams: URLSearchParams): boolean {
+  return AIR_SHARE_PARAM_KEYS.some((key) => searchParams.has(key));
+}
+
+/**
+ * 僅於使用者主動點擊「複製分享連結」時組裝該次探索／比對狀態查詢參數。
+ * 嚴格排除個人視覺偏好（theme、palette、圖層開關、2.5D 俯視、RPG 副標）。
+ */
 export function serializeUrlState(state: AppUrlState): string {
   const params = new URLSearchParams();
-  if (state.theme && state.theme !== 'papercraft') {
-    params.set('theme', state.theme);
-  }
   if (state.tab) {
     params.set('tab', state.tab);
+  } else if (state.mode === 'terms') {
+    params.set('tab', 'terms');
   }
-  params.set('mode', state.mode);
-  params.set('metric', state.metric);
-  params.set('palette', state.palette);
-  params.set('tA', formatTimeSlotKey(state.timeA));
-  if (state.mode !== 'single') {
-    params.set('tB', formatTimeSlotKey(state.timeB));
+  if (state.tab === 'params' || state.mode === 'split' || state.mode === 'swipe') {
+    params.set('mode', state.mode);
+  }
+  if (state.tab !== 'home') {
+    params.set('metric', state.metric);
+  }
+  if (state.tab !== 'terms' && state.mode !== 'terms') {
+    params.set('timeA', formatTimeSlotKey(state.timeA));
+    if (state.mode === 'split' || state.mode === 'swipe') {
+      params.set('timeB', formatTimeSlotKey(state.timeB));
+    }
   }
   if (state.tab === 'home') {
     if (state.citizenMode && state.citizenMode !== 'score') {
@@ -403,7 +437,7 @@ export function serializeUrlState(state: AppUrlState): string {
     if (state.termSub && state.termSub !== 'duel') params.set('sub', state.termSub);
   }
   if (state.zone !== 'all') {
-    params.set('zone', state.zone);
+    params.set('region', state.zone);
   }
   if (state.county) {
     params.set('county', normalizeCountyName(state.county));
@@ -416,6 +450,7 @@ export function parseUrlState(
   availableDates: Record<string, string[]>,
   defaults: AppUrlState
 ): AppUrlState {
+  // 向下相容舊版分享連結附帶之 ?theme= 參數
   const themeRaw = searchParams.get('theme');
   const theme =
     themeRaw && VALID_THEMES.has(themeRaw)
@@ -424,11 +459,6 @@ export function parseUrlState(
 
   const tabRaw = searchParams.get('tab');
   const modeRaw = searchParams.get('mode');
-  const mode: ViewMode =
-    modeRaw === 'single' || modeRaw === 'split' || modeRaw === 'swipe' || modeRaw === 'terms'
-      ? modeRaw
-      : defaults.mode;
-
   let tab: AppUrlState['tab'] = defaults.tab;
   if (tabRaw && VALID_TABS.has(tabRaw)) {
     tab = tabRaw as AppUrlState['tab'];
@@ -437,6 +467,13 @@ export function parseUrlState(
   } else if (modeRaw === 'split' || modeRaw === 'swipe') {
     tab = 'params';
   }
+
+  const mode: ViewMode =
+    modeRaw === 'single' || modeRaw === 'split' || modeRaw === 'swipe' || modeRaw === 'terms'
+      ? modeRaw
+      : tab === 'terms'
+        ? 'terms'
+        : defaults.mode;
 
   const citizenRaw = searchParams.get('citizen');
   const citizenMode =
@@ -466,14 +503,19 @@ export function parseUrlState(
   const metric: PollutantKey =
     metricRaw && metricRaw in POLLUTANT_CONFIGS ? (metricRaw as PollutantKey) : defaults.metric;
 
+  // 向下相容舊版分享連結附帶之 ?palette= 參數
   const paletteRaw = searchParams.get('palette');
   const palette: PaletteMode =
     paletteRaw === 'watercolor' || paletteRaw === 'official' ? paletteRaw : defaults.palette;
 
-  const timeA = parseTimeSlotKey(searchParams.get('tA'), availableDates) ?? defaults.timeA;
-  const timeB = parseTimeSlotKey(searchParams.get('tB'), availableDates) ?? defaults.timeB;
+  const timeA =
+    parseTimeSlotKey(searchParams.get('timeA') ?? searchParams.get('tA'), availableDates) ??
+    defaults.timeA;
+  const timeB =
+    parseTimeSlotKey(searchParams.get('timeB') ?? searchParams.get('tB'), availableDates) ??
+    defaults.timeB;
 
-  const zoneRaw = searchParams.get('zone');
+  const zoneRaw = searchParams.get('region') ?? searchParams.get('zone');
   const validZones = new Set(AIR_QUALITY_ZONES.map((z) => z.id));
   const zone: AirQualityZoneId =
     zoneRaw && validZones.has(zoneRaw as AirQualityZoneId)

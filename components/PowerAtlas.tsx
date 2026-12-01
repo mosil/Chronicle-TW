@@ -1,15 +1,16 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import {
   Activity,
   ArrowUpRight,
+  Check,
   GitCompareArrows,
   Info,
   Layers,
   ScrollText,
+  Share2,
   Wind,
   Zap,
 } from 'lucide-react';
@@ -20,6 +21,15 @@ import DuckCurveChart from '@/components/DuckCurveChart';
 import PowerTransitionPanel from '@/components/PowerTransitionPanel';
 import PowerChroniclePanel from '@/components/PowerChroniclePanel';
 import { useWorldTheme } from '@/hooks/useWorldTheme';
+import {
+  cleanBrowserUrlQuery,
+  hasPowerShareParams,
+  parsePowerShareParams,
+  POWER_SESSION_STATE_KEY,
+  readSessionState,
+  serializePowerShareParams,
+  writeSessionState,
+} from '@/lib/preferences';
 import {
   fetchPowerDaily,
   fetchPowerHistoryMix,
@@ -76,40 +86,35 @@ const FACILITY_LAYER_FILTERS: PowerEnergyCategory[] = [
   'nuclear',
 ];
 
-function parseSubTab(raw: string | null): PowerSubTab {
-  if (raw === 'transition' || raw === 'chronicle') return raw;
-  return 'live';
+interface PowerSessionState {
+  activeTab: PowerSubTab;
+  selectedHour: string;
+  yearA: number;
+  yearB: number;
+  selectedCounty: string;
+  selectedFacilityId: string | null;
 }
 
-function parseHour(raw: string | null): string {
-  if (!raw) return '13';
-  const num = Number(raw);
-  if (Number.isInteger(num) && num >= 0 && num <= 23) {
-    return String(num).padStart(2, '0');
-  }
-  return '13';
-}
-
-function parseYear(raw: string | null, fallback: number): number {
-  if (!raw) return fallback;
-  const num = Number(raw);
-  if (Number.isInteger(num) && num >= 2014 && num <= 2026) return num;
-  return fallback;
-}
+const DEFAULT_POWER_SHARE = {
+  tab: 'live' as PowerSubTab,
+  hour: '13',
+  yearA: 2014,
+  yearB: 2026,
+  county: '彰化縣',
+};
 
 export default function PowerAtlas() {
-  const searchParams = useSearchParams();
-  const { rootRef, worldTheme, isCastle, handleChangeWorldTheme } = useWorldTheme();
+  const { rootRef, worldTheme, isCastle, handleChangeWorldTheme } = useWorldTheme({
+    cleanLegacyQueryOnMount: false,
+  });
 
-  const [activeTab, setActiveTab] = useState<PowerSubTab>(() =>
-    parseSubTab(searchParams.get('tab'))
-  );
-  const [selectedHour, setSelectedHour] = useState<string>(() =>
-    parseHour(searchParams.get('hour'))
-  );
+  const [activeTab, setActiveTab] = useState<PowerSubTab>(DEFAULT_POWER_SHARE.tab);
+  const [selectedHour, setSelectedHour] = useState<string>(DEFAULT_POWER_SHARE.hour);
   const [isPlaying24h, setIsPlaying24h] = useState(false);
-  const [yearA, setYearA] = useState<number>(() => parseYear(searchParams.get('yA'), 2014));
-  const [yearB, setYearB] = useState<number>(() => parseYear(searchParams.get('yB'), 2026));
+  const [yearA, setYearA] = useState<number>(DEFAULT_POWER_SHARE.yearA);
+  const [yearB, setYearB] = useState<number>(DEFAULT_POWER_SHARE.yearB);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [lastShareUrl, setLastShareUrl] = useState('');
 
   // 靜態預聚合資料（預設先呈現內建示範資料，並自動嘗試從 NEXT_PUBLIC_DATA_BASE_URL 同步）
   const [liveData, setLiveData] = useState<PowerLiveFile>(POWER_LIVE_DATA);
@@ -123,10 +128,54 @@ export default function PowerAtlas() {
   );
   const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>('ch-offshore');
   const [hoveredFacilityId, setHoveredFacilityId] = useState<string | null>(null);
-  const [selectedCounty, setSelectedCounty] = useState<string>('彰化縣');
+  const [selectedCounty, setSelectedCounty] = useState<string>(DEFAULT_POWER_SHARE.county);
   const [hoveredCounty, setHoveredCounty] = useState<string | null>(null);
 
-  const hasInitialHourParam = Boolean(searchParams.get('hour'));
+  const hasHydratedRef = useRef(false);
+  const hasInitialHourParamRef = useRef(false);
+
+  // 掛載時還原分享參數或 sessionStorage 探索進度，套用後立刻整理網址列回乾淨 /power
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const hasIncoming = hasPowerShareParams(params);
+    hasInitialHourParamRef.current = params.has('hour');
+
+    const parsedShare = hasIncoming
+      ? parsePowerShareParams(params, DEFAULT_POWER_SHARE)
+      : null;
+    const savedSession = !hasIncoming
+      ? readSessionState<PowerSessionState>(POWER_SESSION_STATE_KEY)
+      : null;
+
+    if (window.location.search) {
+      cleanBrowserUrlQuery(window);
+    }
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (parsedShare) {
+        setActiveTab(parsedShare.tab);
+        setSelectedHour(parsedShare.hour);
+        setYearA(parsedShare.yearA);
+        setYearB(parsedShare.yearB);
+        if (parsedShare.county) setSelectedCounty(parsedShare.county);
+      } else if (savedSession) {
+        if (savedSession.activeTab) setActiveTab(savedSession.activeTab);
+        if (savedSession.selectedHour) setSelectedHour(savedSession.selectedHour);
+        if (typeof savedSession.yearA === 'number') setYearA(savedSession.yearA);
+        if (typeof savedSession.yearB === 'number') setYearB(savedSession.yearB);
+        if (savedSession.selectedCounty) setSelectedCounty(savedSession.selectedCounty);
+        if (savedSession.selectedFacilityId !== undefined) {
+          setSelectedFacilityId(savedSession.selectedFacilityId);
+        }
+      }
+      hasHydratedRef.current = true;
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isRemoteDataSourceConfigured()) return;
@@ -142,7 +191,7 @@ export default function PowerAtlas() {
       const daily = await fetchPowerDaily(targetDate);
       if (cancelled) return;
       setDailyData(daily);
-      if (live.dataMode === 'live' && daily.hours.length > 0 && !hasInitialHourParam) {
+      if (live.dataMode === 'live' && daily.hours.length > 0 && !hasInitialHourParamRef.current) {
         const latestHour = daily.hours[daily.hours.length - 1]?.hour;
         if (latestHour) setSelectedHour(latestHour);
       }
@@ -150,7 +199,7 @@ export default function PowerAtlas() {
     return () => {
       cancelled = true;
     };
-  }, [hasInitialHourParam]);
+  }, []);
 
   // 24 小時鴨子曲線輪播計時器
   useEffect(() => {
@@ -164,30 +213,41 @@ export default function PowerAtlas() {
     return () => window.clearInterval(timer);
   }, [isPlaying24h]);
 
-  // 同步網址參數，方便分享目前檢視分頁、時段與對比年份
+  // 平時操作以 sessionStorage 保留探索進度，絕不改寫網址列 querystring
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    params.set('tab', activeTab);
-    if (activeTab === 'live') {
-      params.set('hour', selectedHour);
-      params.delete('yA');
-      params.delete('yB');
-    } else if (activeTab === 'transition') {
-      params.set('yA', String(yearA));
-      params.set('yB', String(yearB));
-      params.delete('hour');
-    } else {
-      params.delete('hour');
-      params.delete('yA');
-      params.delete('yB');
+    if (!hasHydratedRef.current) return;
+    writeSessionState<PowerSessionState>(POWER_SESSION_STATE_KEY, {
+      activeTab,
+      selectedHour,
+      yearA,
+      yearB,
+      selectedCounty,
+      selectedFacilityId,
+    });
+  }, [activeTab, selectedHour, yearA, yearB, selectedCounty, selectedFacilityId]);
+
+  const handleCopyShareUrl = useCallback(async () => {
+    const qs = serializePowerShareParams({
+      tab: activeTab,
+      hour: selectedHour,
+      yearA,
+      yearB,
+      county: selectedCounty,
+    });
+    const fullUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}?${qs}`
+        : `?${qs}`;
+    setLastShareUrl(fullUrl);
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedUrl(true);
+      window.setTimeout(() => setCopiedUrl(false), 2200);
+    } catch {
+      setCopiedUrl(true);
+      window.setTimeout(() => setCopiedUrl(false), 2200);
     }
-    if (isCastle) params.set('theme', 'castlevania');
-    else params.delete('theme');
-    const qs = params.toString();
-    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-    window.history.replaceState(null, '', nextUrl);
-  }, [activeTab, selectedHour, yearA, yearB, isCastle]);
+  }, [activeTab, selectedHour, yearA, yearB, selectedCounty]);
 
   const currentHourRecord = useMemo(() => {
     return dailyData.hours.find((h) => h.hour === selectedHour) ?? dailyData.hours[13] ?? dailyData.hours[0];
@@ -235,10 +295,8 @@ export default function PowerAtlas() {
     });
   };
 
-  const buildAirLink = (county: string) => {
-    const base = `/air?tab=terms&sub=trends&county=${encodeURIComponent(county)}`;
-    return isCastle ? `${base}&theme=castlevania` : base;
-  };
+  const buildAirLink = (county: string) =>
+    `/air?tab=terms&sub=trends&county=${encodeURIComponent(county)}`;
 
   return (
     <div
@@ -253,6 +311,33 @@ export default function PowerAtlas() {
         activeRoute="power"
         worldTheme={worldTheme}
         onChangeWorldTheme={handleChangeWorldTheme}
+        rightSlot={
+          <button
+            type="button"
+            onClick={handleCopyShareUrl}
+            data-testid="power-copy-share-url-btn"
+            data-last-share-url={lastShareUrl}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-3 py-1.5 text-xs font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984]"
+          >
+            {copiedUrl ? (
+              <>
+                <Check
+                  className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6]"
+                  aria-hidden="true"
+                />
+                <span>已複製分享連結</span>
+              </>
+            ) : (
+              <>
+                <Share2
+                  className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
+                  aria-hidden="true"
+                />
+                <span>複製分享連結</span>
+              </>
+            )}
+          </button>
+        }
       />
 
       {/* VOL. 02 專頁高對比凹槽托盤子分頁列（與 /air 100% 一致） */}
@@ -628,7 +713,7 @@ export default function PowerAtlas() {
               </div>
             </div>
             <Link
-              href={isCastle ? '/air?theme=castlevania' : '/air'}
+              href="/air"
               className="inline-flex items-center gap-1 rounded-lg border border-[#6E533B] bg-[#312319] px-3 py-1.5 font-bold text-[#FCE6BA] hover:bg-[#422F22] castle:border-[#5D4C7A] castle:bg-[#221A34] castle:text-[#F4E1B2]"
             >
               <Wind className="h-3.5 w-3.5" aria-hidden="true" />

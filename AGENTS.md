@@ -16,9 +16,9 @@
   - `app/`：Next.js 多專頁路由進入點（`layout.tsx`、`page.tsx`、`air/page.tsx`、`power/page.tsx`、`globals.css`）
   - `components/`：共用麵包屑書目導覽列（`ChronicleHeader.tsx`）、高對比凹槽托盤子分頁列（`VolumeSubTabs.tsx`）、系列首頁（`ChronicleHomeHub.tsx`）、《島嶼電流》三主分頁互動元件（`PowerAtlas.tsx`、`PowerTaiwanMap.tsx`、`DuckCurveChart.tsx`、`PowerTransitionPanel.tsx`、`PowerChroniclePanel.tsx`），以及《島嶼氣息》全部互動 UI 元件（三主分頁、立體紙雕地圖、拉簾對比、任期對決、歷年年度趨勢、電廠減煤疊加、偵探面板、公式手札彈出視窗）
   - `hooks/`：共用 React Hooks（`useWorldTheme.ts`、`use-mobile.ts`）
-  - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`powerPlantHistory.ts`、`power.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
+  - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`preferences.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`powerPlantHistory.ts`、`power.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
   - `public/`：品牌與分享圖（`og-chronicle.png`、`chronicle-icon.png`、`og-cover.jpg`、`app-icon.jpg`、`og-power.png`）、`robots.txt`、`sitemap.xml`，以及 `public/data/` 靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`、`events/`、`power/`）
-  - `scripts/`：離線資料建置、官方歷年 CSV 清洗轉檔、真實連結查核與每週新聞採集程式（`build-seed-data.mjs`、`build-terms-data.mjs`、`import-moenv-history.mjs`、`import-power-history.mjs`、`verify-advocacy-links.mjs`、`scout-advocacy-news.mjs`）
+  - `scripts/`：離線資料建置、官方歷年 CSV 清洗轉檔、真實連結查核、每週新聞採集與歷史回補升級程式（`build-seed-data.mjs`、`build-terms-data.mjs`、`import-moenv-history.mjs`、`import-power-history.mjs`、`verify-advocacy-links.mjs`、`scout-advocacy-news.mjs`、`backfill-advocacy-events.mjs`）
   - `workers/air-cron/`：獨立純 Cloudflare Workers 定期排程子專案（同步環境部空品與台電即時電力雙管線，採獨立錯誤隔離；含 `wrangler.toml`、`wrangler.toml.example`、`src/index.ts`；已於根目錄 `tsconfig.json` `exclude` 隔離，不影響 Next.js 建置）
   - `docs/spec/`：分階段與分主題之完整系統規格書（含 `seo.md` 長期 SEO 規範）
   - `.agents/skills/env-check/SKILL.md`：跨電腦安全透明環境檢查指南
@@ -35,8 +35,8 @@
    - 必須持續使用本機離線 `taiwan-atlas` + `d3-geo` + `topojson-client` + `roughjs` 繪製立體紙雕向量地圖；**嚴禁**改用 Leaflet、Google Maps 圖磚底圖，亦不可於前端即時向外部網址抓取 TopoJSON。
    - 必須維持 `next.config.ts` 之 `output: 'export'`、`images: { unoptimized: true }`，以及 `app/layout.tsx` 採用標準 Google Fonts `<link>`（禁止改回 `next/font/google`，避免 Cloudflare Pages 建置中文字型切片失敗）。
 3. **保護已完成階段功能（變更前須確認）**：
-   - 全階段功能（Step 1 立體紙雕地圖、Step 2 任期對決與成因偵探、Step 2.5 生活體感首頁、Step 3 純 Cloudflare 排程與歷史 CSV 轉檔、Step 4 雙世界觀主題與生態／靈體特效、Step 5 環團空污事件編年史、Step 5.5 歷年年度趨勢複合圖、Step 6 火力電廠減煤與煤質改善對照、Step 7 VOL. 02《島嶼電流》全臺電力結構與能源轉型立體圖譜、Step 8 即時電力 R2 排程與能源署轉檔、麵包屑書目下拉切換器與 WCAG AA+ 高對比凹槽子分頁列）皆已完成並通過測試。
-   - **未經使用者明確同意，禁止擅自刪除、簡化或更動已完成階段的核心互動、視覺紙雕風格、高對比凹槽子分頁規格、導覽列零垂直捲軸防呆或既有網址參數相容性**。
+   - 全階段功能（Step 1 立體紙雕地圖、Step 2 任期對決與成因偵探、Step 2.5 生活體感首頁、Step 3 純 Cloudflare 排程與歷史 CSV 轉檔、Step 4 雙世界觀主題與生態／靈體特效、Step 5 環團空污事件編年史、Step 5.5 歷年年度趨勢複合圖、Step 6 火力電廠減煤與煤質改善對照、Step 7 VOL. 02《島嶼電流》全臺電力結構與能源轉型立體圖譜、Step 8 即時電力 R2 排程與能源署轉檔、麵包屑書目下拉切換器、WCAG AA+ 高對比凹槽子分頁列，以及個人偏好 `localStorage` 持久化與純淨網址＋按需分享連結機制）皆已完成並通過測試。
+   - **未經使用者明確同意，禁止擅自刪除、簡化或更動已完成階段的核心互動、視覺紙雕風格、高對比凹槽子分頁規格、導覽列零垂直捲軸防呆、純淨網址策略（不得自動於網址列寫入 `?theme=` 或即時查詢參數）或舊版分享網址向下相容性**。
 4. **多專頁 SEO 強制檢核**：
    - 往後**每新增任何新路由、新專題分冊或縣市登陸頁時，必須先查閱 `docs/spec/seo.md`**，完整設定該頁專屬 `metadata`、`alternates.canonical`、OpenGraph 圖卡、安全跳脫之 Schema.org JSON-LD（含 `BreadcrumbList`）並同步更新 `public/sitemap.xml`。
 5. **雙軌授權與開源資安**：
@@ -46,7 +46,7 @@
 6. **禁止模型憑空推估新聞文章 ID 網址（事實查核鐵則）**：
    - 編輯或新增 `public/data/events/advocacy_events.json` 時，**嚴禁憑空推測單篇新聞編號網址**（如 `/node/112299`、`/article/335449`、`/.../201712170123.aspx`）。
    - 凡未經實測 HTTP 200 與標題關鍵詞比對之事件，一律須標記 `linkVerified: false` 並採用 `buildMediaSearchUrl()` 媒體站內檢索連結；僅於通過 `npm run verify:links` 驗證後方可標註 `linkVerified: true`。
-   - `.github/workflows/weekly-advocacy-scout.yml` 採集之公開 RSS 草案僅能建立或更新 GitHub Issue 供維護者人工複核，**嚴禁自動覆寫正式 JSON 檔**。
+   - `.github/workflows/advocacy-backfill-pr.yml` 與 `.github/workflows/weekly-advocacy-scout.yml` 僅能於暫存分支上寫入「已實測通過 HTTP 200 與網頁 `<title>` 核對」之紀錄，並於通過 `npm run verify:links` 與單元測試後開立 Pull Request 供維護者人工合併，**嚴禁自動直推 `main` 分支**。
 7. **環境操作透明原則**：
    - 協助開發者於新電腦檢查或建立開發環境時，必須先執行純唯讀檢查並列出完整計畫，**未經使用者明確確認前不得自動安裝套件或修改系統設定**。
 8. **驗證紀律**：

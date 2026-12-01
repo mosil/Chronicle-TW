@@ -18,13 +18,11 @@ import { useWorldTheme } from '@/hooks/useWorldTheme';
 import { WORLD_THEMES } from '@/lib/themes';
 
 export default function ChronicleHomeHub() {
-  const { rootRef, worldTheme, isCastle, handleChangeWorldTheme } = useWorldTheme();
+  const { rootRef, worldTheme, handleChangeWorldTheme } = useWorldTheme();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [powerImgFailed, setPowerImgFailed] = useState(false);
 
   const themeSpec = WORLD_THEMES[worldTheme];
-  const buildHref = (path: string) =>
-    isCastle ? `${path}${path.includes('?') ? '&' : '?'}theme=castlevania` : path;
 
   return (
     <div
@@ -112,7 +110,7 @@ export default function ChronicleHomeHub() {
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Link
-                  href={buildHref('/air')}
+                  href="/air"
                   data-testid="hero-enter-air-btn"
                   className="inline-flex items-center gap-2 rounded-xl border border-[#C99B4E] bg-gradient-to-b from-[#493221] to-[#2E1E13] px-5 py-2.5 text-sm font-bold text-[#FCE9C3] shadow-[0_3px_12px_rgba(18,10,5,0.32)] transition-all hover:brightness-110 castle:border-[#C9A66B] castle:from-[#422D66] castle:to-[#281B40] castle:text-[#F8E4B6]"
                 >
@@ -122,7 +120,7 @@ export default function ChronicleHomeHub() {
                 </Link>
 
                 <Link
-                  href={buildHref('/power')}
+                  href="/power"
                   data-testid="hero-enter-power-btn"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBBBA0] bg-[#FFFBF2] px-4 py-2.5 text-sm font-semibold text-[#332419] transition-colors hover:bg-[#EFE5D3] castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E8DFF2] castle:hover:bg-[#2B2240]"
                 >
@@ -213,7 +211,7 @@ export default function ChronicleHomeHub() {
                     支援全臺 22 縣市與 50 座代表測站
                   </span>
                   <Link
-                    href={buildHref('/air')}
+                    href="/air"
                     data-testid="card-link-air"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-xs font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
                   >
@@ -290,7 +288,7 @@ export default function ChronicleHomeHub() {
                     涵蓋 8 大能源別、21 座代表設施與 13 年轉型資料
                   </span>
                   <Link
-                    href={buildHref('/power')}
+                    href="/power"
                     data-testid="card-link-power"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-xs font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
                   >
@@ -346,11 +344,11 @@ export default function ChronicleHomeHub() {
             島嶼編年史（Chronicle-TW）· 臺灣公共數據立體書紙雕圖誌開源系列
           </span>
           <div className="flex flex-wrap items-center gap-3">
-            <Link href={buildHref('/air')} className="hover:text-[#FAF0DD] hover:underline">
+            <Link href="/air" className="hover:text-[#FAF0DD] hover:underline">
               VOL. 01 島嶼氣息
             </Link>
             <span aria-hidden="true">·</span>
-            <Link href={buildHref('/power')} className="hover:text-[#FAF0DD] hover:underline">
+            <Link href="/power" className="hover:text-[#FAF0DD] hover:underline">
               VOL. 02 島嶼電流
             </Link>
             <span aria-hidden="true">·</span>

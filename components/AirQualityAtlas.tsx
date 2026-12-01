@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import {
   BarChart3,
   Bird,
@@ -36,6 +35,7 @@ import {
   formatPollutantValue,
   getPollutantColor,
   getPollutantLevel,
+  hasAirShareParams,
   normalizeCountyName,
   parseTimeSlotKey,
   parseUrlState,
@@ -51,6 +51,15 @@ import {
   getHourSnapshot,
   isRemoteDataSourceConfigured,
 } from '@/lib/dataset';
+import {
+  AIR_SESSION_STATE_KEY,
+  cleanBrowserUrlQuery,
+  DEFAULT_USER_PREFERENCES,
+  readSessionState,
+  readUserPreferences,
+  writeSessionState,
+  writeUserPreferences,
+} from '@/lib/preferences';
 import { resolveWorldTheme, WORLD_THEMES } from '@/lib/themes';
 import type {
   ActivityKey,
@@ -85,7 +94,23 @@ import DataSourcesModal from './DataSourcesModal';
 import ChronicleHeader from './ChronicleHeader';
 import VolumeSubTabs from './VolumeSubTabs';
 
-const WORLD_THEME_STORAGE_KEY = 'island-breath-world-theme';
+interface AirSessionState {
+  tab: MainTab;
+  citizenMode: CitizenMetricMode;
+  activity: ActivityKey;
+  termView: TermPerspective;
+  termSub: TermsSubView;
+  paramsSubMode: 'single' | 'split' | 'swipe';
+  metric: PollutantKey;
+  termMetric: TermMetricKey;
+  timeA: TimeSlot;
+  timeB: TimeSlot;
+  zone: AirQualityZoneId;
+  county: string | null;
+  termA: TermId;
+  termB: TermId;
+  season: SeasonAlignMode;
+}
 
 const DEFAULT_STATE: AppUrlState = {
   tab: 'home',
@@ -117,89 +142,147 @@ const MAIN_TABS: {
 ];
 
 export default function AirQualityAtlas() {
-  const searchParams = useSearchParams();
-
-  // Initialize from URL search params (validated strictly against availableDates)
-  const initialState = useMemo(() => {
-    const params = new URLSearchParams(searchParams?.toString() ?? '');
-    return parseUrlState(params, DATA_INDEX.availableDates, DEFAULT_STATE);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const hasExplicitThemeParam = useMemo(() => {
-    const raw = searchParams?.get('theme');
-    return raw === 'papercraft' || raw === 'castlevania' || raw === 'ghost';
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const [worldTheme, setWorldTheme] = useState<WorldThemeId>(initialState.theme ?? 'papercraft');
+  const [worldTheme, setWorldTheme] = useState<WorldThemeId>(DEFAULT_USER_PREFERENCES.theme);
   const [activeDataIndex, setActiveDataIndex] = useState(DATA_INDEX);
-  const [showRpgSubtitles, setShowRpgSubtitles] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<MainTab>(initialState.tab ?? 'home');
+  const [showRpgSubtitles, setShowRpgSubtitles] = useState<boolean>(
+    DEFAULT_USER_PREFERENCES.rpgSubtitle
+  );
+  const [activeTab, setActiveTab] = useState<MainTab>(DEFAULT_STATE.tab ?? 'home');
   const [citizenMode, setCitizenMode] = useState<CitizenMetricMode>(
-    initialState.citizenMode ?? 'score'
+    DEFAULT_STATE.citizenMode ?? 'score'
   );
   const [activityKey, setActivityKey] = useState<ActivityKey>(
-    initialState.activity ?? 'jogging'
+    DEFAULT_STATE.activity ?? 'jogging'
   );
   const [termPerspective, setTermPerspective] = useState<TermPerspective>(
-    initialState.termView ?? 'citizen'
+    DEFAULT_STATE.termView ?? 'citizen'
   );
   const [termsSubView, setTermsSubView] = useState<TermsSubView>(
-    initialState.termSub ?? 'duel'
+    DEFAULT_STATE.termSub ?? 'duel'
   );
-  const [paramsSubMode, setParamsSubMode] = useState<'single' | 'split' | 'swipe'>(() =>
-    initialState.mode === 'split' || initialState.mode === 'swipe' ? initialState.mode : 'single'
-  );
-  const [metric, setMetric] = useState<PollutantKey>(initialState.metric);
-  const [palette, setPalette] = useState<PaletteMode>(initialState.palette);
-  const [timeA, setTimeA] = useState<TimeSlot>(initialState.timeA);
-  const [timeB, setTimeB] = useState<TimeSlot>(initialState.timeB);
-  const [zone, setZone] = useState<AirQualityZoneId>(initialState.zone);
-  const [focusedCounty, setFocusedCounty] = useState<string | null>(initialState.county);
+  const [paramsSubMode, setParamsSubMode] = useState<'single' | 'split' | 'swipe'>('single');
+  const [metric, setMetric] = useState<PollutantKey>(DEFAULT_STATE.metric);
+  const [palette, setPalette] = useState<PaletteMode>(DEFAULT_USER_PREFERENCES.palette);
+  const [timeA, setTimeA] = useState<TimeSlot>(DEFAULT_STATE.timeA);
+  const [timeB, setTimeB] = useState<TimeSlot>(DEFAULT_STATE.timeB);
+  const [zone, setZone] = useState<AirQualityZoneId>(DEFAULT_STATE.zone);
+  const [focusedCounty, setFocusedCounty] = useState<string | null>(DEFAULT_STATE.county);
   const [hoveredCounty, setHoveredCounty] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
-  const [perspective3d, setPerspective3d] = useState<boolean>(false);
+  const [lastShareUrl, setLastShareUrl] = useState<string>('');
+  const [perspective3d, setPerspective3d] = useState<boolean>(DEFAULT_USER_PREFERENCES.view3d);
   const [sourcesModalOpen, setSourcesModalOpen] = useState<boolean>(false);
-  const [termA, setTermA] = useState<TermId>(initialState.termA ?? '2018-2022');
-  const [termB, setTermB] = useState<TermId>(initialState.termB ?? '2022-2026');
-  const [termMetric, setTermMetric] = useState<TermMetricKey>(() => {
-    const raw = searchParams?.get('metric');
-    if (raw === 'pm25' || raw === 'aqi' || raw === 'o3') return raw;
-    return 'pm25';
-  });
+  const [termA, setTermA] = useState<TermId>(DEFAULT_STATE.termA ?? '2018-2022');
+  const [termB, setTermB] = useState<TermId>(DEFAULT_STATE.termB ?? '2022-2026');
+  const [termMetric, setTermMetric] = useState<TermMetricKey>('pm25');
   const [termCitizenMetric, setTermCitizenMetric] = useState<'score' | 'cigs'>('score');
-  const [seasonMode, setSeasonMode] = useState<SeasonAlignMode>(initialState.season ?? 'full');
+  const [seasonMode, setSeasonMode] = useState<SeasonAlignMode>(DEFAULT_STATE.season ?? 'full');
   const [selectedMonths, setSelectedMonths] = useState<number[]>(WINTER_MONTHS);
 
-  const [layers, setLayers] = useState<MapLayerToggles>({
-    mountains: true,
-    wind: true,
-    powerPlants: true,
-    oceanDecor: true,
-    spirits: true,
-  });
+  const [layers, setLayers] = useState<MapLayerToggles>(() => ({
+    ...DEFAULT_USER_PREFERENCES.layers,
+  }));
 
-  // SSR-safe localStorage preference fallback when URL does not explicitly specify ?theme=
+  const hasHydratedSessionRef = useRef<boolean>(false);
+
+  // SSR 安全掛載還原：
+  // 1. 讀取 localStorage 個人視覺偏好（theme、palette、圖層、2.5D、RPG 副標）
+  // 2. 若本次從「分享連結」或「跨頁單次縣市連結」進入，解析還原後立即整理網址列回乾淨 /air
+  // 3. 若無分享參數，則自 sessionStorage 還原當次瀏覽探索進度，平時絕不寫入任何 querystring
   useEffect(() => {
-    if (hasExplicitThemeParam || typeof window === 'undefined') return;
-    let rafId = 0;
-    try {
-      const saved = window.localStorage.getItem(WORLD_THEME_STORAGE_KEY);
-      if (saved === 'castlevania' || saved === 'papercraft') {
-        const resolved = resolveWorldTheme(saved);
-        rafId = window.requestAnimationFrame(() => {
-          setWorldTheme(resolved);
-        });
-      }
-    } catch {
-      // Ignore storage access restrictions in private iframes
+    if (typeof window === 'undefined') return;
+
+    const savedPrefs = readUserPreferences();
+    const params = new URLSearchParams(window.location.search);
+    const hasIncomingParams = hasAirShareParams(params);
+
+    const rawLegacyTheme = params.get('theme');
+    const hasLegacyTheme =
+      rawLegacyTheme === 'papercraft' ||
+      rawLegacyTheme === 'castlevania' ||
+      rawLegacyTheme === 'ghost';
+    const rawLegacyPalette = params.get('palette');
+    const hasLegacyPalette = rawLegacyPalette === 'watercolor' || rawLegacyPalette === 'official';
+
+    const resolvedTheme = hasLegacyTheme ? resolveWorldTheme(rawLegacyTheme) : savedPrefs.theme;
+    const resolvedPalette = hasLegacyPalette
+      ? (rawLegacyPalette as PaletteMode)
+      : savedPrefs.palette;
+
+    if (hasLegacyTheme || hasLegacyPalette) {
+      writeUserPreferences({
+        ...(hasLegacyTheme ? { theme: resolvedTheme } : {}),
+        ...(hasLegacyPalette ? { palette: resolvedPalette } : {}),
+      });
     }
+
+    const parsedShare = hasIncomingParams
+      ? parseUrlState(params, DATA_INDEX.availableDates, DEFAULT_STATE)
+      : null;
+    const savedSession = !hasIncomingParams
+      ? readSessionState<AirSessionState>(AIR_SESSION_STATE_KEY)
+      : null;
+
+    if (window.location.search) {
+      cleanBrowserUrlQuery(window);
+    }
+
+    const rafId = window.requestAnimationFrame(() => {
+      setWorldTheme(resolvedTheme);
+      setPalette(resolvedPalette);
+      setLayers(savedPrefs.layers);
+      setPerspective3d(savedPrefs.view3d);
+      setShowRpgSubtitles(savedPrefs.rpgSubtitle);
+
+      if (parsedShare) {
+        if (parsedShare.tab) setActiveTab(parsedShare.tab);
+        if (parsedShare.citizenMode) setCitizenMode(parsedShare.citizenMode);
+        if (parsedShare.activity) setActivityKey(parsedShare.activity);
+        if (parsedShare.termView) setTermPerspective(parsedShare.termView);
+        if (parsedShare.termSub) setTermsSubView(parsedShare.termSub);
+        if (parsedShare.mode === 'split' || parsedShare.mode === 'swipe') {
+          setParamsSubMode(parsedShare.mode);
+        } else {
+          setParamsSubMode('single');
+        }
+        setMetric(parsedShare.metric);
+        const rawMetric = params.get('metric');
+        if (rawMetric === 'pm25' || rawMetric === 'aqi' || rawMetric === 'o3') {
+          setTermMetric(rawMetric);
+        }
+        setTimeA(parsedShare.timeA);
+        setTimeB(parsedShare.timeB);
+        setZone(parsedShare.zone);
+        setFocusedCounty(parsedShare.county);
+        if (parsedShare.termA) setTermA(parsedShare.termA);
+        if (parsedShare.termB) setTermB(parsedShare.termB);
+        if (parsedShare.season) setSeasonMode(parsedShare.season);
+      } else if (savedSession) {
+        if (savedSession.tab) setActiveTab(savedSession.tab);
+        if (savedSession.citizenMode) setCitizenMode(savedSession.citizenMode);
+        if (savedSession.activity) setActivityKey(savedSession.activity);
+        if (savedSession.termView) setTermPerspective(savedSession.termView);
+        if (savedSession.termSub) setTermsSubView(savedSession.termSub);
+        if (savedSession.paramsSubMode) setParamsSubMode(savedSession.paramsSubMode);
+        if (savedSession.metric) setMetric(savedSession.metric);
+        if (savedSession.termMetric) setTermMetric(savedSession.termMetric);
+        if (savedSession.timeA) setTimeA(savedSession.timeA);
+        if (savedSession.timeB) setTimeB(savedSession.timeB);
+        if (savedSession.zone) setZone(savedSession.zone);
+        if (savedSession.county !== undefined) setFocusedCounty(savedSession.county);
+        if (savedSession.termA) setTermA(savedSession.termA);
+        if (savedSession.termB) setTermB(savedSession.termB);
+        if (savedSession.season) setSeasonMode(savedSession.season);
+      }
+
+      hasHydratedSessionRef.current = true;
+    });
+
     return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(rafId);
     };
-  }, [hasExplicitThemeParam]);
+  }, []);
 
   // 若部署環境已設定遠端 Cloudflare R2 資料網址，於載入後同步最新 index.json（dataMode / lastUpdated）
   useEffect(() => {
@@ -227,38 +310,50 @@ export default function AirQualityAtlas() {
       rootEl.dataset.themeSwitching = 'true';
     }
     setWorldTheme(nextTheme);
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(WORLD_THEME_STORAGE_KEY, nextTheme);
-      } catch {
-        // Ignore storage access restrictions
-      }
-      if (rootEl) {
+    writeUserPreferences({ theme: nextTheme });
+
+    if (typeof window !== 'undefined' && rootEl) {
+      window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
-          window.requestAnimationFrame(() => {
-            delete rootEl.dataset.themeSwitching;
-          });
+          delete rootEl.dataset.themeSwitching;
         });
-      }
+      });
     }
+  }, []);
+
+  const handleChangePalette = useCallback((nextPalette: PaletteMode) => {
+    setPalette(nextPalette);
+    writeUserPreferences({ palette: nextPalette });
+  }, []);
+
+  const handleChangePerspective3d = useCallback((enabled: boolean) => {
+    setPerspective3d(enabled);
+    writeUserPreferences({ view3d: enabled });
+  }, []);
+
+  const handleToggleRpgSubtitles = useCallback(() => {
+    setShowRpgSubtitles((prev) => {
+      const next = !prev;
+      writeUserPreferences({ rpgSubtitle: next });
+      return next;
+    });
   }, []);
 
   const effectiveViewMode: ViewMode =
     activeTab === 'terms' ? 'terms' : activeTab === 'params' ? paramsSubMode : 'single';
 
-  // Sync cross-tab interactive state into URL Search Params cleanly
+  // 平時操作以 sessionStorage 保留探索進度，絕不改寫網址列 querystring
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const qs = serializeUrlState({
+    if (!hasHydratedSessionRef.current) return;
+    writeSessionState<AirSessionState>(AIR_SESSION_STATE_KEY, {
       tab: activeTab,
-      theme: worldTheme,
       citizenMode,
       activity: activityKey,
       termView: termPerspective,
       termSub: termsSubView,
-      mode: effectiveViewMode,
-      metric: activeTab === 'terms' ? termMetric : metric,
-      palette,
+      paramsSubMode,
+      metric,
+      termMetric,
       timeA,
       timeB,
       zone,
@@ -267,21 +362,15 @@ export default function AirQualityAtlas() {
       termB,
       season: seasonMode,
     });
-    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-    if (window.location.pathname + window.location.search !== nextUrl) {
-      window.history.replaceState(null, '', nextUrl);
-    }
   }, [
     activeTab,
-    worldTheme,
     citizenMode,
     activityKey,
     termPerspective,
     termsSubView,
-    effectiveViewMode,
+    paramsSubMode,
     metric,
     termMetric,
-    palette,
     timeA,
     timeB,
     zone,
@@ -362,10 +451,10 @@ export default function AirQualityAtlas() {
     setTimeA((prev) => stepAvailableHour(prev, DATA_INDEX.availableDates, dir));
   }, []);
 
+  // 按需組裝分享連結（僅含比對／探索參數，絕不含個人偏好 theme / palette）
   const handleCopyShareUrl = useCallback(async () => {
     const qs = serializeUrlState({
       tab: activeTab,
-      theme: worldTheme,
       citizenMode,
       activity: activityKey,
       termView: termPerspective,
@@ -383,8 +472,13 @@ export default function AirQualityAtlas() {
     });
     const fullUrl =
       typeof window !== 'undefined'
-        ? `${window.location.origin}${window.location.pathname}?${qs}`
-        : `?${qs}`;
+        ? qs
+          ? `${window.location.origin}${window.location.pathname}?${qs}`
+          : `${window.location.origin}${window.location.pathname}`
+        : qs
+          ? `?${qs}`
+          : '';
+    setLastShareUrl(fullUrl);
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopiedUrl(true);
@@ -395,7 +489,6 @@ export default function AirQualityAtlas() {
     }
   }, [
     activeTab,
-    worldTheme,
     citizenMode,
     activityKey,
     termPerspective,
@@ -413,12 +506,16 @@ export default function AirQualityAtlas() {
     seasonMode,
   ]);
 
-  const toggleLayer = (key: keyof MapLayerToggles) => {
-    setLayers((prev) => ({
-      ...prev,
-      [key]: key === 'spirits' ? !(prev.spirits ?? true) : !prev[key],
-    }));
-  };
+  const toggleLayer = useCallback((key: keyof MapLayerToggles) => {
+    setLayers((prev) => {
+      const next: MapLayerToggles = {
+        ...prev,
+        [key]: key === 'spirits' ? !(prev.spirits ?? true) : !prev[key],
+      };
+      writeUserPreferences({ layers: next });
+      return next;
+    });
+  }, []);
 
   // Compute island-wide ranking summary for current snapshotA (Tab 2)
   const rankingSummary = useMemo(() => {
@@ -457,6 +554,8 @@ export default function AirQualityAtlas() {
           <button
             type="button"
             onClick={handleCopyShareUrl}
+            data-testid="copy-share-url-btn"
+            data-last-share-url={lastShareUrl}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-3 py-1.5 text-xs font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984]"
           >
             {copiedUrl ? (
@@ -465,7 +564,7 @@ export default function AirQualityAtlas() {
                   className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6]"
                   aria-hidden="true"
                 />
-                <span>已複製網址</span>
+                <span>已複製分享連結</span>
               </>
             ) : (
               <>
@@ -473,7 +572,7 @@ export default function AirQualityAtlas() {
                   className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
                   aria-hidden="true"
                 />
-                <span>分享視圖</span>
+                <span>複製分享連結</span>
               </>
             )}
           </button>
@@ -545,7 +644,7 @@ export default function AirQualityAtlas() {
             {isCastle ? (
               <button
                 type="button"
-                onClick={() => setShowRpgSubtitles((v) => !v)}
+                onClick={handleToggleRpgSubtitles}
                 aria-pressed={showRpgSubtitles}
                 data-testid="toggle-rpg-subtitles-btn"
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
@@ -942,8 +1041,9 @@ export default function AirQualityAtlas() {
                   >
                     <button
                       type="button"
-                      onClick={() => setPalette('watercolor')}
+                      onClick={() => handleChangePalette('watercolor')}
                       aria-pressed={palette === 'watercolor'}
+                      data-testid="palette-btn-watercolor"
                       className={`rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         palette === 'watercolor'
                           ? 'bg-[#FFFBF2] text-[#332419] shadow-xs castle:bg-[#3A2857] castle:text-[#F2D591]'
@@ -954,8 +1054,9 @@ export default function AirQualityAtlas() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPalette('official')}
+                      onClick={() => handleChangePalette('official')}
                       aria-pressed={palette === 'official'}
+                      data-testid="palette-btn-official"
                       className={`rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         palette === 'official'
                           ? 'bg-[#FFFBF2] text-[#332419] shadow-xs castle:bg-[#3A2857] castle:text-[#F2D591]'
@@ -1120,7 +1221,7 @@ export default function AirQualityAtlas() {
                       >
                         <button
                           type="button"
-                          onClick={() => setPerspective3d(false)}
+                          onClick={() => handleChangePerspective3d(false)}
                           aria-pressed={!perspective3d}
                           className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                             !perspective3d
@@ -1133,7 +1234,7 @@ export default function AirQualityAtlas() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setPerspective3d(true)}
+                          onClick={() => handleChangePerspective3d(true)}
                           aria-pressed={perspective3d}
                           data-testid="toggle-perspective-25d"
                           className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${

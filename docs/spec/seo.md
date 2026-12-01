@@ -32,8 +32,9 @@
    - `https://air.chronicle.tw/*` → `301` 轉址至 `https://chronicle.tw/air$1`（保留完整查詢參數如 `?tab=terms&sub=trends&county=臺中市` 與 `?theme=castlevania`）。
    - `https://power.chronicle.tw/*` → `301` 轉址至 `https://chronicle.tw/power$1`。
    - `https://www.chronicle.tw/*` → `301` 轉址至 `https://chronicle.tw/$1`。
-3. **動態查詢參數與索引邊界**：
-   - 互動狀態參數（`?theme=`、`?timeA=`、`?mode=` 等）均指向不帶雜訊查詢參數的純淨 Canonical（如 `https://chronicle.tw/air`），避免搜尋引擎收錄大量重複參數網址。
+3. **純淨網址、個人偏好隔離與按需分享參數邊界**：
+   - **日常瀏覽 100% 純淨路徑**：個人視覺偏好（`theme`、`palette`、地圖圖層開關、`view3d`、`rpgSubtitle`）全面改存 `localStorage` 跨頁記憶，日常探索狀態改由 React 狀態與 `sessionStorage` 暫存；跨頁連結與導覽列一律使用純淨路徑（`/`、`/air`、`/power`），**絕不於網址列自動附加 `?theme=` 或即時寫入查詢參數**。
+   - **按需分享連結與自動清理**：僅當使用者點擊「複製分享連結」時，才組裝不含個人偏好（排除 `theme`、`palette` 等）之比對分享參數（如 `?tab=params&mode=swipe&county=臺中市` 或 `?tab=transition&yearA=2018&yearB=2025`）。透過分享連結或舊版 `?theme=` 連結進入頁面時，客戶端會自動還原該次比對畫面，隨即以 `window.history.replaceState(null, '', window.location.pathname)` 將網址列靜默整理回純淨 Canonical 路徑（不新增返回紀錄），徹底避免搜尋引擎收錄重複參數網址。
    - 資料儲存子網域 `https://air-data.chronicle.tw` 僅供靜態 JSON 讀取，不納入 `sitemap.xml`，並於回應標頭或獨立 `robots.txt` 避免被當成一般網頁索引。
 
 ---

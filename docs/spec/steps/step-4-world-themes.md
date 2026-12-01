@@ -22,9 +22,10 @@
   - 可選開關之「RPG 魔導書副標（`showRpgSubtitles`）」，於科學數值旁附加世界觀沉浸副標而不取代真實數據
   - 動態靈體分級與智慧錯落演算法（`classifyAirSpirit`、`selectRepresentativeSpirits`），依各縣市好空氣分數／AQHI／AQI 自動判定友善可愛小幽靈或兇惡怨靈，並確保滑鼠移至或選取之縣市必定即時呈現
 
-### 2.2 全站主題狀態與網址同步
-- 於 `components/AirQualityAtlas.tsx` 導入 `worldTheme` 狀態，預設值為 `'papercraft'`，並透過根層 `data-world-theme` 屬性驅動全站三主分頁與彈出視窗樣式切換。
-- 支援透過網址參數 `?theme=castlevania`（同時相容 `?theme=ghost`）分享特定世界觀視圖，並將偏好以 SSR 安全方式記憶於 `localStorage`（`island-breath-world-theme`），避免 Hydration 錯誤。
+### 2.2 全站個人偏好儲存與純淨網址策略（`lib/preferences.ts` ＋ `hooks/useWorldTheme.ts`）
+- 於 `lib/preferences.ts` 建立統一且相容 SSR 與無痕模式的個人視覺偏好儲存層（`chronicle-tw-user-prefs-v1`，同時雙寫舊版 `island-breath-world-theme` 鍵值確保無縫升級），集中記憶 `theme`、`palette`、地圖圖層開關、`view3d` 與 `rpgSubtitle`，跨 `/`、`/air`、`/power` 切換與重新開啟瀏覽器皆自動記住。
+- **全面移出網址列**：切換主題、色階、圖層或點擊書目下拉選單／卡片連結時，網址列永遠維持 100% 純淨路徑（`/`、`/air`、`/power`），絕不自動寫入 `?theme=`；按需產生的「複製分享連結」亦嚴格排除個人視覺偏好（不覆寫收件者的閱讀習慣）。
+- **舊連結向下相容與自動清理**：若使用者從舊書籤或外部連結進入並帶有 `?theme=castlevania` 或 `?theme=ghost`，系統仍會自動套用並存入 `localStorage`，隨即以 `window.history.replaceState` 整理回純淨路徑。
 - 於頂部導覽列整合雙世界觀切換鈕（`暖光紙雕` ⇄ `惡靈風`），搭配 `lg:flex-nowrap` 響應式折行防護，確保所有螢幕寬度皆不出現上下垂直捲軸或文字裁切。
 
 ### 2.3 `WatercolorMap.tsx` 與 `SwipeComparisonStage.tsx` 主題適配
@@ -44,4 +45,4 @@
 
 1. **零效能退化**：禁止在 SVG `<pattern>` 內使用 `<feTurbulence>` 或對大量路徑套用 `<feGaussianBlur>`，確保暗黑古堡與靈體光環全以純向量漸層與疊層透明度達成。
 2. **無障礙對比度**：主題 B 所有卡片內文、表格數值、分頁按鈕與行動建議皆須通過 WCAG AA 對比度檢驗。
-3. **迴歸零破壞**：預設載入時（無 `?theme=` 參數）必須 100% 呈現主題 A 立體紙雕風格，所有既有單元測試與三主分頁互動全數通過。
+3. **迴歸零破壞與純淨網址**：初次造訪時預設呈現主題 A 立體紙雕風格，跨頁切換維持純淨網址不附帶 `?theme=`，所有既有單元測試與三主分頁互動全數通過。
