@@ -1,0 +1,61 @@
+name: CI Quality Gate（品質把關）
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'LICENSE'
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'LICENSE'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: 單元測試、型別檢查與靜態匯出驗證
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 簽出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 設定 Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: 安裝相依套件（鎖定版本）
+        run: bun install --frozen-lockfile
+
+      - name: 執行全部單元測試（前端純邏輯與 Worker 解析防呆）
+        run: npx --yes tsx --test lib/*.test.ts workers/air-cron/src/index.test.ts
+
+      - name: 執行 TypeScript 型別檢查
+        run: npx tsc --noEmit
+
+      - name: 驗證 Next.js 純靜態匯出建置（產出 out/）
+        run: |
+          npm run build
+          test -f out/index.html
+          test -f out/air.html
+          test -f out/power.html
+          echo "已成功產出靜態匯出目錄 out/（含 /、/air、/power）。"

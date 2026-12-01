@@ -66,7 +66,28 @@ node scripts/import-moenv-history.mjs --input raw_data --output dist-r2/data
 
 ---
 
-## 5. SEO、結構化資料與 MIT 開源發布合規
+## 5. GitHub Actions 品質閘門與條件觸發部署規格
 
-- **SEO 與社群分享**：完善 `app/layout.tsx` 的 `metadata`（`canonical`、`keywords`、`openGraph` `/og-cover.jpg`、`twitter: summary_large_image`、`icons` `/app-icon.jpg`）與 Schema.org JSON-LD（`WebApplication` ＋ `Dataset`），並建立 `public/robots.txt` 與 `public/sitemap.xml`。
+為節省 Cloudflare Pages 免費額度並確保正式站點零壞檔上線，專案採「**CI 品質把關與正式部署分離**」之條件觸發流程：
+
+### 5.1 免費品質守門（`.github/workflows/ci-quality.yml`）
+- **觸發條件**：`push` 至 `main` 或對 `main` 開啟 `pull_request`（自動忽略 `docs/**`、`*.md` 與 `LICENSE` 純文件異動）。
+- **執行內容**：設定 Node.js 22 與 Bun ➔ `bun install --frozen-lockfile` ➔ 執行全部單元測試（`lib/*.test.ts` 與 `workers/air-cron/src/index.test.ts`）➔ TypeScript 型別檢查（`npx tsc --noEmit`）➔ 純靜態匯出建置驗證（`npm run build` 確認成功產出 `out/index.html`、`out/air.html`、`out/power.html`）。
+- **額度保護**：本工作流程**絕不觸發** Cloudflare Pages 部署，可於日常開發與 PR 審查期間免費重複把關。
+
+### 5.2 條件觸發正式部署（`.github/workflows/release-deploy.yml`）
+- **觸發條件**：僅於推送版本標籤 `tags: ['v*']`（如 `v1.0.0`），或由開發者於 GitHub Actions 介面手動點選 `workflow_dispatch` 時啟動。
+- **兩階段嚴格把關**：
+  1. `verify-before-deploy`：完整執行所有單元測試、型別檢查與 `npm run build` 靜態匯出驗證；**任一項失敗立即中止，絕不進入部署階段**。
+  2. `trigger-cloudflare-pages`：於前階段全數通過後，透過環境變數讀取 GitHub Secret `CF_PAGES_DEPLOY_HOOK`，驗證為 `https://` 後以安全 `POST` 呼叫 Cloudflare Pages Deploy Hook（全程靜默不輸出 Hook 網址，杜絕機密外洩至建置紀錄）；若尚未設定 Secret，則輸出清楚的一次性設定指引。
+
+### 5.3 Cloudflare Pages 與 Workers 路徑監看配合建議
+- **Cloudflare Pages（前端靜態站）**：建議關閉 `main` 分支自動建置，統一交由 `release-deploy.yml` 驗證通過後透過 Deploy Hook 觸發正式部署。
+- **Cloudflare Workers Builds（`workers/air-cron/`）**：根目錄設定為 `workers/air-cron`，並於 Build Watch Paths 限定僅監看 `workers/air-cron/**`，確保前端異動不會無謂觸發排程 Worker 重建。
+
+---
+
+## 6. SEO、結構化資料與 MIT 開源發布合規
+
+- **SEO 與社群分享**：詳見 `docs/spec/seo.md` 長期規範；已完成 `/`、`/air`、`/power` 專屬 `metadata`、安全跳脫 Schema.org JSON-LD（含 `BreadcrumbList`）、`public/robots.txt` 與 `public/sitemap.xml`。
 - **MIT 開源發布檔案**：備妥根目錄 `LICENSE`、`CONTRIBUTING.md`、`.github/ISSUE_TEMPLATE/data-correction.md`、`.github/ISSUE_TEMPLATE/advocacy-event.md`，並強化 `.gitignore` 與 `.env.example` 確保零機密外洩。

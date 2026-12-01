@@ -1,0 +1,100 @@
+name: Release Deploy（條件觸發正式部署）
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      deploy_note:
+        description: '本次手動部署備註（選填）'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-deploy-production
+  cancel-in-progress: false
+
+jobs:
+  verify-before-deploy:
+    name: 部署前品質驗證（測試與靜態建置）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 簽出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 設定 Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: 安裝相依套件（鎖定版本）
+        run: bun install --frozen-lockfile
+
+      - name: 執行全部單元測試（任一失敗立即中止部署）
+        run: npx --yes tsx --test lib/*.test.ts workers/air-cron/src/index.test.ts
+
+      - name: 執行 TypeScript 型別檢查
+        run: npx tsc --noEmit
+
+      - name: 驗證 Next.js 純靜態匯出建置（任一失敗立即中止部署）
+        run: |
+          npm run build
+          test -f out/index.html
+          test -f out/air.html
+          test -f out/power.html
+          echo "品質把關全數通過，已準備就緒可觸發 Cloudflare Pages 部署。"
+
+  trigger-cloudflare-pages:
+    name: 觸發 Cloudflare Pages 正式部署
+    runs-on: ubuntu-latest
+    needs: verify-before-deploy
+    if: success()
+    timeout-minutes: 5
+
+    steps:
+      - name: 透過 Deploy Hook 安全觸發 Cloudflare Pages 部署
+        env:
+          CF_PAGES_DEPLOY_HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CF_PAGES_DEPLOY_HOOK}" ]; then
+            echo "::notice title=尚未設定 CF_PAGES_DEPLOY_HOOK::尚未偵測到 GitHub Secret「CF_PAGES_DEPLOY_HOOK」，本次僅完成品質驗證，尚未觸發 Cloudflare Pages 正式部署。"
+            echo "請依以下步驟完成一次性設定："
+            echo "1. 前往 Cloudflare Dashboard -> Workers & Pages -> 選取專案 -> Settings -> Builds & deployments -> Deploy hooks，建立一組針對 main 分支的 Deploy Hook。"
+            echo "2. 前往本 GitHub 專案 -> Settings -> Secrets and variables -> Actions -> New repository secret。"
+            echo "3. 名稱填入 CF_PAGES_DEPLOY_HOOK，數值貼上剛剛產生的 Hook 網址並儲存。"
+            echo "4. 設定完成後，重新推送版本標籤（例如 v1.0.0）或於 Actions 頁面手動點選 Run workflow 即可觸發正式部署。"
+            exit 0
+          fi
+
+          # 驗證 Hook 格式為 HTTPS 網址（嚴禁在任何紀錄中印出 Hook 網址內容）
+          case "${CF_PAGES_DEPLOY_HOOK}" in
+            https://*)
+              ;;
+            *)
+              echo "::error::CF_PAGES_DEPLOY_HOOK 格式異常（須為 https:// 開頭），已中止觸發部署。"
+              exit 1
+              ;;
+          esac
+
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 -X POST "${CF_PAGES_DEPLOY_HOOK}" || echo "000")
+
+          if [ "${HTTP_CODE}" -ge 200 ] && [ "${HTTP_CODE}" -lt 300 ]; then
+            echo "已成功透過 Deploy Hook 觸發 Cloudflare Pages 正式部署（HTTP ${HTTP_CODE}）。"
+          else
+            echo "::error::觸發 Cloudflare Pages Deploy Hook 失敗（HTTP ${HTTP_CODE}），請檢查 Cloudflare 後台設定後重試。"
+            exit 1
+          fi

@@ -72,7 +72,22 @@ test('import-moenv-history ingests wide & long CSV dynamically and preserves nul
   assert.ok(count2 >= 20);
 
   const { dailyFiles, termsMonthlyFile, yearlyTrendsFile, indexFile } =
-    buildAggregatesFromDaily(dailyBucket);
+    buildAggregatesFromDaily(dailyBucket) as unknown as {
+      dailyFiles: Map<string, unknown>;
+      termsMonthlyFile: {
+        counties: Record<string, { terms: Record<string, { pm25Avg: number }> }>;
+      };
+      yearlyTrendsFile: {
+        counties: Record<
+          string,
+          { years: Array<{ year: number; pm25Avg: number | null; o3Avg: number | null }> }
+        >;
+      };
+      indexFile: {
+        dataMode: string;
+        availableDates: Record<string, string[]>;
+      };
+    };
 
   assert.equal(indexFile.dataMode, 'live');
   assert.ok(dailyFiles.has('2005-01-15'));
@@ -89,5 +104,13 @@ test('import-moenv-history ingests wide & long CSV dynamically and preserves nul
   const khhTerm1 = termsMonthlyFile.counties['高雄市'].terms['2014-2018'];
   assert.ok(khhTerm1);
   assert.ok(khhTerm1.pm25Avg > 20);
-  assert.ok(computeHourlyAqi({ pm25: 38, pm10: null, o3: 48, no2: 28, so2: null, co: null }) > 100);
+  const hourlyAqi = computeHourlyAqi({
+    pm25: 38,
+    pm10: null,
+    o3: 48,
+    no2: 28,
+    so2: null,
+    co: null,
+  });
+  assert.ok(hourlyAqi !== null && hourlyAqi > 100);
 });

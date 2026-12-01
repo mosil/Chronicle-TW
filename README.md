@@ -100,8 +100,13 @@ npm run lint
 
 1. **建立 Cloudflare R2 儲存桶（`chronicle-tw-air-data`）**：綁定公開自訂網域 `https://air-data.chronicle.tw`（啟用 CORS 允許 `https://chronicle.tw` 讀取）。
 2. **離線匯入環境部歷年 CSV（選配）**：將環境部歷年逐時 CSV 放進本機 `raw_data/` 後執行 `node scripts/import-moenv-history.mjs --input raw_data --output dist-r2/data`，將產出之 `daily/`、`aggregates/` 與 `index.json` 上傳至 R2 的 `data/` 路徑。
-3. **部署定時排程 Worker（`workers/air-cron/`）**：支援 Cloudflare Workers Builds 連動 GitHub 全雲端自動部署（根目錄設為 `workers/air-cron`，已啟用 `[observability]` 紀錄與唯讀健康檢查端點，並於 Cloudflare 後台以加密 Secret 注入 `MOENV_API_KEY`，不將任何金鑰或 `account_id` 寫入版控）。部署後每小時第 15 分（`15 * * * *`）同步環境部 `aqx_p_432` 與台電即時發電量，每月 1 日臺灣時間 09:30（`30 1 1 * *`）彙整上月資料。
+3. **部署定時排程 Worker（`workers/air-cron/`）**：支援 Cloudflare Workers Builds 連動 GitHub 全雲端自動部署（根目錄設為 `workers/air-cron`、路徑監看設定為 `workers/air-cron/**`，已啟用 `[observability]` 紀錄與唯讀健康檢查端點，並於 Cloudflare 後台以加密 Secret 注入 `MOENV_API_KEY`，不將任何金鑰或 `account_id` 寫入版控）。部署後每小時第 15 分（`15 * * * *`）同步環境部 `aqx_p_432` 與台電即時發電量，每月 1 日臺灣時間 09:30（`30 1 1 * *`）彙整上月資料。
 4. **部署前端至 Cloudflare Pages**：建置指令 `npm run build`、輸出目錄 `out`；於環境變數設定 `NEXT_PUBLIC_SITE_URL="https://chronicle.tw"` 與 `NEXT_PUBLIC_DATA_BASE_URL="https://air-data.chronicle.tw/data"`，前端即自動切換為「**🟢 即時資料已同步**」。
+5. **透過 Release Tag 或 GitHub Actions 手動觸發正式部署（品質把關 ＋ 條件部署）**：
+   - 日常推送至 `main` 或建立 PR 時，`.github/workflows/ci-quality.yml` 會自動執行免費品質把關（單元測試、型別檢查與靜態匯出驗證），**不會消耗 Cloudflare Pages 建置額度**。
+   - 於 Cloudflare Pages 建立 Deploy Hook 並存入 GitHub Repository Secret `CF_PAGES_DEPLOY_HOOK` 後，即可透過以下任一方式觸發正式部署（`.github/workflows/release-deploy.yml` 會先重跑完整測試與建置，全數通過才呼叫 Deploy Hook）：
+     - **方式 A（版本標籤發布）**：`git tag v1.0.0 && git push origin v1.0.0`
+     - **方式 B（網頁手動觸發）**：前往 GitHub 專案的 **Actions** ➔ 選取 **Release Deploy（條件觸發正式部署）** ➔ 點選 **Run workflow**。
 
 ### 4. 跨電腦協作與規格文件導覽
 
