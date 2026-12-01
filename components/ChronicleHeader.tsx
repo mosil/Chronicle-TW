@@ -1,12 +1,52 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { BookOpen, Ghost, ScrollText, Wind, Zap } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Ghost,
+  Library,
+  ScrollText,
+  Wind,
+  Zap,
+} from 'lucide-react';
 import type { WorldThemeId } from '@/lib/types';
 
 export type ChronicleRouteId = 'home' | 'air' | 'power';
+
+export interface ChronicleVolumeItem {
+  id: Exclude<ChronicleRouteId, 'home'>;
+  volumeCode: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  icon: typeof Wind;
+}
+
+/**
+ * 未來新增 VOL. 03、VOL. 04 等專冊時，只需在此陣列新增一筆設定即可自動納入全站書目下拉切換器
+ */
+export const CHRONICLE_VOLUMES: ChronicleVolumeItem[] = [
+  {
+    id: 'air',
+    volumeCode: 'VOL. 01',
+    title: '島嶼氣息',
+    subtitle: '臺灣 22 縣市空品立體圖譜、成因偵探與任期編年史',
+    href: '/air',
+    icon: Wind,
+  },
+  {
+    id: 'power',
+    volumeCode: 'VOL. 02',
+    title: '島嶼電流',
+    subtitle: '全臺即時發電結構、日夜鴨子曲線與能源轉型對比',
+    href: '/power',
+    icon: Zap,
+  },
+];
 
 interface ChronicleHeaderProps {
   activeRoute: ChronicleRouteId;
@@ -14,17 +54,6 @@ interface ChronicleHeaderProps {
   onChangeWorldTheme: (nextTheme: WorldThemeId) => void;
   rightSlot?: React.ReactNode;
 }
-
-const FAMILY_NAV_ITEMS: {
-  id: ChronicleRouteId;
-  href: string;
-  label: string;
-  icon: typeof BookOpen;
-}[] = [
-  { id: 'home', href: '/', label: '島嶼編年史', icon: BookOpen },
-  { id: 'air', href: '/air', label: '島嶼氣息', icon: Wind },
-  { id: 'power', href: '/power', label: '島嶼電流', icon: Zap },
-];
 
 export default function ChronicleHeader({
   activeRoute,
@@ -34,89 +63,249 @@ export default function ChronicleHeader({
 }: ChronicleHeaderProps) {
   const isCastle = worldTheme === 'castlevania';
   const [iconStage, setIconStage] = useState<'primary' | 'fallback' | 'lucide'>('primary');
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const switcherRef = useRef<HTMLDivElement | null>(null);
+  const triggerBtnRef = useRef<HTMLButtonElement | null>(null);
+  const menuListRef = useRef<HTMLDivElement | null>(null);
+
+  const activeVolume = CHRONICLE_VOLUMES.find((v) => v.id === activeRoute) ?? null;
+  const ActiveVolumeIcon = activeVolume ? activeVolume.icon : Library;
 
   const buildThemedHref = (baseHref: string) =>
     isCastle ? `${baseHref}?theme=castlevania` : baseHref;
 
   const iconSrc = iconStage === 'primary' ? '/chronicle-icon.png' : '/app-icon.jpg';
 
+  // 點擊外部或按下 Escape 關閉書目下拉選單
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (switcherRef.current && target && !switcherRef.current.contains(target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenuOpen(false);
+        triggerBtnRef.current?.focus();
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const items = menuListRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+        if (!items || items.length === 0) return;
+        event.preventDefault();
+        const activeIdx = Array.from(items).findIndex((el) => el === document.activeElement);
+        const nextIdx =
+          event.key === 'ArrowDown'
+            ? (activeIdx + 1) % items.length
+            : (activeIdx - 1 + items.length) % items.length;
+        items[nextIdx]?.focus();
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
+
   return (
     <header
       data-testid="chronicle-family-header"
       className="sticky top-0 z-40 border-b border-[#533D2B] bg-[#231912] shadow-[0_6px_22px_rgba(8,4,2,0.5)] castle:border-[#5D4937] castle:bg-[#110D1B] castle:shadow-[0_6px_26px_rgba(0,0,0,0.75)]"
     >
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6 lg:flex-nowrap lg:gap-4 xl:gap-6 lg:py-0">
-        {/* 左側品牌區：主品牌縮圖 (/chronicle-icon.png -> /app-icon.jpg) + 島嶼編年史 */}
-        <Link
-          href={buildThemedHref('/')}
-          data-testid="family-brand-link"
-          className="inline-flex items-center gap-2 py-1.5 font-serif text-lg font-bold tracking-wide text-[#F9EBD2] whitespace-nowrap shrink-0 lg:py-2.5 castle:text-[#F5E6C8]"
-        >
-          {iconStage !== 'lucide' ? (
-            <span className="relative inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-lg border border-[#E2B765]/75 bg-[#2A1D14] shadow-[0_2px_6px_rgba(0,0,0,0.42)] castle:border-[#C9A66B]/80 castle:bg-[#1B152A]">
-              <Image
-                src={iconSrc}
-                alt="島嶼編年史品牌圖示"
-                width={32}
-                height={32}
-                referrerPolicy="no-referrer"
-                onError={() =>
-                  setIconStage((prev) => (prev === 'primary' ? 'fallback' : 'lucide'))
-                }
-                className="h-full w-full object-cover"
-                data-testid="header-brand-icon"
-              />
-            </span>
-          ) : isCastle ? (
-            <Ghost className="h-5 w-5 text-[#D8B878]" aria-hidden="true" />
-          ) : (
-            <BookOpen className="h-5 w-5 text-[#E6B85C]" aria-hidden="true" />
-          )}
-          <span>島嶼編年史</span>
-        </Link>
-
-        {/* 中央家族主入口：島嶼編年史 (/)、島嶼氣息 (/air)、島嶼電流 (/power)，嚴禁直向捲軸 */}
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-2 sm:flex-nowrap sm:px-6 lg:py-2.5">
+        {/* 左側麵包屑導覽：[品牌縮圖] 島嶼編年史 / [書目下拉切換器] */}
         <nav
-          aria-label="島嶼編年史系列導覽"
+          aria-label="島嶼編年史書目麵包屑"
           data-testid="family-header-nav"
-          className="order-3 flex w-full items-center justify-center gap-4 overflow-x-auto overflow-y-hidden no-scrollbar border-t border-[#4B3727]/65 px-1 text-sm font-medium sm:gap-6 lg:order-none lg:w-auto lg:flex-1 lg:border-t-0 lg:px-1.5 lg:gap-6 xl:gap-8 castle:border-[#392C4F]"
+          className="flex min-w-0 items-center gap-1.5 sm:gap-2.5"
         >
-          {FAMILY_NAV_ITEMS.map(({ id, href, label, icon: Icon }) => {
-            const active = activeRoute === id;
-            return (
-              <Link
-                key={id}
-                href={buildThemedHref(href)}
-                aria-current={active ? 'page' : undefined}
-                data-testid={`family-nav-${id}`}
-                className={`relative inline-flex items-center gap-1.5 py-2.5 whitespace-nowrap shrink-0 transition-colors lg:py-3.5 ${
-                  active
-                    ? 'font-bold text-[#FBE6BA] castle:text-[#F5E1B0]'
-                    : 'text-[#C6B39A] hover:text-[#F9EBD2] castle:text-[#B5A7CC] castle:hover:text-[#F3E9D8]'
-                }`}
-              >
-                <Icon
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    active
-                      ? 'text-[#F5C76B] castle:text-[#E5C17B]'
-                      : 'text-[#A69177] castle:text-[#8E7FA8]'
-                  }`}
-                  aria-hidden="true"
+          <Link
+            href={buildThemedHref('/')}
+            data-testid="family-brand-link"
+            className="inline-flex items-center gap-2 rounded-lg py-1 font-serif text-base font-bold tracking-wide text-[#F9EBD2] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap shrink-0 sm:text-lg castle:text-[#F6E8CC] castle:hover:text-white castle:focus-visible:outline-[#E5C17B]"
+          >
+            {iconStage !== 'lucide' ? (
+              <span className="relative inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-lg border border-[#E2B765]/75 bg-[#2A1D14] shadow-[0_2px_6px_rgba(0,0,0,0.42)] castle:border-[#C9A66B]/80 castle:bg-[#1B152A]">
+                <Image
+                  src={iconSrc}
+                  alt="島嶼編年史品牌圖示"
+                  width={32}
+                  height={32}
+                  referrerPolicy="no-referrer"
+                  onError={() =>
+                    setIconStage((prev) => (prev === 'primary' ? 'fallback' : 'lucide'))
+                  }
+                  className="h-full w-full object-cover"
+                  data-testid="header-brand-icon"
                 />
-                <span>{label}</span>
-                {active ? (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-[#C5923F] via-[#FCE19C] to-[#C5923F] castle:from-[#9E7E4E] castle:via-[#F2DFAF] castle:to-[#9E7E4E]"
-                  />
-                ) : null}
-              </Link>
-            );
-          })}
+              </span>
+            ) : isCastle ? (
+              <Ghost className="h-5 w-5 text-[#D8B878]" aria-hidden="true" />
+            ) : (
+              <BookOpen className="h-5 w-5 text-[#E6B85C]" aria-hidden="true" />
+            )}
+            <span>島嶼編年史</span>
+          </Link>
+
+          <span
+            aria-hidden="true"
+            className="select-none font-mono text-sm font-light text-[#8D745B] castle:text-[#665682]"
+          >
+            /
+          </span>
+
+          {/* 書目下拉切換器（Volume Switcher） */}
+          <div ref={switcherRef} className="relative min-w-0">
+            <button
+              ref={triggerBtnRef}
+              type="button"
+              id="volume-switcher-button"
+              data-testid="volume-switcher-trigger"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-controls="volume-switcher-menu"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className={`inline-flex min-h-[36px] max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap sm:px-3 sm:text-sm castle:focus-visible:outline-[#E5C17B] ${
+                menuOpen
+                  ? 'border-[#E6BC6A] bg-[#3B2A1C] text-[#FFFDF8] shadow-[0_2px_10px_rgba(0,0,0,0.38)] castle:border-[#E5C17B] castle:bg-[#2E2048] castle:text-[#FFF7E6]'
+                  : 'border-[#6E533B]/85 bg-[#312217] text-[#F9EBD2] hover:border-[#D4A75A] hover:bg-[#3C2B1D] hover:text-white castle:border-[#5D4C7A] castle:bg-[#1E1730] castle:text-[#F5E6C8] castle:hover:border-[#C9A66B] castle:hover:bg-[#291F40]'
+              }`}
+            >
+              <ActiveVolumeIcon
+                className="h-3.5 w-3.5 shrink-0 text-[#F2C66D] castle:text-[#E5C17B]"
+                aria-hidden="true"
+              />
+              {activeVolume ? (
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <span className="hidden font-mono text-[11px] font-semibold tracking-wider text-[#E6BC6A] sm:inline castle:text-[#D8B878]">
+                    {activeVolume.volumeCode}
+                  </span>
+                  <span className="truncate">{activeVolume.title}</span>
+                </span>
+              ) : (
+                <span>系列目錄</span>
+              )}
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 text-[#DEC397] transition-transform duration-150 castle:text-[#D1C2E6] ${
+                  menuOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {/* 浮起式書冊目錄彈出選單（暖光厚卡紙 / 惡靈風黑曜石魔導書） */}
+            {menuOpen ? (
+              <div
+                ref={menuListRef}
+                id="volume-switcher-menu"
+                role="menu"
+                aria-labelledby="volume-switcher-button"
+                data-testid="volume-switcher-menu"
+                className="absolute left-0 top-full z-50 mt-2 w-[290px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-[#C6A770] bg-[#FBF5E8] text-[#2B1F16] shadow-[0_18px_42px_rgba(12,7,3,0.52)] sm:w-[320px] castle:border-[#B89962] castle:bg-[#181226] castle:text-[#F0E8D8] castle:shadow-[0_20px_48px_rgba(0,0,0,0.78)]"
+              >
+                <div className="border-b border-[#DFCEB2] bg-[#F3E9D4] px-3.5 py-2 castle:border-[#392D52] castle:bg-[#120D1E]">
+                  <p className="text-[11px] font-bold tracking-wider text-[#73573A] castle:text-[#D8B878]">
+                    《島嶼編年史》專冊目錄
+                  </p>
+                </div>
+
+                <div className="p-1.5 space-y-1">
+                  {CHRONICLE_VOLUMES.map((vol) => {
+                    const VolIcon = vol.icon;
+                    const isCurrent = activeRoute === vol.id;
+                    return (
+                      <Link
+                        key={vol.id}
+                        href={buildThemedHref(vol.href)}
+                        role="menuitem"
+                        aria-current={isCurrent ? 'page' : undefined}
+                        data-testid={`volume-menu-item-${vol.id}`}
+                        onClick={() => setMenuOpen(false)}
+                        className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] ${
+                          isCurrent
+                            ? 'border-[#C69B4D] bg-[#EFE3CA] text-[#24180F] castle:border-[#C9A66B] castle:bg-[#2C1F45] castle:text-[#FFF7E6]'
+                            : 'border-transparent text-[#35261A] hover:bg-[#F3EADB] castle:text-[#E6DCF3] castle:hover:bg-[#231A38]'
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+                            isCurrent
+                              ? 'border-[#B88435] bg-[#2D1F14] text-[#F7CA6E] castle:border-[#E5C17B] castle:bg-[#3F2C63] castle:text-[#FFE3A3]'
+                              : 'border-[#D7C5A5] bg-[#FFFBF2] text-[#7A5934] castle:border-[#493B66] castle:bg-[#1E1730] castle:text-[#D8B878]'
+                          }`}
+                        >
+                          <VolIcon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-1.5 font-serif text-sm font-bold">
+                              <span className="font-mono text-[11px] font-semibold text-[#8A6434] castle:text-[#E5C17B]">
+                                {vol.volumeCode}
+                              </span>
+                              <span>{vol.title}</span>
+                            </span>
+                            {isCurrent ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#7C531D] castle:text-[#F5D68E]">
+                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>閱讀中</span>
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] leading-snug text-[#64503B] castle:text-[#B8AAD1]">
+                            {vol.subtitle}
+                          </span>
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+
+                <div className="border-t border-[#DFCEB2] bg-[#F5ECDB] p-1.5 castle:border-[#392D52] castle:bg-[#130E20]">
+                  <Link
+                    href={buildThemedHref('/')}
+                    role="menuitem"
+                    aria-current={activeRoute === 'home' ? 'page' : undefined}
+                    data-testid="volume-menu-item-home"
+                    onClick={() => setMenuOpen(false)}
+                    className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] ${
+                      activeRoute === 'home'
+                        ? 'bg-[#E9DAC0] text-[#24180F] castle:bg-[#2C1F45] castle:text-[#FFF7E6]'
+                        : 'text-[#4B3624] hover:bg-[#EDE0C8] hover:text-[#1F150D] castle:text-[#DCD1EE] castle:hover:bg-[#221A36] castle:hover:text-white'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <BookOpen
+                        className="h-3.5 w-3.5 text-[#8A6434] castle:text-[#E5C17B]"
+                        aria-hidden="true"
+                      />
+                      <span>返回《島嶼編年史》總書架</span>
+                    </span>
+                    {activeRoute === 'home' ? (
+                      <Check
+                        className="h-3.5 w-3.5 text-[#7C531D] castle:text-[#F5D68E]"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </Link>
+                </div>
+              </div>
+            ) : null}
+          </div>
         </nav>
 
-        {/* 右側雙世界觀切換鈕 + 選配專頁按鈕 */}
-        <div className="flex items-center gap-2 shrink-0 py-1 lg:py-2">
+        {/* 右側雙世界觀切換鈕 + 選配專頁按鈕（清爽零擁擠、無垂直捲軸） */}
+        <div className="flex items-center gap-2 shrink-0">
           <div
             data-testid="world-theme-switcher"
             role="group"
@@ -131,7 +320,7 @@ export default function ChronicleHeader({
               className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 !isCastle
                   ? 'border-transparent bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#24160B] shadow-xs'
-                  : 'border-transparent text-[#B5A7CC] hover:text-[#F5E6C8]'
+                  : 'border-transparent text-[#C7B9DD] hover:text-[#FFF7E6]'
               }`}
             >
               <ScrollText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -145,7 +334,7 @@ export default function ChronicleHeader({
               className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 isCastle
                   ? 'border-[#C9A66B]/80 bg-[#3A2857] text-[#F6E2B3] shadow-xs'
-                  : 'border-transparent text-[#C6B39A] hover:text-[#F9EBD2]'
+                  : 'border-transparent text-[#D9C7AE] hover:text-[#FFFDF8]'
               }`}
             >
               <Ghost className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

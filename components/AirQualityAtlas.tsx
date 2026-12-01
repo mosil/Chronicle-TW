@@ -83,6 +83,7 @@ import AdvocacyChroniclePanel from './AdvocacyChroniclePanel';
 import HomeAirJournal from './HomeAirJournal';
 import DataSourcesModal from './DataSourcesModal';
 import ChronicleHeader from './ChronicleHeader';
+import VolumeSubTabs from './VolumeSubTabs';
 
 const WORLD_THEME_STORAGE_KEY = 'island-breath-world-theme';
 
@@ -479,62 +480,33 @@ export default function AirQualityAtlas() {
         }
       />
 
-      {/* 《島嶼氣息》空品專頁三主分頁子導覽列（嚴格 overflow-y-hidden，零垂直捲軸） */}
-      <div className="border-b border-[#4B3727]/85 bg-[#1B130E]/92 castle:border-[#392C4F] castle:bg-[#151023]/94">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="hidden items-center gap-2 py-2 text-xs text-[#CBB79C] whitespace-nowrap shrink-0 md:inline-flex castle:text-[#B5A7CC]">
-            <span className="font-mono text-[10px] font-semibold tracking-wider text-[#E8BC66] castle:text-[#E5C17B]">
+      {/* 《島嶼氣息》專冊高對比凹槽托盤子分頁列（與 /power 共用同一視覺規格） */}
+      <VolumeSubTabs
+        ariaLabel="島嶼氣息三大功能分頁"
+        barTestId="air-subnav-bar"
+        navTestId="main-header-nav"
+        activeTab={activeTab}
+        onSelectTab={handleChangeTab}
+        tabs={MAIN_TABS.map((tab) => ({
+          id: tab.id,
+          label: tab.label,
+          icon: tab.icon,
+          testId: `main-tab-${tab.id}`,
+        }))}
+        leftMeta={
+          <div className="inline-flex items-center gap-2 text-xs text-[#E4D5BF] castle:text-[#D6C9EB]">
+            <span className="font-mono text-[10px] font-bold tracking-wider text-[#F0C872] castle:text-[#E5C17B]">
               VOL. 01
             </span>
-            <span aria-hidden="true" className="text-[#6E5640] castle:text-[#4E3E68]">
+            <span aria-hidden="true" className="text-[#7E644B] castle:text-[#5B4A78]">
               ·
             </span>
-            <span className="font-serif font-semibold text-[#F6E4C2] castle:text-[#F0E8D8]">
+            <span className="font-serif text-sm font-bold text-[#FAF0DD] castle:text-[#F5E8CC]">
               島嶼氣息
             </span>
           </div>
-
-          <nav
-            aria-label="島嶼氣息三大功能分頁"
-            data-testid="main-header-nav"
-            className="flex flex-1 items-center justify-start gap-4 overflow-x-auto overflow-y-hidden no-scrollbar text-sm font-medium sm:justify-center sm:gap-6 md:justify-end xl:gap-8"
-          >
-            {MAIN_TABS.map(({ id, label, icon: Icon }) => {
-              const active = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => handleChangeTab(id)}
-                  aria-current={active ? 'page' : undefined}
-                  data-testid={`main-tab-${id}`}
-                  className={`relative inline-flex items-center gap-1.5 py-2.5 whitespace-nowrap shrink-0 transition-colors ${
-                    active
-                      ? 'font-bold text-[#FBE6BA] castle:text-[#F5E1B0]'
-                      : 'text-[#C6B39A] hover:text-[#F9EBD2] castle:text-[#B5A7CC] castle:hover:text-[#F3E9D8]'
-                  }`}
-                >
-                  <Icon
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      active
-                        ? 'text-[#F5C76B] castle:text-[#E5C17B]'
-                        : 'text-[#A69177] castle:text-[#8E7FA8]'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>{label}</span>
-                  {active ? (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-[#C5923F] via-[#FCE19C] to-[#C5923F] castle:from-[#9E7E4E] castle:via-[#F2DFAF] castle:to-[#9E7E4E]"
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-      </div>
+        }
+      />
 
       {/* Main 1440px Asymmetric Desk Workspace */}
       <main className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6 sm:py-5">

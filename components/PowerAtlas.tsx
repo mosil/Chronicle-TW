@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import ChronicleHeader from '@/components/ChronicleHeader';
+import VolumeSubTabs from '@/components/VolumeSubTabs';
 import PowerTaiwanMap from '@/components/PowerTaiwanMap';
 import DuckCurveChart from '@/components/DuckCurveChart';
 import PowerTransitionPanel from '@/components/PowerTransitionPanel';
@@ -46,25 +47,21 @@ import {
 const SUB_TABS: Array<{
   id: PowerSubTab;
   label: string;
-  shortLabel: string;
   icon: typeof Zap;
 }> = [
   {
     id: 'live',
     label: '即時電力手札與鴨子曲線',
-    shortLabel: '即時電力手札',
     icon: Zap,
   },
   {
     id: 'transition',
     label: '能源轉型雙時空對比',
-    shortLabel: '能源轉型對比',
     icon: GitCompareArrows,
   },
   {
     id: 'chronicle',
     label: '機組除役與新商轉編年史',
-    shortLabel: '機組編年史',
     icon: ScrollText,
   },
 ];
@@ -129,21 +126,31 @@ export default function PowerAtlas() {
   const [selectedCounty, setSelectedCounty] = useState<string>('彰化縣');
   const [hoveredCounty, setHoveredCounty] = useState<string | null>(null);
 
+  const hasInitialHourParam = Boolean(searchParams.get('hour'));
+
   useEffect(() => {
     if (!isRemoteDataSourceConfigured()) return;
     let cancelled = false;
-    Promise.all([fetchPowerLive(), fetchPowerDaily('2026-12-01'), fetchPowerHistoryMix()]).then(
-      ([live, daily, history]) => {
-        if (cancelled) return;
-        setLiveData(live);
-        setDailyData(daily);
-        setHistoryData(history);
+    Promise.all([fetchPowerLive(), fetchPowerHistoryMix()]).then(async ([live, history]) => {
+      if (cancelled) return;
+      setLiveData(live);
+      setHistoryData(history);
+      const targetDate =
+        live.dataMode === 'live' && /^\d{4}-\d{2}-\d{2}/.test(live.lastUpdated)
+          ? live.lastUpdated.slice(0, 10)
+          : '2026-12-01';
+      const daily = await fetchPowerDaily(targetDate);
+      if (cancelled) return;
+      setDailyData(daily);
+      if (live.dataMode === 'live' && daily.hours.length > 0 && !hasInitialHourParam) {
+        const latestHour = daily.hours[daily.hours.length - 1]?.hour;
+        if (latestHour) setSelectedHour(latestHour);
       }
-    );
+    });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [hasInitialHourParam]);
 
   // 24 小時鴨子曲線輪播計時器
   useEffect(() => {
@@ -248,58 +255,42 @@ export default function PowerAtlas() {
         onChangeWorldTheme={handleChangeWorldTheme}
       />
 
-      {/* VOL. 02 專頁次導覽列（嚴守零垂直捲軸防呆 overflow-y-hidden） */}
-      <div
-        data-testid="power-subnav-bar"
-        className="border-b border-[#4E3928]/80 bg-[#2C2017]/95 castle:border-[#3A2D52] castle:bg-[#161124]/95"
-      >
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="hidden items-center gap-2 py-2.5 text-xs font-bold text-[#E6C78A] md:flex whitespace-nowrap shrink-0 castle:text-[#D8B878]">
-            <span className="rounded border border-[#C69B4D]/60 bg-[#3C2B1E] px-1.5 py-0.5 font-mono text-[10px] castle:border-[#7B629F] castle:bg-[#251C3B]">
+      {/* VOL. 02 專頁高對比凹槽托盤子分頁列（與 /air 100% 一致） */}
+      <VolumeSubTabs
+        ariaLabel="島嶼電流功能分頁"
+        barTestId="power-subnav-bar"
+        navTestId="power-subtab-nav"
+        activeTab={activeTab}
+        onSelectTab={(id) => {
+          setActiveTab(id);
+          if (id !== 'live') setIsPlaying24h(false);
+        }}
+        tabs={SUB_TABS.map((tab) => ({
+          id: tab.id,
+          label: tab.label,
+          icon: tab.icon,
+          testId: `power-tab-${tab.id}`,
+        }))}
+        leftMeta={
+          <div className="inline-flex items-center gap-2 text-xs text-[#E4D5BF] castle:text-[#D6C9EB]">
+            <span className="font-mono text-[10px] font-bold tracking-wider text-[#F0C872] castle:text-[#E5C17B]">
               VOL. 02
             </span>
-            <span className="font-serif text-sm text-[#FAF0DD]">島嶼電流</span>
+            <span aria-hidden="true" className="text-[#7E644B] castle:text-[#5B4A78]">
+              ·
+            </span>
+            <span className="font-serif text-sm font-bold text-[#FAF0DD] castle:text-[#F5E8CC]">
+              島嶼電流
+            </span>
           </div>
-
-          <nav
-            role="tablist"
-            aria-label="島嶼電流功能分頁"
-            data-testid="power-subtab-nav"
-            className="flex flex-1 items-center gap-1.5 overflow-x-auto overflow-y-hidden no-scrollbar py-1.5 sm:gap-2 md:justify-center"
-          >
-            {SUB_TABS.map(({ id, label, shortLabel, icon: Icon }) => {
-              const active = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  data-testid={`power-tab-${id}`}
-                  onClick={() => {
-                    setActiveTab(id);
-                    if (id !== 'live') setIsPlaying24h(false);
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors sm:text-sm ${
-                    active
-                      ? 'border-[#D6A654] bg-[#453121] text-[#FCE9C3] shadow-xs castle:border-[#C9A66B] castle:bg-[#342450] castle:text-[#F8E2B0]'
-                      : 'border-transparent text-[#CDBBA4] hover:bg-[#38291E] hover:text-[#FAF0DD] castle:text-[#B5A7CC] castle:hover:bg-[#231B36] castle:hover:text-[#F4E9D6]'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="sm:hidden">{shortLabel}</span>
-                  <span className="hidden sm:inline">{label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="hidden items-center gap-1.5 text-[11px] text-[#C9B69E] xl:flex whitespace-nowrap shrink-0 castle:text-[#A99BC2]">
+        }
+        rightMeta={
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#DED0BC] castle:text-[#C8BBE0]">
             <Activity className="h-3.5 w-3.5 text-[#52C48A]" aria-hidden="true" />
             <span>{liveData.dataMode === 'live' ? 'R2 即時同步模式' : '擬真示範資料模式'}</span>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* 主工作區 */}
       <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6">
@@ -631,8 +622,8 @@ export default function PowerAtlas() {
                 <p className="mt-1">
                   參考台灣電力公司「今日電力資訊／各機組發電量開放資料」、經濟部能源署「能源統計年報與電力排碳係數」公開統計。
                   {liveData.dataMode === 'seed'
-                    ? '目前頁面運行於「擬真示範資料模式」（public/data/power/），完整重現臺灣 2014–2026 能源轉型與日夜鴨子曲線特徵；正式即時資料排程將於 Step 8 接入 Cloudflare Workers 與 R2。'
-                    : '目前已連線至遠端靜態電力資料來源。'}
+                    ? '目前頁面運行於「擬真示範資料模式」（public/data/power/），完整重現臺灣 2014–2026 能源轉型與日夜鴨子曲線特徵；正式環境設定 NEXT_PUBLIC_DATA_BASE_URL 後，將自動對接 Cloudflare Workers 寫入 R2 的即時電力資料（data/power/）。'
+                    : '目前已連線至 Cloudflare R2 即時電力資料管線（data/power/live.json 與逐日鴨子曲線）。'}
                 </p>
               </div>
             </div>

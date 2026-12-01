@@ -1,15 +1,20 @@
 /**
- * 島嶼氣息（Chronicle-TW）純 Cloudflare Workers 定期資料排程
+ * 島嶼編年史（Chronicle-TW）純 Cloudflare Workers 定期資料排程
+ * 涵蓋 VOL. 01《島嶼氣息》（空品）與 VOL. 02《島嶼電流》（電力）雙管線，彼此採完全獨立錯誤隔離。
  *
  * 排程分工：
  * - `15 * * * *`（每小時第 15 分）：
- *   1. 攜帶 `env.MOENV_API_KEY` 擷取環境部 `aqx_p_432` 即時空品（內建最多 3 次重試）
- *   2. 擷取台電即時發電量開放資料（免金鑰），計算 7 座主要火力電廠運轉負載率
- *   3. 清洗無效符號、正規化「臺」字，合併寫入 R2：
- *      - `data/daily/YYYY-MM-DD.json`（Cache-Control: public, max-age=300）
- *      - `data/index.json`（dataMode: "live", Cache-Control: public, max-age=300）
- *      - `data/factors/sources_and_plants.json`（同步更新電廠負載率）
- *   4. 防呆機制：外部 API 維護或回傳空資料時安全跳過，絕不覆寫壞檔，亦不將空時段加入 index.json。
+ *   【上游擷取】
+ *   1. 攜帶 `env.MOENV_API_KEY` 擷取環境部 `aqx_p_432` 即時空品（最多 3 次重試）
+ *   2. 單次擷取台電 `d006001/001.json` 各機組即時發電量開放資料（免金鑰），同時供空品與電力共用
+ *   3. 選配擷取台電備轉容量開放資料（失敗則自動採安全推估，絕不中斷主流程）
+ *   【獨立寫入區塊 A：VOL. 01 空品管線】
+ *   - `data/daily/YYYY-MM-DD.json`（Cache-Control: public, max-age=300）
+ *   - `data/index.json`（dataMode: "live", Cache-Control: public, max-age=300）
+ *   - `data/factors/sources_and_plants.json`（同步更新 7 座主要火力電廠負載率）
+ *   【獨立寫入區塊 B：VOL. 02 電力管線】
+ *   - `data/power/live.json`（dataMode: "live", 8 大能源別占比、備轉燈號與 21 座代表設施即時狀態，max-age=300）
+ *   - `data/power/daily/YYYY-MM-DD.json`（dataMode: "live", 24 小時日夜鴨子曲線逐時合併，max-age=300）
  *
  * - `30 1 1 * *`（每月 1 日 UTC 01:30 ＝ 臺灣時間 09:30）：
  *   1. 掃描上個月所有 `data/daily/YYYY-MM-*.json`
@@ -23,6 +28,7 @@ export interface Env {
   MOENV_DATASET_ID?: string;
   MOENV_API_BASE?: string;
   TAIPOWER_GENARY_URL?: string;
+  TAIPOWER_RESERVE_URL?: string;
   DATA_PREFIX?: string;
 }
 
@@ -130,9 +136,104 @@ interface TermsAggregateFile {
   >;
 }
 
+// ============================================================================
+// VOL. 02《島嶼電流》靜態預聚合型別（與 lib/power.ts Schema 100% 一致）
+// ============================================================================
+
+export type PowerEnergyCategory =
+  | 'gas'
+  | 'coal'
+  | 'solar'
+  | 'wind'
+  | 'hydro_pumped'
+  | 'nuclear'
+  | 'cogen'
+  | 'storage';
+
+export type ReserveLightLevel = 'green' | 'yellow' | 'orange' | 'red';
+
+export interface PowerEnergyMixItem {
+  id: PowerEnergyCategory;
+  label: string;
+  mw: number;
+  pct: number;
+  note: string;
+}
+
+export interface PowerFacilityRecord {
+  id: string;
+  name: string;
+  shortName: string;
+  category: PowerEnergyCategory;
+  county: string;
+  status: 'operating' | 'standby' | 'decommissioned';
+  capacityMW: number;
+  currentMW: number;
+  loadPct: number;
+  lon: number;
+  lat: number;
+  note: string;
+  airLinkCounty?: string;
+}
+
+export interface PowerLiveFile {
+  schemaVersion: string;
+  dataMode: 'seed' | 'live';
+  lastUpdated: string;
+  sourceAttribution: string;
+  dataNotice: string;
+  totalGenerationMW: number;
+  totalLoadMW: number;
+  reserveMarginPct: number;
+  reserveStatus: ReserveLightLevel;
+  energyMix: PowerEnergyMixItem[];
+  facilities: PowerFacilityRecord[];
+}
+
+export interface PowerHourlyRecord {
+  hour: string;
+  totalLoadMW: number;
+  reserveMarginPct: number;
+  gasMW: number;
+  coalMW: number;
+  solarMW: number;
+  windMW: number;
+  hydroPumpedMW: number;
+  nuclearMW: number;
+  cogenMW: number;
+  storageMW: number;
+  pumpedMode: 'charging' | 'discharging' | 'standby';
+}
+
+export interface PowerDailyFile {
+  schemaVersion: string;
+  dataMode: 'seed' | 'live';
+  date: string;
+  scenarioTitle: string;
+  scenarioNote: string;
+  hours: PowerHourlyRecord[];
+}
+
+export interface ParsedTaipowerPowerSnapshot {
+  totalGenerationMW: number;
+  totalInstalledMW: number;
+  categoriesMW: Record<PowerEnergyCategory, number>;
+  pumpedChargingMW: number;
+  pumpedMode: 'charging' | 'discharging' | 'standby';
+  plantLoads: Record<string, number>;
+  facilities: PowerFacilityRecord[];
+  validUnitRows: number;
+  skippedSummaryRows: number;
+}
+
 const SHORT_CACHE = 'public, max-age=300';
 const AGGREGATE_CACHE = 'public, max-age=3600';
 const ARCHIVE_CACHE = 'public, max-age=604800';
+
+const DEFAULT_TAIPOWER_GENARY_URL =
+  'https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json';
+const DEFAULT_TAIPOWER_RESERVE_URL =
+  'https://www.taipower.com.tw/d006/loadGraph/loadGraph/data/loadpara.json';
 
 const ALLOWED_EXTERNAL_HOSTS = new Set([
   'data.moenv.gov.tw',
@@ -152,6 +253,319 @@ const PLANT_MATCHERS: { id: string; keywords: string[] }[] = [
   { id: 'dalin', keywords: ['大林'] },
 ];
 
+interface BaseFacilityTemplate {
+  id: string;
+  name: string;
+  shortName: string;
+  category: PowerEnergyCategory;
+  county: string;
+  status: 'operating' | 'standby' | 'decommissioned';
+  capacityMW: number;
+  lon: number;
+  lat: number;
+  note: string;
+  airLinkCounty?: string;
+  matchKeywords?: string[];
+  regionalShareWeight?: number;
+}
+
+const POWER_FACILITY_TEMPLATES: BaseFacilityTemplate[] = [
+  {
+    id: 'wind-changhua',
+    name: '彰化離岸風場群',
+    shortName: '彰化離岸',
+    category: 'wind',
+    county: '彰化縣',
+    status: 'operating',
+    capacityMW: 2450,
+    lon: 120.14,
+    lat: 24.08,
+    note: '臺灣規模最大離岸風電聚落，秋冬東北季風期間發電效能尤為顯著。',
+    regionalShareWeight: 0.68,
+  },
+  {
+    id: 'wind-miaoli',
+    name: '苗栗竹南離岸風場',
+    shortName: '苗栗離岸',
+    category: 'wind',
+    county: '苗栗縣',
+    status: 'operating',
+    capacityMW: 504,
+    lon: 120.68,
+    lat: 24.71,
+    note: '含臺灣首座商轉示範風場（海洋風電）與海能風場，穩定併入北部電網。',
+    regionalShareWeight: 0.16,
+  },
+  {
+    id: 'wind-yunlin',
+    name: '雲林離岸風場',
+    shortName: '雲林離岸',
+    category: 'wind',
+    county: '雲林縣',
+    status: 'operating',
+    capacityMW: 640,
+    lon: 120.02,
+    lat: 23.68,
+    note: '位於雲林外海，與中南部光電形成日夜互補綠電走廊。',
+    regionalShareWeight: 0.16,
+  },
+  {
+    id: 'solar-tainan',
+    name: '臺南七股光電專區',
+    shortName: '臺南光電',
+    category: 'solar',
+    county: '臺南市',
+    status: 'operating',
+    capacityMW: 4650,
+    lon: 120.12,
+    lat: 23.14,
+    note: '全臺太陽光電裝置容量冠軍縣市，含漁電共生與屋頂型案場。',
+    regionalShareWeight: 0.43,
+  },
+  {
+    id: 'solar-changhua',
+    name: '彰化彰濱光電園區',
+    shortName: '彰濱光電',
+    category: 'solar',
+    county: '彰化縣',
+    status: 'operating',
+    capacityMW: 2480,
+    lon: 120.38,
+    lat: 24.05,
+    note: '結合崙尾東水面光電與工業區屋頂型光電，就近供應中部產業用電。',
+    regionalShareWeight: 0.23,
+  },
+  {
+    id: 'solar-chiayi',
+    name: '嘉義布袋鹽灘光電',
+    shortName: '嘉義光電',
+    category: 'solar',
+    county: '嘉義縣',
+    status: 'operating',
+    capacityMW: 1820,
+    lon: 120.17,
+    lat: 23.38,
+    note: '利用廢棄鹽灘地轉型光電並劃設生態保育濕地緩衝區。',
+    regionalShareWeight: 0.18,
+  },
+  {
+    id: 'solar-pingtung',
+    name: '屏東林邊佳冬光電',
+    shortName: '屏東光電',
+    category: 'solar',
+    county: '屏東縣',
+    status: 'operating',
+    capacityMW: 1680,
+    lon: 120.52,
+    lat: 22.43,
+    note: '南臺灣高日照區域，為午間削峰與南電北送主力之一。',
+    regionalShareWeight: 0.16,
+  },
+  {
+    id: 'hydro-mingtan',
+    name: '明潭抽蓄水力電廠',
+    shortName: '明潭抽蓄',
+    category: 'hydro_pumped',
+    county: '南投縣',
+    status: 'operating',
+    capacityMW: 1602,
+    lon: 120.87,
+    lat: 23.84,
+    note: '臺灣最重要的巨型水力電池：午間吸收多餘光電抽水、傍晚日落秒級放水補位。',
+    matchKeywords: ['明潭'],
+  },
+  {
+    id: 'hydro-daguan',
+    name: '大觀抽蓄水力電廠',
+    shortName: '大觀抽蓄',
+    category: 'hydro_pumped',
+    county: '南投縣',
+    status: 'operating',
+    capacityMW: 1000,
+    lon: 120.88,
+    lat: 23.86,
+    note: '與明潭共同利用日月潭作為上池，扮演臺灣日夜鴨子曲線關鍵減震器。',
+    matchKeywords: ['大觀'],
+  },
+  {
+    id: 'hydro-deji',
+    name: '大甲溪德基水力電廠',
+    shortName: '德基水力',
+    category: 'hydro_pumped',
+    county: '臺中市',
+    status: 'operating',
+    capacityMW: 1150,
+    lon: 121.16,
+    lat: 24.25,
+    note: '大甲溪流域梯級水力發電系統，兼具尖峰調度與防洪供水功能。',
+    matchKeywords: ['德基', '大甲溪', '青山', '谷關', '天輪', '馬鞍'],
+  },
+  {
+    id: 'gas-datan',
+    name: '大潭燃氣發電廠',
+    shortName: '大潭燃氣',
+    category: 'gas',
+    county: '桃園市',
+    status: 'operating',
+    capacityMW: 7220,
+    lon: 121.049,
+    lat: 25.025,
+    note: '北臺灣供電核心，高效複循環機組承接北部基載。',
+    airLinkCounty: '桃園市',
+    matchKeywords: ['大潭'],
+  },
+  {
+    id: 'gas-tongxiao',
+    name: '通霄燃氣發電廠',
+    shortName: '通霄燃氣',
+    category: 'gas',
+    county: '苗栗縣',
+    status: 'operating',
+    capacityMW: 3400,
+    lon: 120.673,
+    lat: 24.491,
+    note: '中北部重要天然氣調節電廠，具備快速升降載能力。',
+    airLinkCounty: '苗栗縣',
+    matchKeywords: ['通霄'],
+  },
+  {
+    id: 'gas-hsinta',
+    name: '興達電廠（燃氣為主／燃煤轉備用）',
+    shortName: '興達電廠',
+    category: 'gas',
+    county: '高雄市',
+    status: 'operating',
+    capacityMW: 4326,
+    lon: 120.197,
+    lat: 22.856,
+    note: '舊燃煤退場轉備用，由複循環燃氣機組接棒供電。',
+    airLinkCounty: '高雄市',
+    matchKeywords: ['興達'],
+  },
+  {
+    id: 'coal-taichung',
+    name: '台中火力發電廠（燃煤減載＋新燃氣）',
+    shortName: '台中電廠',
+    category: 'coal',
+    county: '臺中市',
+    status: 'operating',
+    capacityMW: 5500,
+    lon: 120.481,
+    lat: 24.212,
+    note: '空污季維持減煤降載調度，並推進新建燃氣機組以氣代煤。',
+    airLinkCounty: '臺中市',
+    matchKeywords: ['台中', '臺中'],
+  },
+  {
+    id: 'coal-linkou',
+    name: '林口火力發電廠',
+    shortName: '林口電廠',
+    category: 'coal',
+    county: '新北市',
+    status: 'operating',
+    capacityMW: 2400,
+    lon: 121.298,
+    lat: 25.121,
+    note: '超超臨界燃煤機組搭配低硫煤配比與室內煤倉，支援北部用電。',
+    airLinkCounty: '新北市',
+    matchKeywords: ['林口'],
+  },
+  {
+    id: 'coal-mailiao',
+    name: '麥寮火力發電廠',
+    shortName: '麥寮電廠',
+    category: 'coal',
+    county: '雲林縣',
+    status: 'operating',
+    capacityMW: 1800,
+    lon: 120.184,
+    lat: 23.797,
+    note: '民營燃煤電廠，正配合減煤目標評估轉型天然氣發電機組。',
+    airLinkCounty: '雲林縣',
+    matchKeywords: ['麥寮'],
+  },
+  {
+    id: 'nuclear-npp1',
+    name: '核一廠（石門・除役中）',
+    shortName: '核一除役',
+    category: 'nuclear',
+    county: '新北市',
+    status: 'decommissioned',
+    capacityMW: 1272,
+    lon: 121.588,
+    lat: 25.286,
+    note: '1、2 號機已於 2018–2019 年執照屆期停機，目前進行除役拆除作業。',
+    matchKeywords: ['核一'],
+  },
+  {
+    id: 'nuclear-npp2',
+    name: '核二廠（萬里・除役中）',
+    shortName: '核二除役',
+    category: 'nuclear',
+    county: '新北市',
+    status: 'decommissioned',
+    capacityMW: 1970,
+    lon: 121.663,
+    lat: 25.203,
+    note: '1、2 號機已於 2021–2023 年停機進入除役階段。',
+    matchKeywords: ['核二'],
+  },
+  {
+    id: 'nuclear-npp3',
+    name: '核三廠（恆春・除役中）',
+    shortName: '核三除役',
+    category: 'nuclear',
+    county: '屏東縣',
+    status: 'decommissioned',
+    capacityMW: 1902,
+    lon: 120.752,
+    lat: 21.958,
+    note: '1 號機於 2024 年 7 月、2 號機於 2025 年 5 月運轉執照期滿停機除役。',
+    matchKeywords: ['核三'],
+  },
+  {
+    id: 'storage-longtan',
+    name: '龍潭超高壓儲能中心',
+    shortName: '龍潭儲能',
+    category: 'storage',
+    county: '桃園市',
+    status: 'operating',
+    capacityMW: 300,
+    lon: 121.21,
+    lat: 24.86,
+    note: '北臺灣電網級電池儲能樞紐，提供毫秒級頻率調節與尖峰補位。',
+    regionalShareWeight: 0.54,
+  },
+  {
+    id: 'storage-kaohsiung',
+    name: '高雄路北光儲調度中心',
+    shortName: '路北儲能',
+    category: 'storage',
+    county: '高雄市',
+    status: 'operating',
+    capacityMW: 260,
+    lon: 120.28,
+    lat: 22.84,
+    note: '銜接南臺灣太陽光電與高屏重工業負載，穩定日落斜坡段供電。',
+    regionalShareWeight: 0.46,
+  },
+];
+
+const ENERGY_MIX_META: Array<{
+  id: PowerEnergyCategory;
+  label: string;
+  note: string;
+}> = [
+  { id: 'gas', label: '燃氣', note: '複循環機組主力基載與快速調頻（含民營燃氣）' },
+  { id: 'coal', label: '燃煤', note: '台電與民營燃煤機組即時出力' },
+  { id: 'solar', label: '太陽能', note: '全臺併網太陽光電即時發電量' },
+  { id: 'wind', label: '風力', note: '全臺離岸與陸域風機即時發電量' },
+  { id: 'hydro_pumped', label: '水力與抽蓄', note: '慣常水力與明潭／大觀抽蓄發電即時調度' },
+  { id: 'cogen', label: '汽電共生', note: '汽電共生與燃油／輕油／其他併網發電彙總' },
+  { id: 'storage', label: '儲能系統', note: '電網級電池儲能即時出力與頻率輔助' },
+  { id: 'nuclear', label: '核能', note: '核能發電機組即時運轉狀態' },
+];
+
 function roundTo(value: number, decimals = 1): number {
   const factor = Math.pow(10, decimals);
   return Math.round((value + Number.EPSILON) * factor) / factor;
@@ -168,6 +582,15 @@ function parseCleanNumber(raw: unknown, maxValue = 2000): number | null {
   if (!text || INVALID_SYMBOL_RE.test(text) || /[#*xXA]/.test(text)) return null;
   const num = Number(text);
   if (!Number.isFinite(num) || num < 0 || num > maxValue) return null;
+  return num;
+}
+
+function parseSignedNumber(raw: unknown, maxAbsValue = 100000): number | null {
+  if (raw === null || raw === undefined) return null;
+  const text = String(raw).trim().replace(/,/g, '');
+  if (!text || INVALID_SYMBOL_RE.test(text)) return null;
+  const num = Number(text);
+  if (!Number.isFinite(num) || Math.abs(num) > maxAbsValue) return null;
   return num;
 }
 
@@ -212,55 +635,116 @@ function stripHtmlTags(raw: unknown): string {
     .trim();
 }
 
+function isSummaryRow(cleanedCells: string[]): boolean {
+  return cleanedCells
+    .slice(0, 4)
+    .some((cell) => /小計|總計|合計|subtotal|\btotal\b/i.test(cell));
+}
+
+function classifyTaipowerFuelCategory(
+  fuelText: string,
+  unitText: string
+): { category: PowerEnergyCategory; isPumpedLoad: boolean } | null {
+  const combined = `${fuelText} ${unitText}`;
+  if (/抽蓄負載|pumping\s*load/i.test(combined)) {
+    return { category: 'hydro_pumped', isPumpedLoad: true };
+  }
+  if (/核能|nuclear|核一|核二|核三/i.test(combined)) {
+    return { category: 'nuclear', isPumpedLoad: false };
+  }
+  if (/燃煤|coal|民營電廠-燃煤/i.test(fuelText)) {
+    return { category: 'coal', isPumpedLoad: false };
+  }
+  if (/燃氣|lng|gas|民營電廠-燃氣/i.test(fuelText)) {
+    return { category: 'gas', isPumpedLoad: false };
+  }
+  if (/太陽能|太陽光電|solar/i.test(combined)) {
+    return { category: 'solar', isPumpedLoad: false };
+  }
+  if (/風力|離岸風|wind/i.test(combined)) {
+    return { category: 'wind', isPumpedLoad: false };
+  }
+  if (/抽蓄發電|pumping\s*gen|水力|hydro/i.test(combined)) {
+    return { category: 'hydro_pumped', isPumpedLoad: false };
+  }
+  if (/儲能|電池|energy\s*storage|storage/i.test(combined)) {
+    return { category: 'storage', isPumpedLoad: false };
+  }
+  if (/汽電共生|co-?gen|燃油|輕油|柴油|oil|diesel|地熱|生質能|其他再生/i.test(combined)) {
+    return { category: 'cogen', isPumpedLoad: false };
+  }
+  return null;
+}
+
+function detectTaipowerRowColumns(cleanedCells: string[]): {
+  fuelText: string;
+  unitText: string;
+  nameColIdx: number;
+} | null {
+  // 7 欄常見變體：[序號, 燃料別, 機組名稱, 裝置容量, 淨發電量, 比率%, 備註]
+  if (cleanedCells.length >= 6 && /^\d+$/.test(cleanedCells[0])) {
+    return {
+      fuelText: cleanedCells[1] ?? '',
+      unitText: cleanedCells[2] ?? '',
+      nameColIdx: 2,
+    };
+  }
+  // 標準 6 欄格式：[燃料別, 機組名稱, 裝置容量, 淨發電量, 比率%, 備註]
+  if (cleanedCells.length >= 4) {
+    return {
+      fuelText: cleanedCells[0] ?? '',
+      unitText: cleanedCells[1] ?? '',
+      nameColIdx: 1,
+    };
+  }
+  return null;
+}
+
 /**
- * 動態解析台電 aaData 陣列：
- * - 自動跳過「小計／總計」列
- * - 清除 HTML 標籤後同時偵測 row[1] 與 row[2] 哪一欄符合 7 座電廠關鍵字
- * - 將機組名稱欄後方緊鄰的兩個有效數值欄（略過百分比欄）解析為裝置容量（MW）與淨發電量（MW）
+ * 單次完整解析台電 d006001/001.json 之 aaData：
+ * 1. 嚴格過濾「小計／總計／合計」列，避免任何重複加總
+ * 2. 彙總全臺 8 大能源別（gas/coal/solar/wind/hydro_pumped/nuclear/cogen/storage）即時發電量（MW）
+ * 3. 偵測抽蓄負載狀態（charging / discharging / standby）
+ * 4. 同步計算 7 座主要火力電廠運轉負載率（供 /air 使用）與 21 座代表設施即時狀態（供 /power 使用）
  */
-export function parseTaipowerPlantLoads(rows: unknown[]): Record<string, number> {
-  const loads: Record<string, number> = {};
-  const acc = new Map<string, { net: number; cap: number }>();
+export function parseTaipowerPowerSnapshot(rows: unknown[]): ParsedTaipowerPowerSnapshot {
+  const categoriesMW: Record<PowerEnergyCategory, number> = {
+    gas: 0,
+    coal: 0,
+    solar: 0,
+    wind: 0,
+    hydro_pumped: 0,
+    nuclear: 0,
+    cogen: 0,
+    storage: 0,
+  };
+
+  let totalInstalledMW = 0;
+  let pumpedChargingMW = 0;
+  let validUnitRows = 0;
+  let skippedSummaryRows = 0;
+
+  const plantAcc = new Map<string, { net: number; cap: number }>();
+  const facilityAcc = new Map<string, { net: number; cap: number }>();
 
   for (const row of rows) {
     if (!Array.isArray(row) || row.length < 4) continue;
-
     const cleanedCells = row.map(stripHtmlTags);
 
-    // 跳過「小計」或「總計」彙總列，避免重複加總
-    if (
-      cleanedCells
-        .slice(0, 3)
-        .some((cell) => cell.includes('小計') || cell.includes('總計'))
-    ) {
+    if (isSummaryRow(cleanedCells)) {
+      skippedSummaryRows += 1;
       continue;
     }
 
-    // 動態偵測機組名稱位於 row[1] 或 row[2]
-    let matchedPlantId: string | null = null;
-    let nameColIdx = -1;
+    const cols = detectTaipowerRowColumns(cleanedCells);
+    if (!cols) continue;
 
-    for (const candidateIdx of [1, 2]) {
-      const cellText = cleanedCells[candidateIdx] ?? '';
-      if (!cellText) continue;
-      const matcher = PLANT_MATCHERS.find((m) =>
-        m.keywords.some((kw) => cellText.includes(kw))
-      );
-      if (matcher) {
-        matchedPlantId = matcher.id;
-        nameColIdx = candidateIdx;
-        break;
-      }
-    }
-
-    if (!matchedPlantId || nameColIdx < 0) continue;
-
-    // 擷取機組名稱後方緊鄰的兩個有效數值欄（裝置容量 MW、淨發電量 MW），跳過含 % 之比率欄
+    // 擷取機組名稱後方緊鄰的兩個有效數值欄（裝置容量 MW、淨發電量 MW），跳過百分比欄
     const numericCols: number[] = [];
-    for (let idx = nameColIdx + 1; idx < cleanedCells.length; idx += 1) {
+    for (let idx = cols.nameColIdx + 1; idx < cleanedCells.length; idx += 1) {
       const cell = cleanedCells[idx];
       if (!cell || cell.includes('%')) continue;
-      const num = parseCleanNumber(cell.replace(/,/g, ''), 20000);
+      const num = parseSignedNumber(cell, 50000);
       if (num !== null) {
         numericCols.push(num);
         if (numericCols.length === 2) break;
@@ -268,22 +752,286 @@ export function parseTaipowerPlantLoads(rows: unknown[]): Record<string, number>
     }
 
     if (numericCols.length < 2) continue;
-    const [capVal, netVal] = numericCols;
-    if (capVal <= 0) continue;
+    const [rawCap, rawNet] = numericCols;
+    const capVal = Math.max(0, rawCap);
 
-    const prev = acc.get(matchedPlantId) ?? { net: 0, cap: 0 };
-    prev.cap += capVal;
-    prev.net += netVal;
-    acc.set(matchedPlantId, prev);
-  }
+    // 1. 彙總 7 座主要火力電廠負載率（供 /air）
+    const matchedPlant = PLANT_MATCHERS.find((m) =>
+      m.keywords.some((kw) => cols.unitText.includes(kw))
+    );
+    if (matchedPlant && capVal > 0 && rawNet >= 0) {
+      const prev = plantAcc.get(matchedPlant.id) ?? { net: 0, cap: 0 };
+      prev.cap += capVal;
+      prev.net += rawNet;
+      plantAcc.set(matchedPlant.id, prev);
+    }
 
-  for (const [id, { net, cap }] of acc.entries()) {
-    if (cap > 0) {
-      loads[id] = Math.max(0, Math.min(100, Math.round((net / cap) * 100)));
+    // 2. 分類至全臺 8 大能源別（供 /power）
+    const fuelClass = classifyTaipowerFuelCategory(cols.fuelText, cols.unitText);
+    if (!fuelClass) continue;
+
+    validUnitRows += 1;
+    totalInstalledMW += capVal;
+
+    if (fuelClass.isPumpedLoad) {
+      pumpedChargingMW += Math.abs(rawNet);
+    } else if (fuelClass.category === 'hydro_pumped' && rawNet < 0) {
+      pumpedChargingMW += Math.abs(rawNet);
+    } else if (rawNet > 0) {
+      categoriesMW[fuelClass.category] += rawNet;
+    }
+
+    // 3. 配對 21 座代表設施之直讀電廠機組
+    const matchedFacility = POWER_FACILITY_TEMPLATES.find((tpl) =>
+      tpl.matchKeywords?.some((kw) => cols.unitText.includes(kw))
+    );
+    if (matchedFacility && !fuelClass.isPumpedLoad) {
+      const prev = facilityAcc.get(matchedFacility.id) ?? { net: 0, cap: 0 };
+      prev.cap += capVal;
+      prev.net += Math.max(0, rawNet);
+      facilityAcc.set(matchedFacility.id, prev);
     }
   }
 
-  return loads;
+  // 四捨五入各大類別 MW
+  (Object.keys(categoriesMW) as PowerEnergyCategory[]).forEach((cat) => {
+    categoriesMW[cat] = Math.round(categoriesMW[cat]);
+  });
+
+  const totalGenerationMW = Object.values(categoriesMW).reduce((sum, v) => sum + v, 0);
+  const plantLoads: Record<string, number> = {};
+  for (const [id, { net, cap }] of plantAcc.entries()) {
+    if (cap > 0) {
+      plantLoads[id] = Math.max(0, Math.min(100, Math.round((net / cap) * 100)));
+    }
+  }
+
+  const pumpedMode: 'charging' | 'discharging' | 'standby' =
+    pumpedChargingMW >= 80
+      ? 'charging'
+      : categoriesMW.hydro_pumped >= 600
+        ? 'discharging'
+        : 'standby';
+
+  // 組合 21 座代表設施之即時出力與負載率
+  const facilities: PowerFacilityRecord[] = POWER_FACILITY_TEMPLATES.map((tpl) => {
+    const direct = facilityAcc.get(tpl.id);
+    if (direct && direct.cap > 0) {
+      const currentMW = Math.round(direct.net);
+      const capacityMW = Math.round(direct.cap);
+      const loadPct = Math.max(0, Math.min(100, Math.round((currentMW / capacityMW) * 100)));
+      return {
+        id: tpl.id,
+        name: tpl.name,
+        shortName: tpl.shortName,
+        category: tpl.category,
+        county: tpl.county,
+        status: tpl.status === 'decommissioned' && currentMW === 0 ? 'decommissioned' : 'operating',
+        capacityMW,
+        currentMW,
+        loadPct,
+        lon: tpl.lon,
+        lat: tpl.lat,
+        note: tpl.note,
+        ...(tpl.airLinkCounty ? { airLinkCounty: tpl.airLinkCounty } : {}),
+      };
+    }
+
+    if (tpl.regionalShareWeight !== undefined) {
+      const catTotal = categoriesMW[tpl.category];
+      const currentMW = Math.round(catTotal * tpl.regionalShareWeight);
+      const loadPct =
+        tpl.capacityMW > 0
+          ? Math.max(0, Math.min(100, Math.round((currentMW / tpl.capacityMW) * 100)))
+          : 0;
+      return {
+        id: tpl.id,
+        name: tpl.name,
+        shortName: tpl.shortName,
+        category: tpl.category,
+        county: tpl.county,
+        status: tpl.status,
+        capacityMW: tpl.capacityMW,
+        currentMW,
+        loadPct,
+        lon: tpl.lon,
+        lat: tpl.lat,
+        note: tpl.note,
+        ...(tpl.airLinkCounty ? { airLinkCounty: tpl.airLinkCounty } : {}),
+      };
+    }
+
+    return {
+      id: tpl.id,
+      name: tpl.name,
+      shortName: tpl.shortName,
+      category: tpl.category,
+      county: tpl.county,
+      status: tpl.status,
+      capacityMW: tpl.capacityMW,
+      currentMW: 0,
+      loadPct: 0,
+      lon: tpl.lon,
+      lat: tpl.lat,
+      note: tpl.note,
+      ...(tpl.airLinkCounty ? { airLinkCounty: tpl.airLinkCounty } : {}),
+    };
+  });
+
+  return {
+    totalGenerationMW,
+    totalInstalledMW: Math.round(totalInstalledMW),
+    categoriesMW,
+    pumpedChargingMW: Math.round(pumpedChargingMW),
+    pumpedMode,
+    plantLoads,
+    facilities,
+    validUnitRows,
+    skippedSummaryRows,
+  };
+}
+
+/**
+ * 相容舊版匯出函式：直接回傳 7 座主要火力發電廠運轉負載率（%）
+ */
+export function parseTaipowerPlantLoads(rows: unknown[]): Record<string, number> {
+  return parseTaipowerPowerSnapshot(rows).plantLoads;
+}
+
+export function getReserveStatusLevel(reserveMarginPct: number): ReserveLightLevel {
+  if (reserveMarginPct >= 10) return 'green';
+  if (reserveMarginPct >= 6) return 'yellow';
+  if (reserveMarginPct >= 3) return 'orange';
+  return 'red';
+}
+
+/**
+ * 解析台電備轉容量開放資料（loadpara.json）
+ * 支援 records 陣列或頂層物件；單位「萬瓩」自動換算為 MW（×10）
+ */
+export function parseTaipowerReservePayload(payload: unknown): {
+  reserveMarginPct: number | null;
+  totalLoadMW: number | null;
+} {
+  const candidates: Record<string, unknown>[] = [];
+  if (payload && typeof payload === 'object') {
+    const obj = payload as Record<string, unknown>;
+    if (Array.isArray(obj.records)) {
+      for (const item of obj.records) {
+        if (item && typeof item === 'object') candidates.push(item as Record<string, unknown>);
+      }
+    }
+    candidates.push(obj);
+  }
+
+  let reserveMarginPct: number | null = null;
+  let totalLoadMW: number | null = null;
+
+  for (const rec of candidates) {
+    if (reserveMarginPct === null) {
+      const rawPct = pickMoenvField(rec, [
+        'reserve_margin',
+        'fore_peak_resv_rate',
+        'curr_reserve_rate',
+        'reserveMarginPct',
+      ]);
+      const parsedPct = parseSignedNumber(rawPct, 100);
+      if (parsedPct !== null && parsedPct >= 0) {
+        reserveMarginPct = roundTo(parsedPct, 1);
+      }
+    }
+
+    if (totalLoadMW === null) {
+      const rawLoad = pickMoenvField(rec, ['curr_load', 'total_load_mw', 'currLoad']);
+      const parsedLoad = parseSignedNumber(rawLoad, 100000);
+      if (parsedLoad !== null && parsedLoad > 0) {
+        // 台電 curr_load 常見單位為「萬瓩」（約 2000–4500），轉為 MW 需 ×10
+        totalLoadMW = parsedLoad < 10000 ? Math.round(parsedLoad * 10) : Math.round(parsedLoad);
+      }
+    }
+  }
+
+  return { reserveMarginPct, totalLoadMW };
+}
+
+/**
+ * 建立符合 PowerLiveFile Schema 的即時電力 JSON（dataMode: "live"）
+ */
+export function buildPowerLivePayload(
+  snapshot: ParsedTaipowerPowerSnapshot,
+  dateStr: string,
+  hourStr: string,
+  reserveOverride?: { reserveMarginPct: number | null; totalLoadMW: number | null }
+): PowerLiveFile {
+  const totalGen = Math.max(1, snapshot.totalGenerationMW);
+  const totalLoadMW =
+    reserveOverride?.totalLoadMW && reserveOverride.totalLoadMW > 0
+      ? reserveOverride.totalLoadMW
+      : Math.max(0, snapshot.totalGenerationMW - snapshot.pumpedChargingMW);
+
+  // 若台電備轉 API 暫時無法取得，依系統總裝置備裕安全推估並標明
+  const estimatedMargin =
+    snapshot.totalInstalledMW > totalLoadMW && totalLoadMW > 0
+      ? roundTo(
+          Math.min(28, Math.max(5.5, ((snapshot.totalInstalledMW * 0.82 - totalLoadMW) / totalLoadMW) * 100)),
+          1
+        )
+      : 10.5;
+
+  const reserveMarginPct =
+    reserveOverride?.reserveMarginPct !== null && reserveOverride?.reserveMarginPct !== undefined
+      ? reserveOverride.reserveMarginPct
+      : estimatedMargin;
+
+  const energyMix: PowerEnergyMixItem[] = ENERGY_MIX_META.map((meta) => {
+    const mw = snapshot.categoriesMW[meta.id] ?? 0;
+    return {
+      id: meta.id,
+      label: meta.label,
+      mw,
+      pct: roundTo((mw / totalGen) * 100, 1),
+      note: meta.note,
+    };
+  });
+
+  return {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    lastUpdated: `${dateStr}T${hourStr}:00:00+08:00`,
+    sourceAttribution:
+      '台灣電力公司「今日電力資訊／各機組發電量開放資料」（依政府資料開放授權條款 OGDL 1.0）',
+    dataNotice:
+      '由 Cloudflare Workers 每小時自動擷取台電公開資料並寫入 R2，數值僅供能源科普與公共觀測參考，實際調度以台電公告為準。',
+    totalGenerationMW: snapshot.totalGenerationMW,
+    totalLoadMW,
+    reserveMarginPct,
+    reserveStatus: getReserveStatusLevel(reserveMarginPct),
+    energyMix,
+    facilities: snapshot.facilities,
+  };
+}
+
+/**
+ * 將當下小時電力快照合併寫入當日 24 小時鴨子曲線（data/power/daily/YYYY-MM-DD.json）
+ */
+export function mergePowerDailyHour(
+  existing: PowerDailyFile | null,
+  dateStr: string,
+  hourRecord: PowerHourlyRecord
+): PowerDailyFile {
+  const existingHours = Array.isArray(existing?.hours) ? existing.hours : [];
+  const filtered = existingHours.filter((item) => item.hour !== hourRecord.hour);
+  const mergedHours = [...filtered, hourRecord].sort((a, b) => a.hour.localeCompare(b.hour));
+
+  return {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    date: dateStr,
+    scenarioTitle: `${dateStr.replace(/-/g, '/')} 全臺即時電力逐時紀錄`,
+    scenarioNote:
+      '由 Cloudflare Workers 每小時自動同步台灣電力公司開放資料累積繪製之日夜鴨子曲線。',
+    hours: mergedHours,
+  };
 }
 
 function avgOrZero(values: number[], decimals = 1): number {
@@ -321,7 +1069,7 @@ async function fetchJsonWithRetry<T>(
         signal: controller.signal,
         headers: {
           Accept: 'application/json',
-          'User-Agent': 'Chronicle-TW-AirCron/1.0 (+https://chronicle.tw/air)',
+          'User-Agent': 'Chronicle-TW-AirCron/2.0 (+https://chronicle.tw)',
         },
       });
       clearTimeout(timer);
@@ -387,290 +1135,371 @@ async function writeR2Json(
 }
 
 /**
- * 解析台電即時各機組發電量開放資料，彙整 7 座主要火力發電廠運轉負載率（%）
- * 採獨立 try / catch，即使台電逾時或維護亦不影響環境部空品資料寫入 R2
+ * 單次擷取台電 001.json，同時產出 /air 電廠負載率與 /power 全臺 8 大能源別結構
+ * 採獨立 try / catch，即使台電逾時或維護亦絕不影響環境部空品管線
  */
-async function fetchTaipowerPlantLoads(url: string): Promise<{
-  loads: Record<string, number>;
+async function fetchTaipowerSnapshot(url: string): Promise<{
+  snapshot: ParsedTaipowerPowerSnapshot | null;
   httpStatus: number | null;
   rawRowCount: number;
 }> {
   try {
     const { data: raw, status } = await fetchJsonWithRetry<{ aaData?: unknown[] }>(url, 2, 12000);
     const rows = Array.isArray(raw?.aaData) ? raw.aaData : [];
-    const loads = parseTaipowerPlantLoads(rows);
+    const snapshot = parseTaipowerPowerSnapshot(rows);
 
     console.log(
-      `[air-cron][taipower] HTTP ${status}，擷取機組列數=${rows.length}，成功配對電廠數=${Object.keys(loads).length}`
+      `[air-cron][taipower] HTTP ${status}，原始列數=${rows.length}，有效機組列=${snapshot.validUnitRows}，略過小計列=${snapshot.skippedSummaryRows}，全臺總發電=${snapshot.totalGenerationMW} MW，配對火力電廠數=${Object.keys(snapshot.plantLoads).length}`
     );
-    return { loads, httpStatus: status, rawRowCount: rows.length };
+    return { snapshot, httpStatus: status, rawRowCount: rows.length };
   } catch (err) {
     console.error(
-      `[air-cron][taipower] 擷取台電 001.json 失敗（不影響環境部空品寫入）：${String(err)}`
+      `[air-cron][taipower] 擷取台電 001.json 失敗（不影響環境部空品管線）：${String(err)}`
     );
-    return { loads: {}, httpStatus: null, rawRowCount: 0 };
+    return { snapshot: null, httpStatus: null, rawRowCount: 0 };
+  }
+}
+
+async function fetchTaipowerReserveSafe(url: string): Promise<{
+  reserveMarginPct: number | null;
+  totalLoadMW: number | null;
+}> {
+  try {
+    const { data, status } = await fetchJsonWithRetry<unknown>(url, 1, 8000);
+    const parsed = parseTaipowerReservePayload(data);
+    console.log(
+      `[air-cron][power-reserve] HTTP ${status}，備轉容量率=${parsed.reserveMarginPct ?? '推估'}%，總負載=${parsed.totalLoadMW ?? '推估'} MW`
+    );
+    return parsed;
+  } catch (err) {
+    console.warn(
+      `[air-cron][power-reserve] 擷取台電備轉開放資料逾時或失敗，將改採系統安全推估（不中斷電力寫入）：${String(err)}`
+    );
+    return { reserveMarginPct: null, totalLoadMW: null };
   }
 }
 
 /**
- * 每小時排程（15 * * * *）：擷取環境部 aqx_p_432 與台電發電量並安全寫入 R2
+ * 每小時排程（15 * * * *）：
+ * 以完全獨立的錯誤隔離區塊執行「VOL. 01 空品管線」與「VOL. 02 電力管線」
  */
-async function runHourlySync(env: Env, scheduledTime: number): Promise<void> {
+export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
+  airWrittenKeys: string[];
+  powerWrittenKeys: string[];
+}> {
+  const airWrittenKeys: string[] = [];
+  const powerWrittenKeys: string[] = [];
+
+  if (!env.AIR_DATA) {
+    console.error('[air-cron][r2] 尚未綁定 AIR_DATA R2 儲存桶，已安全中止此次排程。');
+    return { airWrittenKeys, powerWrittenKeys };
+  }
+
   const prefix = (env.DATA_PREFIX || 'data').replace(/\/+$/, '');
   const datasetId = env.MOENV_DATASET_ID || 'aqx_p_432';
   const apiBase = (env.MOENV_API_BASE || 'https://data.moenv.gov.tw/api/v2').replace(/\/+$/, '');
-  const taipowerUrl =
-    env.TAIPOWER_GENARY_URL ||
-    'https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json';
+  const taipowerUrl = env.TAIPOWER_GENARY_URL || DEFAULT_TAIPOWER_GENARY_URL;
+  const taipowerReserveUrl = env.TAIPOWER_RESERVE_URL || DEFAULT_TAIPOWER_RESERVE_URL;
+  const fallbackTw = getTaipeiDateParts(new Date(scheduledTime));
 
-  if (!env.MOENV_API_KEY) {
-    console.error('[air-cron][moenv] 尚未設定 MOENV_API_KEY Secret，已安全中止此次排程。');
-    return;
-  }
-  if (!env.AIR_DATA) {
-    console.error('[air-cron][r2] 尚未綁定 AIR_DATA R2 儲存桶，已安全中止此次排程。');
-    return;
-  }
+  // 單次擷取台電 001.json（內部自帶 try / catch，供空品與電力共用）
+  const { snapshot: taipowerSnapshot } = await fetchTaipowerSnapshot(taipowerUrl);
+  const plantLoads = taipowerSnapshot?.plantLoads ?? {};
 
-  const moenvUrl = new URL(`${apiBase}/${datasetId}`);
-  moenvUrl.searchParams.set('format', 'json');
-  moenvUrl.searchParams.set('limit', '1000');
-  moenvUrl.searchParams.set('api_key', env.MOENV_API_KEY);
-
-  // 獨立 try / catch 區塊 1：擷取環境部 aqx_p_432 即時測站資料（同時相容頂層陣列與 { records } 結構）
-  let records: Record<string, unknown>[] = [];
-  let moenvHttpStatus = 0;
+  // ==========================================================================
+  // 獨立區塊 A（try / catch）：VOL. 01《島嶼氣息》環境部空品管線
+  // ==========================================================================
   try {
-    const { data: payload, status } = await fetchJsonWithRetry<unknown>(
-      moenvUrl.toString(),
-      3,
-      15000
-    );
-    moenvHttpStatus = status;
-    records = extractMoenvRecords(payload);
-    const payloadShape = Array.isArray(payload) ? 'top-level-array' : 'records-object';
-    console.log(
-      `[air-cron][moenv] 擷取 ${datasetId} 成功：HTTP ${moenvHttpStatus}，格式=${payloadShape}，原始筆數=${records.length}`
-    );
+    if (!env.MOENV_API_KEY) {
+      console.error('[air-cron][moenv] 尚未設定 MOENV_API_KEY Secret，略過空品管線（不影響電力寫入）。');
+    } else {
+      const moenvUrl = new URL(`${apiBase}/${datasetId}`);
+      moenvUrl.searchParams.set('format', 'json');
+      moenvUrl.searchParams.set('limit', '1000');
+      moenvUrl.searchParams.set('api_key', env.MOENV_API_KEY);
+
+      const { data: payload, status: moenvHttpStatus } = await fetchJsonWithRetry<unknown>(
+        moenvUrl.toString(),
+        3,
+        15000
+      );
+      const records = extractMoenvRecords(payload);
+      const payloadShape = Array.isArray(payload) ? 'top-level-array' : 'records-object';
+      console.log(
+        `[air-cron][moenv] 擷取 ${datasetId} 成功：HTTP ${moenvHttpStatus}，格式=${payloadShape}，原始筆數=${records.length}`
+      );
+
+      if (records.length === 0) {
+        console.error(
+          `[air-cron][moenv] HTTP ${moenvHttpStatus} 回傳 0 筆測站資料，安全跳過不寫入空品空時段。`
+        );
+      } else {
+        let dateStr = fallbackTw.dateStr;
+        let hourStr = fallbackTw.hourStr;
+
+        for (const r of records) {
+          const rawPub = pickMoenvField(r, ['publishtime', 'PublishTime', 'publish_time']);
+          const pub = String(rawPub ?? '').trim().replace(/\//g, '-');
+          const match = pub.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2})/);
+          if (match) {
+            dateStr = `${match[1]}-${match[2]}-${match[3]}`;
+            hourStr = match[4];
+            break;
+          }
+        }
+
+        const stations: Record<string, PollutantReading> = {};
+        const countyBuckets = new Map<
+          string,
+          {
+            aqi: number[];
+            pm25: number[];
+            pm10: number[];
+            o3: number[];
+            no2: number[];
+            so2: number[];
+            co: number[];
+            wd: number[];
+            ws: number[];
+          }
+        >();
+
+        for (const r of records) {
+          const county = normalizeCountyName(pickMoenvField(r, ['county', 'County']));
+          const siteName = String(
+            pickMoenvField(r, ['sitename', 'SiteName', 'site_name']) ?? ''
+          ).trim();
+          if (!county || !siteName) continue;
+
+          const aqi = parseCleanNumber(pickMoenvField(r, ['aqi', 'AQI']), 600);
+          const pm25 = parseCleanNumber(pickMoenvField(r, ['pm2.5', 'PM2.5', 'pm25', 'PM25']), 1000);
+          const pm10 = parseCleanNumber(pickMoenvField(r, ['pm10', 'PM10']), 2000);
+          const o3 = parseCleanNumber(pickMoenvField(r, ['o3', 'O3']), 500);
+          const no2 = parseCleanNumber(pickMoenvField(r, ['no2', 'NO2']), 500);
+          const so2 = parseCleanNumber(pickMoenvField(r, ['so2', 'SO2']), 500);
+          const co = parseCleanNumber(pickMoenvField(r, ['co', 'CO']), 100);
+          const wd = parseCleanNumber(
+            pickMoenvField(r, ['wind_direc', 'WindDirec', 'windDirec']),
+            360
+          );
+          const ws = parseCleanNumber(
+            pickMoenvField(r, ['wind_speed', 'WindSpeed', 'windSpeed']),
+            80
+          );
+
+          if (aqi === null && pm25 === null && pm10 === null && o3 === null) continue;
+
+          stations[siteName] = {
+            aqi: Math.round(aqi ?? 0),
+            pm25: roundTo(pm25 ?? 0, 1),
+            pm10: Math.round(pm10 ?? 0),
+            o3: Math.round(o3 ?? 0),
+            no2: roundTo(no2 ?? 0, 1),
+            so2: roundTo(so2 ?? 0, 1),
+            co: roundTo(co ?? 0, 2),
+            wd: Math.round(wd ?? 0),
+            ws: roundTo(ws ?? 0, 1),
+          };
+
+          if (!countyBuckets.has(county)) {
+            countyBuckets.set(county, {
+              aqi: [],
+              pm25: [],
+              pm10: [],
+              o3: [],
+              no2: [],
+              so2: [],
+              co: [],
+              wd: [],
+              ws: [],
+            });
+          }
+          const b = countyBuckets.get(county)!;
+          if (aqi !== null) b.aqi.push(aqi);
+          if (pm25 !== null) b.pm25.push(pm25);
+          if (pm10 !== null) b.pm10.push(pm10);
+          if (o3 !== null) b.o3.push(o3);
+          if (no2 !== null) b.no2.push(no2);
+          if (so2 !== null) b.so2.push(so2);
+          if (co !== null) b.co.push(co);
+          if (wd !== null) b.wd.push(wd);
+          if (ws !== null) b.ws.push(ws);
+        }
+
+        const counties: Record<string, PollutantReading> = {};
+        for (const [county, b] of countyBuckets.entries()) {
+          counties[county] = {
+            aqi: avgOrZero(b.aqi, 0),
+            pm25: avgOrZero(b.pm25, 1),
+            pm10: avgOrZero(b.pm10, 0),
+            o3: avgOrZero(b.o3, 0),
+            no2: avgOrZero(b.no2, 1),
+            so2: avgOrZero(b.so2, 1),
+            co: avgOrZero(b.co, 2),
+            wd: avgOrZero(b.wd, 0),
+            ws: avgOrZero(b.ws, 1),
+          };
+        }
+
+        if (Object.keys(counties).length < 10) {
+          console.warn(
+            `[air-cron][moenv] 有效縣市數=${Object.keys(counties).length}（低於安全門檻 10），略過空品寫入以保護既有資料。`
+          );
+        } else {
+          // A-1. 合併寫入 data/daily/YYYY-MM-DD.json
+          const dailyKey = `${prefix}/daily/${dateStr}.json`;
+          const existingDaily = await readR2Json<DailyAirQualityFile>(env.AIR_DATA, dailyKey);
+          const updatedDaily: DailyAirQualityFile = existingDaily
+            ? {
+                ...existingDaily,
+                hours: {
+                  ...existingDaily.hours,
+                  [hourStr]: {
+                    counties,
+                    stations,
+                    ...(Object.keys(plantLoads).length > 0 ? { plantLoads } : {}),
+                  },
+                },
+              }
+            : {
+                date: dateStr,
+                scenarioTitle: `${dateStr.replace(/-/g, '/')} 即時空品同步紀錄`,
+                scenarioNote: '由 Cloudflare Workers 每小時自動同步環境部與台灣電力公司開放資料。',
+                hours: {
+                  [hourStr]: {
+                    counties,
+                    stations,
+                    ...(Object.keys(plantLoads).length > 0 ? { plantLoads } : {}),
+                  },
+                },
+              };
+
+          await writeR2Json(env.AIR_DATA, dailyKey, updatedDaily, SHORT_CACHE);
+          airWrittenKeys.push(dailyKey);
+          console.log(`[air-cron][r2] 已寫入 ${dailyKey}（時段=${hourStr}:00）`);
+
+          // A-2. 更新 data/index.json
+          const indexKey = `${prefix}/index.json`;
+          const existingIndex = await readR2Json<DataIndexFile>(env.AIR_DATA, indexKey);
+          const availableDates: Record<string, string[]> = { ...(existingIndex?.availableDates ?? {}) };
+          const hoursSet = new Set(availableDates[dateStr] ?? []);
+          hoursSet.add(hourStr);
+          availableDates[dateStr] = [...hoursSet].sort();
+
+          const updatedIndex: DataIndexFile = {
+            dataMode: 'live',
+            lastUpdated: `${dateStr}T${hourStr}:00:00+08:00`,
+            availableDates,
+            bookmarks: existingIndex?.bookmarks ?? [],
+            mayorTerms: existingIndex?.mayorTerms ?? [
+              { termId: '2014-2018', label: '2014–2018 任期', start: '2014-12-25', end: '2018-12-24' },
+              { termId: '2018-2022', label: '2018–2022 任期', start: '2018-12-25', end: '2022-12-24' },
+              { termId: '2022-2026', label: '2022–2026 任期', start: '2022-12-25', end: '2026-12-24' },
+            ],
+          };
+
+          await writeR2Json(env.AIR_DATA, indexKey, updatedIndex, SHORT_CACHE);
+          airWrittenKeys.push(indexKey);
+          console.log(`[air-cron][r2] 已寫入 ${indexKey}（dataMode=live）`);
+
+          // A-3. 若有台電火力電廠負載率，同步更新 factors/sources_and_plants.json
+          if (Object.keys(plantLoads).length > 0) {
+            try {
+              const factorsKey = `${prefix}/factors/sources_and_plants.json`;
+              const existingFactors = await readR2Json<SourcesAndPlantsFile>(
+                env.AIR_DATA,
+                factorsKey
+              );
+              if (existingFactors && Array.isArray(existingFactors.powerPlants)) {
+                const refreshed: SourcesAndPlantsFile = {
+                  ...existingFactors,
+                  powerPlants: existingFactors.powerPlants.map((plant) => ({
+                    ...plant,
+                    defaultLoadPct: plantLoads[plant.id] ?? plant.defaultLoadPct,
+                  })),
+                };
+                await writeR2Json(env.AIR_DATA, factorsKey, refreshed, SHORT_CACHE);
+                airWrittenKeys.push(factorsKey);
+                console.log(`[air-cron][r2] 已寫入 ${factorsKey}（已更新電廠負載率）`);
+              }
+            } catch (err) {
+              console.error(
+                `[air-cron][r2] 更新 factors/sources_and_plants.json 失敗（不影響空品日檔）：${String(err)}`
+              );
+            }
+          }
+        }
+      }
+    }
   } catch (err) {
     console.error(
-      `[air-cron][moenv] 擷取環境部 ${datasetId} 重試 3 次仍失敗，安全跳過不覆寫任何 R2 檔案：${String(err)}`
+      `[air-cron][moenv] 空品管線執行失敗（已隔離，不影響電力管線繼續寫入）：${String(err)}`
     );
-    return;
   }
 
-  if (records.length === 0) {
-    console.error(
-      `[air-cron][moenv] HTTP ${moenvHttpStatus} 回傳 0 筆測站資料，安全跳過不寫入空時段。`
-    );
-    return;
-  }
+  // ==========================================================================
+  // 獨立區塊 B（try / catch）：VOL. 02《島嶼電流》即時電力與日夜鴨子曲線管線
+  // ==========================================================================
+  try {
+    if (!taipowerSnapshot || taipowerSnapshot.totalGenerationMW <= 0) {
+      console.warn(
+        '[air-cron][power] 此次未取得有效台電發電總量，略過寫入 data/power/* 以保護既有檔案。'
+      );
+    } else {
+      const reserveInfo = await fetchTaipowerReserveSafe(taipowerReserveUrl);
+      const powerDateStr = fallbackTw.dateStr;
+      const powerHourStr = fallbackTw.hourStr;
 
-  // 解析發佈時間（同時相容 publishtime / PublishTime，無則退回排程臺灣時間）
-  const fallbackTw = getTaipeiDateParts(new Date(scheduledTime));
-  let dateStr = fallbackTw.dateStr;
-  let hourStr = fallbackTw.hourStr;
+      // B-1. 寫入 data/power/live.json（dataMode: "live"）
+      const liveKey = `${prefix}/power/live.json`;
+      const livePayload = buildPowerLivePayload(
+        taipowerSnapshot,
+        powerDateStr,
+        powerHourStr,
+        reserveInfo
+      );
+      await writeR2Json(env.AIR_DATA, liveKey, livePayload, SHORT_CACHE);
+      powerWrittenKeys.push(liveKey);
+      console.log(
+        `[air-cron][r2] 已寫入 ${liveKey}（dataMode=live，總發電=${livePayload.totalGenerationMW} MW，備轉=${livePayload.reserveMarginPct}%）`
+      );
 
-  for (const r of records) {
-    const rawPub = pickMoenvField(r, ['publishtime', 'PublishTime', 'publish_time']);
-    const pub = String(rawPub ?? '').trim().replace(/\//g, '-');
-    const match = pub.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2})/);
-    if (match) {
-      dateStr = `${match[1]}-${match[2]}-${match[3]}`;
-      hourStr = match[4];
-      break;
-    }
-  }
-
-  const stations: Record<string, PollutantReading> = {};
-  const countyBuckets = new Map<
-    string,
-    {
-      aqi: number[];
-      pm25: number[];
-      pm10: number[];
-      o3: number[];
-      no2: number[];
-      so2: number[];
-      co: number[];
-      wd: number[];
-      ws: number[];
-    }
-  >();
-
-  for (const r of records) {
-    const county = normalizeCountyName(pickMoenvField(r, ['county', 'County']));
-    const siteName = String(
-      pickMoenvField(r, ['sitename', 'SiteName', 'site_name']) ?? ''
-    ).trim();
-    if (!county || !siteName) continue;
-
-    const aqi = parseCleanNumber(pickMoenvField(r, ['aqi', 'AQI']), 600);
-    const pm25 = parseCleanNumber(pickMoenvField(r, ['pm2.5', 'PM2.5', 'pm25', 'PM25']), 1000);
-    const pm10 = parseCleanNumber(pickMoenvField(r, ['pm10', 'PM10']), 2000);
-    const o3 = parseCleanNumber(pickMoenvField(r, ['o3', 'O3']), 500);
-    const no2 = parseCleanNumber(pickMoenvField(r, ['no2', 'NO2']), 500);
-    const so2 = parseCleanNumber(pickMoenvField(r, ['so2', 'SO2']), 500);
-    const co = parseCleanNumber(pickMoenvField(r, ['co', 'CO']), 100);
-    const wd = parseCleanNumber(
-      pickMoenvField(r, ['wind_direc', 'WindDirec', 'windDirec']),
-      360
-    );
-    const ws = parseCleanNumber(
-      pickMoenvField(r, ['wind_speed', 'WindSpeed', 'windSpeed']),
-      80
-    );
-
-    // 若主要指標全數無效，安全略過該測站
-    if (aqi === null && pm25 === null && pm10 === null && o3 === null) continue;
-
-    stations[siteName] = {
-      aqi: Math.round(aqi ?? 0),
-      pm25: roundTo(pm25 ?? 0, 1),
-      pm10: Math.round(pm10 ?? 0),
-      o3: Math.round(o3 ?? 0),
-      no2: roundTo(no2 ?? 0, 1),
-      so2: roundTo(so2 ?? 0, 1),
-      co: roundTo(co ?? 0, 2),
-      wd: Math.round(wd ?? 0),
-      ws: roundTo(ws ?? 0, 1),
-    };
-
-    if (!countyBuckets.has(county)) {
-      countyBuckets.set(county, {
-        aqi: [],
-        pm25: [],
-        pm10: [],
-        o3: [],
-        no2: [],
-        so2: [],
-        co: [],
-        wd: [],
-        ws: [],
-      });
-    }
-    const b = countyBuckets.get(county)!;
-    if (aqi !== null) b.aqi.push(aqi);
-    if (pm25 !== null) b.pm25.push(pm25);
-    if (pm10 !== null) b.pm10.push(pm10);
-    if (o3 !== null) b.o3.push(o3);
-    if (no2 !== null) b.no2.push(no2);
-    if (so2 !== null) b.so2.push(so2);
-    if (co !== null) b.co.push(co);
-    if (wd !== null) b.wd.push(wd);
-    if (ws !== null) b.ws.push(ws);
-  }
-
-  const counties: Record<string, PollutantReading> = {};
-  for (const [county, b] of countyBuckets.entries()) {
-    counties[county] = {
-      aqi: avgOrZero(b.aqi, 0),
-      pm25: avgOrZero(b.pm25, 1),
-      pm10: avgOrZero(b.pm10, 0),
-      o3: avgOrZero(b.o3, 0),
-      no2: avgOrZero(b.no2, 1),
-      so2: avgOrZero(b.so2, 1),
-      co: avgOrZero(b.co, 2),
-      wd: avgOrZero(b.wd, 0),
-      ws: avgOrZero(b.ws, 1),
-    };
-  }
-
-  // 防呆檢查：必須至少涵蓋 10 個有效縣市才允許寫入，避免異常維護回傳殘缺資料
-  if (Object.keys(counties).length < 10) {
-    console.warn(
-      `[air-cron] 原始筆數=${records.length}、有效測站數=${Object.keys(stations).length}、有效縣市數=${Object.keys(counties).length}（低於安全門檻 10），略過寫入保護既有資料。`
-    );
-    return;
-  }
-
-  // 獨立 try / catch 區塊 2：擷取台電 001.json 即時發電量（失敗時仍照常寫入環境部空品資料）
-  const { loads: plantLoads } = await fetchTaipowerPlantLoads(taipowerUrl);
-  const writtenKeys: string[] = [];
-
-  // 1. 讀取並合併當日 daily/YYYY-MM-DD.json
-  const dailyKey = `${prefix}/daily/${dateStr}.json`;
-  const existingDaily = await readR2Json<DailyAirQualityFile>(env.AIR_DATA, dailyKey);
-  const updatedDaily: DailyAirQualityFile = existingDaily
-    ? {
-        ...existingDaily,
-        hours: {
-          ...existingDaily.hours,
-          [hourStr]: {
-            counties,
-            stations,
-            ...(Object.keys(plantLoads).length > 0 ? { plantLoads } : {}),
-          },
-        },
-      }
-    : {
-        date: dateStr,
-        scenarioTitle: `${dateStr.replace(/-/g, '/')} 即時空品同步紀錄`,
-        scenarioNote: '由 Cloudflare Workers 每小時自動同步環境部與台灣電力公司開放資料。',
-        hours: {
-          [hourStr]: {
-            counties,
-            stations,
-            ...(Object.keys(plantLoads).length > 0 ? { plantLoads } : {}),
-          },
-        },
+      // B-2. 讀取並逐時合併寫入 data/power/daily/YYYY-MM-DD.json
+      const powerDailyKey = `${prefix}/power/daily/${powerDateStr}.json`;
+      const existingPowerDaily = await readR2Json<PowerDailyFile>(env.AIR_DATA, powerDailyKey);
+      const hourRecord: PowerHourlyRecord = {
+        hour: powerHourStr,
+        totalLoadMW: livePayload.totalLoadMW,
+        reserveMarginPct: livePayload.reserveMarginPct,
+        gasMW: taipowerSnapshot.categoriesMW.gas,
+        coalMW: taipowerSnapshot.categoriesMW.coal,
+        solarMW: taipowerSnapshot.categoriesMW.solar,
+        windMW: taipowerSnapshot.categoriesMW.wind,
+        hydroPumpedMW: taipowerSnapshot.categoriesMW.hydro_pumped,
+        nuclearMW: taipowerSnapshot.categoriesMW.nuclear,
+        cogenMW: taipowerSnapshot.categoriesMW.cogen,
+        storageMW: taipowerSnapshot.categoriesMW.storage,
+        pumpedMode: taipowerSnapshot.pumpedMode,
       };
 
-  await writeR2Json(env.AIR_DATA, dailyKey, updatedDaily, SHORT_CACHE);
-  writtenKeys.push(dailyKey);
-  console.log(`[air-cron][r2] 已寫入 ${dailyKey}（時段=${hourStr}:00）`);
-
-  // 2. 更新 index.json（僅在日檔寫入成功後才登記該時段）
-  const indexKey = `${prefix}/index.json`;
-  const existingIndex = await readR2Json<DataIndexFile>(env.AIR_DATA, indexKey);
-  const availableDates: Record<string, string[]> = { ...(existingIndex?.availableDates ?? {}) };
-  const hoursSet = new Set(availableDates[dateStr] ?? []);
-  hoursSet.add(hourStr);
-  availableDates[dateStr] = [...hoursSet].sort();
-
-  const updatedIndex: DataIndexFile = {
-    dataMode: 'live',
-    lastUpdated: `${dateStr}T${hourStr}:00:00+08:00`,
-    availableDates,
-    bookmarks: existingIndex?.bookmarks ?? [],
-    mayorTerms: existingIndex?.mayorTerms ?? [
-      { termId: '2014-2018', label: '2014–2018 任期', start: '2014-12-25', end: '2018-12-24' },
-      { termId: '2018-2022', label: '2018–2022 任期', start: '2018-12-25', end: '2022-12-24' },
-      { termId: '2022-2026', label: '2022–2026 任期', start: '2022-12-25', end: '2026-12-24' },
-    ],
-  };
-
-  await writeR2Json(env.AIR_DATA, indexKey, updatedIndex, SHORT_CACHE);
-  writtenKeys.push(indexKey);
-  console.log(`[air-cron][r2] 已寫入 ${indexKey}（dataMode=live）`);
-
-  // 3. 若有最新台電電廠負載率，同步更新 factors/sources_and_plants.json
-  if (Object.keys(plantLoads).length > 0) {
-    try {
-      const factorsKey = `${prefix}/factors/sources_and_plants.json`;
-      const existingFactors = await readR2Json<SourcesAndPlantsFile>(env.AIR_DATA, factorsKey);
-      if (existingFactors && Array.isArray(existingFactors.powerPlants)) {
-        const refreshed: SourcesAndPlantsFile = {
-          ...existingFactors,
-          powerPlants: existingFactors.powerPlants.map((plant) => ({
-            ...plant,
-            defaultLoadPct: plantLoads[plant.id] ?? plant.defaultLoadPct,
-          })),
-        };
-        await writeR2Json(env.AIR_DATA, factorsKey, refreshed, SHORT_CACHE);
-        writtenKeys.push(factorsKey);
-        console.log(`[air-cron][r2] 已寫入 ${factorsKey}（已更新電廠負載率）`);
-      }
-    } catch (err) {
-      console.error(
-        `[air-cron][r2] 更新 factors/sources_and_plants.json 失敗（不影響空品日檔）：${String(err)}`
+      const mergedPowerDaily = mergePowerDailyHour(existingPowerDaily, powerDateStr, hourRecord);
+      await writeR2Json(env.AIR_DATA, powerDailyKey, mergedPowerDaily, SHORT_CACHE);
+      powerWrittenKeys.push(powerDailyKey);
+      console.log(
+        `[air-cron][r2] 已寫入 ${powerDailyKey}（時段=${powerHourStr}:00，累積時段數=${mergedPowerDaily.hours.length}）`
       );
     }
+  } catch (err) {
+    console.error(
+      `[air-cron][power] 電力管線執行失敗（已隔離，不影響空品資料寫入）：${String(err)}`
+    );
   }
 
   console.log(
-    `[air-cron] 排程同步完成：時間=${dateStr} ${hourStr}:00，環境部原始筆數=${records.length}，有效測站數=${Object.keys(stations).length}，有效縣市數=${Object.keys(counties).length}，成功配對台電電廠數=${Object.keys(plantLoads).length}，寫入 R2 路徑=${writtenKeys.join(', ')}`
+    `[air-cron] 雙管線排程結束：排程時間=${fallbackTw.dateStr} ${fallbackTw.hourStr}:00，空品寫入=[${airWrittenKeys.join(', ')}]，電力寫入=[${powerWrittenKeys.join(', ')}]`
   );
+
+  return { airWrittenKeys, powerWrittenKeys };
 }
 
 /**
@@ -682,7 +1511,6 @@ async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> 
   const prefix = (env.DATA_PREFIX || 'data').replace(/\/+$/, '');
   const nowTw = getTaipeiDateParts(new Date(scheduledTime));
 
-  // 計算上個月年份與月份
   const prevYear = nowTw.month === 1 ? nowTw.year - 1 : nowTw.year;
   const prevMonth = nowTw.month === 1 ? 12 : nowTw.month - 1;
   const prevMonthPrefix = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
@@ -710,10 +1538,8 @@ async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> 
     const daily = await readR2Json<DailyAirQualityFile>(env.AIR_DATA, obj.key);
     if (!daily || !daily.hours) continue;
 
-    // 1. 將上月定案日檔升級為 7 天長快取（max-age=604800）
     await writeR2Json(env.AIR_DATA, obj.key, daily, ARCHIVE_CACHE);
 
-    // 2. 計算單日各縣市均值與單日最高 AQI
     const dayMaxAqi = new Map<string, number>();
     for (const snapshot of Object.values(daily.hours)) {
       for (const [county, reading] of Object.entries(snapshot.counties ?? {})) {
@@ -744,7 +1570,6 @@ async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> 
     }
   }
 
-  // 3. 更新 aggregates/terms_monthly.json 對應月份曲線與當屆統計
   const termsKey = `${prefix}/aggregates/terms_monthly.json`;
   const existingTerms = await readR2Json<TermsAggregateFile>(env.AIR_DATA, termsKey);
   if (existingTerms) {
@@ -765,7 +1590,6 @@ async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> 
     await writeR2Json(env.AIR_DATA, termsKey, existingTerms, AGGREGATE_CACHE);
   }
 
-  // 4. 更新 aggregates/yearly_trends.json 對應年度數據與全臺平均
   const trendsKey = `${prefix}/aggregates/yearly_trends.json`;
   const existingTrends = await readR2Json<YearlyTrendsFile>(env.AIR_DATA, trendsKey);
   if (existingTrends) {
@@ -792,7 +1616,6 @@ async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> 
         rec.years.push(yearEntry);
         rec.years.sort((a, b) => a.year - b.year);
       } else {
-        // 採月次漸進權重平滑更新年度累積均值
         const weight = 1 / Math.max(1, prevMonth);
         if (monthPm25 !== null) {
           yearEntry.pm25Avg =
@@ -817,7 +1640,6 @@ async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> 
       }
     }
 
-    // 重算該年度全臺 22 縣市算術平均
     const countyYearRows = Object.values(existingTrends.counties)
       .map((c) => c.years.find((y) => y.year === prevYear))
       .filter((r): r is YearlyAirRecord => Boolean(r));
@@ -864,6 +1686,7 @@ const workerHandler: ExportedHandler<Env> = {
         status: 'ok',
         hasApiKey: Boolean(env.MOENV_API_KEY),
         hasR2: Boolean(env.AIR_DATA),
+        pipelines: ['air-hourly', 'power-hourly', 'air-monthly-rollup'],
         crons: ['15 * * * *', '30 1 1 * *'],
       }),
       {
