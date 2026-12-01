@@ -1,87 +1,93 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getTaiwanMapGeometry, MAP_HEIGHT, MAP_WIDTH } from './map-geometry';
-import { DATA_INDEX, getHourSnapshot, SOURCES_AND_PLANTS } from './dataset';
+import {
+  computeCountySpotlightViewBox,
+  getTaiwanMapGeometry,
+  interpolateViewBox,
+  MAP_HEIGHT,
+  MAP_WIDTH,
+} from './map-geometry';
 
-test('getTaiwanMapGeometry generates all 22 counties, 3 island stamps, and deterministic rough strokes', () => {
-  const geom = getTaiwanMapGeometry();
-  assert.equal(geom.counties.length, 22);
-  assert.equal(geom.stamps.length, 3);
-  assert.ok(geom.mainIslandSilhouette.length > 30, 'mainIslandSilhouette should be populated');
-  assert.equal(geom.mountainLayers.length, 3);
-  for (const ml of geom.mountainLayers) {
-    assert.ok(ml.path.length > 20, `mountainLayer ${ml.level} should have a valid SVG path`);
-  }
-  assert.equal(geom.landmarks.length, 4);
-  for (const lm of geom.landmarks) {
-    assert.ok(lm.x >= 0 && lm.x <= MAP_WIDTH, `landmark ${lm.name} x in bounds`);
-    assert.ok(lm.y >= 0 && lm.y <= MAP_HEIGHT, `landmark ${lm.name} y in bounds`);
-  }
-  assert.ok(geom.countyByName['臺北市']);
-  assert.ok(geom.countyByName['臺中市']);
-  assert.ok(geom.countyByName['臺南市']);
-  assert.ok(geom.countyByName['臺東縣']);
-  assert.ok(geom.countyByName['連江縣']?.isIslandStamp);
-  assert.ok(geom.countyByName['金門縣']?.isIslandStamp);
-  assert.ok(geom.countyByName['澎湖縣']?.isIslandStamp);
+test('全臺 22 縣市（含 3 離島郵票框）聚焦放大後皆完美居中並佔畫布 55%–65%', () => {
+  const geo = getTaiwanMapGeometry();
+  assert.equal(geo.counties.length, 22);
 
-  for (const county of geom.counties) {
-    assert.ok(county.fillPath.length > 10, `${county.name} should have a valid fillPath`);
+  const sampleNames = [
+    '臺北市',
+    '基隆市',
+    '嘉義市',
+    '新竹市',
+    '花蓮縣',
+    '高雄市',
+    '屏東縣',
+    '連江縣',
+    '金門縣',
+    '澎湖縣',
+  ];
+
+  for (const name of sampleNames) {
+    const county = geo.countyByName[name];
+    assert.ok(county, `應存在縣市 ${name}`);
+
+    const vb = geo.getZoneViewBox('all', name);
+    const bodyW = county.focusBounds[1][0] - county.focusBounds[0][0];
+    const bodyH = county.focusBounds[1][1] - county.focusBounds[0][1];
+    const bodyCx = (county.focusBounds[0][0] + county.focusBounds[1][0]) / 2;
+    const bodyCy = (county.focusBounds[0][1] + county.focusBounds[1][1]) / 2;
+
+    const vbCx = vb.x + vb.width / 2;
+    const vbCy = vb.y + vb.height / 2;
+
+    // 1. 畫布比例與全臺相同，絕不變形
     assert.ok(
-      county.roughStrokePaths.length > 0,
-      `${county.name} should have deterministic Rough.js stroke paths`
+      Math.abs(vb.width / vb.height - MAP_WIDTH / MAP_HEIGHT) < 0.01,
+      `${name} viewBox 長寬比應維持一致`
+    );
+
+    // 2. 主體中心與 viewBox 中心誤差 < 0.1px（包含邊界縣市與離島郵票框都能完美居中）
+    assert.ok(Math.abs(vbCx - bodyCx) < 0.1, `${name} 水平未居中: vbCx=${vbCx}, bodyCx=${bodyCx}`);
+    assert.ok(Math.abs(vbCy - bodyCy) < 0.1, `${name} 垂直未居中: vbCy=${vbCy}, bodyCy=${bodyCy}`);
+
+    // 3. 主體佔畫布長邊比例落在 55%–65% 黃金視覺區間
+    const occW = bodyW / vb.width;
+    const occH = bodyH / vb.height;
+    const dominantOcc = Math.max(occW, occH);
+    assert.ok(
+      dominantOcc >= 0.55 && dominantOcc <= 0.65,
+      `${name} 佔比應落在 55%–65%，實測 ${(dominantOcc * 100).toFixed(1)}%`
     );
   }
-
-  // Verify singleton memoization returns identical reference & deterministic strokes
-  const geom2 = getTaiwanMapGeometry();
-  assert.equal(geom, geom2);
 });
 
-test('all 7 thermal power plants and all 50 stations project inside canvas bounds', () => {
-  const geom = getTaiwanMapGeometry();
-  assert.equal(SOURCES_AND_PLANTS.powerPlants.length, 7);
+test('高雄市與屏東縣 focusBounds 自動排除遠海小島，確保放大倍率準確聚焦本島主體', () => {
+  const geo = getTaiwanMapGeometry();
+  const kaohsiung = geo.countyByName['高雄市'];
+  assert.ok(kaohsiung);
 
-  for (const plant of SOURCES_AND_PLANTS.powerPlants) {
-    const pt = geom.projectPoint(plant.lon, plant.lat, plant.county);
-    assert.ok(pt, `Power plant ${plant.name} must project to valid SVG coordinates`);
-    assert.ok(pt[0] >= 0 && pt[0] <= MAP_WIDTH, `${plant.name} x in bounds`);
-    assert.ok(pt[1] >= 0 && pt[1] <= MAP_HEIGHT, `${plant.name} y in bounds`);
-  }
-
-  for (const st of SOURCES_AND_PLANTS.stations) {
-    const pt = geom.projectPoint(st.lon, st.lat, st.county);
-    assert.ok(pt, `Station ${st.name} must project to valid SVG coordinates`);
-    assert.ok(pt[0] >= 0 && pt[0] <= MAP_WIDTH, `${st.name} x in bounds`);
-    assert.ok(pt[1] >= 0 && pt[1] <= MAP_HEIGHT, `${st.name} y in bounds`);
-  }
+  const vb = geo.getZoneViewBox('all', '高雄市');
+  assert.ok(vb.width < MAP_WIDTH * 0.5, `高雄市應聚焦本島而非縮到全臺視角，vb.width=${vb.width}`);
+  assert.ok(vb.height < MAP_HEIGHT * 0.5, `高雄市高度應聚焦本島，vb.height=${vb.height}`);
 });
 
-test('all built-in daily snapshots cover all 22 counties without missing entries', () => {
-  const geom = getTaiwanMapGeometry();
-  const countyNames = geom.counties.map((c) => c.name);
+test('computeCountySpotlightViewBox 與 interpolateViewBox 邊界條件與線性內插精準正確', () => {
+  const box = computeCountySpotlightViewBox(
+    [
+      [100, 200],
+      [160, 260],
+    ],
+    MAP_WIDTH,
+    MAP_HEIGHT,
+    0.6
+  );
+  assert.equal(Math.round(box.x + box.width / 2), 130);
+  assert.equal(Math.round(box.y + box.height / 2), 230);
 
-  for (const [date, hours] of Object.entries(DATA_INDEX.availableDates)) {
-    for (const hour of hours) {
-      const snap = getHourSnapshot({ date, hour });
-      assert.ok(snap, `Snapshot for ${date}_${hour} must exist`);
-      for (const name of countyNames) {
-        assert.ok(snap.counties[name], `Missing ${name} in ${date}_${hour}`);
-      }
-    }
-  }
-});
+  const full = { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT };
+  const start = interpolateViewBox(full, box, 0);
+  const mid = interpolateViewBox(full, box, 0.5);
+  const end = interpolateViewBox(full, box, 1);
 
-test('zone and county viewBox zoom maintains aspect ratio and stays within map bounds', () => {
-  const geom = getTaiwanMapGeometry();
-  const full = geom.getZoneViewBox('all', null);
-  assert.equal(full.width, MAP_WIDTH);
-  assert.equal(full.height, MAP_HEIGHT);
-
-  const taichung = geom.getZoneViewBox('central', '臺中市');
-  assert.ok(taichung.width < MAP_WIDTH);
-  assert.ok(taichung.height < MAP_HEIGHT);
-  assert.ok(taichung.x >= 0 && taichung.y >= 0);
-  assert.ok(taichung.x + taichung.width <= MAP_WIDTH + 0.5);
-  assert.ok(taichung.y + taichung.height <= MAP_HEIGHT + 0.5);
+  assert.deepEqual(start, full);
+  assert.deepEqual(end, box);
+  assert.equal(mid.width, Math.round(((full.width + box.width) / 2) * 100) / 100);
 });

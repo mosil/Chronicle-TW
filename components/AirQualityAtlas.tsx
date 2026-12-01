@@ -6,7 +6,6 @@ import {
   Bird,
   Bookmark,
   BookOpen,
-  Box,
   Check,
   CheckCircle2,
   Columns2,
@@ -26,7 +25,6 @@ import {
   Scale,
   Share2,
   SlidersHorizontal,
-  Square,
   Wand2,
   Wind,
 } from 'lucide-react';
@@ -41,7 +39,6 @@ import {
   parseUrlState,
   POLLUTANT_CONFIGS,
   POLLUTANT_LIST,
-  serializeUrlState,
   stepAvailableHour,
   type AppUrlState,
 } from '@/lib/air-quality';
@@ -60,6 +57,11 @@ import {
   writeSessionState,
   writeUserPreferences,
 } from '@/lib/preferences';
+import {
+  buildAirShareUrl,
+  decodeAirShareToken,
+  extractShareTokenFromHash,
+} from '@/lib/shareCodec';
 import { resolveWorldTheme, WORLD_THEMES } from '@/lib/themes';
 import type {
   ActivityKey,
@@ -167,11 +169,11 @@ export default function AirQualityAtlas() {
   const [timeB, setTimeB] = useState<TimeSlot>(DEFAULT_STATE.timeB);
   const [zone, setZone] = useState<AirQualityZoneId>(DEFAULT_STATE.zone);
   const [focusedCounty, setFocusedCounty] = useState<string | null>(DEFAULT_STATE.county);
+  const [lastViewedCounty, setLastViewedCounty] = useState<string>('臺北市');
   const [hoveredCounty, setHoveredCounty] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
   const [lastShareUrl, setLastShareUrl] = useState<string>('');
-  const [perspective3d, setPerspective3d] = useState<boolean>(DEFAULT_USER_PREFERENCES.view3d);
   const [sourcesModalOpen, setSourcesModalOpen] = useState<boolean>(false);
   const [termA, setTermA] = useState<TermId>(DEFAULT_STATE.termA ?? '2018-2022');
   const [termB, setTermB] = useState<TermId>(DEFAULT_STATE.termB ?? '2022-2026');
@@ -187,15 +189,20 @@ export default function AirQualityAtlas() {
   const hasHydratedSessionRef = useRef<boolean>(false);
 
   // SSR 安全掛載還原：
-  // 1. 讀取 localStorage 個人視覺偏好（theme、palette、圖層、2.5D、RPG 副標）
+  // 1. 讀取 localStorage 個人視覺偏好（theme、palette、圖層、RPG 副標）
   // 2. 若本次從「分享連結」或「跨頁單次縣市連結」進入，解析還原後立即整理網址列回乾淨 /air
   // 3. 若無分享參數，則自 sessionStorage 還原當次瀏覽探索進度，平時絕不寫入任何 querystring
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const savedPrefs = readUserPreferences();
+    const hashToken = extractShareTokenFromHash(window.location.hash);
+    const decodedHashShare = hashToken
+      ? decodeAirShareToken(hashToken, DATA_INDEX.availableDates, DEFAULT_STATE)
+      : null;
+
     const params = new URLSearchParams(window.location.search);
-    const hasIncomingParams = hasAirShareParams(params);
+    const hasIncomingQuery = hasAirShareParams(params);
 
     const rawLegacyTheme = params.get('theme');
     const hasLegacyTheme =
@@ -217,14 +224,16 @@ export default function AirQualityAtlas() {
       });
     }
 
-    const parsedShare = hasIncomingParams
-      ? parseUrlState(params, DATA_INDEX.availableDates, DEFAULT_STATE)
-      : null;
-    const savedSession = !hasIncomingParams
+    const parsedShare =
+      decodedHashShare ??
+      (hasIncomingQuery
+        ? parseUrlState(params, DATA_INDEX.availableDates, DEFAULT_STATE)
+        : null);
+    const savedSession = !parsedShare
       ? readSessionState<AirSessionState>(AIR_SESSION_STATE_KEY)
       : null;
 
-    if (window.location.search) {
+    if (window.location.search || window.location.hash) {
       cleanBrowserUrlQuery(window);
     }
 
@@ -232,7 +241,6 @@ export default function AirQualityAtlas() {
       setWorldTheme(resolvedTheme);
       setPalette(resolvedPalette);
       setLayers(savedPrefs.layers);
-      setPerspective3d(savedPrefs.view3d);
       setShowRpgSubtitles(savedPrefs.rpgSubtitle);
 
       if (parsedShare) {
@@ -247,9 +255,9 @@ export default function AirQualityAtlas() {
           setParamsSubMode('single');
         }
         setMetric(parsedShare.metric);
-        const rawMetric = params.get('metric');
-        if (rawMetric === 'pm25' || rawMetric === 'aqi' || rawMetric === 'o3') {
-          setTermMetric(rawMetric);
+        const shareMetric = decodedHashShare ? decodedHashShare.metric : params.get('metric');
+        if (shareMetric === 'pm25' || shareMetric === 'aqi' || shareMetric === 'o3') {
+          setTermMetric(shareMetric);
         }
         setTimeA(parsedShare.timeA);
         setTimeB(parsedShare.timeB);
@@ -279,8 +287,42 @@ export default function AirQualityAtlas() {
       hasHydratedSessionRef.current = true;
     });
 
+    const handleHashChange = () => {
+      const nextToken = extractShareTokenFromHash(window.location.hash);
+      if (nextToken) {
+        const decoded = decodeAirShareToken(nextToken, DATA_INDEX.availableDates, DEFAULT_STATE);
+        if (decoded) {
+          if (decoded.tab) setActiveTab(decoded.tab);
+          if (decoded.citizenMode) setCitizenMode(decoded.citizenMode);
+          if (decoded.activity) setActivityKey(decoded.activity);
+          if (decoded.termView) setTermPerspective(decoded.termView);
+          if (decoded.termSub) setTermsSubView(decoded.termSub);
+          setParamsSubMode(
+            decoded.mode === 'split' || decoded.mode === 'swipe' ? decoded.mode : 'single'
+          );
+          setMetric(decoded.metric);
+          if (decoded.metric === 'pm25' || decoded.metric === 'aqi' || decoded.metric === 'o3') {
+            setTermMetric(decoded.metric);
+          }
+          setTimeA(decoded.timeA);
+          setTimeB(decoded.timeB);
+          setZone(decoded.zone);
+          setFocusedCounty(decoded.county);
+          if (decoded.termA) setTermA(decoded.termA);
+          if (decoded.termB) setTermB(decoded.termB);
+          if (decoded.season) setSeasonMode(decoded.season);
+        }
+      }
+      if (window.location.hash || window.location.search) {
+        cleanBrowserUrlQuery(window);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);
 
@@ -324,11 +366,6 @@ export default function AirQualityAtlas() {
   const handleChangePalette = useCallback((nextPalette: PaletteMode) => {
     setPalette(nextPalette);
     writeUserPreferences({ palette: nextPalette });
-  }, []);
-
-  const handleChangePerspective3d = useCallback((enabled: boolean) => {
-    setPerspective3d(enabled);
-    writeUserPreferences({ view3d: enabled });
   }, []);
 
   const handleToggleRpgSubtitles = useCallback(() => {
@@ -438,7 +475,18 @@ export default function AirQualityAtlas() {
 
   const handleSelectCounty = useCallback((countyName: string) => {
     const canonical = normalizeCountyName(countyName);
+    setLastViewedCounty(canonical);
     setFocusedCounty((prev) => (prev === canonical ? null : canonical));
+  }, []);
+
+  const handlePickCounty = useCallback((countyName: string) => {
+    const canonical = normalizeCountyName(countyName);
+    setLastViewedCounty(canonical);
+    setFocusedCounty(canonical);
+  }, []);
+
+  const handleResetFocus = useCallback(() => {
+    setFocusedCounty(null);
   }, []);
 
   const handleSelectZone = useCallback((nextZone: AirQualityZoneId) => {
@@ -451,9 +499,13 @@ export default function AirQualityAtlas() {
     setTimeA((prev) => stepAvailableHour(prev, DATA_INDEX.availableDates, dir));
   }, []);
 
-  // 按需組裝分享連結（僅含比對／探索參數，絕不含個人偏好 theme / palette）
+  // 按需組裝純前端 Hash #v= 精簡分享連結（零 querystring、絕不含個人偏好 theme / palette）
   const handleCopyShareUrl = useCallback(async () => {
-    const qs = serializeUrlState({
+    const baseUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}`
+        : '/air';
+    const fullUrl = buildAirShareUrl(baseUrl, {
       tab: activeTab,
       citizenMode,
       activity: activityKey,
@@ -470,14 +522,6 @@ export default function AirQualityAtlas() {
       termB,
       season: seasonMode,
     });
-    const fullUrl =
-      typeof window !== 'undefined'
-        ? qs
-          ? `${window.location.origin}${window.location.pathname}?${qs}`
-          : `${window.location.origin}${window.location.pathname}`
-        : qs
-          ? `?${qs}`
-          : '';
     setLastShareUrl(fullUrl);
     try {
       await navigator.clipboard.writeText(fullUrl);
@@ -608,7 +652,7 @@ export default function AirQualityAtlas() {
       />
 
       {/* Main 1440px Asymmetric Desk Workspace */}
-      <main className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6 sm:py-5">
+      <main className="book-page-arrive mx-auto max-w-[1440px] px-4 py-4 sm:px-6 sm:py-5">
         {/* Tier 1: Global Data Sync Status Strip */}
         <div
           data-testid="global-data-sync-strip"
@@ -752,7 +796,8 @@ export default function AirQualityAtlas() {
             showRpgSubtitles={showRpgSubtitles}
             layers={layers}
             zone={zone}
-            selectedCounty={focusedCounty ?? '臺北市'}
+            focusedCounty={focusedCounty}
+            selectedCounty={focusedCounty ?? lastViewedCounty}
             hoveredCounty={hoveredCounty}
             timeA={timeA}
             timeB={timeB}
@@ -760,7 +805,9 @@ export default function AirQualityAtlas() {
             snapshotB={snapshotB}
             onChangeCitizenMode={setCitizenMode}
             onChangeActivityKey={setActivityKey}
-            onSelectCounty={(county) => setFocusedCounty(normalizeCountyName(county))}
+            onSelectCounty={handleSelectCounty}
+            onPickCounty={handlePickCounty}
+            onResetFocus={handleResetFocus}
             onHoverCounty={setHoveredCounty}
             onChangeTimeA={setTimeA}
             onChangeTimeB={setTimeB}
@@ -1213,41 +1260,9 @@ export default function AirQualityAtlas() {
                       })}
                     </div>
 
-                    {paramsSubMode === 'single' ? (
-                      <div
-                        className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
-                        role="group"
-                        aria-label="切換單時地圖檢視角度"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleChangePerspective3d(false)}
-                          aria-pressed={!perspective3d}
-                          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
-                            !perspective3d
-                              ? 'bg-[#FFFBF2] text-[#332419] castle:bg-[#3A2857] castle:text-[#F2D591]'
-                              : 'text-[#6D5C4B] hover:text-[#332419] castle:text-[#A89BB8] castle:hover:text-[#F5EFE2]'
-                          }`}
-                        >
-                          <Square className="h-3 w-3" aria-hidden="true" />
-                          <span>精準平面</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleChangePerspective3d(true)}
-                          aria-pressed={perspective3d}
-                          data-testid="toggle-perspective-25d"
-                          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
-                            perspective3d
-                              ? 'bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#26180C] font-semibold castle:from-[#6C3F99] castle:to-[#4A2570] castle:text-[#F5EFE2]'
-                              : 'text-[#6D5C4B] hover:text-[#332419] castle:text-[#A89BB8] castle:hover:text-[#F5EFE2]'
-                          }`}
-                        >
-                          <Box className="h-3 w-3" aria-hidden="true" />
-                          <span>2.5D 立體俯視</span>
-                        </button>
-                      </div>
-                    ) : null}
+                    <span className="text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+                      點擊任一縣市可平滑居中放大聚焦 · 按 Esc 或點空白海域返回全臺
+                    </span>
                   </div>
 
                   {/* Persistent Zero-CLS Hover / Synced Comparison Index Card */}
@@ -1279,8 +1294,8 @@ export default function AirQualityAtlas() {
                           hoveredCounty={hoveredCounty}
                           onHoverCounty={setHoveredCounty}
                           onSelectCounty={handleSelectCounty}
+                          onResetFocus={handleResetFocus}
                           labelOverlay={`${timeA.date.replace(/-/g, '/')} ${timeA.hour}:00`}
-                          perspective3d={perspective3d}
                         />
 
                         {/* Right Archival Almanac & Field Note Cards */}
@@ -1410,10 +1425,10 @@ export default function AirQualityAtlas() {
                     </div>
                   ) : paramsSubMode === 'split' ? (
                     <div
-                      className="grid grid-cols-1 gap-4 md:grid-cols-2"
+                      className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0"
                       data-testid="split-comparison-stage"
                     >
-                      <div className="space-y-2.5">
+                      <div className="min-w-0 space-y-2.5">
                         <TimeControlBar
                           label="地圖 A"
                           slot={timeA}
@@ -1433,12 +1448,13 @@ export default function AirQualityAtlas() {
                           hoveredCounty={hoveredCounty}
                           onHoverCounty={setHoveredCounty}
                           onSelectCounty={handleSelectCounty}
+                          onResetFocus={handleResetFocus}
                           compact
                           labelOverlay={`A · ${timeA.date.replace(/-/g, '/')} ${timeA.hour}:00`}
                         />
                       </div>
 
-                      <div className="space-y-2.5">
+                      <div className="min-w-0 space-y-2.5">
                         <TimeControlBar
                           label="地圖 B"
                           slot={timeB}
@@ -1458,14 +1474,18 @@ export default function AirQualityAtlas() {
                           hoveredCounty={hoveredCounty}
                           onHoverCounty={setHoveredCounty}
                           onSelectCounty={handleSelectCounty}
+                          onResetFocus={handleResetFocus}
                           compact
                           labelOverlay={`B · ${timeB.date.replace(/-/g, '/')} ${timeB.hour}:00`}
                         />
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div className="min-w-0 max-w-full space-y-4">
+                      <div
+                        data-testid="params-swipe-time-grid"
+                        className="grid min-w-0 max-w-full grid-cols-1 gap-3 overflow-hidden md:grid-cols-2 [&>*]:min-w-0"
+                      >
                         <TimeControlBar
                           label="左側拉簾 A"
                           slot={timeA}
@@ -1497,6 +1517,7 @@ export default function AirQualityAtlas() {
                         hoveredCounty={hoveredCounty}
                         onHoverCounty={setHoveredCounty}
                         onSelectCounty={handleSelectCounty}
+                        onResetFocus={handleResetFocus}
                       />
                     </div>
                   )}

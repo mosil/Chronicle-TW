@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useRef, useState } from 'react';
-import { MoveHorizontal } from 'lucide-react';
+import { ArrowLeft, MoveHorizontal } from 'lucide-react';
 import WatercolorMap, { type CustomCountyVisualResult } from './WatercolorMap';
 import type {
   AirQualityZoneId,
@@ -28,6 +28,7 @@ interface SwipeComparisonStageProps {
   hoveredCounty: string | null;
   onHoverCounty: (countyName: string | null) => void;
   onSelectCounty: (countyName: string) => void;
+  onResetFocus?: () => void;
   mapIdPrefix?: string;
   customCountyVisual?: (
     countyName: string,
@@ -51,6 +52,7 @@ export default function SwipeComparisonStage({
   hoveredCounty,
   onHoverCounty,
   onSelectCounty,
+  onResetFocus,
   mapIdPrefix = 'swipe',
   customCountyVisual,
   hintText,
@@ -128,9 +130,10 @@ export default function SwipeComparisonStage({
           hoveredCounty={hoveredCounty}
           onHoverCounty={onHoverCounty}
           onSelectCounty={onSelectCounty}
+          onResetFocus={onResetFocus}
+          hideResetButton
           interactive
           compact
-          perspective3d={false}
           customCountyVisual={customCountyVisual}
           hintText={hintText}
           worldTheme={worldTheme}
@@ -153,13 +156,29 @@ export default function SwipeComparisonStage({
           focusedCounty={focusedCounty}
           highlightedCounty={highlightedCounty}
           hoveredCounty={hoveredCounty}
+          hideResetButton
           interactive={false}
           compact
-          perspective3d={false}
           customCountyVisual={customCountyVisual}
           worldTheme={worldTheme}
         />
       </div>
+
+      {/* Unclipped top-left reset zoom button synced across both swipe layers */}
+      {focusedCounty && onResetFocus ? (
+        <button
+          type="button"
+          onClick={onResetFocus}
+          data-testid={`map-reset-zoom-btn-${mapIdPrefix}`}
+          className="absolute top-3 left-3 z-40 inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2.5 py-1.5 text-xs font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>返回全臺總覽</span>
+          <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[10px] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984]">
+            {focusedCounty}
+          </span>
+        </button>
+      ) : null}
 
       {/* Bottom Corner Timestamp Tags */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-xs font-semibold text-[#35261A] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)]">

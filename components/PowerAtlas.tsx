@@ -27,9 +27,14 @@ import {
   parsePowerShareParams,
   POWER_SESSION_STATE_KEY,
   readSessionState,
-  serializePowerShareParams,
   writeSessionState,
 } from '@/lib/preferences';
+import {
+  buildAirCountyTrendHref,
+  buildPowerShareUrl,
+  decodePowerShareToken,
+  extractShareTokenFromHash,
+} from '@/lib/shareCodec';
 import {
   fetchPowerDaily,
   fetchPowerHistoryMix,
@@ -134,21 +139,24 @@ export default function PowerAtlas() {
   const hasHydratedRef = useRef(false);
   const hasInitialHourParamRef = useRef(false);
 
-  // 掛載時還原分享參數或 sessionStorage 探索進度，套用後立刻整理網址列回乾淨 /power
+  // 掛載時優先解析純前端 #v= 分享碼（並向下相容舊版 querystring），還原後立即整理回乾淨 /power
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const hasIncoming = hasPowerShareParams(params);
-    hasInitialHourParamRef.current = params.has('hour');
+    const hashToken = extractShareTokenFromHash(window.location.hash);
+    const decodedHash = hashToken ? decodePowerShareToken(hashToken, DEFAULT_POWER_SHARE) : null;
 
-    const parsedShare = hasIncoming
-      ? parsePowerShareParams(params, DEFAULT_POWER_SHARE)
-      : null;
-    const savedSession = !hasIncoming
+    const params = new URLSearchParams(window.location.search);
+    const hasIncomingQuery = hasPowerShareParams(params);
+    hasInitialHourParamRef.current = decodedHash ? decodedHash.hasHourParam : params.has('hour');
+
+    const parsedShare =
+      decodedHash ??
+      (hasIncomingQuery ? parsePowerShareParams(params, DEFAULT_POWER_SHARE) : null);
+    const savedSession = !parsedShare
       ? readSessionState<PowerSessionState>(POWER_SESSION_STATE_KEY)
       : null;
 
-    if (window.location.search) {
+    if (window.location.search || window.location.hash) {
       cleanBrowserUrlQuery(window);
     }
 
@@ -172,8 +180,29 @@ export default function PowerAtlas() {
       hasHydratedRef.current = true;
     });
 
+    const handleHashChange = () => {
+      const nextToken = extractShareTokenFromHash(window.location.hash);
+      if (nextToken) {
+        const decoded = decodePowerShareToken(nextToken, DEFAULT_POWER_SHARE);
+        if (decoded) {
+          hasInitialHourParamRef.current = decoded.hasHourParam;
+          setActiveTab(decoded.tab);
+          setSelectedHour(decoded.hour);
+          setYearA(decoded.yearA);
+          setYearB(decoded.yearB);
+          if (decoded.county) setSelectedCounty(decoded.county);
+        }
+      }
+      if (window.location.hash || window.location.search) {
+        cleanBrowserUrlQuery(window);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);
 
@@ -227,17 +256,17 @@ export default function PowerAtlas() {
   }, [activeTab, selectedHour, yearA, yearB, selectedCounty, selectedFacilityId]);
 
   const handleCopyShareUrl = useCallback(async () => {
-    const qs = serializePowerShareParams({
+    const baseUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}`
+        : '/power';
+    const fullUrl = buildPowerShareUrl(baseUrl, {
       tab: activeTab,
       hour: selectedHour,
       yearA,
       yearB,
       county: selectedCounty,
     });
-    const fullUrl =
-      typeof window !== 'undefined'
-        ? `${window.location.origin}${window.location.pathname}?${qs}`
-        : `?${qs}`;
     setLastShareUrl(fullUrl);
     try {
       await navigator.clipboard.writeText(fullUrl);
@@ -295,8 +324,7 @@ export default function PowerAtlas() {
     });
   };
 
-  const buildAirLink = (county: string) =>
-    `/air?tab=terms&sub=trends&county=${encodeURIComponent(county)}`;
+  const buildAirLink = (county: string) => buildAirCountyTrendHref(county);
 
   return (
     <div
@@ -378,7 +406,7 @@ export default function PowerAtlas() {
       />
 
       {/* 主工作區 */}
-      <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6">
+      <main className="book-page-arrive mx-auto max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6">
         {/* 子分頁 1：即時電力手札與鴨子曲線 */}
         {activeTab === 'live' ? (
           <div className="space-y-5" data-testid="power-live-panel">

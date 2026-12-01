@@ -14,9 +14,9 @@
 - **套件鎖定檔**：`bun.lock`（亦相容 Node.js >= 20 與 npm 指令）
 - **重要目錄對照（本專案「沒有 `src/` 目錄」）**：
   - `app/`：Next.js 多專頁路由進入點（`layout.tsx`、`page.tsx`、`air/page.tsx`、`power/page.tsx`、`globals.css`）
-  - `components/`：共用麵包屑書目導覽列（`ChronicleHeader.tsx`）、高對比凹槽托盤子分頁列（`VolumeSubTabs.tsx`）、系列首頁（`ChronicleHomeHub.tsx`）、《島嶼電流》三主分頁互動元件（`PowerAtlas.tsx`、`PowerTaiwanMap.tsx`、`DuckCurveChart.tsx`、`PowerTransitionPanel.tsx`、`PowerChroniclePanel.tsx`），以及《島嶼氣息》全部互動 UI 元件（三主分頁、立體紙雕地圖、拉簾對比、任期對決、歷年年度趨勢、電廠減煤疊加、偵探面板、公式手札彈出視窗）
+  - `components/`：共用麵包屑書目導覽列（`ChronicleHeader.tsx`）、高對比凹槽托盤子分頁列（`VolumeSubTabs.tsx`）、系列首頁與全域持久三段式 3D 翻書轉場（`ChronicleHomeHub.tsx`、`BookFlipProvider.tsx`、`BookFlipTransition.tsx`）、《島嶼電流》三主分頁互動元件（`PowerAtlas.tsx`、`PowerTaiwanMap.tsx`、`DuckCurveChart.tsx`、`PowerTransitionPanel.tsx`、`PowerChroniclePanel.tsx`），以及《島嶼氣息》全部互動 UI 元件（三主分頁、立體紙雕地圖與點擊縣市平滑居中放大聚焦、拉簾對比、任期對決、歷年年度趨勢、電廠減煤疊加、偵探面板、公式手札彈出視窗）
   - `hooks/`：共用 React Hooks（`useWorldTheme.ts`、`use-mobile.ts`）
-  - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`preferences.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`powerPlantHistory.ts`、`power.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
+  - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`bookFlip.ts`、`preferences.ts`、`shareCodec.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`powerPlantHistory.ts`、`power.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
   - `public/`：品牌與分享圖（`og-chronicle.png`、`chronicle-icon.png`、`og-cover.jpg`、`app-icon.jpg`、`og-power.png`）、`robots.txt`、`sitemap.xml`，以及 `public/data/` 靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`、`events/`、`power/`）
   - `scripts/`：離線資料建置、官方歷年 CSV 清洗轉檔、真實連結查核、每週新聞採集與歷史回補升級程式（`build-seed-data.mjs`、`build-terms-data.mjs`、`import-moenv-history.mjs`、`import-power-history.mjs`、`verify-advocacy-links.mjs`、`scout-advocacy-news.mjs`、`backfill-advocacy-events.mjs`）
   - `workers/air-cron/`：獨立純 Cloudflare Workers 定期排程子專案（同步環境部空品與台電即時電力雙管線，採獨立錯誤隔離；含 `wrangler.toml`、`wrangler.toml.example`、`src/index.ts`；已於根目錄 `tsconfig.json` `exclude` 隔離，不影響 Next.js 建置）
@@ -35,8 +35,8 @@
    - 必須持續使用本機離線 `taiwan-atlas` + `d3-geo` + `topojson-client` + `roughjs` 繪製立體紙雕向量地圖；**嚴禁**改用 Leaflet、Google Maps 圖磚底圖，亦不可於前端即時向外部網址抓取 TopoJSON。
    - 必須維持 `next.config.ts` 之 `output: 'export'`、`images: { unoptimized: true }`，以及 `app/layout.tsx` 採用標準 Google Fonts `<link>`（禁止改回 `next/font/google`，避免 Cloudflare Pages 建置中文字型切片失敗）。
 3. **保護已完成階段功能（變更前須確認）**：
-   - 全階段功能（Step 1 立體紙雕地圖、Step 2 任期對決與成因偵探、Step 2.5 生活體感首頁、Step 3 純 Cloudflare 排程與歷史 CSV 轉檔、Step 4 雙世界觀主題與生態／靈體特效、Step 5 環團空污事件編年史、Step 5.5 歷年年度趨勢複合圖、Step 6 火力電廠減煤與煤質改善對照、Step 7 VOL. 02《島嶼電流》全臺電力結構與能源轉型立體圖譜、Step 8 即時電力 R2 排程與能源署轉檔、麵包屑書目下拉切換器、WCAG AA+ 高對比凹槽子分頁列，以及個人偏好 `localStorage` 持久化與純淨網址＋按需分享連結機制）皆已完成並通過測試。
-   - **未經使用者明確同意，禁止擅自刪除、簡化或更動已完成階段的核心互動、視覺紙雕風格、高對比凹槽子分頁規格、導覽列零垂直捲軸防呆、純淨網址策略（不得自動於網址列寫入 `?theme=` 或即時查詢參數）或舊版分享網址向下相容性**。
+   - 全階段功能（Step 1 立體紙雕地圖與點擊縣市平滑居中放大聚焦、Step 2 任期對決與成因偵探、Step 2.5 生活體感首頁、Step 3 純 Cloudflare 排程與歷史 CSV 轉檔、Step 4 雙世界觀主題與生態／靈體特效、Step 5 環團空污事件編年史、Step 5.5 歷年年度趨勢複合圖、Step 6 火力電廠減煤與煤質改善對照、Step 7 VOL. 02《島嶼電流》全臺電力結構與能源轉型立體圖譜、Step 8 即時電力 R2 排程與能源署轉檔、全域持久 FLIP 三段式精裝立體書 3D 翻書轉場、麵包屑書目下拉切換器、WCAG AA+ 高對比凹槽子分頁列、拉簾時間控制卡防溢出與自動換行小時列，以及個人偏好 `localStorage` 持久化與純前端 Hash `#v=` 精簡分享碼機制）皆已完成並通過測試。
+   - **未經使用者明確同意，禁止擅自刪除、簡化或更動已完成階段的核心互動、視覺紙雕風格、全域 `BookFlipProvider` 零切片 FLIP 翻書轉場、點擊縣市平滑居中放大聚焦（55%–65% 主角比例、非選中 `0.26` 退淡、主角特效與風場保證及四種還原操作）、高對比凹槽子分頁規格、導覽列零垂直捲軸防呆、拉簾卡片防溢出排版守則（`min-w-0 overflow-hidden`、下拉選單 `w-full min-w-0 max-w-full truncate`、小時列 `flex-wrap` 無原生灰白捲軸）、純淨網址與純前端 `#v=` URL-safe Base64 分享碼規範（不進伺服器、不影響 SEO、排除 `theme`/`palette`、載入還原後以 `history.replaceState` 自動清回乾淨路徑）或舊版 querystring 分享網址向下相容性**。
 4. **多專頁 SEO 強制檢核**：
    - 往後**每新增任何新路由、新專題分冊或縣市登陸頁時，必須先查閱 `docs/spec/seo.md`**，完整設定該頁專屬 `metadata`、`alternates.canonical`、OpenGraph 圖卡、安全跳脫之 Schema.org JSON-LD（含 `BreadcrumbList`）並同步更新 `public/sitemap.xml`。
 5. **雙軌授權與開源資安**：

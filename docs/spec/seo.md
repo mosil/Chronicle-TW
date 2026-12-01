@@ -32,9 +32,10 @@
    - `https://air.chronicle.tw/*` → `301` 轉址至 `https://chronicle.tw/air$1`（保留完整查詢參數如 `?tab=terms&sub=trends&county=臺中市` 與 `?theme=castlevania`）。
    - `https://power.chronicle.tw/*` → `301` 轉址至 `https://chronicle.tw/power$1`。
    - `https://www.chronicle.tw/*` → `301` 轉址至 `https://chronicle.tw/$1`。
-3. **純淨網址、個人偏好隔離與按需分享參數邊界**：
-   - **日常瀏覽 100% 純淨路徑**：個人視覺偏好（`theme`、`palette`、地圖圖層開關、`view3d`、`rpgSubtitle`）全面改存 `localStorage` 跨頁記憶，日常探索狀態改由 React 狀態與 `sessionStorage` 暫存；跨頁連結與導覽列一律使用純淨路徑（`/`、`/air`、`/power`），**絕不於網址列自動附加 `?theme=` 或即時寫入查詢參數**。
-   - **按需分享連結與自動清理**：僅當使用者點擊「複製分享連結」時，才組裝不含個人偏好（排除 `theme`、`palette` 等）之比對分享參數（如 `?tab=params&mode=swipe&county=臺中市` 或 `?tab=transition&yearA=2018&yearB=2025`）。透過分享連結或舊版 `?theme=` 連結進入頁面時，客戶端會自動還原該次比對畫面，隨即以 `window.history.replaceState(null, '', window.location.pathname)` 將網址列靜默整理回純淨 Canonical 路徑（不新增返回紀錄），徹底避免搜尋引擎收錄重複參數網址。
+3. **純淨網址、個人偏好隔離與純前端 Hash `#v=` 分享碼規範**：
+   - **日常瀏覽 100% 純淨路徑**：個人視覺偏好（`theme`、`palette`、地圖圖層開關、`rpgSubtitle`）全面改存 `localStorage` 跨頁記憶，日常探索狀態改由 React 狀態與 `sessionStorage` 暫存；跨頁連結與導覽列一律使用純淨路徑（`/`、`/air`、`/power`），**平時絕不出現 `?` 查詢參數或 `#` 雜湊片段**。
+   - **純前端 Hash `#v=` 精簡壓縮分享碼（零 querystring、不進伺服器、零 SEO 干擾）**：僅當使用者點擊「複製分享連結」（或由 `/power` 機組編年史一鍵跨冊跳轉至 `/air` 指定縣市趨勢）時，由 `lib/shareCodec.ts` 將比對狀態濃縮為短鍵物件（嚴格排除個人偏好 `theme` 與 `palette`），以支援 UTF-8 正體中文之 **URL-safe Base64**（僅含 `[A-Za-z0-9-_]`，無 `+`、`/`、`=` 或 `%E8%87%BA` 亂碼）組裝為 `https://chronicle.tw/air#v=<精簡編碼>` 或 `https://chronicle.tw/power#v=<精簡編碼>`。由於 `#fragment` 不會送往伺服器，亦不會被搜尋引擎視為重複網址，徹底杜絕索引污染。
+   - **落地自動還原與清理（向下相容舊版 querystring）**：訪客開啟含 `#v=` 之分享連結（或舊版 `?tab=...`、`?theme=...` 連結）進入時，前端於初次掛載立即解析還原該比對視圖（遇損毀、超長或非法欄位值安全忽略並回退預設值），隨即呼叫 `window.history.replaceState(null, '', window.location.pathname)` 將網址列靜默整理回純淨 Canonical 路徑（不新增返回紀錄）。
    - 資料儲存子網域 `https://air-data.chronicle.tw` 僅供靜態 JSON 讀取，不納入 `sitemap.xml`，並於回應標頭或獨立 `robots.txt` 避免被當成一般網頁索引。
 
 ---

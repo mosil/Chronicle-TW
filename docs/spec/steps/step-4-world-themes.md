@@ -20,10 +20,10 @@
   - 地圖畫布底色、邊框裝飾、中央山脈配色、風場粒子色碼、電廠造型種類（手繪小煙囪 vs 煉獄石造魔爐）與離島小框樣式（復古齒孔郵票 vs 古老墓園石碑／鐵藝雕花框）
   - 專屬六級藝術色階（當使用者切換至「環境部標準 AQI 色階」時，兩主題皆優先套用官方標準色碼，確保專業判讀一致）
   - 可選開關之「RPG 魔導書副標（`showRpgSubtitles`）」，於科學數值旁附加世界觀沉浸副標而不取代真實數據
-  - 動態靈體分級與智慧錯落演算法（`classifyAirSpirit`、`selectRepresentativeSpirits`），依各縣市好空氣分數／AQHI／AQI 自動判定友善可愛小幽靈或兇惡怨靈，並確保滑鼠移至或選取之縣市必定即時呈現
+  - 動態靈體分級與智慧錯落演算法（`classifyAirSpirit`、`selectRepresentativeSpirits`），依各縣市好空氣分數／AQHI／AQI 自動判定友善可愛小幽靈或兇惡怨靈（暖光紙雕對應白紙鶴與霧霾紙雲），並於點擊聚焦任一縣市時透過 `forceForFocus: true` 保證主角動態特效必現於畫面焦點。
 
 ### 2.2 全站個人偏好儲存與純淨網址策略（`lib/preferences.ts` ＋ `hooks/useWorldTheme.ts`）
-- 於 `lib/preferences.ts` 建立統一且相容 SSR 與無痕模式的個人視覺偏好儲存層（`chronicle-tw-user-prefs-v1`，同時雙寫舊版 `island-breath-world-theme` 鍵值確保無縫升級），集中記憶 `theme`、`palette`、地圖圖層開關、`view3d` 與 `rpgSubtitle`，跨 `/`、`/air`、`/power` 切換與重新開啟瀏覽器皆自動記住。
+- 於 `lib/preferences.ts` 建立統一且相容 SSR 與無痕模式的個人視覺偏好儲存層（`chronicle-tw-user-prefs-v1`，同時雙寫舊版 `island-breath-world-theme` 鍵值確保無縫升級），集中記憶 `theme`、`palette`、地圖圖層開關與 `rpgSubtitle`（已全面移除多餘之 `view3d` 偏好），跨 `/`、`/air`、`/power` 切換與重新開啟瀏覽器皆自動記住。
 - **全面移出網址列**：切換主題、色階、圖層或點擊書目下拉選單／卡片連結時，網址列永遠維持 100% 純淨路徑（`/`、`/air`、`/power`），絕不自動寫入 `?theme=`；按需產生的「複製分享連結」亦嚴格排除個人視覺偏好（不覆寫收件者的閱讀習慣）。
 - **舊連結向下相容與自動清理**：若使用者從舊書籤或外部連結進入並帶有 `?theme=castlevania` 或 `?theme=ghost`，系統仍會自動套用並存入 `localStorage`，隨即以 `window.history.replaceState` 整理回純淨路徑。
 - 於頂部導覽列整合雙世界觀切換鈕（`暖光紙雕` ⇄ `惡靈風`），搭配 `lg:flex-nowrap` 響應式折行防護，確保所有螢幕寬度皆不出現上下垂直捲軸或文字裁切。

@@ -11,7 +11,6 @@ export interface UserVisualPreferences {
   theme: WorldThemeId;
   palette: PaletteMode;
   layers: MapLayerToggles;
-  view3d: boolean;
   rpgSubtitle: boolean;
 }
 
@@ -25,7 +24,6 @@ export const DEFAULT_USER_PREFERENCES: UserVisualPreferences = {
     oceanDecor: true,
     spirits: true,
   },
-  view3d: false,
   rpgSubtitle: false,
 };
 
@@ -107,7 +105,6 @@ export function readUserPreferences(storage?: Storage | null): UserVisualPrefere
       theme: resolvedTheme,
       palette: resolvedPalette,
       layers,
-      view3d: typeof parsed?.view3d === 'boolean' ? parsed.view3d : DEFAULT_USER_PREFERENCES.view3d,
       rpgSubtitle:
         typeof parsed?.rpgSubtitle === 'boolean'
           ? parsed.rpgSubtitle
@@ -139,7 +136,6 @@ export function writeUserPreferences(
       ...current.layers,
       ...(patch.layers ?? {}),
     },
-    view3d: patch.view3d ?? current.view3d,
     rpgSubtitle: patch.rpgSubtitle ?? current.rpgSubtitle,
   };
 
@@ -188,6 +184,7 @@ export interface BrowserLocationLike {
   location: {
     pathname: string;
     search: string;
+    hash?: string;
   };
   history: {
     replaceState: (data: unknown, unused: string, url?: string | URL | null) => void;
@@ -195,11 +192,11 @@ export interface BrowserLocationLike {
 }
 
 /**
- * 若目前網址列帶有查詢參數，透過 history.replaceState 整理回純淨路徑（不新增瀏覽器返回紀錄）。
+ * 若目前網址列帶有查詢參數（?）或分享 Hash（#），透過 history.replaceState 整理回純淨路徑（不新增瀏覽器返回紀錄）。
  */
 export function cleanBrowserUrlQuery(win?: BrowserLocationLike | null): boolean {
   const target = win === undefined ? (typeof window !== 'undefined' ? window : null) : win;
-  if (!target || !target.location?.search) return false;
+  if (!target || (!target.location?.search && !target.location?.hash)) return false;
   try {
     target.history.replaceState(null, '', target.location.pathname || '/');
     return true;

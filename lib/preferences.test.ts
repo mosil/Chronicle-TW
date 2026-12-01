@@ -67,7 +67,6 @@ test('readUserPreferences & writeUserPreferences persist all visual preferences 
     {
       theme: 'castlevania',
       palette: 'official',
-      view3d: true,
       rpgSubtitle: true,
       layers: { wind: false, spirits: false },
     },
@@ -76,7 +75,6 @@ test('readUserPreferences & writeUserPreferences persist all visual preferences 
 
   assert.equal(updated.theme, 'castlevania');
   assert.equal(updated.palette, 'official');
-  assert.equal(updated.view3d, true);
   assert.equal(updated.rpgSubtitle, true);
   assert.deepEqual(updated.layers, {
     mountains: true,
@@ -133,12 +131,13 @@ test('readSessionState & writeSessionState handle roundtrip, corrupt JSON, and t
   assert.doesNotThrow(() => writeSessionState('test-session', { ok: true }, createThrowingStorage()));
 });
 
-test('cleanBrowserUrlQuery strips querystring via history.replaceState without adding history entries', () => {
+test('cleanBrowserUrlQuery strips querystring and #v= hash via history.replaceState without adding history entries', () => {
   const calls: Array<{ data: unknown; unused: string; url?: string | URL | null }> = [];
   const winWithQuery: BrowserLocationLike = {
     location: {
       pathname: '/air',
       search: '?tab=terms&sub=trends&county=%E8%87%BA%E4%B8%AD%E5%B8%82&theme=castlevania',
+      hash: '',
     },
     history: {
       replaceState(data, unused, url) {
@@ -151,12 +150,28 @@ test('cleanBrowserUrlQuery strips querystring via history.replaceState without a
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, '/air');
 
+  const winWithHash: BrowserLocationLike = {
+    location: {
+      pathname: '/power',
+      search: '',
+      hash: '#v=eyJ0IjoidHJhbnNpdGlvbiJ9',
+    },
+    history: {
+      replaceState(data, unused, url) {
+        calls.push({ data, unused, url });
+      },
+    },
+  };
+  assert.equal(cleanBrowserUrlQuery(winWithHash), true);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url, '/power');
+
   // Already clean URL is a no-op
   const cleanWin: BrowserLocationLike = {
-    location: { pathname: '/power', search: '' },
+    location: { pathname: '/power', search: '', hash: '' },
     history: {
       replaceState() {
-        throw new Error('should not be called when search is empty');
+        throw new Error('should not be called when search and hash are empty');
       },
     },
   };

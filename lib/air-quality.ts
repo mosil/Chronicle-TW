@@ -400,7 +400,7 @@ export function hasAirShareParams(searchParams: URLSearchParams): boolean {
 
 /**
  * 僅於使用者主動點擊「複製分享連結」時組裝該次探索／比對狀態查詢參數。
- * 嚴格排除個人視覺偏好（theme、palette、圖層開關、2.5D 俯視、RPG 副標）。
+ * 嚴格排除個人視覺偏好（theme、palette、圖層開關、RPG 副標）。
  */
 export function serializeUrlState(state: AppUrlState): string {
   const params = new URLSearchParams();

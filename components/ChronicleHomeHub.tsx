@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   BookOpen,
@@ -14,15 +15,69 @@ import {
   Zap,
 } from 'lucide-react';
 import ChronicleHeader from '@/components/ChronicleHeader';
+import { useBookFlip } from '@/components/BookFlipProvider';
 import { useWorldTheme } from '@/hooks/useWorldTheme';
+import {
+  BOOK_CARD_CTA_LABEL,
+  getBookVolumeSpec,
+  type BookOriginRect,
+  type BookVolumeId,
+} from '@/lib/bookFlip';
 import { WORLD_THEMES } from '@/lib/themes';
 
 export default function ChronicleHomeHub() {
+  const router = useRouter();
   const { rootRef, worldTheme, handleChangeWorldTheme } = useWorldTheme();
+  const { hiddenCardId, startBookFlip } = useBookFlip();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [powerImgFailed, setPowerImgFailed] = useState(false);
+  const airCardRef = useRef<HTMLElement | null>(null);
+  const powerCardRef = useRef<HTMLElement | null>(null);
 
   const themeSpec = WORLD_THEMES[worldTheme];
+
+  // 預先載入專冊路由，縮短翻書轉場銜接時間並避免白屏閃爍
+  useEffect(() => {
+    router.prefetch('/air');
+    router.prefetch('/power');
+  }, [router]);
+
+  const prefetchVolume = useCallback(
+    (volumeId: BookVolumeId) => {
+      const spec = getBookVolumeSpec(volumeId);
+      router.prefetch(spec.href);
+    },
+    [router]
+  );
+
+  const handleBookNavigate = useCallback(
+    (
+      volumeId: BookVolumeId,
+      event: React.MouseEvent<HTMLAnchorElement>,
+      source: 'card' | 'hero'
+    ) => {
+      const cardEl = volumeId === 'air' ? airCardRef.current : powerCardRef.current;
+      const targetEl = source === 'card' && cardEl ? cardEl : event.currentTarget;
+      const domRect = targetEl?.getBoundingClientRect();
+      const originRect: BookOriginRect | null =
+        domRect && domRect.width > 0 && domRect.height > 0
+          ? {
+              left: domRect.left,
+              top: domRect.top,
+              width: domRect.width,
+              height: domRect.height,
+            }
+          : null;
+
+      startBookFlip({
+        volumeId,
+        worldTheme,
+        originRect,
+        event,
+      });
+    },
+    [startBookFlip, worldTheme]
+  );
 
   return (
     <div
@@ -112,6 +167,9 @@ export default function ChronicleHomeHub() {
                 <Link
                   href="/air"
                   data-testid="hero-enter-air-btn"
+                  onMouseEnter={() => prefetchVolume('air')}
+                  onFocus={() => prefetchVolume('air')}
+                  onClick={(e) => handleBookNavigate('air', e, 'hero')}
                   className="inline-flex items-center gap-2 rounded-xl border border-[#C99B4E] bg-gradient-to-b from-[#493221] to-[#2E1E13] px-5 py-2.5 text-sm font-bold text-[#FCE9C3] shadow-[0_3px_12px_rgba(18,10,5,0.32)] transition-all hover:brightness-110 castle:border-[#C9A66B] castle:from-[#422D66] castle:to-[#281B40] castle:text-[#F8E4B6]"
                 >
                   <Wind className="h-4 w-4 text-[#F5C76B]" aria-hidden="true" />
@@ -122,6 +180,9 @@ export default function ChronicleHomeHub() {
                 <Link
                   href="/power"
                   data-testid="hero-enter-power-btn"
+                  onMouseEnter={() => prefetchVolume('power')}
+                  onFocus={() => prefetchVolume('power')}
+                  onClick={(e) => handleBookNavigate('power', e, 'hero')}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBBBA0] bg-[#FFFBF2] px-4 py-2.5 text-sm font-semibold text-[#332419] transition-colors hover:bg-[#EFE5D3] castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E8DFF2] castle:hover:bg-[#2B2240]"
                 >
                   <Zap className="h-4 w-4 text-[#B45309] castle:text-[#F5C76B]" aria-hidden="true" />
@@ -140,7 +201,7 @@ export default function ChronicleHomeHub() {
                 立體精裝書架 · 系列專冊總覽
               </h2>
               <p className="mt-1 text-xs text-[#D5C3AA] castle:text-[#B5A8C9]">
-                點選任一冊立體圖誌進入互動地圖，全系列共享「暖光紙雕 ⇄ 惡靈風」雙世界觀與離線向量紙雕工藝。
+                點選任一冊立體圖誌即可翻開進入互動地圖，全系列共享「暖光紙雕 ⇄ 惡靈風」雙世界觀與離線向量紙雕工藝。
               </p>
             </div>
             <span className="font-mono text-xs text-[#C7B398] castle:text-[#A89BB8]">
@@ -151,8 +212,13 @@ export default function ChronicleHomeHub() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* VOL. 01 島嶼氣息 */}
             <article
+              ref={airCardRef}
               data-testid="volume-card-air"
-              className="desk-cardstock group flex flex-col overflow-hidden rounded-2xl transition-transform duration-300 hover:-translate-y-0.5"
+              data-book-hidden={hiddenCardId === 'air' ? 'true' : 'false'}
+              onMouseEnter={() => prefetchVolume('air')}
+              className={`desk-cardstock hardcover-book-card group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl ${
+                hiddenCardId === 'air' ? 'pointer-events-none opacity-0' : ''
+              }`}
             >
               <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D140E] castle:bg-[#100C1A]">
                 <Image
@@ -161,6 +227,11 @@ export default function ChronicleHomeHub() {
                   fill
                   referrerPolicy="no-referrer"
                   className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+                {/* 書脊左側精裝壓線微光提示 */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#18100A]/55 via-[#F6DC9F]/18 to-transparent castle:from-[#0A0614]/70 castle:via-[#C9A66B]/22"
                 />
                 <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
                   <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-[#F8D68D]">
@@ -213,10 +284,16 @@ export default function ChronicleHomeHub() {
                   <Link
                     href="/air"
                     data-testid="card-link-air"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-xs font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
+                    aria-label="翻開 VOL. 01《島嶼氣息》"
+                    onFocus={() => prefetchVolume('air')}
+                    onClick={(e) => handleBookNavigate('air', e, 'card')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-xs font-bold text-[#FCEAC6] transition-colors after:absolute after:inset-0 after:content-[''] group-hover:bg-[#493222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:group-hover:bg-[#4A346E]"
                   >
-                    <span>進入《島嶼氣息》</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{BOOK_CARD_CTA_LABEL}</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
                   </Link>
                 </div>
               </div>
@@ -224,8 +301,13 @@ export default function ChronicleHomeHub() {
 
             {/* VOL. 02 島嶼電流 */}
             <article
+              ref={powerCardRef}
               data-testid="volume-card-power"
-              className="desk-cardstock group flex flex-col overflow-hidden rounded-2xl transition-transform duration-300 hover:-translate-y-0.5"
+              data-book-hidden={hiddenCardId === 'power' ? 'true' : 'false'}
+              onMouseEnter={() => prefetchVolume('power')}
+              className={`desk-cardstock hardcover-book-card group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl ${
+                hiddenCardId === 'power' ? 'pointer-events-none opacity-0' : ''
+              }`}
             >
               <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D140E] castle:bg-[#100C1A]">
                 <Image
@@ -235,6 +317,11 @@ export default function ChronicleHomeHub() {
                   referrerPolicy="no-referrer"
                   onError={() => setPowerImgFailed(true)}
                   className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+                {/* 書脊左側精裝壓線微光提示 */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#18100A]/55 via-[#F6DC9F]/18 to-transparent castle:from-[#0A0614]/70 castle:via-[#C9A66B]/22"
                 />
                 <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
                   <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-[#F8D68D]">
@@ -290,10 +377,16 @@ export default function ChronicleHomeHub() {
                   <Link
                     href="/power"
                     data-testid="card-link-power"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-xs font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
+                    aria-label="翻開 VOL. 02《島嶼電流》"
+                    onFocus={() => prefetchVolume('power')}
+                    onClick={(e) => handleBookNavigate('power', e, 'card')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-xs font-bold text-[#FCEAC6] transition-colors after:absolute after:inset-0 after:content-[''] group-hover:bg-[#493222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:group-hover:bg-[#4A346E]"
                   >
-                    <span>進入《島嶼電流》</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{BOOK_CARD_CTA_LABEL}</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
                   </Link>
                 </div>
               </div>

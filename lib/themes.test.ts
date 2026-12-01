@@ -116,6 +116,25 @@ test('classifyAirSpirit separates clean cute-ghost, moderate null, and multi-tie
   const purpleAlert = classifyAirSpirit({ goodAirScore: 22, aqhi: 10.2, aqi: 215, levelIndex: 4 });
   assert.equal(purpleAlert?.kind, 'fierce-wraith');
   assert.equal(purpleAlert?.severity, 3);
+
+  // 聚焦主角模式（forceForFocus: true）：即使處於普通帶，也必定呈現對應動畫而非 null
+  const focusedFair = classifyAirSpirit({
+    goodAirScore: 66,
+    aqhi: 4.8,
+    aqi: 68,
+    levelIndex: 1,
+    forceForFocus: true,
+  });
+  assert.equal(focusedFair?.kind, 'cute-ghost');
+
+  const focusedHighModerate = classifyAirSpirit({
+    goodAirScore: 61,
+    aqhi: 6.0,
+    aqi: 92,
+    levelIndex: 1,
+    forceForFocus: true,
+  });
+  assert.equal(focusedHighModerate?.kind, 'fierce-wraith');
 });
 
 test('selectRepresentativeSpirits spaces spirits cleanly and always preserves hovered/focused county', () => {

@@ -252,8 +252,10 @@ export function classifyAirSpirit(input: {
   aqhi?: number | null;
   aqi?: number | null;
   levelIndex?: number | null;
+  /** 聚焦放大單一縣市時設為 true，確保主角縣市在普通帶亦必定呈現對應主題動畫 */
+  forceForFocus?: boolean;
 }): AirSpiritStatus | null {
-  const { goodAirScore, aqhi, aqi, levelIndex } = input;
+  const { goodAirScore, aqhi, aqi, levelIndex, forceForFocus = false } = input;
 
   // Polluted / degraded air takes priority when triggered
   const isPollutedByScore = goodAirScore != null && goodAirScore < 60;
@@ -283,13 +285,25 @@ export function classifyAirSpirit(input: {
     return { kind: 'fierce-wraith', severity, label };
   }
 
-  // Clean air -> friendly smiling little ghost
+  // Clean air -> friendly smiling little ghost / gliding paper crane
   const isCleanByScore = goodAirScore != null && goodAirScore >= 70;
   const isCleanByAqhi = aqhi != null && aqhi <= 4;
   const isCleanByAqi = aqi != null && aqi <= 50;
   const isCleanByLevel = levelIndex != null && levelIndex === 0;
 
   if (isCleanByScore || isCleanByAqhi || isCleanByAqi || isCleanByLevel) {
+    return { kind: 'cute-ghost', severity: 1, label: '可愛幽靈棲息' };
+  }
+
+  if (forceForFocus) {
+    // 聚焦主角縣市處於普通帶（如 AQI 51–100、分數 60–69）時，依接近清新或警戒側保底呈現對應動態
+    const leaningPolluted =
+      (aqi != null && aqi >= 85) ||
+      (goodAirScore != null && goodAirScore < 64) ||
+      (aqhi != null && aqhi >= 5.8);
+    if (leaningPolluted) {
+      return { kind: 'fierce-wraith', severity: 1, label: '魔瘴惡靈出沒' };
+    }
     return { kind: 'cute-ghost', severity: 1, label: '可愛幽靈棲息' };
   }
 

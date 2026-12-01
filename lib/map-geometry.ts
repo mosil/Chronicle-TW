@@ -34,6 +34,13 @@ export interface StampBox {
   roughInnerPaths: RoughStrokePath[];
 }
 
+export interface MapViewBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface ProjectedCounty {
   id: string; // COUNTYID (e.g. 'A', 'B', 'X', 'W', 'Z')
   name: string; // Canonical name with 臺 (e.g. '臺北市')
@@ -45,6 +52,8 @@ export interface ProjectedCounty {
   roughStrokePaths: RoughStrokePath[];
   centroid: [number, number];
   bounds: [[number, number], [number, number]];
+  /** 主體聚焦外框（自動排除如東沙／南沙等遠海小島，供點擊放大居中計算） */
+  focusBounds: [[number, number], [number, number]];
 }
 
 export interface MountainPeakPoint {
@@ -80,11 +89,63 @@ export interface TaiwanMapGeometry {
   landmarks: MiniatureLandmark[];
   mainIslandSilhouette: string;
   projectPoint: (lon: number, lat: number, countyName?: string) => [number, number] | null;
-  getZoneViewBox: (zone: AirQualityZoneId, focusedCounty: string | null) => {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
+  getZoneViewBox: (zone: AirQualityZoneId, focusedCounty: string | null) => MapViewBox;
+}
+
+/**
+ * 計算點擊縣市聚焦之 SVG viewBox：
+ * 1. 讓目標縣市主體（無論花蓮／高雄等大縣市、臺北／基隆／嘉義市等小市區，或離島郵票框）
+ *    佔地圖畫布約 55%–65%（預設 60%）黃金視覺比例。
+ * 2. 以主體中心 (cx, cy) 精準置中於畫面正中央，不做 [0, MAP_WIDTH] 貼邊截斷，
+ *    搭配底層延伸畫布背景，確保邊界縣市與離島郵票框都能完美居中零破圖。
+ */
+export function computeCountySpotlightViewBox(
+  bounds: [[number, number], [number, number]],
+  canvasWidth = MAP_WIDTH,
+  canvasHeight = MAP_HEIGHT,
+  targetOccupancy = 0.6
+): MapViewBox {
+  const defaultBox: MapViewBox = { x: 0, y: 0, width: canvasWidth, height: canvasHeight };
+  const safeOcc = Math.max(0.55, Math.min(0.65, targetOccupancy));
+  const rawW = Math.max(12, bounds[1][0] - bounds[0][0]);
+  const rawH = Math.max(12, bounds[1][1] - bounds[0][1]);
+  const aspect = canvasWidth / canvasHeight;
+
+  let bw = rawW / safeOcc;
+  let bh = rawH / safeOcc;
+
+  if (bw / bh > aspect) {
+    bh = bw / aspect;
+  } else {
+    bw = bh * aspect;
+  }
+
+  if (bw >= canvasWidth || bh >= canvasHeight) {
+    return defaultBox;
+  }
+
+  const cx = (bounds[0][0] + bounds[1][0]) / 2;
+  const cy = (bounds[0][1] + bounds[1][1]) / 2;
+
+  return {
+    x: Math.round((cx - bw / 2) * 100) / 100,
+    y: Math.round((cy - bh / 2) * 100) / 100,
+    width: Math.round(bw * 100) / 100,
+    height: Math.round(bh * 100) / 100,
+  };
+}
+
+/**
+ * 在兩個 SVG viewBox 之間線性內插，供 requestAnimationFrame 驅動 420ms 平滑鏡頭縮放運鏡。
+ */
+export function interpolateViewBox(from: MapViewBox, to: MapViewBox, t: number): MapViewBox {
+  const k = Math.max(0, Math.min(1, t));
+  const lerp = (a: number, b: number) => Math.round((a + (b - a) * k) * 100) / 100;
+  return {
+    x: lerp(from.x, to.x),
+    y: lerp(from.y, to.y),
+    width: lerp(from.width, to.width),
+    height: lerp(from.height, to.height),
   };
 }
 
@@ -290,7 +351,8 @@ export function getTaiwanMapGeometry(): TaiwanMapGeometry {
     feature: Feature<Geometry, CountyProperties>,
     projection: ReturnType<typeof geoMercator>,
     tolerancePx: number,
-    minSpanPx: number
+    minSpanPx: number,
+    clipBounds?: { minX: number; minY: number; maxX: number; maxY: number }
   ): string => {
     const geom = feature.geometry;
     const polygons: number[][][][] =
@@ -326,6 +388,16 @@ export function getTaiwanMapGeometry(): TaiwanMapGeometry {
 
         // Skip microscopic coastal rocks smaller than minSpanPx to keep hand-inked contours clean
         if (maxX - minX < minSpanPx && maxY - minY < minSpanPx) continue;
+        // Skip far-away outlier islets outside the stamp frame (e.g. Wuqiu for Kinmen) so SVG <g> hit-box stays flush
+        if (
+          clipBounds &&
+          (maxX < clipBounds.minX ||
+            minX > clipBounds.maxX ||
+            maxY < clipBounds.minY ||
+            minY > clipBounds.maxY)
+        ) {
+          continue;
+        }
         if (projected.length < 3) continue;
 
         const simplified = simplifyPoints(projected, sqTol);
@@ -401,12 +473,22 @@ export function getTaiwanMapGeometry(): TaiwanMapGeometry {
     const pathGen = isIslandStamp ? stampPathGenById.get(id)! : mainPathGen;
 
     // Smooth simplified path for crisp watercolor fill & authentic hand-sketched Rough.js ink borders
+    const stampCfg = isIslandStamp ? STAMP_CONFIGS.find((s) => s.countyId === id) : undefined;
+    const stampClipBounds = stampCfg
+      ? {
+          minX: stampCfg.x - 6,
+          minY: stampCfg.y - 6,
+          maxX: stampCfg.x + stampCfg.width + 6,
+          maxY: stampCfg.y + stampCfg.height + 6,
+        }
+      : undefined;
     const fillPath =
       featureToSimplifiedSvgPath(
         feature,
         projection,
         isIslandStamp ? 1.1 : 1.8,
-        isIslandStamp ? 2.2 : 3.5
+        isIslandStamp ? 2.2 : 3.5,
+        stampClipBounds
       ) ||
       pathGen(feature) ||
       '';
@@ -437,6 +519,7 @@ export function getTaiwanMapGeometry(): TaiwanMapGeometry {
 
     let centroid: [number, number];
     let bounds: [[number, number], [number, number]];
+    let focusBounds: [[number, number], [number, number]];
 
     if (isIslandStamp) {
       const stampCfg = STAMP_CONFIGS.find((s) => s.countyId === id)!;
@@ -448,6 +531,7 @@ export function getTaiwanMapGeometry(): TaiwanMapGeometry {
         [stampCfg.x, stampCfg.y],
         [stampCfg.x + stampCfg.width, stampCfg.y + stampCfg.height],
       ];
+      focusBounds = bounds;
     } else {
       const rawCentroid = pathGen.centroid(feature);
       const nudge = CENTROID_NUDGE[name] ?? [0, 0];
@@ -457,6 +541,94 @@ export function getTaiwanMapGeometry(): TaiwanMapGeometry {
         [round2(rawBounds[0][0]), round2(rawBounds[0][1])],
         [round2(rawBounds[1][0]), round2(rawBounds[1][1])],
       ];
+
+      // 計算主體聚焦外框：以最大本島多邊形為核心，僅合併緊鄰本島的次多邊形，排除遠海小島（如高雄市東沙／南沙、屏東小琉球、臺東蘭嶼綠島等）
+      const geom = feature.geometry;
+      const polygons: number[][][][] =
+        geom.type === 'Polygon'
+          ? [geom.coordinates]
+          : geom.type === 'MultiPolygon'
+            ? geom.coordinates
+            : [];
+
+      interface PolyBox {
+        minX: number;
+        minY: number;
+        maxX: number;
+        maxY: number;
+        area: number;
+        span: number;
+      }
+
+      const polyBoxes: PolyBox[] = [];
+      for (const poly of polygons) {
+        const outerRing = poly[0];
+        if (!outerRing || outerRing.length < 3) continue;
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const coord of outerRing) {
+          const pt = projection([coord[0], coord[1]]);
+          if (!pt) continue;
+          if (pt[0] < minX) minX = pt[0];
+          if (pt[1] < minY) minY = pt[1];
+          if (pt[0] > maxX) maxX = pt[0];
+          if (pt[1] > maxY) maxY = pt[1];
+        }
+        if (Number.isFinite(minX) && Number.isFinite(maxX)) {
+          const w = Math.max(0, maxX - minX);
+          const h = Math.max(0, maxY - minY);
+          polyBoxes.push({
+            minX,
+            minY,
+            maxX,
+            maxY,
+            area: w * h,
+            span: Math.max(w, h),
+          });
+        }
+      }
+
+      if (polyBoxes.length > 0) {
+        polyBoxes.sort((a, b) => b.area - a.area);
+        const primary = polyBoxes[0];
+        const maxGap = Math.max(18, primary.span * 0.28);
+        let fMinX = primary.minX;
+        let fMinY = primary.minY;
+        let fMaxX = primary.maxX;
+        let fMaxY = primary.maxY;
+
+        for (let i = 1; i < polyBoxes.length; i += 1) {
+          const pb = polyBoxes[i];
+          if (pb.span < 4) continue;
+          const dx =
+            pb.maxX < primary.minX
+              ? primary.minX - pb.maxX
+              : pb.minX > primary.maxX
+                ? pb.minX - primary.maxX
+                : 0;
+          const dy =
+            pb.maxY < primary.minY
+              ? primary.minY - pb.maxY
+              : pb.minY > primary.maxY
+                ? pb.minY - primary.maxY
+                : 0;
+          if (Math.hypot(dx, dy) <= maxGap) {
+            fMinX = Math.min(fMinX, pb.minX);
+            fMinY = Math.min(fMinY, pb.minY);
+            fMaxX = Math.max(fMaxX, pb.maxX);
+            fMaxY = Math.max(fMaxY, pb.maxY);
+          }
+        }
+
+        focusBounds = [
+          [round2(fMinX), round2(fMinY)],
+          [round2(fMaxX), round2(fMaxY)],
+        ];
+      } else {
+        focusBounds = bounds;
+      }
     }
 
     return {
@@ -470,6 +642,7 @@ export function getTaiwanMapGeometry(): TaiwanMapGeometry {
       roughStrokePaths,
       centroid,
       bounds,
+      focusBounds,
     };
   });
 
@@ -632,18 +805,18 @@ export function getTaiwanMapGeometry(): TaiwanMapGeometry {
     return pt ? [round2(pt[0]), round2(pt[1])] : null;
   };
 
-  const getZoneViewBox = (zone: AirQualityZoneId, focusedCounty: string | null) => {
-    const defaultBox = { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT };
-    const aspect = MAP_WIDTH / MAP_HEIGHT;
+  const getZoneViewBox = (zone: AirQualityZoneId, focusedCounty: string | null): MapViewBox => {
+    const defaultBox: MapViewBox = { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT };
 
-    let targets: ProjectedCounty[] = [];
     if (focusedCounty) {
-      const c = countyByName[normalizeCountyName(focusedCounty)];
-      if (c) targets = [c];
-    } else if (zone !== 'all') {
-      targets = counties.filter((c) => c.zone === zone);
+      const targetCounty = countyByName[normalizeCountyName(focusedCounty)];
+      if (!targetCounty) return defaultBox;
+      return computeCountySpotlightViewBox(targetCounty.focusBounds, MAP_WIDTH, MAP_HEIGHT, 0.6);
     }
 
+    if (zone === 'all') return defaultBox;
+
+    const targets = counties.filter((c) => c.zone === zone);
     if (targets.length === 0) return defaultBox;
 
     let minX = Infinity;
@@ -652,24 +825,23 @@ export function getTaiwanMapGeometry(): TaiwanMapGeometry {
     let maxY = -Infinity;
 
     for (const t of targets) {
-      minX = Math.min(minX, t.bounds[0][0]);
-      minY = Math.min(minY, t.bounds[0][1]);
-      maxX = Math.max(maxX, t.bounds[1][0]);
-      maxY = Math.max(maxY, t.bounds[1][1]);
+      minX = Math.min(minX, t.focusBounds[0][0]);
+      minY = Math.min(minY, t.focusBounds[0][1]);
+      maxX = Math.max(maxX, t.focusBounds[1][0]);
+      maxY = Math.max(maxY, t.focusBounds[1][1]);
     }
 
-    const pad = focusedCounty ? 46 : 54;
-    let bw = Math.max(maxX - minX + pad * 2, focusedCounty ? 190 : 260);
-    let bh = Math.max(maxY - minY + pad * 2, focusedCounty ? 230 : 320);
+    const aspect = MAP_WIDTH / MAP_HEIGHT;
+    const pad = 54;
+    let bw = Math.max(maxX - minX + pad * 2, 260);
+    let bh = Math.max(maxY - minY + pad * 2, 320);
 
-    // Maintain canvas aspect ratio so SVG fills container evenly without distortion
     if (bw / bh > aspect) {
       bh = bw / aspect;
     } else {
       bw = bh * aspect;
     }
 
-    // Clamp to full map size
     if (bw >= MAP_WIDTH || bh >= MAP_HEIGHT) {
       return defaultBox;
     }

@@ -45,51 +45,73 @@ export default function TimeControlBar({
   };
 
   if (compact) {
-    return (
-      <div className="desk-cardstock rounded-xl px-3 py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-serif text-xs font-bold text-[#332419] castle:text-[#F0E8D8] whitespace-nowrap">
-              {label}
-            </span>
-            <span aria-hidden="true" className="text-[#BEB3A0] castle:text-[#6B5D84]">
-              ·
-            </span>
-            <select
-              aria-label={`${label} 選擇日期`}
-              value={slot.date}
-              onChange={(e) => handleDateChange(e.target.value)}
-              className="rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2 py-1 text-xs font-mono text-[#332419] focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
-            >
-              {datesMeta.map((d) => (
-                <option key={d.date} value={d.date}>
-                  {d.label} ({d.scenarioTitle})
-                </option>
-              ))}
-            </select>
-          </div>
+    const fullScenarioTooltip = activeDateMeta
+      ? `${activeDateMeta.label}・${activeDateMeta.scenarioTitle}${activeDateMeta.scenarioNote ? `（${activeDateMeta.scenarioNote}）` : ''}`
+      : slot.date.replace(/-/g, '/');
 
-          <div className="flex items-center gap-1.5">
-            <select
-              aria-label={`${label} 選擇有效小時`}
-              value={slot.hour}
-              onChange={(e) => onChangeSlot({ date: slot.date, hour: e.target.value })}
-              className="rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2 py-1 text-xs font-mono font-semibold text-[#332419] tabular-nums focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
-            >
-              {ALL_24_HOURS.map((hh) => {
-                const valid = validHourSet.has(hh);
-                return (
-                  <option key={hh} value={hh} disabled={!valid}>
-                    {hh}:00{valid ? '' : ' (無資料)'}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
+    return (
+      <div
+        data-testid="time-control-compact-card"
+        className="desk-cardstock min-w-0 max-w-full overflow-hidden rounded-xl px-3 py-2.5"
+      >
+        {/* 獨立上方標題列：左側卡片名稱 + 右側目前選取時段 */}
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <span className="min-w-0 truncate font-serif text-xs font-bold text-[#332419] castle:text-[#F0E8D8]">
+            {label}
+          </span>
+          <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-[#7A634A] castle:text-[#D5C4E8]">
+            {slot.date.replace(/-/g, '/')} {slot.hour}:00
+          </span>
         </div>
 
-        {/* Compact valid-hour indicator strip */}
-        <div className="mt-2 flex items-center gap-1 overflow-x-auto pb-0.5">
+        {/* 第二列：日期與小時下拉選單（嚴格鎖定寬度不衝出卡片，完整顯示 YYYY/MM/DD） */}
+        <div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_76px] items-center gap-1.5">
+          <select
+            aria-label={`${label} 選擇日期`}
+            title={fullScenarioTooltip}
+            value={slot.date}
+            onChange={(e) => handleDateChange(e.target.value)}
+            className="w-full min-w-0 max-w-full truncate rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-1.5 py-1 text-xs font-mono text-[#332419] focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
+          >
+            {datesMeta.map((d) => (
+              <option key={d.date} value={d.date} title={`${d.label}・${d.scenarioTitle}`}>
+                {d.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label={`${label} 選擇有效小時`}
+            value={slot.hour}
+            onChange={(e) => onChangeSlot({ date: slot.date, hour: e.target.value })}
+            className="w-full min-w-0 max-w-full truncate rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-1.5 py-1 text-xs font-mono font-semibold text-[#332419] tabular-nums focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
+          >
+            {ALL_24_HOURS.map((hh) => {
+              const valid = validHourSet.has(hh);
+              return (
+                <option key={hh} value={hh} disabled={!valid}>
+                  {hh}:00{valid ? '' : ' ×'}
+                </option>
+              );
+            })}
+          </select>
+        </div>
+
+        {/* 精簡情境副標（單行截斷，滑鼠移至顯示完整情境說明） */}
+        {activeDateMeta?.scenarioTitle ? (
+          <p
+            title={fullScenarioTooltip}
+            className="mt-1.5 truncate text-[11px] text-[#786552] castle:text-[#AFA2C4]"
+          >
+            {activeDateMeta.scenarioTitle}
+          </p>
+        ) : null}
+
+        {/* 清爽自動換行小時快選列（徹底消除原生灰色橫向捲軸） */}
+        <div
+          data-testid="compact-hour-pills"
+          className="mt-2 flex flex-wrap items-center gap-1.5"
+        >
           {validHours.map((hh) => {
             const active = hh === slot.hour;
             return (
@@ -99,10 +121,10 @@ export default function TimeControlBar({
                 onClick={() => onChangeSlot({ date: slot.date, hour: hh })}
                 aria-label={`${label} 切換至 ${hh} 時`}
                 aria-pressed={active}
-                className={`rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums transition-colors whitespace-nowrap shrink-0 ${
+                className={`rounded-md border px-2 py-0.5 font-mono text-[11px] tabular-nums transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-[#352418] text-[#FCEAC6] font-semibold castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:ring-1 castle:ring-[#C9A66B]/75'
-                    : 'bg-[#E9DFCD] text-[#5C4B3B] hover:bg-[#DDD0B8] castle:bg-[#241C36] castle:text-[#C5BACF] castle:hover:bg-[#312648]'
+                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] font-semibold shadow-2xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                    : 'border-[#DCCCB1] bg-[#EFE6D5] text-[#5C4B3B] hover:bg-[#E4D7BE] castle:border-[#4A3C63] castle:bg-[#221A34] castle:text-[#C5BACF] castle:hover:bg-[#302447]'
                 }`}
               >
                 {hh}

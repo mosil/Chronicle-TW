@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import BookFlipProvider from '@/components/BookFlipProvider';
 import './globals.css';
 
 const GOOGLE_FONTS_HREF =
@@ -100,7 +101,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         suppressHydrationWarning
         className="min-h-screen bg-[#FAF6EE] text-[#2C2825] font-sans antialiased selection:bg-[#3E6B5C]/20 selection:text-[#2C2825]"
       >
-        {children}
+        <BookFlipProvider>{children}</BookFlipProvider>
       </body>
     </html>
   );

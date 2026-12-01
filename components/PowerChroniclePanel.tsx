@@ -8,6 +8,7 @@ import {
   type PowerEnergyCategory,
   type PowerUnitEvent,
 } from '@/lib/power';
+import { buildAirCountyTrendHref } from '@/lib/shareCodec';
 import type { WorldThemeId } from '@/lib/types';
 
 interface PowerChroniclePanelProps {
@@ -57,8 +58,7 @@ export default function PowerChroniclePanel({
     };
   }, [filteredEvents]);
 
-  const buildAirTrendHref = (county: string) =>
-    `/air?tab=terms&sub=trends&county=${encodeURIComponent(county)}`;
+  const buildAirTrendHref = (county: string) => buildAirCountyTrendHref(county);
 
   return (
     <div className="space-y-5" data-testid="power-chronicle-panel">

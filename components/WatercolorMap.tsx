@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import {
   formatPollutantValue,
   formatWindCompass,
@@ -10,6 +11,7 @@ import {
   POLLUTANT_CONFIGS,
   STATION_TYPE_META,
 } from '@/lib/air-quality';
+import { prefersReducedMotion } from '@/lib/bookFlip';
 import { SOURCES_AND_PLANTS } from '@/lib/dataset';
 import { calculateAQHI, calculateGoodAirScore } from '@/lib/healthMetrics';
 import {
@@ -22,8 +24,10 @@ import {
 } from '@/lib/themes';
 import {
   getTaiwanMapGeometry,
+  interpolateViewBox,
   MAP_HEIGHT,
   MAP_WIDTH,
+  type MapViewBox,
   type MiniatureLandmark,
   type ProjectedCounty,
 } from '@/lib/map-geometry';
@@ -56,10 +60,11 @@ export interface WatercolorMapProps {
   hoveredCounty: string | null;
   onHoverCounty?: (countyName: string | null) => void;
   onSelectCounty?: (countyName: string) => void;
+  onResetFocus?: () => void;
+  hideResetButton?: boolean;
   interactive?: boolean;
   compact?: boolean;
   labelOverlay?: string;
-  perspective3d?: boolean;
   customCountyVisual?: (
     countyName: string,
     reading: PollutantReading | undefined
@@ -134,7 +139,8 @@ function buildGoldenWindCurve(
   cy: number,
   flowDeg: number,
   ws: number,
-  curveSign: number
+  curveSign: number,
+  lengthScale = 1
 ): { path: string; tipX: number; tipY: number; durationSec: number } {
   const rad = ((flowDeg - 90) * Math.PI) / 180;
   const dx = Math.cos(rad);
@@ -143,8 +149,8 @@ function buildGoldenWindCurve(
   const px = -dy;
   const py = dx;
 
-  const halfLen = Math.min(28, Math.max(15, 13 + ws * 2.1));
-  const bend = Math.min(9, Math.max(4, 3.5 + ws * 0.6)) * curveSign;
+  const halfLen = Math.min(28, Math.max(15, 13 + ws * 2.1)) * lengthScale;
+  const bend = Math.min(9, Math.max(4, 3.5 + ws * 0.6)) * curveSign * lengthScale;
 
   const x0 = round2(cx - dx * halfLen);
   const y0 = round2(cy - dy * halfLen);
@@ -172,13 +178,18 @@ function renderMiniatureLandmark(
   soulHaloId: string,
   bloodHaloId: string,
   windmillDurationSec: number,
-  windmillWs: number
+  windmillWs: number,
+  scaleFactor = 1
 ) {
+  const transformAttr =
+    scaleFactor === 1
+      ? `translate(${lm.x}, ${lm.y})`
+      : `translate(${lm.x}, ${lm.y}) scale(${scaleFactor})`;
   if (isCastle) {
     return (
       <g
         key={lm.id}
-        transform={`translate(${lm.x}, ${lm.y})`}
+        transform={transformAttr}
         opacity={dimmed ? 0.22 : 1}
         className="pointer-events-none"
       >
@@ -350,7 +361,7 @@ function renderMiniatureLandmark(
   return (
     <g
       key={lm.id}
-      transform={`translate(${lm.x}, ${lm.y})`}
+      transform={transformAttr}
       opacity={dimmed ? 0.22 : 1}
       className="pointer-events-none"
     >
@@ -556,10 +567,11 @@ export default function WatercolorMap({
   hoveredCounty,
   onHoverCounty,
   onSelectCounty,
+  onResetFocus,
+  hideResetButton = false,
   interactive = true,
   compact = false,
   labelOverlay,
-  perspective3d = false,
   customCountyVisual,
   hintText,
   mapAriaLabel,
@@ -572,12 +584,91 @@ export default function WatercolorMap({
   const normalizedHighlight = highlightedCounty ? normalizeCountyName(highlightedCounty) : null;
   const normalizedHover = hoveredCounty ? normalizeCountyName(hoveredCounty) : null;
 
-  const viewBoxObj = useMemo(
+  const targetViewBox = useMemo(
     () => geometry.getZoneViewBox(zone, normalizedFocus),
     [geometry, zone, normalizedFocus]
   );
-  const viewBox = `${viewBoxObj.x} ${viewBoxObj.y} ${viewBoxObj.width} ${viewBoxObj.height}`;
+
+  const [settledViewBox, setSettledViewBox] = useState<MapViewBox>(targetViewBox);
+  const currentViewBoxRef = useRef<MapViewBox>(targetViewBox);
+  const baseSvgRef = useRef<SVGSVGElement | null>(null);
+  const fxSvgRef = useRef<SVGSVGElement | null>(null);
+
+  // 420ms ease-out cubic 平滑 SVG viewBox 鏡頭運鏡（遵循 prefers-reduced-motion，同步鎖定底圖與風場 SVG）
+  useEffect(() => {
+    const from = currentViewBoxRef.current;
+    const to = targetViewBox;
+    const isSame =
+      Math.abs(from.x - to.x) < 0.05 &&
+      Math.abs(from.y - to.y) < 0.05 &&
+      Math.abs(from.width - to.width) < 0.05 &&
+      Math.abs(from.height - to.height) < 0.05;
+
+    const applyViewBoxAttr = (vb: MapViewBox) => {
+      const str = `${vb.x} ${vb.y} ${vb.width} ${vb.height}`;
+      baseSvgRef.current?.setAttribute('viewBox', str);
+      fxSvgRef.current?.setAttribute('viewBox', str);
+    };
+
+    if (isSame) {
+      applyViewBoxAttr(to);
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      const rafId = window.requestAnimationFrame(() => {
+        currentViewBoxRef.current = to;
+        applyViewBoxAttr(to);
+        setSettledViewBox(to);
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+
+    const durationMs = 420;
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const step = (now: number) => {
+      const rawProgress = Math.min(1, (now - startTime) / durationMs);
+      const eased = 1 - Math.pow(1 - rawProgress, 3);
+      const nextVb = rawProgress >= 1 ? to : interpolateViewBox(from, to, eased);
+      currentViewBoxRef.current = nextVb;
+      applyViewBoxAttr(nextVb);
+
+      if (rawProgress < 1) {
+        rafId = window.requestAnimationFrame(step);
+      } else {
+        setSettledViewBox(to);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [targetViewBox]);
+
+  // 聚焦縣市時按下 Escape 鍵可平滑退回全臺總覽
+  useEffect(() => {
+    if (!interactive || !normalizedFocus || !onResetFocus) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onResetFocus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [interactive, normalizedFocus, onResetFocus]);
+
+  const viewBox = `${settledViewBox.x} ${settledViewBox.y} ${settledViewBox.width} ${settledViewBox.height}`;
+  const targetViewBoxStr = `${targetViewBox.x} ${targetViewBox.y} ${targetViewBox.width} ${targetViewBox.height}`;
   const isZoomed = zone !== 'all' || Boolean(normalizedFocus);
+  // 縮放比例（供小市區放大聚焦時等比微調圖標、風軌與測站標示尺寸，保持清晰不擁擠）
+  const zoomRatio = Math.max(0.06, Math.min(1, targetViewBox.width / MAP_WIDTH));
+  const detailScale = normalizedFocus
+    ? Math.max(0.24, Math.min(0.95, Math.pow(zoomRatio, 0.72)))
+    : 1;
+  const strokeZoomScale = normalizedFocus
+    ? Math.max(0.22, Math.min(1, Math.pow(zoomRatio, 0.65)))
+    : 1;
 
   const mainCounties = useMemo(
     () => geometry.counties.filter((c) => !c.isIslandStamp),
@@ -714,18 +805,21 @@ export default function WatercolorMap({
   }, [isCastle, mainCounties, snapshot, customCountyVisual, metric]);
 
   // Dynamic Air-Quality Ecology / Spirit Layer (shared selection for both 暖光紙雕 & 惡靈風)
+  // 聚焦單一縣市時（包含 3 座離島郵票框），強制保底呈現主角專屬動態，絕不因全臺抽樣或普通帶被略過
   const spiritsEnabled = layers.spirits ?? true;
   const activeSpirits = useMemo(() => {
     if (!spiritsEnabled || !snapshot) return [];
     const candidates: SpiritCandidate[] = [];
+    const sourceCounties = normalizedFocus ? geometry.counties : mainCounties;
 
-    for (const county of mainCounties) {
+    for (const county of sourceCounties) {
       if (normalizedFocus && county.name !== normalizedFocus) continue;
       if (!normalizedFocus && zone !== 'all' && county.zone !== zone) continue;
 
       const reading = snapshot.counties[county.name];
       if (!reading) continue;
 
+      const isFocusProtagonist = normalizedFocus === county.name;
       const customVis = customCountyVisual
         ? customCountyVisual(county.name, reading)
         : null;
@@ -735,15 +829,29 @@ export default function WatercolorMap({
       const levelIndex = customVis ? customVis.levelIndex : getLevelIndex(metric, val);
 
       const status = customVis
-        ? classifyAirSpirit({ goodAirScore, aqhi, levelIndex })
+        ? classifyAirSpirit({
+            goodAirScore,
+            aqhi,
+            levelIndex,
+            forceForFocus: isFocusProtagonist,
+          })
         : classifyAirSpirit({
+            goodAirScore,
+            aqhi,
             aqi: metric === 'aqi' ? reading.aqi : undefined,
             levelIndex,
+            forceForFocus: isFocusProtagonist,
           });
       if (!status) continue;
 
-      const [cx, cy] = county.centroid;
-      // Nudge slightly up so cranes/smog clouds/spirits hover gracefully without hiding coastal power plants
+      const focusCenterX = (county.focusBounds[0][0] + county.focusBounds[1][0]) / 2;
+      const focusCenterY = (county.focusBounds[0][1] + county.focusBounds[1][1]) / 2;
+      const [cx, cy] = isFocusProtagonist
+        ? county.isIslandStamp
+          ? [county.centroid[0], county.centroid[1] + 2]
+          : [focusCenterX, focusCenterY]
+        : county.centroid;
+
       const priorityScore =
         status.kind === 'fierce-wraith'
           ? 120 + status.severity * 35 + (100 - goodAirScore)
@@ -753,22 +861,27 @@ export default function WatercolorMap({
         countyName: county.name,
         zone: county.zone,
         x: cx,
-        y: cy - 6,
+        y: isFocusProtagonist ? cy - 2 : cy - 6,
         status,
         priorityScore,
       });
     }
 
+    if (normalizedFocus) {
+      return candidates;
+    }
+
     return selectRepresentativeSpirits(
       candidates,
       normalizedHover,
-      normalizedFocus ?? normalizedHighlight,
+      normalizedHighlight,
       compact ? 5 : 7,
       compact ? 64 : 54
     );
   }, [
     spiritsEnabled,
     snapshot,
+    geometry.counties,
     mainCounties,
     normalizedFocus,
     normalizedHover,
@@ -803,32 +916,75 @@ export default function WatercolorMap({
       });
   }, [snapshot]);
 
-  return (
-    <div className={perspective3d ? 'map-tabletop-stage py-2' : ''}>
-      <div
-        className={`relative w-full overflow-hidden rounded-xl border border-[#D8C9AE] bg-[#F7F0E2] castle:border-[#8F7448] castle:bg-[#1B1626] desk-map-sheet ${
-          perspective3d ? 'map-tabletop-plane map-tabletop-tilted' : 'map-tabletop-plane'
-        }`}
-        data-testid={`watercolor-map-${mapId}`}
-      >
-        {labelOverlay ? (
-          <div className="pointer-events-none absolute top-3 right-3 z-10 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/96 px-2.5 py-1 text-xs font-mono font-semibold text-[#3B2B1E] shadow-[0_2px_0_#CBB99B,0_4px_10px_rgba(24,14,6,0.22)] castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)]">
-            {labelOverlay}
-          </div>
-        ) : null}
+  // 聚焦單一縣市時，為該縣市（含小市區與離島）生成 2 條貼合比例之真實風向流線
+  const focusedWindTrails = useMemo(() => {
+    if (!normalizedFocus || !snapshot) return [];
+    const targetCounty = geometry.countyByName[normalizedFocus];
+    const reading = snapshot.counties[normalizedFocus];
+    if (!targetCounty || !reading) return [];
 
-        <svg
-          viewBox={viewBox}
-          className="block h-auto w-full select-none"
-          style={{ aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}` }}
-          role="img"
-          aria-label={
-            mapAriaLabel ??
-            (isCastle
-              ? `臺灣空氣品質惡靈風魔導古卷地圖 (${POLLUTANT_CONFIGS[metric].label})`
-              : `臺灣空氣品質立體書紙雕水彩地圖 (${POLLUTANT_CONFIGS[metric].label})`)
-          }
+    const flowDeg = (reading.wd + 180) % 360;
+    const [[minX, minY], [maxX, maxY]] = targetCounty.focusBounds;
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    const span = Math.max(16, Math.min(maxX - minX, maxY - minY));
+    const offset = span * 0.24;
+    const lengthScale = Math.max(0.28, Math.min(1.05, (span * 0.42) / 18));
+
+    return [
+      {
+        id: `focus-wind-1-${targetCounty.id}`,
+        ...buildGoldenWindCurve(cx - offset, cy - offset * 0.45, flowDeg, reading.ws, 1, lengthScale),
+      },
+      {
+        id: `focus-wind-2-${targetCounty.id}`,
+        ...buildGoldenWindCurve(cx + offset * 0.85, cy + offset * 0.55, flowDeg, reading.ws, -1, lengthScale),
+      },
+    ];
+  }, [normalizedFocus, snapshot, geometry.countyByName]);
+
+  return (
+    <div
+      className="relative w-full overflow-hidden rounded-xl border border-[#D8C9AE] bg-[#F7F0E2] castle:border-[#8F7448] castle:bg-[#1B1626] desk-map-sheet"
+      data-testid={`watercolor-map-${mapId}`}
+      data-focused-county={normalizedFocus ?? ''}
+      data-target-viewbox={targetViewBoxStr}
+      data-viewbox={viewBox}
+    >
+      {interactive && normalizedFocus && !hideResetButton ? (
+        <button
+          type="button"
+          onClick={() => onResetFocus?.()}
+          data-testid={`map-reset-zoom-btn-${mapId}`}
+          className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2.5 py-1.5 text-xs font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042]"
         >
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>返回全臺總覽</span>
+          <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[10px] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984]">
+            {normalizedFocus}
+          </span>
+        </button>
+      ) : null}
+
+      {labelOverlay ? (
+        <div className="pointer-events-none absolute top-3 right-3 z-10 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/96 px-2.5 py-1 text-xs font-mono font-semibold text-[#3B2B1E] shadow-[0_2px_0_#CBB99B,0_4px_10px_rgba(24,14,6,0.22)] castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)]">
+          {labelOverlay}
+        </div>
+      ) : null}
+
+      <svg
+        ref={baseSvgRef}
+        viewBox={viewBox}
+        className="block h-auto w-full select-none"
+        style={{ aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}` }}
+        role="img"
+        aria-label={
+          mapAriaLabel ??
+          (isCastle
+            ? `臺灣空氣品質惡靈風魔導古卷地圖 (${POLLUTANT_CONFIGS[metric].label})`
+            : `臺灣空氣品質立體書紙雕水彩地圖 (${POLLUTANT_CONFIGS[metric].label})`)
+        }
+      >
           <defs>
             {isCastle ? (
               <>
@@ -1023,13 +1179,17 @@ export default function WatercolorMap({
             ))}
           </defs>
 
-          {/* LAYER 0: Cotton Watercolor Paper Sheet (Papercraft) vs Dark Aged Grimoire Scroll (Castlevania) */}
+          {/* LAYER 0: Cotton Watercolor Paper Sheet (Papercraft) vs Dark Aged Grimoire Scroll (Castlevania)
+              大幅延伸背景矩形確保邊界縣市與離島郵票框置中放大時四周背景連續無斷層，點擊空白海域可平滑退回全臺 */}
           <rect
-            x="0"
-            y="0"
-            width={MAP_WIDTH}
-            height={MAP_HEIGHT}
+            x="-420"
+            y="-420"
+            width={MAP_WIDTH + 840}
+            height={MAP_HEIGHT + 840}
             fill={isCastle ? `url(#${castleBgId})` : `url(#${cottonPaperBgId})`}
+            data-testid={`map-ocean-backdrop-${mapId}`}
+            onClick={interactive && normalizedFocus ? () => onResetFocus?.() : undefined}
+            className={interactive && normalizedFocus ? 'cursor-zoom-out' : undefined}
           />
 
           {/* Cartographic Double-Rule Border (+ Gothic Corner Filigree Scrollwork in Castlevania) */}
@@ -1431,6 +1591,8 @@ export default function WatercolorMap({
               return (
                 <g
                   key={`county-${county.id}`}
+                  data-county-name={county.name}
+                  data-county-dimmed={dimmed ? 'true' : 'false'}
                   role={interactive ? 'button' : undefined}
                   tabIndex={interactive ? 0 : undefined}
                   aria-label={ariaLabel}
@@ -1439,45 +1601,56 @@ export default function WatercolorMap({
                   onMouseLeave={interactive ? () => onHoverCounty?.(null) : undefined}
                   onFocus={interactive ? () => onHoverCounty?.(county.name) : undefined}
                   onBlur={interactive ? () => onHoverCounty?.(null) : undefined}
-                  onClick={interactive ? () => onSelectCounty?.(county.name) : undefined}
+                  onClick={
+                    interactive
+                      ? (e) => {
+                          e.stopPropagation();
+                          onSelectCounty?.(county.name);
+                        }
+                      : undefined
+                  }
                   onKeyDown={(e) => handleCountyKeyDown(e, county.name)}
                   className={
                     interactive ? 'cursor-pointer outline-none' : 'pointer-events-none'
                   }
+                  style={{
+                    opacity: dimmed ? 0.26 : 1,
+                    transition: 'opacity 320ms ease-out',
+                  }}
                 >
                   {/* Base cast shadow */}
                   <path
                     d={county.fillPath}
-                    transform="translate(1.8, 2.5)"
+                    transform={`translate(${round2(1.8 * strokeZoomScale)}, ${round2(2.5 * strokeZoomScale)})`}
                     fill={isCastle ? '#06040A' : '#26180C'}
-                    fillOpacity={dimmed ? 0.08 : isCastle ? 0.36 : 0.14}
+                    fillOpacity={isCastle ? 0.36 : 0.14}
                   />
                   {/* Thick Paper / Basalt Side-Wall */}
                   <path
                     d={county.fillPath}
-                    transform="translate(1.15, 1.55)"
+                    transform={`translate(${round2(1.15 * strokeZoomScale)}, ${round2(1.55 * strokeZoomScale)})`}
                     fill={isCastle ? '#151022' : '#5A4633'}
-                    fillOpacity={dimmed ? 0.16 : isCastle ? 0.65 : 0.34}
+                    fillOpacity={isCastle ? 0.65 : 0.34}
                   />
                   {/* Base Pigment Fill */}
                   <path
                     d={county.fillPath}
                     fill={fillColor}
-                    fillOpacity={dimmed ? 0.32 : isCastle ? 0.88 : 0.94}
+                    fillOpacity={isCastle ? 0.88 : 0.94}
                     stroke={isCastle ? '#2C233F' : '#FFFBF0'}
-                    strokeWidth={0.95}
-                    strokeOpacity={dimmed ? 0.25 : 0.72}
+                    strokeWidth={round2(0.95 * strokeZoomScale)}
+                    strokeOpacity={0.72}
                     strokeLinejoin="round"
                   />
                   <path
                     d={county.fillPath}
                     fill={isCastle ? `url(#${castleWashId})` : `url(#${watercolorWashId})`}
-                    fillOpacity={dimmed ? 0.3 : 0.9}
+                    fillOpacity={0.9}
                   />
                   <path
                     d={county.fillPath}
                     fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
-                    fillOpacity={dimmed ? 0.35 : 0.95}
+                    fillOpacity={0.95}
                   />
                   {!isCastle && isHighPollution && !dimmed && palette === 'watercolor' ? (
                     <path d={county.fillPath} fill={`url(#${emberGlowId})`} opacity="0.88" />
@@ -1566,14 +1739,14 @@ export default function WatercolorMap({
                   {/* Deepened soft pop-up cast shadow */}
                   <path
                     d={county.fillPath}
-                    transform="translate(6.5, 9.5)"
+                    transform={`translate(${round2(6.5 * strokeZoomScale)}, ${round2(9.5 * strokeZoomScale)})`}
                     fill={isCastle ? '#050309' : '#26180C'}
                     fillOpacity={isCastle ? '0.62' : '0.34'}
                   />
                   <g
                     style={{
                       transformOrigin: `${cx}px ${cy}px`,
-                      transform: 'translate(-2.8px, -4.8px) scale(1.016)',
+                      transform: `translate(${round2(-2.8 * strokeZoomScale)}px, ${round2(-4.8 * strokeZoomScale)}px) scale(1.016)`,
                     }}
                   >
                     {/* Golden (Papercraft) vs Purple-Gold / Blood-Crimson (Castlevania) Rim Glow */}
@@ -1581,7 +1754,7 @@ export default function WatercolorMap({
                       d={county.fillPath}
                       fill="none"
                       stroke={outerGlowStroke}
-                      strokeWidth="6.4"
+                      strokeWidth={round2(6.4 * strokeZoomScale)}
                       strokeLinejoin="round"
                       opacity={isCastle ? '0.46' : '0.36'}
                     />
@@ -1589,13 +1762,13 @@ export default function WatercolorMap({
                       d={county.fillPath}
                       fill="none"
                       stroke={innerGlowStroke}
-                      strokeWidth="2.8"
+                      strokeWidth={round2(2.8 * strokeZoomScale)}
                       strokeLinejoin="round"
                       opacity="0.96"
                     />
                     <path
                       d={county.fillPath}
-                      transform="translate(1.2, 1.6)"
+                      transform={`translate(${round2(1.2 * strokeZoomScale)}, ${round2(1.6 * strokeZoomScale)})`}
                       fill={isCastle ? '#140F20' : '#5A4633'}
                       fillOpacity={isCastle ? '0.65' : '0.38'}
                     />
@@ -1604,7 +1777,7 @@ export default function WatercolorMap({
                       fill={fillColor}
                       fillOpacity={isCastle ? '0.93' : '0.97'}
                       stroke={isCastle ? '#F0E2C4' : '#FFFBF0'}
-                      strokeWidth="1.6"
+                      strokeWidth={round2(1.6 * strokeZoomScale)}
                       strokeLinejoin="round"
                     />
                     <path
@@ -1635,11 +1808,11 @@ export default function WatercolorMap({
                                 ? '#8C2D19'
                                 : '#3B2C20'
                           }
-                          strokeWidth={
-                            isFocused
+                          strokeWidth={round2(
+                            (isFocused
                               ? strokeItem.strokeWidth * 1.15
-                              : strokeItem.strokeWidth * 0.78
-                          }
+                              : strokeItem.strokeWidth * 0.78) * strokeZoomScale
+                          )}
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         />
@@ -1865,7 +2038,8 @@ export default function WatercolorMap({
                   soulHaloId,
                   bloodHaloId,
                   windmillDurationSec,
-                  centralWindSpeed
+                  centralWindSpeed,
+                  normalizedFocus ? round2(Math.max(0.28, detailScale * 0.92)) : 1
                 )
               )}
 
@@ -1883,11 +2057,16 @@ export default function WatercolorMap({
                 const smokeDyn = computePlantSmokeDynamics(loadPct);
                 const plumeScale = smokeDyn.plumeScale;
                 const smokeDelay = `-${round2((plantIdx * 0.52) % 2.4)}s`;
+                const plantScale = normalizedFocus ? round2(Math.max(0.42, detailScale)) : 1;
 
                 return (
                   <g
                     key={plant.id}
-                    transform={`translate(${px}, ${py})`}
+                    transform={
+                      plantScale === 1
+                        ? `translate(${px}, ${py})`
+                        : `translate(${px}, ${py}) scale(${plantScale})`
+                    }
                     opacity={dimmed ? 0.22 : 1}
                     className="pointer-events-none"
                   >
@@ -2073,78 +2252,103 @@ export default function WatercolorMap({
           {/* LAYER 7: Station Pins (Shown when Focused on a Single County) */}
           {normalizedFocus && focusedStations.length > 0 ? (
             <g>
-              {focusedStations.map((st) => {
-                const [sx, sy] = st.point;
-                const reading = snapshot?.stations[st.name];
-                const val = reading ? reading[metric] : undefined;
-                const stColor = getPollutantColor(metric, val, palette, worldTheme);
-                const meta = STATION_TYPE_META[st.type];
-                const formatted = formatPollutantValue(metric, val);
+              {(() => {
+                const stScale = round2(Math.max(0.2, detailScale * 0.78));
+                // 輕量垂直防重疊錯位（避免臺北等密集都會區測站標籤互相覆蓋）
+                const placedLabels: { x: number; y: number }[] = [];
+                const minDy = 11 * stScale;
+                const minDx = 34 * stScale;
+                return focusedStations.map((st) => {
+                  const [sx, sy] = st.point;
+                  let labelYOffset = 3.2;
+                  let labelAnchor: 'start' | 'end' = 'start';
+                  let labelXOffset = 8.5;
+                  for (const prev of placedLabels) {
+                    if (Math.abs(sx - prev.x) < minDx && Math.abs(sy - prev.y) < minDy) {
+                      labelAnchor = 'end';
+                      labelXOffset = -8.5;
+                      labelYOffset = sy >= prev.y ? 6.5 : -2.5;
+                      break;
+                    }
+                  }
+                  placedLabels.push({ x: sx, y: sy + labelYOffset * stScale });
 
-                return (
-                  <g key={st.id} transform={`translate(${sx}, ${sy})`}>
-                    <circle
-                      cx="2"
-                      cy="2.8"
-                      r="6"
-                      fill={isCastle ? '#050308' : '#2A1B0E'}
-                      opacity={isCastle ? '0.45' : '0.24'}
-                    />
-                    {meta.shape === 'circle' ? (
-                      <circle
-                        cx="0"
-                        cy="0"
-                        r="5.6"
-                        fill={stColor}
-                        stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
-                        strokeWidth="1.8"
-                      />
-                    ) : meta.shape === 'triangle' ? (
-                      <polygon
-                        points="0,-6.8 6.4,5.2 -6.4,5.2"
-                        fill={stColor}
-                        stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
-                        strokeWidth="1.6"
-                        strokeLinejoin="round"
-                      />
-                    ) : meta.shape === 'square' ? (
-                      <rect
-                        x="-5.2"
-                        y="-5.2"
-                        width="10.4"
-                        height="10.4"
-                        fill={stColor}
-                        stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
-                        strokeWidth="1.6"
-                      />
-                    ) : (
-                      <polygon
-                        points="0,-6.8 6.8,0 0,6.8 -6.8,0"
-                        fill={stColor}
-                        stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
-                        strokeWidth="1.6"
-                        strokeLinejoin="round"
-                      />
-                    )}
-                    <text
-                      x="9"
-                      y="3.2"
-                      fontSize="8.8"
-                      fontWeight="600"
-                      fill={isCastle ? '#F0E8D8' : '#2C2017'}
-                      stroke={isCastle ? '#120E1B' : '#FBF6EA'}
-                      strokeWidth="3"
-                      paintOrder="stroke"
-                      className="font-sans"
+                  const reading = snapshot?.stations[st.name];
+                  const val = reading ? reading[metric] : undefined;
+                  const stColor = getPollutantColor(metric, val, palette, worldTheme);
+                  const meta = STATION_TYPE_META[st.type];
+                  const formatted = formatPollutantValue(metric, val);
+
+                  return (
+                    <g
+                      key={st.id}
+                      transform={`translate(${sx}, ${sy}) scale(${stScale})`}
+                      className="pointer-events-none"
                     >
-                      {st.name}{' '}
-                      <tspan className="font-mono" fontWeight="700">
-                        {formatted}
-                      </tspan>
-                    </text>
-                  </g>
-                );
-              })}
+                      <circle
+                        cx="2"
+                        cy="2.8"
+                        r="5.6"
+                        fill={isCastle ? '#050308' : '#2A1B0E'}
+                        opacity={isCastle ? '0.45' : '0.24'}
+                      />
+                      {meta.shape === 'circle' ? (
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r="5.2"
+                          fill={stColor}
+                          stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
+                          strokeWidth="1.7"
+                        />
+                      ) : meta.shape === 'triangle' ? (
+                        <polygon
+                          points="0,-6.2 5.8,4.8 -5.8,4.8"
+                          fill={stColor}
+                          stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
+                          strokeWidth="1.5"
+                          strokeLinejoin="round"
+                        />
+                      ) : meta.shape === 'square' ? (
+                        <rect
+                          x="-4.8"
+                          y="-4.8"
+                          width="9.6"
+                          height="9.6"
+                          fill={stColor}
+                          stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
+                          strokeWidth="1.5"
+                        />
+                      ) : (
+                        <polygon
+                          points="0,-6.2 6.2,0 0,6.2 -6.2,0"
+                          fill={stColor}
+                          stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
+                          strokeWidth="1.5"
+                          strokeLinejoin="round"
+                        />
+                      )}
+                      <text
+                        x={labelXOffset}
+                        y={labelYOffset}
+                        textAnchor={labelAnchor}
+                        fontSize="8.4"
+                        fontWeight="600"
+                        fill={isCastle ? '#F0E8D8' : '#2C2017'}
+                        stroke={isCastle ? '#120E1B' : '#FBF6EA'}
+                        strokeWidth="3"
+                        paintOrder="stroke"
+                        className="font-sans"
+                      >
+                        {st.name}{' '}
+                        <tspan className="font-mono" fontWeight="700">
+                          {formatted}
+                        </tspan>
+                      </text>
+                    </g>
+                  );
+                });
+              })()}
             </g>
           ) : null}
 
@@ -2183,6 +2387,8 @@ export default function WatercolorMap({
               return (
                 <g
                   key={stamp.countyId}
+                  data-county-name={county.name}
+                  data-county-dimmed={dimmed ? 'true' : 'false'}
                   role={interactive ? 'button' : undefined}
                   tabIndex={interactive ? 0 : undefined}
                   aria-label={ariaLabel}
@@ -2191,10 +2397,20 @@ export default function WatercolorMap({
                   onMouseLeave={interactive ? () => onHoverCounty?.(null) : undefined}
                   onFocus={interactive ? () => onHoverCounty?.(county.name) : undefined}
                   onBlur={interactive ? () => onHoverCounty?.(null) : undefined}
-                  onClick={interactive ? () => onSelectCounty?.(county.name) : undefined}
+                  onClick={
+                    interactive
+                      ? (e) => {
+                          e.stopPropagation();
+                          onSelectCounty?.(county.name);
+                        }
+                      : undefined
+                  }
                   onKeyDown={(e) => handleCountyKeyDown(e, county.name)}
                   className={interactive ? 'cursor-pointer outline-none' : 'pointer-events-none'}
-                  opacity={dimmed ? 0.38 : 1}
+                  style={{
+                    opacity: dimmed ? 0.26 : 1,
+                    transition: 'opacity 320ms ease-out',
+                  }}
                 >
                   {/* Soft tilted pop-up shadow */}
                   <path
@@ -2454,17 +2670,19 @@ export default function WatercolorMap({
                 const auraRadius = isCute ? 17 : severity === 3 ? 25 : severity === 2 ? 21 : 18;
                 const delay = `${((idx * 0.55) % 2.4).toFixed(2)}s`;
 
+                const spiritBaseScale = normalizedFocus ? round2(detailScale * 1.12) : 1;
+
                 return (
                   <g
                     key={`spirit-${spirit.countyName}`}
-                    transform={`translate(${round2(spirit.x)}, ${round2(spirit.y)})`}
+                    transform={`translate(${round2(spirit.x)}, ${round2(spirit.y)}) scale(${spiritBaseScale})`}
                     data-testid={isCute ? 'map-spirit-cute-ghost' : 'map-spirit-fierce-wraith'}
                     data-spirit-county={spirit.countyName}
                   >
                     <g
                       style={{
                         transform: isActive
-                          ? 'translateY(-5px) scale(1.22)'
+                          ? 'translateY(-4px) scale(1.16)'
                           : 'translateY(0px) scale(1)',
                         transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
                       }}
@@ -2594,8 +2812,8 @@ export default function WatercolorMap({
                         )}
                       </g>
 
-                      {/* Crisp micro badge when user hovers or selects this county */}
-                      {isActive && !compact ? (
+                      {/* Crisp micro badge when user hovers or focuses this county */}
+                      {isActive && (!compact || normalizedFocus === spirit.countyName) ? (
                         <g transform="translate(0, -18.5)">
                           <rect
                             x="-30"
@@ -2641,10 +2859,12 @@ export default function WatercolorMap({
                 const delay = `${((idx * 0.62) % 2.8).toFixed(2)}s`;
                 const smogShadeRadius = severity === 3 ? 28 : severity === 2 ? 23 : 18;
 
+                const ecoBaseScale = normalizedFocus ? round2(detailScale * 1.12) : 1;
+
                 return (
                   <g
                     key={`paper-eco-${spirit.countyName}`}
-                    transform={`translate(${round2(spirit.x)}, ${round2(spirit.y)})`}
+                    transform={`translate(${round2(spirit.x)}, ${round2(spirit.y)}) scale(${ecoBaseScale})`}
                     data-testid={isClean ? 'map-paper-crane' : 'map-paper-smog-cloud'}
                     data-eco-county={spirit.countyName}
                     data-eco-severity={severity}
@@ -2652,7 +2872,7 @@ export default function WatercolorMap({
                     <g
                       style={{
                         transform: isActive
-                          ? 'translateY(-5px) scale(1.22)'
+                          ? 'translateY(-4px) scale(1.16)'
                           : 'translateY(0px) scale(1)',
                         transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
                       }}
@@ -2855,8 +3075,8 @@ export default function WatercolorMap({
                         </g>
                       )}
 
-                      {/* Crisp archival cardstock micro badge when user hovers or selects this county */}
-                      {isActive && !compact ? (
+                      {/* Crisp archival cardstock micro badge when user hovers or focuses this county */}
+                      {isActive && (!compact || normalizedFocus === spirit.countyName) ? (
                         <g transform="translate(0, -18.5)">
                           <rect
                             x="-37"
@@ -2889,12 +3109,12 @@ export default function WatercolorMap({
             </g>
           ) : null}
 
-          {/* LAYER 9: Global Fine Texture Overlay */}
+          {/* LAYER 9: Global Fine Texture Overlay (extended to match centered zoom canvas) */}
           <rect
-            x="0"
-            y="0"
-            width={MAP_WIDTH}
-            height={MAP_HEIGHT}
+            x="-420"
+            y="-420"
+            width={MAP_WIDTH + 840}
+            height={MAP_HEIGHT + 840}
             fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
             opacity={isCastle ? '0.52' : '0.58'}
             className="pointer-events-none"
@@ -2904,6 +3124,7 @@ export default function WatercolorMap({
         {/* ISOLATED GPU-FAST FX OVERLAY SVG: Golden Wind Trails (Papercraft) vs Spectral Soul Wind Flow (Castlevania) */}
         {layers.wind && snapshot ? (
           <svg
+            ref={fxSvgRef}
             viewBox={viewBox}
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 block h-auto w-full select-none"
@@ -2972,69 +3193,112 @@ export default function WatercolorMap({
               : null}
 
             {/* County-Level Real Meteorological Wind Trails */}
-            {mainCounties
-              .filter(
-                (c) =>
-                  WIND_TRAIL_COUNTIES.has(c.name) &&
-                  (!normalizedFocus || c.name === normalizedFocus)
-              )
-              .map((county, idx) => {
-                const reading = snapshot.counties[county.name];
-                if (!reading) return null;
-                const flowDeg = (reading.wd + 180) % 360;
-                const [cx, cy] = county.centroid;
-                const curveSign = idx % 2 === 0 ? 1 : -1;
-                const curve = buildGoldenWindCurve(cx, cy, flowDeg, reading.ws, curveSign);
-
-                return (
-                  <g key={`fx-wind-${county.id}`} opacity={isCountyDimmed(county) ? 0.16 : 0.96}>
+            {normalizedFocus
+              ? focusedWindTrails.map((curve) => (
+                  <g
+                    key={curve.id}
+                    data-testid={`focused-wind-trail-${mapId}`}
+                    opacity="0.96"
+                  >
                     <path
                       d={curve.path}
                       fill="none"
                       stroke={isCastle ? '#8B5CF6' : '#C97B12'}
-                      strokeWidth="5.6"
+                      strokeWidth={round2(5.2 * detailScale)}
                       strokeLinecap="round"
-                      opacity={isCastle ? '0.3' : '0.24'}
+                      opacity={isCastle ? '0.32' : '0.25'}
                     />
                     <path
                       d={curve.path}
                       fill="none"
                       stroke={isCastle ? '#7DE8FF' : '#F4BC45'}
-                      strokeWidth="2.6"
+                      strokeWidth={round2(2.4 * detailScale)}
                       strokeLinecap="round"
-                      opacity="0.58"
+                      opacity="0.62"
                     />
                     <path
                       d={curve.path}
                       fill="none"
                       stroke={isCastle ? '#ECFEFF' : '#FFF9DE'}
-                      strokeWidth="1.6"
+                      strokeWidth={round2(1.45 * detailScale)}
                       strokeLinecap="round"
-                      strokeDasharray="9 5 2 5 1.5 6"
+                      strokeDasharray={`${round2(8 * detailScale)} ${round2(4.5 * detailScale)} ${round2(2 * detailScale)} ${round2(4.5 * detailScale)}`}
                       className="golden-wind-trail"
                       style={{ animationDuration: `${curve.durationSec}s` }}
                     />
                     <circle
                       cx={curve.tipX}
                       cy={curve.tipY}
-                      r="5.8"
+                      r={round2(5.2 * detailScale)}
                       fill={`url(#${mapId}-${isCastle ? 'fx-soul' : 'fx-amber'})`}
                     />
                     <circle
                       cx={curve.tipX}
                       cy={curve.tipY}
-                      r="2.0"
+                      r={round2(1.8 * detailScale)}
                       fill={isCastle ? '#ECFEFF' : '#FFFDF2'}
                     />
-                    <circle
-                      cx={curve.tipX}
-                      cy={curve.tipY}
-                      r="0.9"
-                      fill={isCastle ? '#7DE8FF' : '#F5B83D'}
-                    />
                   </g>
-                );
-              })}
+                ))
+              : mainCounties
+                  .filter((c) => WIND_TRAIL_COUNTIES.has(c.name))
+                  .map((county, idx) => {
+                    const reading = snapshot.counties[county.name];
+                    if (!reading) return null;
+                    const flowDeg = (reading.wd + 180) % 360;
+                    const [cx, cy] = county.centroid;
+                    const curveSign = idx % 2 === 0 ? 1 : -1;
+                    const curve = buildGoldenWindCurve(cx, cy, flowDeg, reading.ws, curveSign);
+
+                    return (
+                      <g key={`fx-wind-${county.id}`} opacity={isCountyDimmed(county) ? 0.16 : 0.96}>
+                        <path
+                          d={curve.path}
+                          fill="none"
+                          stroke={isCastle ? '#8B5CF6' : '#C97B12'}
+                          strokeWidth="5.6"
+                          strokeLinecap="round"
+                          opacity={isCastle ? '0.3' : '0.24'}
+                        />
+                        <path
+                          d={curve.path}
+                          fill="none"
+                          stroke={isCastle ? '#7DE8FF' : '#F4BC45'}
+                          strokeWidth="2.6"
+                          strokeLinecap="round"
+                          opacity="0.58"
+                        />
+                        <path
+                          d={curve.path}
+                          fill="none"
+                          stroke={isCastle ? '#ECFEFF' : '#FFF9DE'}
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          strokeDasharray="9 5 2 5 1.5 6"
+                          className="golden-wind-trail"
+                          style={{ animationDuration: `${curve.durationSec}s` }}
+                        />
+                        <circle
+                          cx={curve.tipX}
+                          cy={curve.tipY}
+                          r="5.8"
+                          fill={`url(#${mapId}-${isCastle ? 'fx-soul' : 'fx-amber'})`}
+                        />
+                        <circle
+                          cx={curve.tipX}
+                          cy={curve.tipY}
+                          r="2.0"
+                          fill={isCastle ? '#ECFEFF' : '#FFFDF2'}
+                        />
+                        <circle
+                          cx={curve.tipX}
+                          cy={curve.tipY}
+                          r="0.9"
+                          fill={isCastle ? '#7DE8FF' : '#F5B83D'}
+                        />
+                      </g>
+                    );
+                  })}
           </svg>
         ) : null}
 
@@ -3042,11 +3306,10 @@ export default function WatercolorMap({
           <div className="pointer-events-none absolute bottom-3 left-3 rounded border border-[#D4C4A8] bg-[#FBF6EA]/92 px-2.5 py-0.5 text-xs text-[#6B5742] castle:border-[#8C7046] castle:bg-[#161221]/92 castle:text-[#D5CBE4]">
             {hintText ??
               (isCastle
-                ? '點擊任一縣市或離島古墓石碑框可放大檢視測站與成因'
-                : '點擊任一縣市或離島立體郵票卡可放大檢視測站與成因')}
+                ? '點擊任一縣市或離島古墓石碑框可居中放大聚焦檢視'
+                : '點擊任一縣市或離島立體郵票卡可居中放大聚焦檢視')}
           </div>
         ) : null}
-      </div>
     </div>
   );
 }

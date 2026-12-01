@@ -8,7 +8,6 @@ import {
   Baby,
   Bird,
   Bookmark,
-  Box,
   Cigarette,
   Columns2,
   Compass,
@@ -20,7 +19,6 @@ import {
   Map as MapIcon,
   Microscope,
   Shirt,
-  Square,
   Wind,
 } from 'lucide-react';
 import {
@@ -70,6 +68,7 @@ interface HomeAirJournalProps {
   showRpgSubtitles?: boolean;
   layers: MapLayerToggles;
   zone: AirQualityZoneId;
+  focusedCounty: string | null;
   selectedCounty: string;
   hoveredCounty: string | null;
   timeA: TimeSlot;
@@ -79,6 +78,8 @@ interface HomeAirJournalProps {
   onChangeCitizenMode: (mode: CitizenMetricMode) => void;
   onChangeActivityKey: (key: ActivityKey) => void;
   onSelectCounty: (county: string) => void;
+  onPickCounty: (county: string) => void;
+  onResetFocus: () => void;
   onHoverCounty: (county: string | null) => void;
   onChangeTimeA: (slot: TimeSlot) => void;
   onChangeTimeB: (slot: TimeSlot) => void;
@@ -109,6 +110,7 @@ export default function HomeAirJournal({
   showRpgSubtitles = false,
   layers,
   zone,
+  focusedCounty,
   selectedCounty,
   hoveredCounty,
   timeA,
@@ -118,6 +120,8 @@ export default function HomeAirJournal({
   onChangeCitizenMode,
   onChangeActivityKey,
   onSelectCounty,
+  onPickCounty,
+  onResetFocus,
   onHoverCounty,
   onChangeTimeA,
   onChangeTimeB,
@@ -126,7 +130,6 @@ export default function HomeAirJournal({
   onInspectExpert,
 }: HomeAirJournalProps) {
   const [compareCurtain, setCompareCurtain] = useState<boolean>(false);
-  const [perspective3d, setPerspective3d] = useState<boolean>(false);
 
   const isCastle = worldTheme === 'castlevania';
   const activeCounty = normalizeCountyName(hoveredCounty ?? selectedCounty);
@@ -363,41 +366,6 @@ export default function HomeAirJournal({
                   <span>{WORLD_THEMES[worldTheme].layerLabels.spirits}</span>
                 </button>
               ) : null}
-
-              {!compareCurtain ? (
-                <div
-                  className="inline-flex rounded-lg border border-[#5B4330] bg-[#251A13]/85 p-0.5 castle:border-[#5D4C7A] castle:bg-[#140F20]/90"
-                  role="group"
-                  aria-label="切換首頁地圖角度"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setPerspective3d(false)}
-                    aria-pressed={!perspective3d}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                      !perspective3d
-                        ? 'bg-[#F7EFE0] text-[#332419] castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                        : 'text-[#CBB89E] hover:text-[#FAF0DD] castle:text-[#AFA2C4] castle:hover:text-[#F0E8D8]'
-                    }`}
-                  >
-                    <Square className="h-3 w-3" aria-hidden="true" />
-                    <span>平面</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPerspective3d(true)}
-                    aria-pressed={perspective3d}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                      perspective3d
-                        ? 'bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#26180C] font-semibold castle:from-[#C9A66B] castle:to-[#8B6A37] castle:text-[#150F1E]'
-                        : 'text-[#CBB89E] hover:text-[#FAF0DD] castle:text-[#AFA2C4] castle:hover:text-[#F0E8D8]'
-                    }`}
-                  >
-                    <Box className="h-3 w-3" aria-hidden="true" />
-                    <span>2.5D 立體</span>
-                  </button>
-                </div>
-              ) : null}
             </div>
           </div>
 
@@ -453,25 +421,28 @@ export default function HomeAirJournal({
                 worldTheme={worldTheme}
                 layers={layers}
                 zone={zone}
-                focusedCounty={null}
-                highlightedCounty={activeCounty}
+                focusedCounty={focusedCounty}
+                highlightedCounty={focusedCounty ? null : activeCounty}
                 hoveredCounty={hoveredCounty}
                 onHoverCounty={onHoverCounty}
                 onSelectCounty={(name) => onSelectCounty(normalizeCountyName(name))}
+                onResetFocus={onResetFocus}
                 labelOverlay={`${activeModeMeta.shortLabel} · ${timeA.date.replace(/-/g, '/')} ${timeA.hour}:00`}
-                perspective3d={perspective3d}
                 customCountyVisual={citizenVisualResolver}
                 hintText={
                   isCastle
-                    ? '滑鼠移至或點擊任一縣市與離島古墓石碑框，即時閱讀魔導手札'
-                    : '滑鼠移至或點擊任一縣市與離島立體郵票卡，即時閱讀生活手札'
+                    ? '點擊任一縣市或離島古墓石碑框，居中放大聚焦並檢視魔導手札'
+                    : '點擊任一縣市或離島立體郵票卡，居中放大聚焦並檢視生活手札'
                 }
                 mapAriaLabel={`臺灣今日空氣手札${isCastle ? '惡靈風魔導古卷' : '立體紙雕'}地圖 (${activeModeMeta.label})`}
               />
             </div>
           ) : (
-            <div className="space-y-2.5">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="min-w-0 max-w-full space-y-2.5">
+              <div
+                data-testid="home-swipe-time-grid"
+                className="grid min-w-0 max-w-full grid-cols-1 gap-2.5 overflow-hidden sm:grid-cols-2 [&>*]:min-w-0"
+              >
                 <TimeControlBar
                   label="左側拉簾 A"
                   slot={timeA}
@@ -498,16 +469,17 @@ export default function HomeAirJournal({
                 worldTheme={worldTheme}
                 layers={layers}
                 zone={zone}
-                focusedCounty={null}
-                highlightedCounty={activeCounty}
+                focusedCounty={focusedCounty}
+                highlightedCounty={focusedCounty ? null : activeCounty}
                 hoveredCounty={hoveredCounty}
                 onHoverCounty={onHoverCounty}
                 onSelectCounty={(name) => onSelectCounty(normalizeCountyName(name))}
+                onResetFocus={onResetFocus}
                 customCountyVisual={citizenVisualResolver}
                 hintText={
                   isCastle
-                    ? '左右拖曳古銀權杖拉簾比較早晚分數與吸菸支數變化'
-                    : '左右拖曳黃銅拉簾比較早晚分數與吸菸支數變化'
+                    ? '左右拖曳古銀權杖拉簾，點擊縣市可同步放大比較早晚變化'
+                    : '左右拖曳黃銅拉簾，點擊縣市可同步放大比較早晚變化'
                 }
               />
             </div>
@@ -745,7 +717,7 @@ export default function HomeAirJournal({
                   <select
                     aria-label="切換縣市生活手札"
                     value={selectedCounty}
-                    onChange={(e) => onSelectCounty(e.target.value)}
+                    onChange={(e) => onPickCounty(e.target.value)}
                     className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-serif text-xs font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
                   >
                     {allCounties.map((name) => (
