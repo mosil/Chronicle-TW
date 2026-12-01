@@ -1,0 +1,750 @@
+'use client';
+
+import React, { useMemo } from 'react';
+import { getTaiwanMapGeometry, MAP_HEIGHT, MAP_WIDTH } from '@/lib/map-geometry';
+import {
+  getCountyRenewableColor,
+  getFacilityDynamicState,
+  POWER_ENERGY_META,
+  type CountyRenewableRecord,
+  type PowerEnergyCategory,
+  type PowerFacility,
+  type PowerHourlyRecord,
+} from '@/lib/power';
+import type { WorldThemeId } from '@/lib/types';
+
+export interface PowerTaiwanMapProps {
+  mapId: string;
+  mode: 'live' | 'history';
+  worldTheme: WorldThemeId;
+  facilities?: PowerFacility[];
+  hourRecord?: PowerHourlyRecord | null;
+  countyRenewables?: Record<string, CountyRenewableRecord>;
+  showRenewableChoropleth?: boolean;
+  yearLabel?: string;
+  selectedFacilityId?: string | null;
+  hoveredFacilityId?: string | null;
+  selectedCounty?: string | null;
+  hoveredCounty?: string | null;
+  activeCategories?: Set<PowerEnergyCategory>;
+  onSelectFacility?: (facility: PowerFacility) => void;
+  onHoverFacility?: (facilityId: string | null) => void;
+  onSelectCounty?: (countyName: string) => void;
+  onHoverCounty?: (countyName: string | null) => void;
+  interactive?: boolean;
+  badgeText?: string;
+  badgePosition?: 'left' | 'right';
+  hideFooterNote?: boolean;
+  mapAriaLabel?: string;
+}
+
+const SEA_WAVES: Array<{ x: number; y: number; scale: number }> = [
+  { x: 162, y: 186, scale: 0.9 },
+  { x: 136, y: 404, scale: 1.0 },
+  { x: 158, y: 560, scale: 0.9 },
+  { x: 500, y: 128, scale: 0.85 },
+  { x: 536, y: 344, scale: 0.96 },
+  { x: 472, y: 562, scale: 0.88 },
+];
+
+export default function PowerTaiwanMap({
+  mapId,
+  mode,
+  worldTheme,
+  facilities = [],
+  hourRecord = null,
+  countyRenewables = {},
+  showRenewableChoropleth = false,
+  yearLabel,
+  selectedFacilityId = null,
+  hoveredFacilityId = null,
+  selectedCounty = null,
+  hoveredCounty = null,
+  activeCategories,
+  onSelectFacility,
+  onHoverFacility,
+  onSelectCounty,
+  onHoverCounty,
+  interactive = true,
+  badgeText,
+  badgePosition = 'left',
+  hideFooterNote = false,
+  mapAriaLabel = '臺灣電力結構與能源設施立體紙雕地圖',
+}: PowerTaiwanMapProps) {
+  const isCastle = worldTheme === 'castlevania';
+  const geometry = useMemo(() => getTaiwanMapGeometry(), []);
+
+  const visibleFacilities = useMemo(() => {
+    if (mode !== 'live') return [];
+    return facilities
+      .filter((f) => (!activeCategories ? true : activeCategories.has(f.category)))
+      .map((f) => {
+        const pt = geometry.projectPoint(f.lon, f.lat, f.county);
+        if (!pt) return null;
+        const [x, y] = pt;
+        const dynamic = getFacilityDynamicState(f, hourRecord);
+        return { facility: f, x, y, dynamic };
+      })
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  }, [mode, facilities, activeCategories, geometry, hourRecord]);
+
+  // 歷史模式時，呈現重點縣市再生能源樞紐光點
+  const historyHighlights = useMemo(() => {
+    if (mode !== 'history') return [];
+    return geometry.counties
+      .map((c) => {
+        const rec = countyRenewables[c.name];
+        if (!rec || rec.totalMW < 350) return null;
+        return {
+          county: c.name,
+          cx: c.centroid[0],
+          cy: c.centroid[1],
+          rec,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  }, [mode, geometry.counties, countyRenewables]);
+
+  const seaBg = isCastle ? `url(#${mapId}-sea-castle)` : `url(#${mapId}-sea-paper)`;
+  const borderInk = isCastle ? '#8F7A9E' : '#8C7559';
+  const baseLandFill = isCastle ? '#26203B' : '#EFE5D1';
+
+  return (
+    <div
+      className="relative w-full overflow-hidden rounded-2xl desk-map-sheet select-none"
+      data-testid={`power-map-container-${mapId}`}
+    >
+      {badgeText ? (
+        <div
+          className={`pointer-events-none absolute top-2.5 z-10 rounded-lg border px-2.5 py-1 text-xs font-bold tracking-wide shadow-sm ${
+            badgePosition === 'right' ? 'right-2.5' : 'left-2.5'
+          } ${
+            isCastle
+              ? 'border-[#C9A66B]/65 bg-[#151024]/92 text-[#F5E1B0]'
+              : 'border-[#B89763]/70 bg-[#FAF2E1]/95 text-[#3B2A1A]'
+          }`}
+        >
+          {badgeText}
+        </div>
+      ) : null}
+
+      {yearLabel ? (
+        <div
+          className={`pointer-events-none absolute top-2.5 z-10 rounded-lg border px-2.5 py-1 font-mono text-xs font-bold shadow-sm ${
+            badgePosition === 'right' ? 'left-2.5' : 'right-2.5'
+          } ${
+            isCastle
+              ? 'border-[#5D4C7A] bg-[#171227]/92 text-[#84E6BD]'
+              : 'border-[#C5B191] bg-[#FDF7EA]/95 text-[#2C5E49]'
+          }`}
+        >
+          {yearLabel}
+        </div>
+      ) : null}
+
+      <svg
+        viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
+        role="img"
+        aria-label={mapAriaLabel}
+        className="block h-auto w-full"
+      >
+        <defs>
+          {/* 暖光紙雕海面 */}
+          <radialGradient id={`${mapId}-sea-paper`} cx="45%" cy="35%" r="78%">
+            <stop offset="0%" stopColor="#F5EDDC" />
+            <stop offset="56%" stopColor="#E9DEC8" />
+            <stop offset="100%" stopColor="#D9CBB0" />
+          </radialGradient>
+
+          {/* 惡靈風暗月海面 */}
+          <radialGradient id={`${mapId}-sea-castle`} cx="42%" cy="30%" r="80%">
+            <stop offset="0%" stopColor="#1D1730" />
+            <stop offset="60%" stopColor="#130F21" />
+            <stop offset="100%" stopColor="#0B0814" />
+          </radialGradient>
+
+          {/* 紙雕浮雕投影 */}
+          <filter id={`${mapId}-paper-lift`} x="-10%" y="-10%" width="124%" height="124%">
+            <feDropShadow
+              dx="3"
+              dy="5"
+              stdDeviation="3.2"
+              floodColor={isCastle ? '#04020A' : '#533B22'}
+              floodOpacity={isCastle ? '0.68' : '0.32'}
+            />
+          </filter>
+
+          {/* 太陽光電柔光漸層（免高斯模糊濾鏡，渲染零卡頓） */}
+          <radialGradient id={`${mapId}-solar-halo`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={isCastle ? '#FEF08A' : '#F6B93B'} stopOpacity="0.85" />
+            <stop offset="55%" stopColor={isCastle ? '#FACC15' : '#E5A931'} stopOpacity="0.32" />
+            <stop offset="100%" stopColor={isCastle ? '#FACC15' : '#E5A931'} stopOpacity="0" />
+          </radialGradient>
+
+          {/* 中央山脈層疊色 */}
+          <linearGradient id={`${mapId}-ridge`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={isCastle ? '#382E58' : '#D2C2A3'} stopOpacity="0.45" />
+            <stop offset="100%" stopColor={isCastle ? '#1B1530' : '#A9926E'} stopOpacity="0.22" />
+          </linearGradient>
+        </defs>
+
+        {/* 1. 畫紙底圖與雕版海波 */}
+        <rect x="0" y="0" width={MAP_WIDTH} height={MAP_HEIGHT} fill={seaBg} />
+        <rect
+          x="10"
+          y="10"
+          width={MAP_WIDTH - 20}
+          height={MAP_HEIGHT - 20}
+          rx="12"
+          fill="none"
+          stroke={isCastle ? '#4E3F6B' : '#C6B394'}
+          strokeWidth="1.2"
+          strokeDasharray="6 4"
+          opacity="0.7"
+        />
+
+        {/* 海域方位羅盤與海峽標註 */}
+        <g opacity={isCastle ? '0.42' : '0.52'}>
+          {SEA_WAVES.map((w, idx) => (
+            <path
+              key={idx}
+              d={`M ${w.x - 16 * w.scale} ${w.y} Q ${w.x - 8 * w.scale} ${w.y - 4 * w.scale} ${w.x} ${w.y} T ${w.x + 16 * w.scale} ${w.y}`}
+              fill="none"
+              stroke={isCastle ? '#6E5B94' : '#A59277'}
+              strokeWidth="1.15"
+              strokeLinecap="round"
+            />
+          ))}
+          <text
+            x="106"
+            y="314"
+            fill={isCastle ? '#9685B8' : '#7D684E'}
+            fontSize="11"
+            fontFamily="var(--font-serif)"
+            letterSpacing="4"
+          >
+            臺灣海峽
+          </text>
+          <text
+            x="484"
+            y="436"
+            fill={isCastle ? '#9685B8' : '#7D684E'}
+            fontSize="11"
+            fontFamily="var(--font-serif)"
+            letterSpacing="4"
+          >
+            太平洋
+          </text>
+        </g>
+
+        {/* 2. 離島郵票框（澎湖、金門、連江） */}
+        <g>
+          {geometry.stamps.map((stamp) => {
+            const isActive =
+              selectedCounty === stamp.countyName || hoveredCounty === stamp.countyName;
+            return (
+              <g key={stamp.countyId}>
+                <path
+                  d={stamp.outerStampPath}
+                  fill={isCastle ? '#1A142B' : '#F8F1E1'}
+                  stroke={
+                    isActive
+                      ? isCastle
+                        ? '#F5D07E'
+                        : '#B46924'
+                      : isCastle
+                        ? '#564575'
+                        : '#C4AF8E'
+                  }
+                  strokeWidth={isActive ? '2' : '1.2'}
+                />
+                <text
+                  x={stamp.x + 8}
+                  y={stamp.y + 15}
+                  fill={isCastle ? '#D9C9B0' : '#6A5640'}
+                  fontSize="10"
+                  fontWeight="600"
+                  fontFamily="var(--font-serif)"
+                >
+                  {stamp.countyName}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+
+        {/* 3. 本島雙層厚紙板厚度剪影 */}
+        {geometry.mainIslandSilhouette ? (
+          <g>
+            <path
+              d={geometry.mainIslandSilhouette}
+              transform="translate(5 8)"
+              fill={isCastle ? '#080510' : '#B7A283'}
+              opacity={isCastle ? '0.7' : '0.48'}
+            />
+            <path
+              d={geometry.mainIslandSilhouette}
+              transform="translate(2.5 4)"
+              fill={isCastle ? '#181129' : '#D2C0A3'}
+              opacity={isCastle ? '0.85' : '0.78'}
+            />
+          </g>
+        ) : null}
+
+        {/* 4. 22 縣市紙雕向量圖層 */}
+        <g filter={`url(#${mapId}-paper-lift)`}>
+          {geometry.counties.map((county) => {
+            const rec = countyRenewables[county.name];
+            const useChoropleth = mode === 'history' || showRenewableChoropleth;
+            const fillColor =
+              useChoropleth && rec
+                ? getCountyRenewableColor(rec.totalMW, worldTheme)
+                : baseLandFill;
+            const isSelected = selectedCounty === county.name;
+            const isHovered = hoveredCounty === county.name;
+
+            return (
+              <g
+                key={county.name}
+                role={interactive ? 'button' : undefined}
+                tabIndex={interactive ? 0 : undefined}
+                aria-label={
+                  rec
+                    ? `${county.name}，再生能源裝置容量 ${rec.totalMW.toLocaleString()} MW`
+                    : county.name
+                }
+                className={interactive ? 'cursor-pointer outline-none' : undefined}
+                onMouseEnter={interactive ? () => onHoverCounty?.(county.name) : undefined}
+                onMouseLeave={interactive ? () => onHoverCounty?.(null) : undefined}
+                onClick={interactive ? () => onSelectCounty?.(county.name) : undefined}
+                onKeyDown={
+                  interactive
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectCounty?.(county.name);
+                        }
+                      }
+                    : undefined
+                }
+              >
+                <path
+                  d={county.fillPath}
+                  fill={fillColor}
+                  stroke={
+                    isSelected || isHovered
+                      ? isCastle
+                        ? '#FACC15'
+                        : '#9A4D16'
+                      : borderInk
+                  }
+                  strokeWidth={isSelected ? 2.2 : isHovered ? 1.8 : 0.9}
+                  strokeLinejoin="round"
+                  opacity={isSelected || isHovered ? 1 : 0.95}
+                />
+                {county.roughStrokePaths.slice(0, 1).map((strokeItem, idx) => (
+                  <path
+                    key={idx}
+                    d={strokeItem.d}
+                    fill="none"
+                    stroke={isCastle ? '#A894C4' : '#705A40'}
+                    strokeWidth={strokeItem.strokeWidth * 0.65}
+                    opacity={isCastle ? '0.35' : '0.45'}
+                    pointerEvents="none"
+                  />
+                ))}
+              </g>
+            );
+          })}
+        </g>
+
+        {/* 5. 中央山脈立體紙層 */}
+        <g pointerEvents="none">
+          {geometry.mountainLayers.map((layer) => (
+            <path
+              key={layer.level}
+              d={layer.path}
+              fill={`url(#${mapId}-ridge)`}
+              stroke={isCastle ? '#65558C' : '#A9926E'}
+              strokeWidth="0.7"
+              opacity={showRenewableChoropleth || mode === 'history' ? 0.35 : 0.65}
+            />
+          ))}
+        </g>
+
+        {/* 6. 歷史對比模式：縣市綠電規模徽章 */}
+        {mode === 'history' ? (
+          <g pointerEvents="none">
+            {historyHighlights.map((item) => {
+              const radius = Math.min(18, Math.max(5.5, Math.sqrt(item.rec.totalMW) * 0.23));
+              const isWindDom = item.rec.dominantSource === '風力';
+              const isHydroDom = item.rec.dominantSource === '水力';
+              const dotFill = isWindDom
+                ? isCastle
+                  ? '#34D399'
+                  : '#2E7D6B'
+                : isHydroDom
+                  ? isCastle
+                    ? '#60A5FA'
+                    : '#4B86B4'
+                  : isCastle
+                    ? '#FACC15'
+                    : '#D69E2E';
+              return (
+                <g key={item.county} transform={`translate(${item.cx} ${item.cy})`}>
+                  <circle
+                    r={radius + 3}
+                    fill={dotFill}
+                    opacity={isCastle ? '0.22' : '0.18'}
+                  />
+                  <circle
+                    r={radius}
+                    fill={dotFill}
+                    fillOpacity="0.82"
+                    stroke={isCastle ? '#F8E9C8' : '#FFFBF0'}
+                    strokeWidth="1.2"
+                  />
+                  {item.rec.totalMW >= 1500 ? (
+                    <text
+                      y="3"
+                      textAnchor="middle"
+                      fontSize="8.5"
+                      fontWeight="700"
+                      fontFamily="var(--font-mono)"
+                      fill={isCastle ? '#120C1F' : '#23170D'}
+                    >
+                      {(item.rec.totalMW / 1000).toFixed(1)}G
+                    </text>
+                  ) : null}
+                </g>
+              );
+            })}
+          </g>
+        ) : null}
+
+        {/* 7. 即時電力模式：動態電力設施圖騰 */}
+        {mode === 'live' ? (
+          <g>
+            {visibleFacilities.map(({ facility, x, y, dynamic }) => {
+              const isSelected = selectedFacilityId === facility.id;
+              const isHovered = hoveredFacilityId === facility.id;
+              const meta = POWER_ENERGY_META[facility.category];
+              const color = isCastle ? meta.castleColor : meta.papercraftColor;
+              const scale = isSelected ? 1.24 : isHovered ? 1.14 : 1;
+
+              return (
+                <g
+                  key={facility.id}
+                  transform={`translate(${x} ${y}) scale(${scale})`}
+                  role={interactive ? 'button' : undefined}
+                  tabIndex={interactive ? 0 : undefined}
+                  aria-label={`${facility.name}（${isCastle ? meta.castleLabel : meta.label}），即時發電 ${dynamic.currentMW.toLocaleString()} MW，負載率 ${dynamic.loadPct}%`}
+                  data-testid={`power-facility-${facility.id}`}
+                  className={interactive ? 'cursor-pointer outline-none' : undefined}
+                  onMouseEnter={interactive ? () => onHoverFacility?.(facility.id) : undefined}
+                  onMouseLeave={interactive ? () => onHoverFacility?.(null) : undefined}
+                  onClick={
+                    interactive
+                      ? (e) => {
+                          e.stopPropagation();
+                          onSelectFacility?.(facility);
+                        }
+                      : undefined
+                  }
+                  onKeyDown={
+                    interactive
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onSelectFacility?.(facility);
+                          }
+                        }
+                      : undefined
+                  }
+                >
+                  {/* 透明點擊緩衝區 */}
+                  <circle r="15" fill="transparent" />
+
+                  {/* 選取光環 */}
+                  {isSelected || isHovered ? (
+                    <circle
+                      r="14"
+                      fill="none"
+                      stroke={isCastle ? '#FACC15' : '#A45318'}
+                      strokeWidth={isSelected ? '2.2' : '1.4'}
+                      strokeDasharray={isSelected ? undefined : '3 2'}
+                    />
+                  ) : null}
+
+                  {/* 風力發電機（葉片隨風電出力轉動） */}
+                  {facility.category === 'wind' ? (
+                    <g>
+                      <circle
+                        r="10"
+                        fill={isCastle ? '#0F2B26' : '#EBF7F3'}
+                        stroke={color}
+                        strokeWidth="1.4"
+                        opacity="0.92"
+                      />
+                      {/* 塔架 */}
+                      <line
+                        x1="0"
+                        y1="-1"
+                        x2="0"
+                        y2="8"
+                        stroke={isCastle ? '#D1FAE5' : '#1F5145'}
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                      {/* 旋轉葉片 */}
+                      <g
+                        transform="translate(0 -1.5)"
+                        className="paper-windmill-spin"
+                        style={{
+                          animationDuration: `${dynamic.windSpinSeconds || 3.4}s`,
+                        }}
+                      >
+                        <path
+                          d="M 0 0 L -1.5 -8.5 L 1.2 -8.5 Z"
+                          fill={color}
+                        />
+                        <path
+                          d="M 0 0 L 7.8 3.6 L 6.3 5.8 Z"
+                          fill={color}
+                        />
+                        <path
+                          d="M 0 0 L -7.8 3.6 L -6.3 5.8 Z"
+                          fill={color}
+                        />
+                        <circle r="1.8" fill={isCastle ? '#FFF7D6' : '#FFFFFF'} />
+                      </g>
+                    </g>
+                  ) : null}
+
+                  {/* 太陽光電陣列（亮度隨該小時光電發電量動態呼吸） */}
+                  {facility.category === 'solar' ? (
+                    <g>
+                      {dynamic.solarGlowIntensity > 0.12 ? (
+                        <circle
+                          r={11 + dynamic.solarGlowIntensity * 10}
+                          fill={`url(#${mapId}-solar-halo)`}
+                          opacity={0.35 + dynamic.solarGlowIntensity * 0.6}
+                          className="magic-lantern-glow"
+                        />
+                      ) : null}
+                      <rect
+                        x="-8.5"
+                        y="-6"
+                        width="17"
+                        height="12"
+                        rx="2.5"
+                        fill={
+                          dynamic.solarGlowIntensity > 0.12
+                            ? color
+                            : isCastle
+                              ? '#312A48'
+                              : '#9E9382'
+                        }
+                        stroke={isCastle ? '#FEF08A' : '#FFF8E6'}
+                        strokeWidth="1.2"
+                      />
+                      <line
+                        x1="-8"
+                        y1="0"
+                        x2="8"
+                        y2="0"
+                        stroke={isCastle ? '#1B142C' : '#573D0B'}
+                        strokeWidth="0.9"
+                        opacity="0.7"
+                      />
+                      <line
+                        x1="-2.5"
+                        y1="-6"
+                        x2="-2.5"
+                        y2="6"
+                        stroke={isCastle ? '#1B142C' : '#573D0B'}
+                        strokeWidth="0.9"
+                        opacity="0.7"
+                      />
+                      <line
+                        x1="3"
+                        y1="-6"
+                        x2="3"
+                        y2="6"
+                        stroke={isCastle ? '#1B142C' : '#573D0B'}
+                        strokeWidth="0.9"
+                        opacity="0.7"
+                      />
+                    </g>
+                  ) : null}
+
+                  {/* 水力與抽蓄水庫大壩 */}
+                  {facility.category === 'hydro_pumped' ? (
+                    <g>
+                      <polygon
+                        points="-8,6 -5,-6 5,-6 8,6"
+                        fill={color}
+                        stroke={isCastle ? '#DBEAFE' : '#FFFDF8'}
+                        strokeWidth="1.3"
+                      />
+                      <path
+                        d="M -4 1 Q 0 -2 4 1"
+                        fill="none"
+                        stroke="#FFFFFF"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                      />
+                      {hourRecord?.pumpedMode === 'discharging' ? (
+                        <circle
+                          r="11"
+                          fill="none"
+                          stroke={isCastle ? '#93C5FD' : '#2E6FA3'}
+                          strokeWidth="1.2"
+                          strokeDasharray="2 2"
+                          className="magic-lantern-glow"
+                        />
+                      ) : null}
+                    </g>
+                  ) : null}
+
+                  {/* 燃氣複循環電廠（幽藍魔力塔） */}
+                  {facility.category === 'gas' ? (
+                    <g>
+                      <rect
+                        x="-7.5"
+                        y="-2"
+                        width="15"
+                        height="8"
+                        rx="2"
+                        fill={color}
+                        stroke={isCastle ? '#E0F2FE' : '#FFFDF7'}
+                        strokeWidth="1.2"
+                      />
+                      <rect x="-5" y="-8.5" width="3.2" height="7" rx="1" fill={color} />
+                      <rect x="1.8" y="-9.5" width="3.2" height="8" rx="1" fill={color} />
+                      <circle
+                        cx="3.4"
+                        cy="-11"
+                        r="2.4"
+                        fill={isCastle ? '#7DD3FC' : '#63B3ED'}
+                        className="magic-lantern-glow"
+                      />
+                    </g>
+                  ) : null}
+
+                  {/* 燃煤電廠（赤晶熔爐） */}
+                  {facility.category === 'coal' ? (
+                    <g>
+                      <rect
+                        x="-8"
+                        y="-1.5"
+                        width="16"
+                        height="8"
+                        rx="2"
+                        fill={color}
+                        stroke={isCastle ? '#FECACA' : '#FAF3E6'}
+                        strokeWidth="1.2"
+                      />
+                      <rect x="-5.5" y="-8" width="3.6" height="7" rx="0.8" fill={color} />
+                      <rect x="2" y="-8" width="3.6" height="7" rx="0.8" fill={color} />
+                      <circle
+                        cx="-3.7"
+                        cy="-11.5"
+                        r="2.2"
+                        fill={isCastle ? '#F43F5E' : '#8C624A'}
+                        opacity="0.78"
+                        className={isCastle ? 'furnace-smoke-plume' : 'plant-ember-particle'}
+                      />
+                    </g>
+                  ) : null}
+
+                  {/* 核能電廠（已除役：虛線封印圓頂） */}
+                  {facility.category === 'nuclear' ? (
+                    <g opacity="0.72">
+                      <path
+                        d="M -7 5 L -7 0 A 7 7 0 0 1 7 0 L 7 5 Z"
+                        fill={isCastle ? '#2C2142' : '#CFC5D6'}
+                        stroke={color}
+                        strokeWidth="1.3"
+                        strokeDasharray="2 1.5"
+                      />
+                      <line
+                        x1="-4"
+                        y1="-1"
+                        x2="4"
+                        y2="4"
+                        stroke={color}
+                        strokeWidth="1.2"
+                      />
+                    </g>
+                  ) : null}
+
+                  {/* 電網儲能系統（深淵蓄能水晶） */}
+                  {facility.category === 'storage' ? (
+                    <g>
+                      <polygon
+                        points="0,-8.5 7,0 0,8.5 -7,0"
+                        fill={color}
+                        stroke={isCastle ? '#CCFBF1' : '#FFFDF8'}
+                        strokeWidth="1.3"
+                      />
+                      <circle
+                        r="2.2"
+                        fill="#FFFFFF"
+                        opacity={hourRecord && hourRecord.storageMW >= 600 ? '0.95' : '0.55'}
+                        className="magic-lantern-glow"
+                      />
+                    </g>
+                  ) : null}
+
+                  {/* 選中或滑鼠移入時顯示精簡設施標籤 */}
+                  {isSelected || isHovered ? (
+                    <g transform="translate(0 -16)" pointerEvents="none">
+                      <rect
+                        x="-42"
+                        y="-15"
+                        width="84"
+                        height="17"
+                        rx="4"
+                        fill={isCastle ? '#140F22' : '#291D13'}
+                        stroke={isCastle ? '#C9A66B' : '#E5BC6E'}
+                        strokeWidth="0.9"
+                      />
+                      <text
+                        y="-3.5"
+                        textAnchor="middle"
+                        fontSize="9.5"
+                        fontWeight="700"
+                        fill={isCastle ? '#F8E6BE' : '#FCF1DC'}
+                      >
+                        {facility.shortName} {dynamic.currentMW}MW
+                      </text>
+                    </g>
+                  ) : null}
+                </g>
+              );
+            })}
+          </g>
+        ) : null}
+
+        {/* 8. 底部圖例浮水印 */}
+        {!hideFooterNote ? (
+          <g transform={`translate(18 ${MAP_HEIGHT - 24})`} pointerEvents="none">
+            <text
+              fontSize="9.5"
+              fill={isCastle ? '#9E8EBF' : '#7B6750'}
+              fontFamily="var(--font-serif)"
+            >
+              {mode === 'history' || showRenewableChoropleth
+                ? '底色：各縣市再生能源裝置容量（淺➔深 代表 0 ➔ 3,500+ MW）'
+                : isCastle
+                  ? '圖騰：風靈魔導風車・日輪光陣・幽藍魔力塔・赤晶熔爐・深淵蓄能水晶'
+                  : '點擊地圖設施查看即時出力與負載率；滑動下方鴨子曲線可觀察日夜調度'}
+            </text>
+          </g>
+        ) : null}
+      </svg>
+    </div>
+  );
+}

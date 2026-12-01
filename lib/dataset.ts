@@ -7,6 +7,9 @@ import powerPlantHistoryJson from '../public/data/factors/power_plant_history.js
 import daily20251210 from '../public/data/daily/2025-12-10.json';
 import daily20260718 from '../public/data/daily/2026-07-18.json';
 import daily20261130 from '../public/data/daily/2026-11-30.json';
+import powerLiveJson from '../public/data/power/live.json';
+import powerDaily20261201Json from '../public/data/power/daily/2026-12-01.json';
+import powerHistoryMixJson from '../public/data/power/history_mix.json';
 import type {
   AdvocacyEventsFile,
   DailyAirQualityFile,
@@ -19,6 +22,11 @@ import type {
   TimeSlot,
   YearlyTrendsFile,
 } from './types';
+import type {
+  PowerDailyFile,
+  PowerHistoryMixFile,
+  PowerLiveFile,
+} from './power';
 import { normalizeCountyName } from './air-quality';
 
 /**
@@ -59,6 +67,9 @@ export const TERMS_AGGREGATE = termsMonthlyJson as TermsAggregateFile;
 export const YEARLY_TRENDS_DATA = yearlyTrendsJson as YearlyTrendsFile;
 export const ADVOCACY_EVENTS_DATA = advocacyEventsJson as AdvocacyEventsFile;
 export const POWER_PLANT_HISTORY_DATA = powerPlantHistoryJson as PowerPlantHistoryFile;
+export const POWER_LIVE_DATA = powerLiveJson as PowerLiveFile;
+export const POWER_DAILY_20261201 = powerDaily20261201Json as PowerDailyFile;
+export const POWER_HISTORY_MIX = powerHistoryMixJson as PowerHistoryMixFile;
 
 const DAILY_MAP: Record<string, DailyAirQualityFile> = {
   '2025-12-10': daily20251210 as DailyAirQualityFile,
@@ -174,6 +185,40 @@ export async function fetchPowerPlantHistory(
     return remote;
   }
   return POWER_PLANT_HISTORY_DATA;
+}
+
+export async function fetchPowerLive(
+  baseUrl: string = DATA_BASE_URL
+): Promise<PowerLiveFile> {
+  const remote = await fetchJsonSafely<PowerLiveFile>('power/live.json', baseUrl);
+  if (remote && Array.isArray(remote.energyMix) && Array.isArray(remote.facilities)) {
+    return remote;
+  }
+  return POWER_LIVE_DATA;
+}
+
+export async function fetchPowerDaily(
+  date: string = '2026-12-01',
+  baseUrl: string = DATA_BASE_URL
+): Promise<PowerDailyFile> {
+  if (!DATE_PATTERN.test(date)) {
+    return POWER_DAILY_20261201;
+  }
+  const remote = await fetchJsonSafely<PowerDailyFile>(`power/daily/${date}.json`, baseUrl);
+  if (remote && Array.isArray(remote.hours) && remote.hours.length > 0) {
+    return remote;
+  }
+  return POWER_DAILY_20261201;
+}
+
+export async function fetchPowerHistoryMix(
+  baseUrl: string = DATA_BASE_URL
+): Promise<PowerHistoryMixFile> {
+  const remote = await fetchJsonSafely<PowerHistoryMixFile>('power/history_mix.json', baseUrl);
+  if (remote && Array.isArray(remote.years) && Array.isArray(remote.unitEvents)) {
+    return remote;
+  }
+  return POWER_HISTORY_MIX;
 }
 
 export function getDailyDataset(date: string): DailyAirQualityFile | null {

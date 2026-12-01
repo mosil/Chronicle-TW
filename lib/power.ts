@@ -1,0 +1,603 @@
+import type { WorldThemeId } from './types';
+import { normalizeCountyName } from './air-quality';
+
+export type PowerEnergyCategory =
+  | 'gas'
+  | 'coal'
+  | 'solar'
+  | 'wind'
+  | 'hydro_pumped'
+  | 'nuclear'
+  | 'cogen'
+  | 'storage';
+
+export type PowerSubTab = 'live' | 'transition' | 'chronicle';
+export type PowerReserveStatus = 'green' | 'yellow' | 'orange' | 'red';
+export type FacilityStatus = 'operating' | 'standby' | 'decommissioned' | 'ramping';
+export type PumpedHydroMode = 'charging' | 'discharging' | 'standby';
+
+export interface PowerEnergySlice {
+  id: PowerEnergyCategory;
+  label: string;
+  mw: number;
+  pct: number;
+  note: string;
+}
+
+export interface PowerFacility {
+  id: string;
+  name: string;
+  shortName: string;
+  category: PowerEnergyCategory;
+  county: string;
+  status: FacilityStatus;
+  capacityMW: number;
+  currentMW: number;
+  loadPct: number;
+  lon: number;
+  lat: number;
+  note: string;
+  airLinkCounty?: string;
+}
+
+export interface PowerLiveFile {
+  schemaVersion: string;
+  dataMode: 'seed' | 'live';
+  lastUpdated: string;
+  sourceAttribution: string;
+  dataNotice: string;
+  totalGenerationMW: number;
+  totalLoadMW: number;
+  reserveMarginPct: number;
+  reserveStatus: PowerReserveStatus;
+  energyMix: PowerEnergySlice[];
+  facilities: PowerFacility[];
+}
+
+export interface PowerHourlyRecord {
+  hour: string; // "00".."23"
+  totalLoadMW: number;
+  reserveMarginPct: number;
+  gasMW: number;
+  coalMW: number;
+  solarMW: number;
+  windMW: number;
+  hydroPumpedMW: number;
+  nuclearMW: number;
+  cogenMW: number;
+  storageMW: number;
+  pumpedMode: PumpedHydroMode;
+}
+
+export interface PowerDailyFile {
+  schemaVersion: string;
+  dataMode: 'seed' | 'live';
+  date: string;
+  scenarioTitle: string;
+  scenarioNote: string;
+  hours: PowerHourlyRecord[];
+}
+
+export interface PowerHistoryYearRecord {
+  year: number;
+  nuclearPct: number;
+  coalPct: number;
+  gasPct: number;
+  renewablePct: number;
+  otherPct: number;
+  carbonFactorKgPerKwh: number;
+  totalRenewableMW: number;
+  isPartialYear?: boolean;
+}
+
+export interface CountyRenewableRecord {
+  solarMW: number;
+  windMW: number;
+  hydroMW: number;
+  totalMW: number;
+  dominantSource: '太陽能' | '風力' | '水力';
+}
+
+export interface PowerUnitEvent {
+  id: string;
+  year: number;
+  date: string;
+  plantName: string;
+  unitLabel: string;
+  county: string;
+  energyType: PowerEnergyCategory;
+  eventType: 'commission' | 'decommission';
+  capacityDeltaMW: number;
+  title: string;
+  detail: string;
+  airCounty?: string;
+}
+
+export interface PowerHistoryMixFile {
+  schemaVersion: string;
+  dataMode: 'seed' | 'live';
+  sourceAttribution: string;
+  dataNotice: string;
+  years: PowerHistoryYearRecord[];
+  countyRenewables2014: Record<string, CountyRenewableRecord>;
+  countyRenewables2026: Record<string, CountyRenewableRecord>;
+  unitEvents: PowerUnitEvent[];
+}
+
+export interface EnergyStyleMeta {
+  id: PowerEnergyCategory;
+  label: string;
+  castleLabel: string;
+  papercraftColor: string;
+  castleColor: string;
+  shortTag: string;
+}
+
+export const POWER_ENERGY_META: Record<PowerEnergyCategory, EnergyStyleMeta> = {
+  gas: {
+    id: 'gas',
+    label: '燃氣',
+    castleLabel: '幽藍魔力塔',
+    papercraftColor: '#2B6E9E',
+    castleColor: '#38BDF8',
+    shortTag: '燃氣',
+  },
+  coal: {
+    id: 'coal',
+    label: '燃煤',
+    castleLabel: '赤晶熔爐',
+    papercraftColor: '#6E473B',
+    castleColor: '#E07A5F',
+    shortTag: '燃煤',
+  },
+  solar: {
+    id: 'solar',
+    label: '太陽能',
+    castleLabel: '日輪光陣',
+    papercraftColor: '#D69E2E',
+    castleColor: '#FACC15',
+    shortTag: '光電',
+  },
+  wind: {
+    id: 'wind',
+    label: '風力',
+    castleLabel: '風靈魔導風車',
+    papercraftColor: '#2E7D6B',
+    castleColor: '#34D399',
+    shortTag: '風電',
+  },
+  hydro_pumped: {
+    id: 'hydro_pumped',
+    label: '水力與抽蓄',
+    castleLabel: '深潭水靈壩',
+    papercraftColor: '#4B86B4',
+    castleColor: '#60A5FA',
+    shortTag: '水力',
+  },
+  cogen: {
+    id: 'cogen',
+    label: '汽電共生',
+    castleLabel: '工坊餘燼爐',
+    papercraftColor: '#9C6B3B',
+    castleColor: '#F59E0B',
+    shortTag: '汽電',
+  },
+  storage: {
+    id: 'storage',
+    label: '儲能系統',
+    castleLabel: '深淵蓄能水晶',
+    papercraftColor: '#4D8B68',
+    castleColor: '#2DD4BF',
+    shortTag: '儲能',
+  },
+  nuclear: {
+    id: 'nuclear',
+    label: '核能',
+    castleLabel: '封印核心塔',
+    papercraftColor: '#7C4D7E',
+    castleColor: '#C084FC',
+    shortTag: '核能',
+  },
+};
+
+export interface ReserveLightMeta {
+  status: PowerReserveStatus;
+  label: string;
+  shortLabel: string;
+  description: string;
+  badgeClass: string;
+  dotColor: string;
+}
+
+/**
+ * 依據台電備轉容量率標準回傳供電燈號與白話說明
+ * >= 10% 綠燈充裕 | 6%–9.9% 黃燈吃緊 | 3%–5.9% 橘燈警戒 | < 3% 紅燈限電警戒
+ */
+export function getReserveLightMeta(reserveMarginPct: number): ReserveLightMeta {
+  if (reserveMarginPct >= 10) {
+    return {
+      status: 'green',
+      label: '綠燈・供電充裕',
+      shortLabel: '供電充裕',
+      description: '備轉容量率達 10% 以上，全臺電力系統餘裕充足、運轉穩定。',
+      badgeClass:
+        'border-[#2E7D5A]/55 bg-[#E6F4EC] text-[#1D593D] castle:border-[#34D399]/60 castle:bg-[#123326] castle:text-[#84E6BD]',
+      dotColor: '#22C55E',
+    };
+  }
+  if (reserveMarginPct >= 6) {
+    return {
+      status: 'yellow',
+      label: '黃燈・供電吃緊',
+      shortLabel: '供電吃緊',
+      description: '備轉容量率介於 6%–10%，傍晚或尖峰時段仰賴燃氣、抽蓄水力與儲能密切補位。',
+      badgeClass:
+        'border-[#C48C27]/60 bg-[#FEF5DF] text-[#7A510E] castle:border-[#FACC15]/60 castle:bg-[#332710] castle:text-[#FDE68A]',
+      dotColor: '#EAB308',
+    };
+  }
+  if (reserveMarginPct >= 3) {
+    return {
+      status: 'orange',
+      label: '橘燈・供電警戒',
+      shortLabel: '供電警戒',
+      description: '備轉容量率偏低（3%–6%），系統餘裕有限，需啟動需量反應與備用機組支援。',
+      badgeClass:
+        'border-[#C25E28]/60 bg-[#FDECE2] text-[#8C370E] castle:border-[#FB923C]/65 castle:bg-[#3B1E12] castle:text-[#FDBA74]',
+      dotColor: '#F97316',
+    };
+  }
+  return {
+    status: 'red',
+    label: '紅燈・限電警戒',
+    shortLabel: '限電警戒',
+    description: '備轉容量率低於 3%，電網處於高風險狀態，可能需要實施分區供電調度。',
+    badgeClass:
+      'border-[#B91C1C]/65 bg-[#FEE2E2] text-[#7F1D1D] castle:border-[#F87171]/70 castle:bg-[#3D1418] castle:text-[#FCA5A5]',
+    dotColor: '#EF4444',
+  };
+}
+
+/**
+ * 依據單小時電力快照計算各能源別即時占比與總發電量
+ */
+export function buildEnergySlicesFromHour(hourRec: PowerHourlyRecord): {
+  totalGenerationMW: number;
+  slices: PowerEnergySlice[];
+} {
+  const rawItems: Array<{ id: PowerEnergyCategory; mw: number; note: string }> = [
+    { id: 'gas', mw: hourRec.gasMW, note: '複循環主力基載與快速升降載調節' },
+    { id: 'coal', mw: hourRec.coalMW, note: '空污季彈性降載，占比逐年下修' },
+    { id: 'solar', mw: hourRec.solarMW, note: '日照發電尖峰主力，有效削平午間淨負載' },
+    { id: 'wind', mw: hourRec.windMW, note: '西部外海離岸風場與陸域風機併網' },
+    {
+      id: 'hydro_pumped',
+      mw: hourRec.hydroPumpedMW,
+      note:
+        hourRec.pumpedMode === 'charging'
+          ? '午間／離峰吸收多餘電力抽水蓄能'
+          : hourRec.pumpedMode === 'discharging'
+            ? '傍晚日落尖峰放水發電秒級補位'
+            : '慣常水力與抽蓄機組待命調度',
+    },
+    { id: 'cogen', mw: hourRec.cogenMW, note: '工業園區餘熱發電併入系統' },
+    { id: 'storage', mw: hourRec.storageMW, note: '電網級電池系統調頻與尖峰輔助' },
+    { id: 'nuclear', mw: hourRec.nuclearMW, note: '既有核電機組均已依執照期滿進入除役' },
+  ];
+
+  const totalGenerationMW = rawItems.reduce((sum, item) => sum + item.mw, 0);
+  const slices: PowerEnergySlice[] = rawItems.map((item) => ({
+    id: item.id,
+    label: POWER_ENERGY_META[item.id].label,
+    mw: item.mw,
+    pct: totalGenerationMW > 0 ? Math.round((item.mw / totalGenerationMW) * 1000) / 10 : 0,
+    note: item.note,
+  }));
+
+  return { totalGenerationMW, slices };
+}
+
+/**
+ * 產出一般民眾一眼看懂的一句話白話供電解讀
+ */
+export function generatePlainLanguageGridInsight(hourRec: PowerHourlyRecord): string {
+  const h = Number(hourRec.hour);
+  const { totalGenerationMW } = buildEnergySlicesFromHour(hourRec);
+  const greenMW = hourRec.solarMW + hourRec.windMW + hourRec.hydroPumpedMW;
+  const greenPct = totalGenerationMW > 0 ? Math.round((greenMW / totalGenerationMW) * 100) : 0;
+
+  if (hourRec.solarMW >= 5000) {
+    return `${hourRec.hour}:00 午間太陽能火力全開（${hourRec.solarMW.toLocaleString()} MW），綠電與水力合計撐起約 ${greenPct}% 發電量，明潭與大觀抽蓄水力同步抽水把多餘陽光存起來備用！`;
+  }
+  if (h >= 16 && h <= 19) {
+    return `${hourRec.hour}:00 正值「日落鴨子曲線」關鍵爬坡段！太陽光電迅速歸零，燃氣機組拉升至 ${hourRec.gasMW.toLocaleString()} MW，並由抽蓄水力（${hourRec.hydroPumpedMW.toLocaleString()} MW）與儲能電池合力穩住晚間尖峰。`;
+  }
+  if (h >= 0 && h <= 5) {
+    return `${hourRec.hour}:00 清晨全臺進入用電低谷（約 ${(hourRec.totalLoadMW / 1000).toFixed(1)} GW），供電餘裕高達 ${hourRec.reserveMarginPct.toFixed(1)}%，西部離岸風電持續穩定吹送夜間綠電。`;
+  }
+  if (h >= 20) {
+    return `${hourRec.hour}:00 進入夜間用電緩降時段，燃氣與燃煤承擔夜間主力基載，彰化與苗栗外海風電維持 ${hourRec.windMW.toLocaleString()} MW 穩定出力。`;
+  }
+  return `${hourRec.hour}:00 上午工商用電爬升，太陽光電已貢獻 ${hourRec.solarMW.toLocaleString()} MW，搭配燃氣機組平順銜接日間負載。`;
+}
+
+export interface DuckCurveSummary {
+  points: Array<{
+    hour: string;
+    totalLoadMW: number;
+    netLoadMW: number;
+    solarMW: number;
+    windMW: number;
+    gasMW: number;
+    coalMW: number;
+    hydroPumpedMW: number;
+    storageMW: number;
+    otherMW: number;
+    pumpedMode: PumpedHydroMode;
+  }>;
+  peakLoadHour: string;
+  peakLoadMW: number;
+  peakSolarHour: string;
+  peakSolarMW: number;
+  eveningRampMW: number; // 淨負載從午間低谷爬升到傍晚尖峰之差額
+  duckBellyHour: string;
+  duckBellyNetLoadMW: number;
+}
+
+export function computeDuckCurveMetrics(hours: PowerHourlyRecord[]): DuckCurveSummary {
+  const points = hours.map((h) => {
+    const netLoadMW = Math.max(0, h.totalLoadMW - h.solarMW - h.windMW);
+    return {
+      hour: h.hour,
+      totalLoadMW: h.totalLoadMW,
+      netLoadMW,
+      solarMW: h.solarMW,
+      windMW: h.windMW,
+      gasMW: h.gasMW,
+      coalMW: h.coalMW,
+      hydroPumpedMW: h.hydroPumpedMW,
+      storageMW: h.storageMW,
+      otherMW: h.nuclearMW + h.cogenMW,
+      pumpedMode: h.pumpedMode,
+    };
+  });
+
+  let peakLoad = points[0];
+  let peakSolar = points[0];
+  let duckBelly = points[0];
+  let eveningPeakNet = points[0];
+
+  for (const pt of points) {
+    if (pt.totalLoadMW > peakLoad.totalLoadMW) peakLoad = pt;
+    if (pt.solarMW > peakSolar.solarMW) peakSolar = pt;
+    const hr = Number(pt.hour);
+    if (hr >= 10 && hr <= 15) {
+      if (duckBelly === points[0] || pt.netLoadMW < duckBelly.netLoadMW) {
+        duckBelly = pt;
+      }
+    }
+    if (hr >= 17 && hr <= 20) {
+      if (eveningPeakNet === points[0] || pt.netLoadMW > eveningPeakNet.netLoadMW) {
+        eveningPeakNet = pt;
+      }
+    }
+  }
+
+  return {
+    points,
+    peakLoadHour: peakLoad?.hour ?? '18',
+    peakLoadMW: peakLoad?.totalLoadMW ?? 0,
+    peakSolarHour: peakSolar?.hour ?? '12',
+    peakSolarMW: peakSolar?.solarMW ?? 0,
+    duckBellyHour: duckBelly?.hour ?? '12',
+    duckBellyNetLoadMW: duckBelly?.netLoadMW ?? 0,
+    eveningRampMW: Math.max(0, (eveningPeakNet?.netLoadMW ?? 0) - (duckBelly?.netLoadMW ?? 0)),
+  };
+}
+
+/**
+ * 依據 24h 鴨子曲線選取之小時，動態換算單一設施的即時發電量、負載率與動畫參數
+ */
+export function getFacilityDynamicState(
+  facility: PowerFacility,
+  hourRec: PowerHourlyRecord | null
+): {
+  currentMW: number;
+  loadPct: number;
+  windSpinSeconds: number;
+  solarGlowIntensity: number;
+  statusLabel: string;
+} {
+  if (facility.status === 'decommissioned') {
+    return {
+      currentMW: 0,
+      loadPct: 0,
+      windSpinSeconds: 0,
+      solarGlowIntensity: 0,
+      statusLabel: '執照期滿・除役中',
+    };
+  }
+
+  if (!hourRec) {
+    return {
+      currentMW: facility.currentMW,
+      loadPct: facility.loadPct,
+      windSpinSeconds: 3.4,
+      solarGlowIntensity: facility.category === 'solar' ? 0.75 : 0,
+      statusLabel: '正常運轉中',
+    };
+  }
+
+  let scale = 1;
+  let statusLabel = '穩定運轉中';
+
+  switch (facility.category) {
+    case 'solar': {
+      scale = hourRec.solarMW / 6380;
+      statusLabel =
+        hourRec.solarMW <= 50
+          ? '夜間無日照待命'
+          : hourRec.solarMW >= 5000
+            ? '午間光電尖峰發電'
+            : '日間光電發電中';
+      break;
+    }
+    case 'wind': {
+      scale = hourRec.windMW / 2440;
+      statusLabel = hourRec.windMW >= 2500 ? '強風高效併網發電' : '海風穩定發電中';
+      break;
+    }
+    case 'gas': {
+      scale = hourRec.gasMW / 13980;
+      statusLabel = hourRec.gasMW >= 18500 ? '傍晚尖峰滿載衝刺' : '主力基載運轉中';
+      break;
+    }
+    case 'coal': {
+      scale = hourRec.coalMW / 9760;
+      statusLabel = hourRec.coalMW <= 9900 ? '日間減煤降載運轉' : '基載供電運轉中';
+      break;
+    }
+    case 'hydro_pumped': {
+      scale = hourRec.hydroPumpedMW / 870;
+      statusLabel =
+        hourRec.pumpedMode === 'charging'
+          ? '午間／離峰抽水蓄能中'
+          : hourRec.pumpedMode === 'discharging'
+            ? '日落尖峰放水補位中'
+            : '水力備載調節中';
+      break;
+    }
+    case 'storage': {
+      scale = hourRec.storageMW / 450;
+      statusLabel = hourRec.storageMW >= 650 ? '尖峰放電穩頻支援' : '即時調頻輔助中';
+      break;
+    }
+    default:
+      scale = 1;
+  }
+
+  const currentMW = Math.min(facility.capacityMW, Math.max(0, Math.round(facility.currentMW * scale)));
+  const loadPct =
+    facility.capacityMW > 0
+      ? Math.min(100, Math.max(0, Math.round((currentMW / facility.capacityMW) * 100)))
+      : 0;
+
+  // 風電出力越大，轉速越快（週期越短：1.6s ~ 5.2s）
+  const windRatio = Math.min(1, Math.max(0.15, hourRec.windMW / 2800));
+  const windSpinSeconds = Math.round((5.2 - windRatio * 3.4) * 10) / 10;
+
+  // 太陽能光暈強度 0 ~ 1
+  const solarGlowIntensity =
+    facility.category === 'solar' ? Math.min(1, Math.max(0, hourRec.solarMW / 6880)) : 0;
+
+  return { currentMW, loadPct, windSpinSeconds, solarGlowIntensity, statusLabel };
+}
+
+/**
+ * 依據 2014 與 2026 基準與該年全臺總綠電進度，平滑內插任意年份（2014–2026）的 22 縣市再生能源分布
+ */
+export function getCountyRenewablesForYear(
+  history: PowerHistoryMixFile,
+  year: number
+): Record<string, CountyRenewableRecord> {
+  if (year <= 2014) return history.countyRenewables2014;
+  if (year >= 2026) return history.countyRenewables2026;
+
+  const y2014 = history.years.find((y) => y.year === 2014)?.totalRenewableMW ?? 4070;
+  const y2026 = history.years.find((y) => y.year === 2026)?.totalRenewableMW ?? 27680;
+  const yTarget = history.years.find((y) => y.year === year)?.totalRenewableMW ?? y2014;
+
+  const t = Math.min(1, Math.max(0, (yTarget - y2014) / Math.max(1, y2026 - y2014)));
+  const result: Record<string, CountyRenewableRecord> = {};
+
+  for (const [county, endRec] of Object.entries(history.countyRenewables2026)) {
+    const canonical = normalizeCountyName(county);
+    const startRec = history.countyRenewables2014[canonical] ?? {
+      solarMW: 0,
+      windMW: 0,
+      hydroMW: 0,
+      totalMW: 0,
+      dominantSource: '太陽能' as const,
+    };
+    const solarMW = Math.round(startRec.solarMW + (endRec.solarMW - startRec.solarMW) * t);
+    // 離岸風電多集中於 2020 後併網，套用輕微非線性成長曲線更貼近實況
+    const windT = Math.pow(t, 1.35);
+    const windMW = Math.round(startRec.windMW + (endRec.windMW - startRec.windMW) * windT);
+    const hydroMW = Math.round(startRec.hydroMW + (endRec.hydroMW - startRec.hydroMW) * t);
+    const totalMW = solarMW + windMW + hydroMW;
+
+    let dominantSource: '太陽能' | '風力' | '水力' = '太陽能';
+    if (windMW >= solarMW && windMW >= hydroMW) dominantSource = '風力';
+    else if (hydroMW >= solarMW && hydroMW >= windMW) dominantSource = '水力';
+
+    result[canonical] = { solarMW, windMW, hydroMW, totalMW, dominantSource };
+  }
+
+  return result;
+}
+
+/**
+ * 縣市再生能源裝置容量分級色彩（支援暖光紙雕與惡靈風雙主題）
+ */
+export function getCountyRenewableColor(totalMW: number, worldTheme: WorldThemeId): string {
+  const isCastle = worldTheme === 'castlevania';
+  if (totalMW >= 3500) return isCastle ? '#159876' : '#1F6F54';
+  if (totalMW >= 1800) return isCastle ? '#1F7A6A' : '#3B8A68';
+  if (totalMW >= 900) return isCastle ? '#2E6278' : '#65A479';
+  if (totalMW >= 300) return isCastle ? '#3E4C7A' : '#A4C38F';
+  if (totalMW >= 100) return isCastle ? '#36325C' : '#D5DEC0';
+  return isCastle ? '#26213F' : '#ECE4D2';
+}
+
+export interface PowerYearComparison {
+  yearA: PowerHistoryYearRecord;
+  yearB: PowerHistoryYearRecord;
+  nuclearDeltaPct: number;
+  coalDeltaPct: number;
+  gasDeltaPct: number;
+  renewableDeltaPct: number;
+  carbonDeltaKg: number;
+  carbonDeltaPct: number;
+  renewableGrowthRatio: number;
+}
+
+export function comparePowerYears(
+  history: PowerHistoryMixFile,
+  yearA: number,
+  yearB: number
+): PowerYearComparison | null {
+  const recA = history.years.find((y) => y.year === yearA);
+  const recB = history.years.find((y) => y.year === yearB);
+  if (!recA || !recB) return null;
+
+  const round1 = (v: number) => Math.round(v * 10) / 10;
+  const round3 = (v: number) => Math.round(v * 1000) / 1000;
+  const carbonDeltaKg = round3(recB.carbonFactorKgPerKwh - recA.carbonFactorKgPerKwh);
+  const carbonDeltaPct =
+    recA.carbonFactorKgPerKwh > 0
+      ? round1((carbonDeltaKg / recA.carbonFactorKgPerKwh) * 100)
+      : 0;
+
+  return {
+    yearA: recA,
+    yearB: recB,
+    nuclearDeltaPct: round1(recB.nuclearPct - recA.nuclearPct),
+    coalDeltaPct: round1(recB.coalPct - recA.coalPct),
+    gasDeltaPct: round1(recB.gasPct - recA.gasPct),
+    renewableDeltaPct: round1(recB.renewablePct - recA.renewablePct),
+    carbonDeltaKg,
+    carbonDeltaPct,
+    renewableGrowthRatio:
+      recA.totalRenewableMW > 0 ? round1(recB.totalRenewableMW / recA.totalRenewableMW) : 0,
+  };
+}
+
+export function getCountyRenewableRankings(
+  history: PowerHistoryMixFile,
+  year: number
+): Array<{ county: string } & CountyRenewableRecord> {
+  const map = getCountyRenewablesForYear(history, year);
+  return Object.entries(map)
+    .map(([county, rec]) => ({ county, ...rec }))
+    .sort((a, b) => b.totalMW - a.totalMW);
+}

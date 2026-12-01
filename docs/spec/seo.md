@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `/` | 系列總入口《島嶼編年史》 | `島嶼編年史（Chronicle-TW）— 臺灣公共數據立體書視覺化系列` | `/og-chronicle.png`（1200×630） | 主品牌入口與書冊櫥窗 |
 | `/air` | VOL. 01《島嶼氣息》 | `島嶼氣息 — 臺灣空品立體紙雕視覺化與時空比對平台 \| 島嶼編年史（Chronicle-TW）` | `/og-cover.jpg`（1200×630） | 承載三主分頁與 Step 6 電廠減煤 |
-| `/power` | VOL. 02《島嶼電流》 | `島嶼電流 — 臺灣能源發電結構與轉型時間軸（預覽版） \| 島嶼編年史（Chronicle-TW）` | `/og-power.png`（1200×630） | 能源結構預覽與路線圖 |
+| `/power` | VOL. 02《島嶼電流》 | `島嶼電流 — 臺灣電力結構、日夜鴨子曲線與能源轉型立體圖譜 \| 島嶼編年史（Chronicle-TW）` | `/og-power.png`（1200×630） | 正式上線三主分頁電力立體圖譜 |
 | `/air/[county]`（規劃中） | 22 縣市空品獨立登陸頁 | `臺中市空氣品質即時與歷年趨勢（含中火減煤對照） \| 島嶼氣息` | `/og-cover.jpg`（未來可擴充縣市圖卡） | 第二波靜態預渲染長尾流量頁 |
 
 ### 品牌圖示與 Favicon 規範
@@ -46,7 +46,7 @@
 | :--- | :--- | :--- |
 | `/`（已上線） | `WebSite` + `CollectionPage` + `BreadcrumbList` | 宣告主站名稱、語言 `zh-Hant-TW`、出版者組織、`hasPart` 連結 `/air` 與 `/power` |
 | `/air`（已上線） | `WebApplication` + `Dataset` + `BreadcrumbList` | 標註 `MIT` 程式碼授權、`OGDL 1.0` 資料授權、`temporalCoverage: 2008/2026`、9 項觀測指標（含火力電廠年度用煤量） |
-| `/power`（已上線） | `WebPage` + `Dataset` + `BreadcrumbList` | 標註所屬 `WebSite`、台電發電結構公開資料集與兩層麵包屑路徑 |
+| `/power`（已上線） | `WebApplication` + `Dataset` + `BreadcrumbList` | 標註所屬 `WebSite`、4 大互動功能清單、台電與經濟部能源署公開資料集（`temporalCoverage: 2014/2026`）與兩層麵包屑路徑 |
 | `/air/[county]`（第二波） | `Place` + `Dataset` + `FAQPage` + `BreadcrumbList` | 針對「臺中市 PM2.5 近年改善多少？」「中火減煤與空品關聯為何？」等常見問題提供客觀數據摘要 |
 
 ---

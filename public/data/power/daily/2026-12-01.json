@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "dataMode": "seed",
+  "date": "2026-12-01",
+  "scenarioTitle": "典型日夜鴨子曲線示範日（東北季風晴朗日）",
+  "scenarioNote": "清晨用電低谷 ➔ 午間太陽光電爆發壓低淨負載 ➔ 傍晚日落光電歸零、燃氣與明潭／大觀抽蓄水力與儲能迅速補位衝刺。",
+  "hours": [
+    { "hour": "00", "totalLoadMW": 27400, "reserveMarginPct": 16.4, "gasMW": 12500, "coalMW": 10450, "solarMW": 0, "windMW": 2380, "hydroPumpedMW": 220, "nuclearMW": 0, "cogenMW": 950, "storageMW": 180, "pumpedMode": "charging" },
+    { "hour": "01", "totalLoadMW": 26100, "reserveMarginPct": 17.8, "gasMW": 11520, "coalMW": 10300, "solarMW": 0, "windMW": 2410, "hydroPumpedMW": 150, "nuclearMW": 0, "cogenMW": 940, "storageMW": 120, "pumpedMode": "charging" },
+    { "hour": "02", "totalLoadMW": 25200, "reserveMarginPct": 18.6, "gasMW": 10760, "coalMW": 10180, "solarMW": 0, "windMW": 2450, "hydroPumpedMW": 120, "nuclearMW": 0, "cogenMW": 930, "storageMW": 100, "pumpedMode": "charging" },
+    { "hour": "03", "totalLoadMW": 24600, "reserveMarginPct": 19.2, "gasMW": 10220, "coalMW": 10120, "solarMW": 0, "windMW": 2480, "hydroPumpedMW": 110, "nuclearMW": 0, "cogenMW": 930, "storageMW": 90, "pumpedMode": "charging" },
+    { "hour": "04", "totalLoadMW": 24350, "reserveMarginPct": 19.5, "gasMW": 10040, "coalMW": 10060, "solarMW": 0, "windMW": 2460, "hydroPumpedMW": 110, "nuclearMW": 0, "cogenMW": 930, "storageMW": 90, "pumpedMode": "charging" },
+    { "hour": "05", "totalLoadMW": 24900, "reserveMarginPct": 18.9, "gasMW": 10520, "coalMW": 10120, "solarMW": 0, "windMW": 2420, "hydroPumpedMW": 140, "nuclearMW": 0, "cogenMW": 940, "storageMW": 110, "pumpedMode": "standby" },
+    { "hour": "06", "totalLoadMW": 26800, "reserveMarginPct": 17.1, "gasMW": 12180, "coalMW": 10260, "solarMW": 180, "windMW": 2360, "hydroPumpedMW": 260, "nuclearMW": 0, "cogenMW": 950, "storageMW": 140, "pumpedMode": "standby" },
+    { "hour": "07", "totalLoadMW": 29400, "reserveMarginPct": 15.2, "gasMW": 13960, "coalMW": 10340, "solarMW": 1120, "windMW": 2310, "hydroPumpedMW": 410, "nuclearMW": 0, "cogenMW": 960, "storageMW": 180, "pumpedMode": "standby" },
+    { "hour": "08", "totalLoadMW": 32100, "reserveMarginPct": 13.8, "gasMW": 14720, "coalMW": 10380, "solarMW": 2860, "windMW": 2280, "hydroPumpedMW": 560, "nuclearMW": 0, "cogenMW": 980, "storageMW": 220, "pumpedMode": "standby" },
+    { "hour": "09", "totalLoadMW": 33800, "reserveMarginPct": 13.1, "gasMW": 14680, "coalMW": 10220, "solarMW": 4520, "windMW": 2310, "hydroPumpedMW": 640, "nuclearMW": 0, "cogenMW": 980, "storageMW": 260, "pumpedMode": "charging" },
+    { "hour": "10", "totalLoadMW": 34500, "reserveMarginPct": 12.8, "gasMW": 14260, "coalMW": 10040, "solarMW": 5680, "windMW": 2350, "hydroPumpedMW": 710, "nuclearMW": 0, "cogenMW": 990, "storageMW": 320, "pumpedMode": "charging" },
+    { "hour": "11", "totalLoadMW": 34950, "reserveMarginPct": 12.5, "gasMW": 13940, "coalMW": 9880, "solarMW": 6540, "windMW": 2390, "hydroPumpedMW": 790, "nuclearMW": 0, "cogenMW": 990, "storageMW": 380, "pumpedMode": "charging" },
+    { "hour": "12", "totalLoadMW": 34400, "reserveMarginPct": 12.9, "gasMW": 13320, "coalMW": 9720, "solarMW": 6880, "windMW": 2420, "hydroPumpedMW": 820, "nuclearMW": 0, "cogenMW": 980, "storageMW": 410, "pumpedMode": "charging" },
+    { "hour": "13", "totalLoadMW": 34240, "reserveMarginPct": 12.6, "gasMW": 13980, "coalMW": 9760, "solarMW": 6380, "windMW": 2440, "hydroPumpedMW": 870, "nuclearMW": 0, "cogenMW": 980, "storageMW": 450, "pumpedMode": "charging" },
+    { "hour": "14", "totalLoadMW": 34650, "reserveMarginPct": 12.1, "gasMW": 14820, "coalMW": 9860, "solarMW": 5420, "windMW": 2480, "hydroPumpedMW": 890, "nuclearMW": 0, "cogenMW": 980, "storageMW": 420, "pumpedMode": "standby" },
+    { "hour": "15", "totalLoadMW": 34900, "reserveMarginPct": 11.4, "gasMW": 16180, "coalMW": 10040, "solarMW": 3820, "windMW": 2520, "hydroPumpedMW": 1080, "nuclearMW": 0, "cogenMW": 980, "storageMW": 440, "pumpedMode": "discharging" },
+    { "hour": "16", "totalLoadMW": 35100, "reserveMarginPct": 10.6, "gasMW": 17960, "coalMW": 10240, "solarMW": 1680, "windMW": 2560, "hydroPumpedMW": 1460, "nuclearMW": 0, "cogenMW": 990, "storageMW": 540, "pumpedMode": "discharging" },
+    { "hour": "17", "totalLoadMW": 35680, "reserveMarginPct": 9.4, "gasMW": 19520, "coalMW": 10460, "solarMW": 180, "windMW": 2580, "hydroPumpedMW": 2080, "nuclearMW": 0, "cogenMW": 990, "storageMW": 720, "pumpedMode": "discharging" },
+    { "hour": "18", "totalLoadMW": 36240, "reserveMarginPct": 8.9, "gasMW": 20120, "coalMW": 10540, "solarMW": 0, "windMW": 2610, "hydroPumpedMW": 2240, "nuclearMW": 0, "cogenMW": 990, "storageMW": 820, "pumpedMode": "discharging" },
+    { "hour": "19", "totalLoadMW": 35800, "reserveMarginPct": 9.6, "gasMW": 19840, "coalMW": 10520, "solarMW": 0, "windMW": 2590, "hydroPumpedMW": 2060, "nuclearMW": 0, "cogenMW": 980, "storageMW": 760, "pumpedMode": "discharging" },
+    { "hour": "20", "totalLoadMW": 34700, "reserveMarginPct": 10.8, "gasMW": 19060, "coalMW": 10480, "solarMW": 0, "windMW": 2540, "hydroPumpedMW": 1720, "nuclearMW": 0, "cogenMW": 980, "storageMW": 580, "pumpedMode": "discharging" },
+    { "hour": "21", "totalLoadMW": 33200, "reserveMarginPct": 12.2, "gasMW": 17940, "coalMW": 10420, "solarMW": 0, "windMW": 2480, "hydroPumpedMW": 1280, "nuclearMW": 0, "cogenMW": 970, "storageMW": 410, "pumpedMode": "discharging" },
+    { "hour": "22", "totalLoadMW": 31100, "reserveMarginPct": 14.0, "gasMW": 16120, "coalMW": 10380, "solarMW": 0, "windMW": 2440, "hydroPumpedMW": 820, "nuclearMW": 0, "cogenMW": 960, "storageMW": 280, "pumpedMode": "standby" },
+    { "hour": "23", "totalLoadMW": 29100, "reserveMarginPct": 15.4, "gasMW": 14320, "coalMW": 10340, "solarMW": 0, "windMW": 2400, "hydroPumpedMW": 440, "nuclearMW": 0, "cogenMW": 950, "storageMW": 210, "pumpedMode": "charging" }
+  ]
+}

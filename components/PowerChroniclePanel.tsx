@@ -1,0 +1,243 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { ArrowUpRight, Calendar, Filter, Power, PowerOff, Wind } from 'lucide-react';
+import {
+  POWER_ENERGY_META,
+  type PowerEnergyCategory,
+  type PowerUnitEvent,
+} from '@/lib/power';
+import type { WorldThemeId } from '@/lib/types';
+
+interface PowerChroniclePanelProps {
+  events: PowerUnitEvent[];
+  worldTheme: WorldThemeId;
+}
+
+const ENERGY_FILTER_OPTIONS: Array<{ id: 'all' | PowerEnergyCategory; label: string }> = [
+  { id: 'all', label: '全部能源' },
+  { id: 'gas', label: '燃氣' },
+  { id: 'coal', label: '燃煤' },
+  { id: 'wind', label: '風力' },
+  { id: 'solar', label: '太陽能' },
+  { id: 'nuclear', label: '核能' },
+  { id: 'storage', label: '儲能' },
+  { id: 'hydro_pumped', label: '水力' },
+];
+
+export default function PowerChroniclePanel({
+  events,
+  worldTheme,
+}: PowerChroniclePanelProps) {
+  const isCastle = worldTheme === 'castlevania';
+  const [energyFilter, setEnergyFilter] = useState<'all' | PowerEnergyCategory>('all');
+  const [eventTypeFilter, setEventTypeFilter] = useState<'all' | 'commission' | 'decommission'>(
+    'all'
+  );
+
+  const filteredEvents = useMemo(() => {
+    return [...events]
+      .filter((ev) => (energyFilter === 'all' ? true : ev.energyType === energyFilter))
+      .filter((ev) => (eventTypeFilter === 'all' ? true : ev.eventType === eventTypeFilter))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [events, energyFilter, eventTypeFilter]);
+
+  const stats = useMemo(() => {
+    const commissionMW = filteredEvents
+      .filter((e) => e.eventType === 'commission')
+      .reduce((sum, e) => sum + Math.max(0, e.capacityDeltaMW), 0);
+    const decommissionMW = filteredEvents
+      .filter((e) => e.eventType === 'decommission')
+      .reduce((sum, e) => sum + Math.abs(e.capacityDeltaMW), 0);
+    return {
+      total: filteredEvents.length,
+      commissionMW,
+      decommissionMW,
+    };
+  }, [filteredEvents]);
+
+  const buildAirTrendHref = (county: string) => {
+    const base = `/air?tab=terms&sub=trends&county=${encodeURIComponent(county)}`;
+    return isCastle ? `${base}&theme=castlevania` : base;
+  };
+
+  return (
+    <div className="space-y-5" data-testid="power-chronicle-panel">
+      {/* 篩選與統計工具列 */}
+      <section className="desk-cardstock rounded-2xl p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+              機組除役與新商轉編年史（2016–2026）
+            </p>
+            <h2 className="mt-0.5 font-serif text-xl font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+              臺灣重大發電機組退場與併網里程碑
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 font-mono font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7]">
+              商轉新增 +{stats.commissionMW.toLocaleString()} MW
+            </span>
+            <span className="rounded-lg border border-[#B05C2E]/45 bg-[#FDEEE6] px-2.5 py-1 font-mono font-bold text-[#8E3A14] castle:border-[#FB923C]/50 castle:bg-[#351B14] castle:text-[#FDBA74]">
+              除役退場 -{stats.decommissionMW.toLocaleString()} MW
+            </span>
+          </div>
+        </div>
+
+        {/* 篩選按鈕群組 */}
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 inline-flex items-center gap-1 text-xs font-bold text-[#6A533E] castle:text-[#B3A5CC]">
+              <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+              能源別：
+            </span>
+            {ENERGY_FILTER_OPTIONS.map((opt) => {
+              const active = energyFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setEnergyFilter(opt.id)}
+                  data-testid={`chronicle-filter-energy-${opt.id}`}
+                  aria-pressed={active}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
+                    active
+                      ? 'border-[#9B6323] bg-[#2D1F14] text-[#FCE6BA] castle:border-[#D8B878] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
+                      : 'border-[#D8C7AB] bg-[#FAF2E2] text-[#5B4531] hover:bg-[#EFE2C8] castle:border-[#4B3C66] castle:bg-[#171225] castle:text-[#B9ABD1]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="inline-flex rounded-lg border border-[#D4C2A4] bg-[#F2E5CE] p-0.5 text-xs castle:border-[#4D3D6B] castle:bg-[#151024]">
+            {[
+              { id: 'all' as const, label: '全部事件' },
+              { id: 'commission' as const, label: '新機組商轉' },
+              { id: 'decommission' as const, label: '舊機組除役' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setEventTypeFilter(item.id)}
+                data-testid={`chronicle-filter-type-${item.id}`}
+                aria-pressed={eventTypeFilter === item.id}
+                className={`rounded-md px-2.5 py-1 font-bold transition-colors ${
+                  eventTypeFilter === item.id
+                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
+                    : 'text-[#614A34] castle:text-[#B5A7CC]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 時間軸事件卡片清單 */}
+      {filteredEvents.length === 0 ? (
+        <div className="desk-cardstock rounded-2xl p-8 text-center text-sm text-[#6C5540] castle:text-[#B5A7CC]">
+          目前篩選條件下尚無對應機組事件，請切換能源別或事件類型檢視。
+        </div>
+      ) : (
+        <ol className="relative space-y-4 before:absolute before:top-4 before:bottom-4 before:left-5 before:w-0.5 before:bg-[#D4C0A1] castle:before:bg-[#463761]">
+          {filteredEvents.map((ev) => {
+            const meta = POWER_ENERGY_META[ev.energyType];
+            const isCommission = ev.eventType === 'commission';
+            return (
+              <li
+                key={ev.id}
+                data-testid={`power-event-${ev.id}`}
+                className="relative pl-12"
+              >
+                {/* 時間軸節點 */}
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-5 left-2.5 flex h-5 w-5 items-center justify-center rounded-full border-2 shadow-xs ${
+                    isCommission
+                      ? 'border-[#FAF2E1] bg-[#2E7D6B] text-white castle:border-[#151024] castle:bg-[#34D399] castle:text-[#0F1B17]'
+                      : 'border-[#FAF2E1] bg-[#B05C2E] text-white castle:border-[#151024] castle:bg-[#FB923C] castle:text-[#1F120A]'
+                  }`}
+                >
+                  {isCommission ? (
+                    <Power className="h-2.5 w-2.5" />
+                  ) : (
+                    <PowerOff className="h-2.5 w-2.5" />
+                  )}
+                </span>
+
+                <article className="desk-cardstock rounded-2xl p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#D8C6A7] bg-[#FAF2E1] px-2 py-0.5 font-mono text-xs font-bold text-[#4B3623] castle:border-[#4D3D6B] castle:bg-[#191428] castle:text-[#E5D8F6]">
+                        <Calendar className="h-3 w-3" aria-hidden="true" />
+                        {ev.date}
+                      </span>
+                      <span
+                        className="rounded-md px-2 py-0.5 text-xs font-bold text-white"
+                        style={{
+                          backgroundColor: isCastle ? meta.castleColor : meta.papercraftColor,
+                          color: isCastle ? '#110D1B' : '#FFFDF8',
+                        }}
+                      >
+                        {isCastle ? meta.castleLabel : meta.label}
+                      </span>
+                      <span className="rounded-md border border-[#DFCEB2] bg-[#F5ECDB] px-2 py-0.5 text-xs font-semibold text-[#5E4732] castle:border-[#44355E] castle:bg-[#1F1830] castle:text-[#C5B8DC]">
+                        {ev.county}
+                      </span>
+                    </div>
+
+                    <span
+                      className={`font-mono text-xs font-bold ${
+                        isCommission
+                          ? 'text-[#1F6F54] castle:text-[#34D399]'
+                          : 'text-[#A2431A] castle:text-[#FB923C]'
+                      }`}
+                    >
+                      {isCommission ? '新商轉 ' : '除役 '}
+                      {ev.capacityDeltaMW > 0 ? '+' : ''}
+                      {ev.capacityDeltaMW.toLocaleString()} MW
+                    </span>
+                  </div>
+
+                  <h3 className="mt-2 font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+                    {ev.title}
+                  </h3>
+                  <p className="mt-0.5 text-xs font-semibold text-[#7A6148] castle:text-[#B3A4CC]">
+                    {ev.plantName}・{ev.unitLabel}
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4C3928] castle:text-[#D5CBE8]">
+                    {ev.detail}
+                  </p>
+
+                  {/* 火力電廠專屬一鍵跳轉至《島嶼氣息》空品歷年趨勢 */}
+                  {ev.airCounty ? (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4D4B9] pt-3 castle:border-[#3A2E52]">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#6E5640] castle:text-[#B5A7CC]">
+                        <Wind className="h-3.5 w-3.5 text-[#2E7D6B] castle:text-[#6EE7B7]" />
+                        此火力機組變動與 {ev.airCounty} 歷年 PM2.5 減煤改善高度相關
+                      </span>
+                      <Link
+                        href={buildAirTrendHref(ev.airCounty)}
+                        data-testid={`power-to-air-link-${ev.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#B07A33] bg-[#2D1F14] px-3 py-1.5 text-xs font-bold text-[#FCE6BA] transition-colors hover:bg-[#3F2C1D] castle:border-[#C9A66B] castle:bg-[#342450] castle:text-[#F8E2B0] castle:hover:bg-[#443066]"
+                      >
+                        <span>查看該區空品趨勢</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  ) : null}
+                </article>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
+  );
+}

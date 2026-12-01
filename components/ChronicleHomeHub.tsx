@@ -6,7 +6,6 @@ import Image from 'next/image';
 import {
   ArrowRight,
   BookOpen,
-  Compass,
   Factory,
   Layers,
   ShieldCheck,
@@ -128,7 +127,7 @@ export default function ChronicleHomeHub() {
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBBBA0] bg-[#FFFBF2] px-4 py-2.5 text-sm font-semibold text-[#332419] transition-colors hover:bg-[#EFE5D3] castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E8DFF2] castle:hover:bg-[#2B2240]"
                 >
                   <Zap className="h-4 w-4 text-[#B45309] castle:text-[#F5C76B]" aria-hidden="true" />
-                  <span>搶先預覽《島嶼電流》</span>
+                  <span>翻開 VOL. 02《島嶼電流》</span>
                 </Link>
               </div>
             </div>
@@ -243,9 +242,12 @@ export default function ChronicleHomeHub() {
                   <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-[#F8D68D]">
                     VOL. 02
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-md border border-[#D49A42]/75 bg-[#3D2712]/90 px-2.5 py-1 text-xs font-semibold text-[#FCE2A6] castle:border-[#B89962]/75 castle:bg-[#2C1E42]/92">
-                    <Compass className="h-3 w-3" aria-hidden="true" />
-                    企劃開發中・預覽版
+                  <span
+                    data-testid="volume-card-power-status"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-xs font-semibold text-[#D1F5DC]"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" aria-hidden="true" />
+                    現正上線
                   </span>
                 </div>
               </div>
@@ -262,16 +264,16 @@ export default function ChronicleHomeHub() {
                   </div>
 
                   <p className="mt-2 text-sm leading-relaxed text-[#574738] castle:text-[#CEC3DE]">
-                    聚焦臺灣即時發電配比與十年能源轉型脈絡：從核能、燃煤、燃氣到風力、光電、水力與儲能調度，並與《島嶼氣息》主力火力電廠減煤實績相互對照，看懂每一度電如何牽動空品與電網韌性。
+                    完整呈現臺灣即時發電配比、備轉容量燈號與 24 小時日夜鴨子曲線，並提供 2014–2026 能源轉型雙時空拉簾、電力排碳係數與機組除役商轉編年史，且可一鍵對照《島嶼氣息》各區空品變化。
                   </p>
 
                   <div className="mt-4 flex flex-wrap gap-2 text-xs">
                     {[
-                      '全臺即時電力結構占比',
-                      '燃煤／燃氣／再生能源消長',
-                      '主力電廠減煤與改燃氣檔案',
-                      '跨年度能源轉型拉簾（預告）',
-                      '日夜鴨子曲線調度（預告）',
+                      '即時電力手札・備轉燈號',
+                      '24 小時日夜鴨子曲線',
+                      '2014–2026 能源轉型拉簾',
+                      '22 縣市再生能源排行',
+                      '機組除役與新商轉編年史',
                     ].map((tag) => (
                       <span
                         key={tag}
@@ -285,14 +287,14 @@ export default function ChronicleHomeHub() {
 
                 <div className="mt-5 flex items-center justify-between border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F]">
                   <span className="text-xs text-[#7A6855] castle:text-[#A89BB8]">
-                    已開放全臺電力結構預覽與 7 大電廠速覽
+                    涵蓋 8 大能源別、21 座代表設施與 13 年轉型資料
                   </span>
                   <Link
                     href={buildHref('/power')}
                     data-testid="card-link-power"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FFFBF2] px-4 py-2 text-xs font-bold text-[#332419] transition-colors hover:bg-[#EFE5D3] castle:border-[#B89962]/75 castle:bg-[#231A36] castle:text-[#F2D591] castle:hover:bg-[#32254C]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-xs font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
                   >
-                    <span>查看《島嶼電流》預覽</span>
+                    <span>進入《島嶼電流》</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>

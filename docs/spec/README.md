@@ -15,7 +15,10 @@
   - **生活有感（分頁一：今日空氣手札）**：加拿大官方 AQHI、好空氣 0–100 分、Berkeley Earth 等效吸菸支數與四大生活行動紅綠燈。
   - **專業溯源（分頁二：專業參數與成因偵探）**：7 項化學指標、單時／並排／拉簾雙時空對比、50 座測站屬性、TEDS 13.0、7 座火力電廠上風處關聯與 **Step 6 鄰近火力電廠減煤／煤質改善手札卡**。
   - **客觀檢視（分頁三：首長任期與事件編年史）**：整合「跨屆任期地圖對決」、「歷年年度趨勢（含 Step 6 火力電廠用煤量次 Y 軸與分類里程碑疊加）」與「環團發聲與空品編年史」。
-- **VOL. 02《島嶼電流》（`/power`，預覽版）**：展示臺灣發電結構比例（燃氣／燃煤／太陽能／風力／水力／儲能／核能）、7 座主要火力電廠規模概覽，並預告跨年度能源轉型拉簾與日夜鴨子曲線路線圖。
+- **VOL. 02《島嶼電流》（`/power`）**：完整上線之臺灣電力結構與能源轉型立體圖譜，包含三大子分頁：
+  - **即時電力手札與鴨子曲線（`?tab=live`）**：立體紙雕動態電力設施地圖（風機轉速、光電亮度、抽蓄水力狀態隨小時聯動）、8 大能源別占比、備轉容量燈號、22 縣市再生能源分布圖層與 24 小時鴨子曲線播放拉軸。
+  - **能源轉型雙時空對比（`?tab=transition`）**：2014–2026 任意兩年拉簾／並排對比、發電結構堆疊面積圖、電力排碳係數曲線與 22 縣市再生能源排行。
+  - **機組除役與新商轉編年史（`?tab=chronicle`）**：16 筆核電除役、舊煤退場與燃氣／離岸風電／儲能商轉事件，火力電廠事件可一鍵連動 `/air` 檢視該區空品趨勢。
 
 ---
 
@@ -35,11 +38,16 @@
 │   ├── layout.tsx                    # 根版面配置、標準 Google Fonts <link> 與主站預設 Metadata
 │   ├── page.tsx                      # 首頁 /：《島嶼編年史》系列總入口（專屬 SEO 與 JSON-LD）
 │   ├── air/page.tsx                  # /air：VOL. 01《島嶼氣息》空品主站（專屬 SEO 與 JSON-LD）
-│   └── power/page.tsx                # /power：VOL. 02《島嶼電流》能源預覽頁（專屬 SEO 與 JSON-LD）
+│   └── power/page.tsx                # /power：VOL. 02《島嶼電流》正式上線主頁（WebApplication + Dataset JSON-LD）
 ├── components/                       # 瀏覽器端互動與視覺元件（皆具 'use client'）
 │   ├── ChronicleHeader.tsx           # 全站共用家族頂部導覽列（品牌縮圖、/ /air /power 與雙主題切換）
 │   ├── ChronicleHomeHub.tsx          # 首頁 /：《島嶼編年史》書冊櫥窗主介面
-│   ├── PowerGridPreview.tsx          # /power：《島嶼電流》發電結構預覽與路線圖元件
+│   ├── PowerAtlas.tsx                # /power：《島嶼電流》三主分頁互動工作區中樞
+│   ├── PowerTaiwanMap.tsx            # /power：臺灣 22 縣市與 21 座動態電力設施立體紙雕地圖
+│   ├── DuckCurveChart.tsx            # /power：24 小時日夜鴨子曲線與輪播控制元件
+│   ├── PowerTransitionPanel.tsx      # /power：2014–2026 能源轉型拉簾對比、堆疊面積圖、排碳係數與 22 縣市排行
+│   ├── PowerChroniclePanel.tsx       # /power：機組除役與新商轉編年史（含火力電廠一鍵跳轉 /air）
+│   ├── PowerGridPreview.tsx          # 相容轉接層（重新匯出 PowerAtlas）
 │   ├── AirQualityAtlas.tsx           # /air：《島嶼氣息》三主分頁狀態中樞、網址同步與頂部資料狀態條
 │   ├── HomeAirJournal.tsx            # 分頁一：今日空氣手札（4 合 1 體感地圖與縣市手札卡）
 │   ├── WatercolorMap.tsx             # 立體書紙雕臺灣 SVG 地圖引擎（含離島郵票與地標）
@@ -63,11 +71,12 @@
 │   ├── analytics.ts                  # 任期去大環境趨勢校正、季節對齊與污染成因推論
 │   ├── yearlyTrends.ts               # 歷年動態年份序列、null 缺值平滑曲線與高解析 PNG 匯出 SVG 產生器
 │   ├── powerPlantHistory.ts          # Step 6 火力電廠用煤減量摘要、主場／鄰近匹配與次 Y 軸年份對齊
+│   ├── power.ts                      # Step 7《島嶼電流》備轉燈號、鴨子曲線、設施動態換算與 22 縣市綠電內插
 │   ├── advocacy.ts                   # 環團事件查核驗證、2014–2026 編年史曲線、自動空品對照與聲量密度計算
 │   ├── map-geometry.ts               # taiwan-atlas TopoJSON 投影、固定 seed 手繪路徑與離島郵票
 │   ├── dataset.ts                    # 內建靜態 JSON 資料讀取層（支援 NEXT_PUBLIC_DATA_BASE_URL 抽離）
 │   ├── utils.ts                      # 樣式合併工具函式
-│   └── *.test.ts                     # node:test 單元測試套件（目前 51 項全數通過）
+│   └── *.test.ts                     # node:test 單元測試套件（涵蓋空品、電廠減煤與島嶼電流全邏輯）
 ├── public/
 │   ├── og-chronicle.png              # 首頁 /《島嶼編年史》主橫幅與 OG 封面圖
 │   ├── chronicle-icon.png            # 全站家族導覽列主品牌縮圖與 Favicon
@@ -80,7 +89,8 @@
 │       ├── daily/                    # 逐日多時段空品與風場快照（2025-12-10 等）
 │       ├── aggregates/               # 跨屆任期月報（terms_monthly.json）與歷年年度趨勢（yearly_trends.json）
 │       ├── factors/                  # 測站清單、電廠即時與 TEDS（sources_and_plants.json）＋歷年減煤（power_plant_history.json）
-│       └── events/                   # 臺灣各縣市環團空污發聲與抗議事件資料（advocacy_events.json）
+│       ├── events/                   # 臺灣各縣市環團空污發聲與抗議事件資料（advocacy_events.json）
+│       └── power/                    # Step 7《島嶼電流》即時發電（live.json）、24h 鴨子曲線（daily/）與能源轉型（history_mix.json）
 ├── scripts/                          # 離線資料建置與歷史 CSV 轉檔程式
 │   ├── build-seed-data.mjs           # 產製每日示範快照與因子 JSON
 │   ├── build-terms-data.mjs          # 產製 22 縣市跨三屆任期統計與歷年年度趨勢示範 JSON
@@ -157,6 +167,8 @@
 | **Step 5** | [臺灣各縣市環團空污事件時間軸](./steps/step-5-advocacy-events.md) | **已完成** | 整合於分頁三「首長任期與事件編年史」、預設中性任期色帶與選配政黨色帶、事件事實查核手札卡（自動對照 PM2.5／全臺相對位置／年增減）、跨任期聲量密度對照表與 GitHub 投稿補登 |
 | **Step 5.5** | [歷年年度空品趨勢複合圖](./steps/step-5.5-yearly-trends.md) | **已完成** | 分頁三「歷年年度趨勢」子檢視（`?tab=terms&sub=trends`）：資料驅動動態年份軸（2008–2026，相容往前擴充與 `null` 缺值）、雙國家 PM2.5 標準線（12.0／15.0）、全臺平均基準線、純年份客觀設計與一鍵匯出高解析 PNG 圖卡 |
 | **Step 6** | [火力電廠減煤、煤質改善與空品關聯對照](./steps/step-6-power-air-impact.md) | **已完成** | `power_plant_history.json`（台中／興達／大林／林口／麥寮 2014–2026 用煤量、推估排放量與四類里程碑）、分頁三歷年趨勢次 Y 軸用煤曲線與里程碑疊加、分頁二偵探面板電廠減煤手札卡與導流 `/power` |
+| **Step 7** | [VOL. 02《島嶼電流》全臺電力結構與能源轉型立體圖譜](./steps/step-7-island-power.md) | **已完成** | `/power` 正式上線三主分頁：動態風光水火紙雕地圖、備轉燈號與 24h 鴨子曲線播放、2014–2026 雙時空拉簾與電力排碳係數、22 縣市綠電排行、16 筆機組除役商轉編年史（火力電廠一鍵連動 `/air`） |
+| **Step 8** | [《島嶼電流》即時電力與能源轉型自動化資料管線](./steps/step-8-power-etl.md) | **待實作** | 擴充 Cloudflare Workers 每小時寫入 `data/power/live.json` 與 `daily/YYYY-MM-DD.json` 至 R2，並建立經濟部能源署歷年統計離線轉檔腳本 |
 
 ### 5.2 資料規格、長期 SEO 與視覺主題設計
 

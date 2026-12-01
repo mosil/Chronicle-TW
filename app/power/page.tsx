@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import React, { Suspense } from 'react';
-import PowerGridPreview from '@/components/PowerGridPreview';
+import PowerAtlas from '@/components/PowerAtlas';
 
 const SITE_URL = 'https://chronicle.tw';
 const PAGE_URL = `${SITE_URL}/power`;
-const PAGE_TITLE = '島嶼電流 — 臺灣能源發電結構與轉型時間軸（預覽版）';
+const PAGE_TITLE = '島嶼電流 — 臺灣電力結構、日夜鴨子曲線與能源轉型立體圖譜';
 const PAGE_DESCRIPTION =
-  '《島嶼編年史》VOL. 02 能源專冊預覽版：整理臺灣燃煤、燃氣、核能、風力、太陽能、水力與儲能發電結構比例，對照全臺 7 座主要火力電廠規模，並預告跨年度能源轉型拉簾與日夜鴨子曲線模組。';
+  '《島嶼編年史》VOL. 02《島嶼電流》正式上線：以離線立體紙雕地圖呈現全臺即時發電量、備轉容量燈號、24 小時日夜鴨子曲線、2014–2026 能源轉型雙時空拉簾、電力排碳係數與機組除役商轉編年史。';
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -15,12 +15,13 @@ export const metadata: Metadata = {
     '島嶼電流',
     '臺灣即時發電量',
     '臺灣能源結構',
-    '燃煤發電占比',
-    '燃氣發電',
-    '再生能源',
-    '太陽光電鴨子曲線',
-    '火力發電廠',
+    '日夜鴨子曲線',
+    '備轉容量率',
+    '離岸風電',
+    '太陽光電',
+    '電力排碳係數',
     '能源轉型',
+    '機組除役編年史',
     'Chronicle-TW',
   ],
   alternates: {
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
         url: '/og-power.png',
         width: 1200,
         height: 630,
-        alt: '島嶼電流 — 臺灣能源電流地圖與發電結構視覺化封面',
+        alt: '島嶼電流 — 臺灣電力結構與能源轉型立體紙雕圖譜封面',
       },
     ],
   },
@@ -54,27 +55,38 @@ const POWER_STRUCTURED_DATA = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': 'WebPage',
-      '@id': `${PAGE_URL}#webpage`,
-      name: '島嶼電流（Chronicle-TW VOL. 02 預覽版）',
+      '@type': 'WebApplication',
+      '@id': `${PAGE_URL}#webapp`,
+      name: '島嶼電流（Chronicle-TW VOL. 02）',
+      alternateName: '臺灣電力結構與能源轉型立體圖譜',
       url: PAGE_URL,
+      applicationCategory: 'EducationalApplication',
+      operatingSystem: 'Web',
       inLanguage: 'zh-Hant-TW',
+      isAccessibleForFree: true,
       description: PAGE_DESCRIPTION,
-      primaryImageOfPage: `${SITE_URL}/og-power.png`,
+      image: `${SITE_URL}/og-power.png`,
       isPartOf: {
         '@id': `${SITE_URL}/#website`,
       },
+      featureList: [
+        '全臺即時發電量、備轉容量率燈號與 8 大能源別占比手札',
+        '24 小時日夜鴨子曲線與動態立體紙雕風光水火電廠地圖',
+        '2014–2026 能源轉型雙時空拉簾、堆疊面積圖與電力排碳係數曲線',
+        '22 縣市再生能源裝置容量排行榜與機組除役／商轉編年史',
+      ],
     },
     {
       '@type': 'Dataset',
       '@id': `${PAGE_URL}#dataset`,
-      name: '臺灣電力發電結構比例與主要火力電廠概覽資料集',
+      name: '臺灣電力發電結構、日夜鴨子曲線與 2014–2026 能源轉型資料集',
       description:
-        '彙整台灣電力公司公開各機組發電量分類占比（燃氣、燃煤、太陽能、風力、水力、儲能與核能）及全臺 7 座主要火力發電廠裝置容量與轉型進程。',
+        '參考台灣電力公司即時各機組發電量開放資料與經濟部能源署能源統計年報，彙整全臺 8 大能源別即時配比、24 小時鴨子曲線、22 縣市再生能源分布、電力排碳係數與機組除役／新商轉紀錄。',
       url: PAGE_URL,
       inLanguage: 'zh-Hant-TW',
       license: 'https://data.gov.tw/license',
       isAccessibleForFree: true,
+      temporalCoverage: '2014/2026',
       spatialCoverage: {
         '@type': 'Place',
         name: '臺灣',
@@ -108,12 +120,12 @@ const POWER_STRUCTURED_DATA = {
 
 const SAFE_POWER_JSON_LD = JSON.stringify(POWER_STRUCTURED_DATA).replace(/</g, '\\u003c');
 
-function PowerPreviewFallback() {
+function PowerAtlasFallback() {
   return (
     <div className="walnut-desk-surface flex min-h-screen items-center justify-center px-6 text-[#FAF0DD]">
       <div className="text-center">
         <p className="font-serif text-xl font-bold text-[#F9EBD2]">島嶼電流</p>
-        <p className="mt-2 text-sm text-[#D5C3AA]">正在載入臺灣能源發電結構與電廠總覽…</p>
+        <p className="mt-2 text-sm text-[#D5C3AA]">正在載入臺灣電力結構與日夜鴨子曲線立體圖譜…</p>
       </div>
     </div>
   );
@@ -126,8 +138,8 @@ export default function PowerPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: SAFE_POWER_JSON_LD }}
       />
-      <Suspense fallback={<PowerPreviewFallback />}>
-        <PowerGridPreview />
+      <Suspense fallback={<PowerAtlasFallback />}>
+        <PowerAtlas />
       </Suspense>
     </>
   );

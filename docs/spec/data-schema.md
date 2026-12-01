@@ -17,8 +17,13 @@ public/data/
 ├── factors/
 │   ├── sources_and_plants.json       # 50 座測站座標屬性、7 座火力電廠與 22 縣市 TEDS 13.0 比例
 │   └── power_plant_history.json      # Step 6：5 座主要火力電廠 2014–2026 用煤量、排放量與減煤／煤質里程碑
-└── events/                           # 臺灣各縣市環團空污發聲與抗議事件時間軸
-    └── advocacy_events.json          # 經事實查核並附原始新聞網址之倡議事件清單
+├── events/                           # 臺灣各縣市環團空污發聲與抗議事件時間軸
+│   └── advocacy_events.json          # 經事實查核並附原始新聞網址之倡議事件清單
+└── power/                            # Step 7：VOL. 02《島嶼電流》全臺電力結構與轉型資料
+    ├── live.json                     # 即時總發電量、備轉容量燈號、8 大能源別占比與 21 座代表設施
+    ├── daily/
+    │   └── YYYY-MM-DD.json           # 單日 24 小時（00–23）逐時發電結構與日夜鴨子曲線
+    └── history_mix.json              # 2014–2026 歷年發電配比、電力排碳係數、22 縣市綠電與機組編年史
 ```
 
 > **正規化規則**：所有縣市名稱一律以「**臺**」字開頭正規化（臺北市、臺中市、臺南市、臺東縣），不得混用「台」字造成索引對不上的問題。
@@ -281,6 +286,12 @@ public/data/
 - **里程碑分類（`category`）**：固定為 `coal_cut`（減煤降載）、`coal_quality`（煤質改善）、`equipment`（環保設備）、`gas_shift`（以氣代煤）四類。
 - **缺值相容**：`annualCoalMt` 與 `annualEmissionKt` 均允許 `null`，若未來年度軸往前延伸早於電廠統計起點，次 Y 軸折線會自動斷點不報錯。
 
+### 2.8 `public/data/power/`（Step 7 VOL. 02《島嶼電流》電力與轉型資料）
+
+1. **`public/data/power/live.json`**：提供全臺即時發電總量（`totalGenerationMW`）、總負載（`totalLoadMW`）、備轉容量率（`reserveMarginPct`）、燈號（`green`／`yellow`／`orange`／`red`）、8 大能源別陣列（`gas`、`coal`、`solar`、`wind`、`hydro_pumped`、`cogen`、`storage`、`nuclear`），以及 21 座代表電力設施（含經緯度、`county`、`status`、`capacityMW`、`currentMW`、`loadPct` 與選配 `airLinkCounty`）。
+2. **`public/data/power/daily/YYYY-MM-DD.json`**：收納單日 24 筆逐時紀錄（`hour`: `"00"`..`"23"`），每筆涵蓋 `totalLoadMW`、`reserveMarginPct`、8 類能源 MW 與抽蓄水力狀態（`pumpedMode`: `"charging" | "discharging" | "standby"`），供前端計算淨負載（`totalLoadMW - solarMW - windMW`）並繪製臺灣日夜鴨子曲線。
+3. **`public/data/power/history_mix.json`**：收納 2014–2026 年全臺發電結構占比（`nuclearPct`、`coalPct`、`gasPct`、`renewablePct`、`otherPct`）、電力排碳係數（`carbonFactorKgPerKwh`）、`countyRenewables2014` 與 `countyRenewables2026`（全臺 22 縣市「臺」字正規化之光電／風力／水力 MW），以及 16 筆 `unitEvents`（含 `eventType`: `"commission" | "decommission"`、`capacityDeltaMW` 與火力電廠專屬 `airCounty` 跨冊連結）。
+
 ---
 
 ## 3. 公開透明的民眾體感與科學換算公式（`lib/healthMetrics.ts`）
@@ -334,4 +345,5 @@ $$\text{Score} = \text{clamp}\left(\text{round}(108 - \text{AQHI}_{\text{raw}} \
 1. **環境部環境資料開放平臺 — 空氣品質指標即時監測（`aqx_p_432`）**：每小時更新，提供全臺 70 餘座監測站 7 項污染物與風向風速。
 2. **環境部空氣品質監測網 — 歷年逐時與月報監測資料（2014–2026）**：支撐跨三屆任期統計、超標天數與全國／同空品區基準線。
 3. **環境部空氣污染物排放清冊（TEDS 13.0）**：提供各縣市點源（電廠／工廠）、線源（汽機車／柴油車）、面源（餐飲／營建／揚塵）之排放結構比例。
-4. **台灣電力公司 — 各機組即時發電量開放資料（`d006001/001.json`）**：免金鑰公開資料，每 10 分鐘更新，用於計算 7 座主要火力電廠運轉負載率。
+4. **台灣電力公司 — 各機組即時發電量開放資料（`d006001/001.json`）與今日電力資訊**：免金鑰公開資料，每 10 分鐘更新，用於計算火力電廠運轉負載率、全臺發電結構與備轉容量燈號。
+5. **經濟部能源署 — 能源統計年報與電力排碳係數公開統計**：支撐《島嶼電流》2014–2026 歷年發電結構演變、電力排碳係數（`kg CO₂e/kWh`）與各縣市再生能源裝置容量統計。
