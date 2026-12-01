@@ -1,27 +1,8 @@
 import type { Metadata } from 'next';
-import { Noto_Serif_TC, Noto_Sans_TC, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
-const notoSerifTC = Noto_Serif_TC({
-  subsets: ['latin'],
-  weight: ['500', '700'],
-  variable: '--font-serif-tc',
-  display: 'swap',
-});
-
-const notoSansTC = Noto_Sans_TC({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  variable: '--font-sans-tc',
-  display: 'swap',
-});
-
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-mono-data',
-  display: 'swap',
-});
+const GOOGLE_FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&display=swap';
 
 function resolveMetadataBase(): URL {
   const candidates = [process.env.NEXT_PUBLIC_SITE_URL, process.env.APP_URL];
@@ -180,10 +161,12 @@ const SAFE_JSON_LD = JSON.stringify(STRUCTURED_DATA).replace(/</g, '\\u003c');
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="zh-Hant"
-      className={`${notoSerifTC.variable} ${notoSansTC.variable} ${jetBrainsMono.variable}`}
-    >
+    <html lang="zh-Hant">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+      </head>
       <body
         suppressHydrationWarning
         className="min-h-screen bg-[#FAF6EE] text-[#2C2825] font-sans antialiased selection:bg-[#3E6B5C]/20 selection:text-[#2C2825]"

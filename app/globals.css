@@ -2,10 +2,16 @@
 @import "tw-animate-css";
 @custom-variant castle (&:where([data-world-theme="castlevania"], [data-world-theme="castlevania"] *));
 
+:root {
+  --font-serif-tc: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", Georgia, serif;
+  --font-sans-tc: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono-data: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 @theme inline {
-  --font-serif: var(--font-serif-tc), "Noto Serif TC", Georgia, serif;
-  --font-sans: var(--font-sans-tc), "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: var(--font-mono-data), "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: var(--font-serif-tc);
+  --font-sans: var(--font-sans-tc);
+  --font-mono: var(--font-mono-data);
 }
 
 /* Instantaneous theme swap: avoid mid-transition dark-on-dark text flash */
