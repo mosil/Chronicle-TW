@@ -212,38 +212,40 @@ public/data/
 }
 ```
 
-### 2.6 `public/data/events/advocacy_events.json`（Step 5 環團空污事件）
+### 2.6 `public/data/events/advocacy_events.json`（Step 5 環團空污與護樹事件，Schema v2.0）
 
-供分頁三「環團發聲與空品編年史」使用，每筆事件**強制要求可公開查證之原始新聞或官方新聞稿網址**，並支援單一環團篩選與選前 90 天標記。
+供 `/air` 分頁三「環團發聲與空品編年史」使用（目前已收錄 2015–2026 年跨 12 縣市、52 筆真實事件與 22 個指標環團／護樹團體）。為徹底杜絕模型憑空推估文章編號造成錯誤導向，**強制採用雙層查證欄位 `linkVerified` 與 `verifyKeywords`**：
 
 ```json
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "2.0",
+  "dataMode": "curated_verified_search",
+  "dataNotice": "本編年史收錄 2015–2026 年全臺 12 縣市、52 筆民間環保與護樹團體公開倡議事件，採雙層查證機制...",
   "lastReviewed": "2026-12-01",
   "events": [
     {
-      "id": "evt-2017-1217-kaohsiung-march",
+      "id": "evt-2017-1217-taichung-kaohsiung",
       "date": "2017-12-17",
       "county": "高雄市",
-      "termId": "2014-2018",
-      "title": "南部反空污大遊行（高雄場）",
-      "organizations": ["南部反空污大聯盟", "地球公民基金會", "要健康婆婆媽媽團"],
-      "category": "遊行抗議",
-      "targetLevel": "中央與地方並陳",
-      "daysBeforeElection": 342,
-      "isPreElection90d": false,
-      "summary": "環團與市民訴求興達電廠燃煤機組除役、國營事業減排與固定污染源加嚴標準。",
-      "sources": [
-        {
-          "publisher": "公視新聞網",
-          "title": "南部反空污大遊行登場 訴求減煤與健康權",
-          "url": "https://news.pts.org.tw/..."
-        }
-      ]
+      "title": "1217 南部反空污大遊行高雄場要求興達燃煤除役",
+      "eventType": "protest",
+      "groups": ["南部反空污大聯盟", "地球公民基金會", "要健康婆婆媽媽團", "台灣健康空氣行動聯盟"],
+      "targets": ["central_gov", "local_gov", "facility"],
+      "isPreElection": false,
+      "summary": "高雄同步舉辦 1217 南部反空污大遊行，提出興達燃煤電廠除役期程、中鋼煤礦砂室內堆置與國營企業排放減量等具體訴求。",
+      "sourceName": "公視新聞／中央社檢索",
+      "sourceUrl": "https://www.google.com/search?q=(site%3Ae-info.org.tw%20OR%20site%3Anews.pts.org.tw%20OR%20site%3Acoolloud.org.tw%20OR%20site%3Acna.com.tw)%202017%20%E9%AB%98%E9%9B%84%E5%B8%82%201217%20%E5%8D%97%E9%83%A8%E5%8F%8D%E7%A9%BA%E6%B1%A1%20%E8%88%88%E9%81%94",
+      "linkVerified": false,
+      "verifyKeywords": ["1217", "南部反空污", "興達"]
     }
   ]
 }
 ```
+
+- **`linkVerified: boolean`（必填）**：
+  - `true`：僅限已經實際查核且通過 `npm run verify:links`（HTTP `200` ＋ `<title>` 包含至少一個 `verifyKeywords`）之單篇公開新聞直連網址。
+  - `false`：採精準媒體站內檢索連結（鎖定 `e-info.org.tw`、`news.pts.org.tw`、`coolloud.org.tw`、`cna.com.tw`），**嚴禁填入未實測的 `/node/<id>` 或 `/article/<id>` 推測網址**。
+- **`verifyKeywords?: string[]`（選填，建議必填）**：供 `scripts/verify-advocacy-links.mjs` 驗證新聞網頁標題相關性，亦供前端 `buildMediaSearchUrl()` 組合精準檢索詞。
 
 ### 2.7 `public/data/factors/power_plant_history.json`（Step 6 火力電廠減煤與煤質改善）
 

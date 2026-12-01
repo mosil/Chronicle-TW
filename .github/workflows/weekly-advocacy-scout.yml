@@ -1,0 +1,85 @@
+name: Weekly Advocacy News Scout
+
+on:
+  schedule:
+    # 每週一臺灣時間上午 09:00（UTC 01:00）自動採集公開新聞草案
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  scout-news:
+    name: 採集本週環團空污與護樹公開新聞草案
+    runs-on: ubuntu-latest
+    steps:
+      - name: 檢出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 執行現有編年史連結真實性查核
+        run: npm run verify:links
+
+      - name: 採集公開 RSS 並產出待審核 Markdown 草案（絕不自動修改正式資料檔）
+        run: node scripts/scout-advocacy-news.mjs --out scout-report.md
+
+      - name: 建立或更新 GitHub Issue 供人工審核補登
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const body = fs.readFileSync('scout-report.md', 'utf8');
+            const labelName = 'advocacy-scout';
+            const today = new Date().toISOString().slice(0, 10);
+            const title = `[每週新聞採集草案] 環團空污與護樹公開報導待審核（${today}）`;
+
+            try {
+              await github.rest.issues.getLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: labelName,
+              });
+            } catch {
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: labelName,
+                color: 'B68438',
+                description: '每週公開 RSS 自動採集之環團空污事件待人工審核草案',
+              });
+            }
+
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: labelName,
+              per_page: 5,
+            });
+
+            if (existing.data.length > 0) {
+              const target = existing.data[0];
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: target.number,
+                title,
+                body,
+              });
+              core.info(`已更新既有待審核 Issue #${target.number}`);
+            } else {
+              const created = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: [labelName],
+              });
+              core.info(`已建立新待審核 Issue #${created.data.number}`);
+            }

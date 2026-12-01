@@ -18,7 +18,7 @@
   - `hooks/`：共用 React Hooks（`useWorldTheme.ts`、`use-mobile.ts`）
   - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`powerPlantHistory.ts`、`power.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
   - `public/`：品牌與分享圖（`og-chronicle.png`、`chronicle-icon.png`、`og-cover.jpg`、`app-icon.jpg`、`og-power.png`）、`robots.txt`、`sitemap.xml`，以及 `public/data/` 靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`、`events/`、`power/`）
-  - `scripts/`：離線資料建置與官方歷年 CSV 清洗轉檔程式（`build-seed-data.mjs`、`build-terms-data.mjs`、`import-moenv-history.mjs`、`import-power-history.mjs`）
+  - `scripts/`：離線資料建置、官方歷年 CSV 清洗轉檔、真實連結查核與每週新聞採集程式（`build-seed-data.mjs`、`build-terms-data.mjs`、`import-moenv-history.mjs`、`import-power-history.mjs`、`verify-advocacy-links.mjs`、`scout-advocacy-news.mjs`）
   - `workers/air-cron/`：獨立純 Cloudflare Workers 定期排程子專案（同步環境部空品與台電即時電力雙管線，採獨立錯誤隔離；含 `wrangler.toml`、`wrangler.toml.example`、`src/index.ts`；已於根目錄 `tsconfig.json` `exclude` 隔離，不影響 Next.js 建置）
   - `docs/spec/`：分階段與分主題之完整系統規格書（含 `seo.md` 長期 SEO 規範）
   - `.agents/skills/env-check/SKILL.md`：跨電腦安全透明環境檢查指南
@@ -43,10 +43,14 @@
    - 本專案原始碼採 **MIT License**；新增任何相依套件前須確認授權與 MIT 相容（MIT、ISC、Apache-2.0、BSD），禁止引入 GPL 套件。
    - 政府開放資料須註明出處並遵守「政府資料開放授權條款-第 1 版 (OGDL 1.0)」。
    - **嚴禁**在程式碼、設定檔（含 `workers/air-cron/wrangler.toml`）、規格書或 Git 提交紀錄中寫入任何真實 `account_id`、API Key、私鑰或機密憑證；範例設定一律僅放置於 `.env.example`（留空或假字串）。
-6. **環境操作透明原則**：
+6. **禁止模型憑空推估新聞文章 ID 網址（事實查核鐵則）**：
+   - 編輯或新增 `public/data/events/advocacy_events.json` 時，**嚴禁憑空推測單篇新聞編號網址**（如 `/node/112299`、`/article/335449`、`/.../201712170123.aspx`）。
+   - 凡未經實測 HTTP 200 與標題關鍵詞比對之事件，一律須標記 `linkVerified: false` 並採用 `buildMediaSearchUrl()` 媒體站內檢索連結；僅於通過 `npm run verify:links` 驗證後方可標註 `linkVerified: true`。
+   - `.github/workflows/weekly-advocacy-scout.yml` 採集之公開 RSS 草案僅能建立或更新 GitHub Issue 供維護者人工複核，**嚴禁自動覆寫正式 JSON 檔**。
+7. **環境操作透明原則**：
    - 協助開發者於新電腦檢查或建立開發環境時，必須先執行純唯讀檢查並列出完整計畫，**未經使用者明確確認前不得自動安裝套件或修改系統設定**。
-7. **驗證紀律**：
-   - 若涉及邏輯或介面變更，送出前須執行單元測試（`npx --yes tsx --test lib/*.test.ts` 或對應 `bun test`）、型別與靜態匯出建置（`npm run build` / `bun run build`，確認 `out/` 順利產出）與程式碼規範檢查（`npm run lint`）。
+8. **驗證紀律**：
+   - 若涉及邏輯或介面變更，送出前須執行連結查核（`npm run verify:links`）、單元測試（`npx --yes tsx --test lib/*.test.ts` 或對應 `bun test`）、型別與靜態匯出建置（`npm run build` / `bun run build`，確認 `out/` 順利產出）與程式碼規範檢查（`npm run lint`）。
 
 ---
 

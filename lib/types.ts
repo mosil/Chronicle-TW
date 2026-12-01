@@ -238,6 +238,10 @@ export interface AdvocacyEventRecord {
   summary: string;
   sourceName: string;
   sourceUrl: string;
+  /** true = 已經實測驗證 HTTP 200 與標題吻合之單篇直連網址；false = 採精準媒體站內檢索連結 */
+  linkVerified: boolean;
+  /** 供自動化連結查核程式比對新聞標題之關鍵詞 */
+  verifyKeywords?: string[];
 }
 
 export interface AdvocacyEventsFile {

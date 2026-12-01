@@ -15,6 +15,7 @@ import {
   Newspaper,
   RotateCcw,
   Scale,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -26,7 +27,8 @@ import {
   TERM_BANDS_META,
   buildCountyChronicleSeries,
   buildGitHubIssueSubmissionUrl,
-  collectAdvocacyGroups,
+  buildMediaSearchUrl,
+  collectAdvocacyGroupCounts,
   computeEventAirQualityCrossRef,
   computeTermAdvocacyDensity,
   dateToTimelineFraction,
@@ -71,7 +73,20 @@ const PRE_ELECTION_OPTIONS: { id: PreElectionFilterMode; label: string }[] = [
   { id: 'only', label: '僅看選前 90 天' },
 ];
 
-const REPRESENTATIVE_COUNTIES = ['高雄市', '臺中市', '臺北市', '彰化縣', '雲林縣', '屏東縣'];
+const REPRESENTATIVE_COUNTIES = [
+  '臺中市',
+  '高雄市',
+  '臺北市',
+  '新北市',
+  '基隆市',
+  '桃園市',
+  '彰化縣',
+  '雲林縣',
+  '嘉義市',
+  '臺南市',
+  '屏東縣',
+  '花蓮縣',
+];
 
 function EventTypeIcon({
   type,
@@ -117,15 +132,17 @@ export default function AdvocacyChroniclePanel({
     return map;
   }, [verifiedEvents]);
 
-  // All NGO groups active in current county (or nationwide fallback)
-  const countyGroups = useMemo(() => {
-    const local = collectAdvocacyGroups(verifiedEvents, selectedCounty);
-    return local.length > 0 ? local : collectAdvocacyGroups(verifiedEvents, 'all');
+  // All NGO groups active in current county with counts (or nationwide fallback)
+  const countyGroupCounts = useMemo(() => {
+    const local = collectAdvocacyGroupCounts(verifiedEvents, selectedCounty);
+    return local.length > 0 ? local : collectAdvocacyGroupCounts(verifiedEvents, 'all');
   }, [verifiedEvents, selectedCounty]);
 
   // Ensure selectedGroup resets gracefully if county switches to one without that group
   const effectiveGroup =
-    selectedGroup === 'all' || countyGroups.includes(selectedGroup) ? selectedGroup : 'all';
+    selectedGroup === 'all' || countyGroupCounts.some((g) => g.name === selectedGroup)
+      ? selectedGroup
+      : 'all';
 
   const filteredEvents = useMemo(
     () =>
@@ -508,12 +525,14 @@ export default function AdvocacyChroniclePanel({
               data-testid="filter-group-select"
               value={effectiveGroup}
               onChange={(e) => setSelectedGroup(e.target.value)}
-              className="max-w-[200px] rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-xs text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4E4068] castle:bg-[#191426] castle:text-[#F0E8D8]"
+              className="max-w-[240px] rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-xs text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4E4068] castle:bg-[#191426] castle:text-[#F0E8D8]"
             >
-              <option value="all">全部環保團體</option>
-              {countyGroups.map((g) => (
-                <option key={g} value={g}>
-                  {g}
+              <option value="all">
+                全部環保團體（本縣市 {eventCountByCounty[selectedCounty] ?? 0} 筆）
+              </option>
+              {countyGroupCounts.map((g) => (
+                <option key={g.name} value={g.name}>
+                  {g.name}（{g.count} 筆）
                 </option>
               ))}
             </select>
@@ -1147,25 +1166,63 @@ export default function AdvocacyChroniclePanel({
                 </div>
               </div>
 
-              {/* Verifiable Original News Link */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DFD1B8] bg-[#FAF4E8] px-3 py-2 text-xs castle:border-[#4A3C63] castle:bg-[#161124]">
-                <span className="inline-flex items-center gap-1.5 text-[#5C4B3B] castle:text-[#BEB2D1]">
-                  <ShieldCheck className="h-4 w-4 text-[#2B6649] castle:text-[#5FD9A6]" aria-hidden="true" />
+              {/* Verifiable Original News Link (Dual-Tier: Direct Verified vs. Trusted Media Search) */}
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DFD1B8] bg-[#FAF4E8] px-3 py-2 text-xs castle:border-[#4A3C63] castle:bg-[#161124]"
+                data-testid="factcheck-source-bar"
+                data-link-verified={activeEvent.linkVerified ? 'true' : 'false'}
+              >
+                <span className="inline-flex flex-wrap items-center gap-1.5 text-[#5C4B3B] castle:text-[#BEB2D1]">
+                  {activeEvent.linkVerified ? (
+                    <ShieldCheck
+                      className="h-4 w-4 shrink-0 text-[#2B6649] castle:text-[#5FD9A6]"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Search
+                      className="h-4 w-4 shrink-0 text-[#8A5A1A] castle:text-[#E5C17A]"
+                      aria-hidden="true"
+                    />
+                  )}
                   <span>公開新聞出處：</span>
                   <strong className="text-[#332419] castle:text-[#F5EFE2]">
                     {activeEvent.sourceName}
                   </strong>
+                  <span
+                    data-testid="factcheck-link-tier-badge"
+                    className={
+                      activeEvent.linkVerified
+                        ? 'rounded border border-[#2B6649]/35 bg-[#E6F4EC] px-1.5 py-0.5 text-[10px] font-semibold text-[#1F543A] castle:border-[#5FD9A6]/45 castle:bg-[#143328] castle:text-[#7CE8B9]'
+                        : 'rounded border border-[#C8A66E]/60 bg-[#F5EAD2] px-1.5 py-0.5 text-[10px] font-semibold text-[#6E4912] castle:border-[#8D7142]/60 castle:bg-[#292014] castle:text-[#E8C984]'
+                    }
+                  >
+                    {activeEvent.linkVerified ? '實測直連驗證' : '媒體站內檢索'}
+                  </span>
                 </span>
-                <a
-                  href={activeEvent.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="factcheck-source-link"
-                  className="inline-flex items-center gap-1 font-semibold text-[#9A3412] hover:underline castle:text-[#F2D591]"
-                >
-                  <span>開啟原始新聞查證</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
+                {activeEvent.linkVerified ? (
+                  <a
+                    href={activeEvent.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="factcheck-source-link"
+                    className="inline-flex items-center gap-1 font-semibold text-[#2B6649] hover:underline castle:text-[#5FD9A6]"
+                  >
+                    <span>開啟原始新聞查證</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <a
+                    href={buildMediaSearchUrl(activeEvent)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="factcheck-source-link"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#C9B391] bg-[#FFFBF2] px-2 py-0.5 font-semibold text-[#7A3F13] hover:bg-[#F3E7D2] transition-colors castle:border-[#6A5785] castle:bg-[#241B38] castle:text-[#F2D591] castle:hover:bg-[#31244A]"
+                  >
+                    <Search className="h-3 w-3" aria-hidden="true" />
+                    <span>檢索原始公開報導</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                )}
               </div>
             </div>
 

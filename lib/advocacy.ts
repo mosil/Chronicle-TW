@@ -254,12 +254,55 @@ export function parseIsoDateUtcMs(dateStr: string): number {
   return dt.getTime();
 }
 
+export const TRUSTED_MEDIA_SEARCH_SITES = [
+  'e-info.org.tw',
+  'news.pts.org.tw',
+  'coolloud.org.tw',
+  'cna.com.tw',
+] as const;
+
+const GUESSED_ARTICLE_ID_PATTERNS: RegExp[] = [
+  /e-info\.org\.tw\/node\/\d+/i,
+  /news\.pts\.org\.tw\/article\/\d+/i,
+  /cna\.com\.tw\/news\/[a-z]+\/\d{8,}\.aspx/i,
+  /cet-taiwan\.org\/node\/\d+/i,
+  /coolloud\.org\.tw\/node\/\d+/i,
+  /twreporter\.org\/a\/[^/?#]+/i,
+];
+
+/**
+ * Detects whether a URL points to a specific article-ID path that must never be
+ * used unless live-verified (`linkVerified: true`).
+ */
+export function hasGuessedArticleIdUrl(url: string): boolean {
+  return GUESSED_ARTICLE_ID_PATTERNS.some((pattern) => pattern.test(url));
+}
+
+/**
+ * Builds a precise, verifiable media site-restricted search URL across trusted
+ * Taiwanese public/environmental news outlets so users always reach authentic coverage
+ * without risking broken or hallucinated article IDs.
+ */
+export function buildMediaSearchUrl(
+  event: Pick<AdvocacyEventRecord, 'date' | 'title' | 'county' | 'verifyKeywords'>
+): string {
+  const year = event.date.slice(0, 4);
+  const siteFilter = TRUSTED_MEDIA_SEARCH_SITES.map((s) => `site:${s}`).join(' OR ');
+  const keywordTerms =
+    Array.isArray(event.verifyKeywords) && event.verifyKeywords.length > 0
+      ? event.verifyKeywords.slice(0, 3).join(' ')
+      : event.title.slice(0, 18);
+  const query = `(${siteFilter}) ${year} ${event.county} ${keywordTerms}`.trim();
+  return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+}
+
 /**
  * Validates that an advocacy event satisfies strict fact-checking & schema rules:
  * - Valid YYYY-MM-DD date
  * - Canonical 臺 county spelling
  * - Valid eventType, non-empty groups, valid targets
- * - Valid https:// verifiable source URL
+ * - Explicit boolean linkVerified flag
+ * - Valid https:// verifiable source URL (and no unverified guessed article IDs)
  */
 export function validateAdvocacyEvent(event: AdvocacyEventRecord): {
   valid: boolean;
@@ -284,12 +327,23 @@ export function validateAdvocacyEvent(event: AdvocacyEventRecord): {
     errors.push('訴求對象 targets 包含無效值或為空');
   }
   if (typeof event.isPreElection !== 'boolean') errors.push('isPreElection 須為布林值');
+  if (typeof event.linkVerified !== 'boolean') errors.push('linkVerified 須為布林值');
+  if (
+    event.verifyKeywords !== undefined &&
+    (!Array.isArray(event.verifyKeywords) ||
+      event.verifyKeywords.some((k) => typeof k !== 'string' || !k.trim()))
+  ) {
+    errors.push('verifyKeywords 若填寫須為非空字串陣列');
+  }
   if (!event.summary || !event.summary.trim()) errors.push('缺少事件摘要');
   if (!event.sourceName || !event.sourceName.trim()) errors.push('缺少新聞來源名稱');
   try {
     const parsed = new URL(event.sourceUrl);
     if (parsed.protocol !== 'https:') {
       errors.push('原始新聞網址必須為 https:// 加密協定');
+    }
+    if (event.linkVerified === false && hasGuessedArticleIdUrl(event.sourceUrl)) {
+      errors.push('未實測驗證之事件禁止填入單篇新聞 ID 網址，應改採媒體站內檢索連結');
     }
   } catch {
     errors.push('原始新聞網址格式無效');
@@ -658,13 +712,19 @@ export function computeTermAdvocacyDensity(
   });
 }
 
+export interface AdvocacyGroupCount {
+  name: string;
+  count: number;
+}
+
 /**
- * Returns sorted unique NGO names across events (optionally scoped to a county).
+ * Returns sorted NGO names with event counts (optionally scoped to a county),
+ * ordered by event count descending then zh-Hant collation.
  */
-export function collectAdvocacyGroups(
+export function collectAdvocacyGroupCounts(
   events: AdvocacyEventRecord[],
   county?: string | 'all'
-): string[] {
+): AdvocacyGroupCount[] {
   const normalizedCounty = county && county !== 'all' ? normalizeCountyName(county) : 'all';
   const countMap = new Map<string, number>();
   for (const ev of events) {
@@ -677,7 +737,17 @@ export function collectAdvocacyGroups(
   }
   return Array.from(countMap.entries())
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant'))
-    .map(([name]) => name);
+    .map(([name, count]) => ({ name, count }));
+}
+
+/**
+ * Returns sorted unique NGO names across events (optionally scoped to a county).
+ */
+export function collectAdvocacyGroups(
+  events: AdvocacyEventRecord[],
+  county?: string | 'all'
+): string[] {
+  return collectAdvocacyGroupCounts(events, county).map((g) => g.name);
 }
 
 /**
