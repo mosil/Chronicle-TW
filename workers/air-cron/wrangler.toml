@@ -1,0 +1,26 @@
+# ==============================================================================
+# 島嶼氣息（Chronicle-TW）Cloudflare Workers 定時排程設定檔
+#
+# 資安規範（供 Cloudflare Workers Builds 連動 GitHub 全雲端部署）：
+# 1. 本檔案嚴禁寫入 `account_id` 或任何真實 API 金鑰。
+# 2. 環境部金鑰 `MOENV_API_KEY` 請於 Cloudflare Workers 後台以加密 Secret 注入。
+# ==============================================================================
+
+name = "chronicle-tw-air-cron"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+
+[triggers]
+# 1. "15 * * * *" ：每小時第 15 分同步環境部即時空品（aqx_p_432）與台電即時發電量
+# 2. "30 1 1 * *" ：每月 1 日 UTC 01:30（臺灣時間 09:30）彙整上月資料至任期月報與歷年年度趨勢
+crons = ["15 * * * *", "30 1 1 * *"]
+
+[[r2_buckets]]
+binding = "AIR_DATA"
+bucket_name = "chronicle-tw-air-data"
+
+[vars]
+MOENV_DATASET_ID = "aqx_p_432"
+MOENV_API_BASE = "https://data.moenv.gov.tw/api/v2"
+TAIPOWER_GENARY_URL = "https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json"
+DATA_PREFIX = "data"

@@ -6,10 +6,10 @@ coverage/
 dist-r2/
 .wrangler/
 
-# 獨立 Cloudflare Workers 目錄與私密設定（僅保留 .example 納入版控）
+# 獨立 Cloudflare Workers 本機暫存與私密設定（wrangler.toml 不含金鑰與 account_id，可納入雲端部署版控）
 workers/air-cron/node_modules/
 workers/air-cron/.wrangler/
-workers/air-cron/wrangler.toml
+workers/air-cron/.dev.vars
 
 # 本機原始大型 CSV 與未公開私有文件
 raw_data/
