@@ -1,18 +1,21 @@
-# 「島嶼氣息」系統規格書總覽
+# 《島嶼編年史（Chronicle-TW）》系統規格書總覽
 
-> **專案名稱**：島嶼氣息 — 臺灣空品立體紙雕視覺化與時空比對平台
+> **系列定位**：《島嶼編年史（Chronicle-TW）》— 臺灣公共數據立體書視覺化系列（首頁 `/` 總入口、`VOL. 01 島嶼氣息` `/air`、`VOL. 02 島嶼電流` `/power`）
 > **語言規範**：全專案規格書、介面文案、程式註解與討論回覆，一律使用**臺灣正體中文慣用詞**。
 > **授權模式**：雙軌授權（原始碼與原創向量插畫採 MIT License；政府開放資料依「政府資料開放授權條款-第 1 版 (OGDL 1.0)」標註出處）。
 
 ---
 
-## 1. 專案願景與核心價值
+## 1. 專案願景與多專頁系列架構
 
-「島嶼氣息」是一套結合**工藝美學視覺化**與**嚴謹環境資料分析**的臺灣空氣品質互動平台，讓一般民眾與專業研究者都能在同一張立體書紙雕臺灣地圖上，看懂當下呼吸體感、追查污染成因，並以去大環境趨勢的客觀方法檢視跨屆施政與公民倡議脈絡。
+《島嶼編年史（Chronicle-TW）》是一套結合**立體書紙雕工藝美學**、**暖光紙雕 ⇄ 惡靈風雙世界觀**與**嚴謹公共環境數據分析**的臺灣互動圖誌平台，目前已規劃並上線三大核心路由：
 
-- **生活有感（分頁一：今日空氣手札）**：以加拿大官方 AQHI、好空氣 0–100 分、Berkeley Earth 等效吸菸支數與四大生活行動紅綠燈，將艱澀的化學數值翻譯成一般人三秒讀懂的出門建議。
-- **專業溯源（分頁二：專業參數與成因偵探）**：完整呈現 7 項化學指標（AQI、PM2.5、PM10、O3、NO2、SO2、CO）、單時／並排／拉簾雙時空對比、50 座代表測站屬性，以及結合 TEDS 13.0 排放清冊與 7 座火力電廠上風處關聯的「污染成因偵探面板」。
-- **客觀檢視（分頁三：首長任期與事件編年史）**：整合「跨屆任期地圖對決」（支援民眾體感與專業統計雙視角、全國／同空品區基準校正與季節同期對齊）、「歷年年度趨勢」（Step 5.5 動態年份複合長條折線圖、雙國家 PM2.5 標準線與高解析圖卡匯出）與「環團發聲與空品編年史」（Step 5）。
+- **系列入口（`/`，《島嶼編年史》）**：胡桃木桌立體書櫥窗，總覽全系列已上線與企劃中之公共數據專冊。
+- **VOL. 01《島嶼氣息》（`/air`）**：完整承載臺灣 22 縣市空氣品質視覺化與時空比對平台：
+  - **生活有感（分頁一：今日空氣手札）**：加拿大官方 AQHI、好空氣 0–100 分、Berkeley Earth 等效吸菸支數與四大生活行動紅綠燈。
+  - **專業溯源（分頁二：專業參數與成因偵探）**：7 項化學指標、單時／並排／拉簾雙時空對比、50 座測站屬性、TEDS 13.0、7 座火力電廠上風處關聯與 **Step 6 鄰近火力電廠減煤／煤質改善手札卡**。
+  - **客觀檢視（分頁三：首長任期與事件編年史）**：整合「跨屆任期地圖對決」、「歷年年度趨勢（含 Step 6 火力電廠用煤量次 Y 軸與分類里程碑疊加）」與「環團發聲與空品編年史」。
+- **VOL. 02《島嶼電流》（`/power`，預覽版）**：展示臺灣發電結構比例（燃氣／燃煤／太陽能／風力／水力／儲能／核能）、7 座主要火力電廠規模概覽，並預告跨年度能源轉型拉簾與日夜鴨子曲線路線圖。
 
 ---
 
@@ -27,45 +30,56 @@
 │   └── skills/
 │       └── env-check/
 │           └── SKILL.md              # 跨電腦安全透明環境檢查與啟動指南
-├── app/                              # Next.js 15 App Router 進入點
-│   ├── globals.css                   # Tailwind CSS v4 樣式、木桌舞台與紙雕動畫定義
-│   ├── layout.tsx                    # 根版面配置、臺灣正體字型載入與 OpenGraph 資訊
-│   └── page.tsx                      # 首頁伺服器元件（以 <Suspense> 包裹互動地圖主體）
+├── app/                              # Next.js 15 App Router 多專頁進入點（純靜態匯出 output: 'export'）
+│   ├── globals.css                   # Tailwind CSS v4 樣式、木桌舞台與紙雕／惡靈風主題變數
+│   ├── layout.tsx                    # 根版面配置、標準 Google Fonts <link> 與主站預設 Metadata
+│   ├── page.tsx                      # 首頁 /：《島嶼編年史》系列總入口（專屬 SEO 與 JSON-LD）
+│   ├── air/page.tsx                  # /air：VOL. 01《島嶼氣息》空品主站（專屬 SEO 與 JSON-LD）
+│   └── power/page.tsx                # /power：VOL. 02《島嶼電流》能源預覽頁（專屬 SEO 與 JSON-LD）
 ├── components/                       # 瀏覽器端互動與視覺元件（皆具 'use client'）
-│   ├── AirQualityAtlas.tsx           # 全站三主分頁狀態中樞、網址同步與頂部資料狀態條
+│   ├── ChronicleHeader.tsx           # 全站共用家族頂部導覽列（品牌縮圖、/ /air /power 與雙主題切換）
+│   ├── ChronicleHomeHub.tsx          # 首頁 /：《島嶼編年史》書冊櫥窗主介面
+│   ├── PowerGridPreview.tsx          # /power：《島嶼電流》發電結構預覽與路線圖元件
+│   ├── AirQualityAtlas.tsx           # /air：《島嶼氣息》三主分頁狀態中樞、網址同步與頂部資料狀態條
 │   ├── HomeAirJournal.tsx            # 分頁一：今日空氣手札（4 合 1 體感地圖與縣市手札卡）
 │   ├── WatercolorMap.tsx             # 立體書紙雕臺灣 SVG 地圖引擎（含離島郵票與地標）
 │   ├── SwipeComparisonStage.tsx      # 黃銅拉簾滑桿對比舞台
 │   ├── ComparisonHoverCard.tsx       # 零版面位移（Zero-CLS）同步差異對比卡
 │   ├── TimeControlBar.tsx            # 有效時間防呆選擇器與 24 小時播放控制列
 │   ├── LegendBar.tsx                 # 雙色階與民眾好空氣分數色階圖例
-│   ├── PollutionSourceDetective.tsx  # 分頁二：TEDS 排放結構、24h 曲線與上風處電廠偵探面板
+│   ├── PollutionSourceDetective.tsx  # 分頁二：TEDS 排放結構、24h 曲線、電廠溯源與 Step 6 減煤手札卡
 │   ├── MayoralTermDuel.tsx           # 分頁三（子頁籤一）：跨屆任期地圖對決（雙視角、全國基準校正與排行）
-│   ├── YearlyTrendsPanel.tsx         # 分頁三（子頁籤二）：歷年年度趨勢複合圖（動態年份、雙標準線與 PNG 匯出）
+│   ├── YearlyTrendsPanel.tsx         # 分頁三（子頁籤二）：歷年年度趨勢複合圖（含 Step 6 電廠用煤疊加）
 │   ├── AdvocacyChroniclePanel.tsx    # 分頁三（子頁籤三）：環團空污發聲與空品編年史（時間軸、查核卡與聲量密度表）
 │   └── DataSourcesModal.tsx          # 第三層透明度：資料來源、官方網址與科學公式手札
 ├── hooks/
+│   ├── useWorldTheme.ts              # 跨頁共用暖光紙雕 ⇄ 惡靈風雙主題同步 Hook
 │   └── use-mobile.ts                 # 響應式裝置寬度判斷 Hook
 ├── lib/                              # 純 TypeScript 資料處理、幾何投影與科學換算模組
-│   ├── types.ts                      # 全站型別定義（空品、測站、任期、生活指標、世界觀主題、環團事件、年度趨勢）
+│   ├── types.ts                      # 全站型別定義（空品、測站、任期、生活指標、主題、事件、年度趨勢、電廠減煤）
 │   ├── themes.ts                     # 多世界觀主題登錄層（暖光紙雕／惡靈風色階、生態／靈體分級與語彙）
 │   ├── air-quality.ts                # 色階分級、有效時段防呆、網址參數雙向序列化
 │   ├── healthMetrics.ts              # AQHI、好空氣分數、等效吸菸支數與生活紅綠燈公式
 │   ├── analytics.ts                  # 任期去大環境趨勢校正、季節對齊與污染成因推論
 │   ├── yearlyTrends.ts               # 歷年動態年份序列、null 缺值平滑曲線與高解析 PNG 匯出 SVG 產生器
+│   ├── powerPlantHistory.ts          # Step 6 火力電廠用煤減量摘要、主場／鄰近匹配與次 Y 軸年份對齊
 │   ├── advocacy.ts                   # 環團事件查核驗證、2014–2026 編年史曲線、自動空品對照與聲量密度計算
 │   ├── map-geometry.ts               # taiwan-atlas TopoJSON 投影、固定 seed 手繪路徑與離島郵票
-│   ├── dataset.ts                    # 內建靜態 JSON 資料讀取層
+│   ├── dataset.ts                    # 內建靜態 JSON 資料讀取層（支援 NEXT_PUBLIC_DATA_BASE_URL 抽離）
 │   ├── utils.ts                      # 樣式合併工具函式
-│   └── *.test.ts                     # node:test 單元測試套件（目前 47 項全數通過）
+│   └── *.test.ts                     # node:test 單元測試套件（目前 51 項全數通過）
 ├── public/
-│   ├── robots.txt                    # 搜尋引擎檢索規範與 Sitemap 指標
-│   ├── sitemap.xml                   # 網站地圖（涵蓋首頁、三大主分頁與子檢視）
+│   ├── og-chronicle.png              # 首頁 /《島嶼編年史》主橫幅與 OG 封面圖
+│   ├── chronicle-icon.png            # 全站家族導覽列主品牌縮圖與 Favicon
+│   ├── og-cover.jpg / app-icon.jpg   # /air《島嶼氣息》專屬 OG 封面圖與備援圖示
+│   ├── og-power.png                  # /power《島嶼電流》專屬封面與 OG 分享圖
+│   ├── robots.txt                    # 搜尋引擎檢索規範（指向 https://chronicle.tw/sitemap.xml）
+│   ├── sitemap.xml                   # 多專頁網站地圖（/、/air、/power）
 │   └── data/                         # 靜態預聚合 JSON 資料（免後端即可開箱即用）
 │       ├── index.json                # 資料模式（seed/live）、有效時段清單、書籤與任期設定
 │       ├── daily/                    # 逐日多時段空品與風場快照（2025-12-10 等）
 │       ├── aggregates/               # 跨屆任期月報（terms_monthly.json）與歷年年度趨勢（yearly_trends.json）
-│       ├── factors/                  # 測站清單、7 座電廠與 TEDS 13.0 比例（sources_and_plants.json）
+│       ├── factors/                  # 測站清單、電廠即時與 TEDS（sources_and_plants.json）＋歷年減煤（power_plant_history.json）
 │       └── events/                   # 臺灣各縣市環團空污發聲與抗議事件資料（advocacy_events.json）
 ├── scripts/                          # 離線資料建置與歷史 CSV 轉檔程式
 │   ├── build-seed-data.mjs           # 產製每日示範快照與因子 JSON
@@ -75,10 +89,11 @@
 │   └── air-cron/                     # 獨立純 Cloudflare Workers 定期排程（已於根目錄 tsconfig 隔離）
 │       ├── package.json              # Workers 獨立套件與部署指令
 │       ├── tsconfig.json             # Workers 獨立 TypeScript 設定
-│       ├── wrangler.toml.example     # Cron（每小時／每月 1 號）與 R2 綁定範例（無任何金鑰）
-│       └── src/index.ts              # 環境部 aqx_p_432 + 台電即時發電量排程與月度彙整程式
+│       ├── wrangler.toml             # 正式全雲端部署設定（含 [observability]，無任何金鑰）
+│       ├── wrangler.toml.example     # 本機測試設定範例（無任何金鑰）
+│       └── src/index.ts              # 環境部 aqx_p_432 + 台電即時發電量排程、獨立除錯紀錄與健康檢查端點
 ├── docs/
-│   └── spec/                         # 系統規格書主目錄（本目錄）
+│   └── spec/                         # 系統規格書主目錄（含 seo.md、data-schema.md、themes/、steps/）
 ├── .github/ISSUE_TEMPLATE/           # 社群資料勘誤與環團事件補登 Issue 範本
 ├── LICENSE                           # MIT 開源授權條款
 ├── CONTRIBUTING.md                   # 社群貢獻與事實查核規範
@@ -141,10 +156,12 @@
 | **Step 4** | [多世界觀主題引擎](./steps/step-4-world-themes.md) | **已完成** | 主題切換架構（`?theme=papercraft\|castlevania\|ghost`）、主題 B「惡靈風」古堡靈體異象，以及主題 A「暖光紙雕」對稱紙雕生態動態圖層（摺紙紙鶴／口罩霧霾紙雲、風速風車、微縮暖燈與動態雲海） |
 | **Step 5** | [臺灣各縣市環團空污事件時間軸](./steps/step-5-advocacy-events.md) | **已完成** | 整合於分頁三「首長任期與事件編年史」、預設中性任期色帶與選配政黨色帶、事件事實查核手札卡（自動對照 PM2.5／全臺相對位置／年增減）、跨任期聲量密度對照表與 GitHub 投稿補登 |
 | **Step 5.5** | [歷年年度空品趨勢複合圖](./steps/step-5.5-yearly-trends.md) | **已完成** | 分頁三「歷年年度趨勢」子檢視（`?tab=terms&sub=trends`）：資料驅動動態年份軸（2008–2026，相容往前擴充與 `null` 缺值）、雙國家 PM2.5 標準線（12.0／15.0）、全臺平均基準線、純年份客觀設計與一鍵匯出高解析 PNG 圖卡 |
+| **Step 6** | [火力電廠減煤、煤質改善與空品關聯對照](./steps/step-6-power-air-impact.md) | **已完成** | `power_plant_history.json`（台中／興達／大林／林口／麥寮 2014–2026 用煤量、推估排放量與四類里程碑）、分頁三歷年趨勢次 Y 軸用煤曲線與里程碑疊加、分頁二偵探面板電廠減煤手札卡與導流 `/power` |
 
-### 5.2 資料規格與視覺主題設計
+### 5.2 資料規格、長期 SEO 與視覺主題設計
 
 - **資料結構與科學公式**：[靜態 JSON 規格與健康換算公式](./data-schema.md)
+- **長期 SEO 與多專頁規範**：[《島嶼編年史》長期 SEO 與搜尋能見度規範書](./seo.md)（每次新增頁面或專題須強制對照檢核）
 - **主題 A（已上線預設）**：[復古木桌立體書紙雕 × 暖光桌燈 × 魔法寫實](./themes/01-papercraft.md)
 - **主題 B（已上線可切換）**：[惡靈風（暗黑古堡古墓 × 動態靈體異象）](./themes/02-castlevania.md)
 

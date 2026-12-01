@@ -49,18 +49,20 @@ node scripts/import-moenv-history.mjs --input raw_data --output dist-r2/data
 
 ### 4.1 檔案結構與編譯隔離
 - `workers/air-cron/package.json`、`workers/air-cron/tsconfig.json`：完全獨立之 Workers 專案設定。
-- `workers/air-cron/wrangler.toml.example`：不含真實 `account_id` 與金鑰之設定範例（真實 `wrangler.toml` 已列入 `.gitignore`）。
+- `workers/air-cron/wrangler.toml`（供 Cloudflare Workers Builds 連動 GitHub 全雲端部署）與 `wrangler.toml.example`：兩者皆已啟用 `[observability] enabled = true` 避免重新部署重置紀錄開關，且**嚴禁寫入真實 `account_id` 與 `MOENV_API_KEY` 金鑰**（金鑰一律於 Cloudflare 後台以加密 Secret 注入）。
 - 根目錄 `tsconfig.json` 已加入 `"exclude": ["node_modules", "workers"]`，確保 Cloudflare Workers 型別完全不干擾 Next.js 建置。
 
-### 4.2 雙重 Cron 排程（`workers/air-cron/src/index.ts`）
+### 4.2 雙重 Cron 排程與外部 API 解析防呆（`workers/air-cron/src/index.ts`）
 1. **每小時排程（`15 * * * *`）**：
-   - 以 `env.MOENV_API_KEY` 擷取環境部 `aqx_p_432`（內建最多 **3 次重試**與逾時控制，僅允許白名單 HTTPS 主機）。
-   - 免金鑰擷取台電 `https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json`，計算林口、大潭、通霄、台中、麥寮、興達、大林 7 座火力電廠即時運轉負載率。
-   - 合併寫入 R2 的 `data/daily/YYYY-MM-DD.json`、`data/index.json`（`Cache-Control: public, max-age=300`）與 `data/factors/sources_and_plants.json`。
-   - **斷線與異常防呆**：若環境部 API 維護失敗、逾時或有效縣市數低於安全門檻，立即安全跳過，絕不覆寫壞檔亦不將空時段加入 `index.json`。
+   - **環境部 `aqx_p_432` v2 雙格式與大小寫相容防呆**：以 `env.MOENV_API_KEY` 擷取（內建最多 **3 次重試**與逾時控制，僅允許白名單 HTTPS 主機）；解析層（`extractMoenvRecords`）同時相容**頂層陣列 `[...]`** 與 **物件包覆 `{ records: [...] }`** 兩種回應結構，欄位讀取（`pickMoenvField`）同步相容小寫與大寫寫法（如 `sitename`／`SiteName`、`county`／`County`、`pm2.5`／`PM2.5`、`wind_speed`／`WindSpeed`、`wind_direc`／`WindDirec`、`publishtime`／`PublishTime`）。
+   - **台電 `d006001/001.json` 動態欄位解析與小計過濾**：免金鑰獨立 `try / catch` 擷取（台電短暫逾時時不阻斷環境部空品寫入 R2）。解析層（`parseTaipowerPlantLoads`）自動跳過含「小計／總計」字樣之彙總列，清除 HTML 標籤後動態偵測 `row[1]` 與 `row[2]` 哪一欄符合林口、大潭、通霄、台中、麥寮、興達、大林 7 座電廠關鍵字，並將其後方緊鄰的兩個有效數值欄（略過含 `%` 之比率欄）解析為裝置容量（MW）與淨發電量（MW）。
+   - **寫入與紀錄透明度**：合併寫入 R2 的 `data/daily/YYYY-MM-DD.json`、`data/index.json`（`Cache-Control: public, max-age=300`）與 `data/factors/sources_and_plants.json`，並透過 `console.log` 明確印出環境部原始筆數、有效測站數、有效縣市數、成功配對台電電廠數與實際寫入的 R2 路徑。
+   - **斷線與異常防呆**：若環境部 API 維護失敗、逾時或有效縣市數低於安全門檻（10 縣市），立即安全跳過，絕不覆寫壞檔亦不將空時段加入 `index.json`。
 2. **每月 1 日排程（`30 1 1 * *`，臺灣時間 09:30）**：
    - 自動掃描上個月所有 `data/daily/YYYY-MM-*.json`，將已定案歷史日檔升級為 7 天長快取（`Cache-Control: public, max-age=604800`）。
    - 逐月累加更新 `data/aggregates/terms_monthly.json` 與 `data/aggregates/yearly_trends.json`（`Cache-Control: public, max-age=3600`）。
+3. **安全唯讀健康檢查端點（`fetch()`）**：
+   - 回傳 `{ service, status: "ok", hasApiKey: Boolean(env.MOENV_API_KEY), hasR2: Boolean(env.AIR_DATA), crons }`（標頭含 `Cache-Control: no-store`），供部署後一秒確認環境變數與 R2 綁定狀態，絕不外洩任何金鑰內容。
 
 ---
 

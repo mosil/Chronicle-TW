@@ -1,5 +1,7 @@
 import type { PaletteMode, WorldThemeId } from './types';
 
+export const WORLD_THEME_STORAGE_KEY = 'island-breath-world-theme';
+
 export interface WorldThemeSpec {
   id: WorldThemeId;
   label: string;

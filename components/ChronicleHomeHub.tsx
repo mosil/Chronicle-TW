@@ -1,0 +1,368 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import {
+  ArrowRight,
+  BookOpen,
+  Compass,
+  Factory,
+  Layers,
+  ShieldCheck,
+  Sparkles,
+  Wind,
+  Zap,
+} from 'lucide-react';
+import ChronicleHeader from '@/components/ChronicleHeader';
+import { useWorldTheme } from '@/hooks/useWorldTheme';
+import { WORLD_THEMES } from '@/lib/themes';
+
+export default function ChronicleHomeHub() {
+  const { rootRef, worldTheme, isCastle, handleChangeWorldTheme } = useWorldTheme();
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [powerImgFailed, setPowerImgFailed] = useState(false);
+
+  const themeSpec = WORLD_THEMES[worldTheme];
+  const buildHref = (path: string) =>
+    isCastle ? `${path}${path.includes('?') ? '&' : '?'}theme=castlevania` : path;
+
+  return (
+    <div
+      ref={rootRef}
+      data-world-theme={worldTheme}
+      className={`min-h-screen ${themeSpec.surfaceClass} text-[#2C241D] castle:text-[#F0E8D8]`}
+    >
+      <ChronicleHeader
+        activeRoute="home"
+        worldTheme={worldTheme}
+        onChangeWorldTheme={handleChangeWorldTheme}
+      />
+
+      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8">
+        {/* 系列封面大圖與專案理念橫幅 */}
+        <section
+          aria-label="島嶼編年史系列介紹"
+          className="desk-cardstock overflow-hidden rounded-2xl"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* 左側：攤開的立體書臺灣大圖 */}
+            <div className="relative min-h-[260px] bg-[#1D140E] sm:min-h-[340px] lg:col-span-7 lg:min-h-[400px] castle:bg-[#0F0B18]">
+              <Image
+                src={heroImgFailed ? '/og-cover.jpg' : '/og-chronicle.png'}
+                alt="島嶼編年史 — 暖光木桌上攤開的臺灣立體書紙雕封面大圖"
+                fill
+                priority
+                referrerPolicy="no-referrer"
+                onError={() => setHeroImgFailed(true)}
+                className="object-cover"
+                data-testid="chronicle-hero-image"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B120C]/75 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-[#F7EFE0]/25 castle:from-[#0E0A18]/85 castle:lg:to-[#191426]/40"
+              />
+              <div className="absolute bottom-3 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#F9EBD2]">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E2B765]/60 bg-[#231810]/85 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#F8D68D] backdrop-blur-xs castle:border-[#C9A66B]/65 castle:bg-[#171126]/85">
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>CHRONICLE-TW · OPEN ATLAS</span>
+                </span>
+                <span className="rounded-md bg-[#1D140D]/75 px-2 py-0.5 text-[11px] text-[#E6D4BC] backdrop-blur-xs">
+                  MIT 開源 × 政府開放資料 OGDL 1.0
+                </span>
+              </div>
+            </div>
+
+            {/* 右側：系列宣言與主行動按鈕 */}
+            <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-md border border-[#C6A774]/60 bg-[#F2E5CC]/85 px-2.5 py-1 text-xs font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#241B38] castle:text-[#E8C984]">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>臺灣公共數據立體紙雕圖誌系列</span>
+                </div>
+
+                <h1 className="mt-4 font-serif text-2xl font-bold leading-snug tracking-tight text-[#2E2015] sm:text-3xl [text-wrap:balance] castle:text-[#F7ECD6]">
+                  島嶼編年史 — 以立體紙雕與公開數據，記錄臺灣的呼吸與脈動
+                </h1>
+
+                <p className="mt-3 text-sm leading-relaxed text-[#574738] castle:text-[#CEC3DE]">
+                  將艱澀分散的環境與能源公開資料，轉化為桌面上可觸摸的立體書紙雕地圖。無論是三秒看懂今日出門建議的民眾、深入溯源污染與發電結構的研究者，都能在雙世界觀圖誌中以客觀時間軸檢視臺灣的長期軌跡。
+                </p>
+
+                <dl className="mt-5 grid grid-cols-3 gap-2.5 border-y border-[#DFD1B8] py-3.5 text-center castle:border-[#3D3152]">
+                  <div>
+                    <dt className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">涵蓋行政區</dt>
+                    <dd className="mt-0.5 font-mono text-base font-bold text-[#332419] castle:text-[#F5EFE2]">
+                      22 縣市
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">雙世界觀引擎</dt>
+                    <dd className="mt-0.5 font-serif text-base font-bold text-[#332419] castle:text-[#F5EFE2]">
+                      紙雕 ⇄ 惡靈
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">資料透明原則</dt>
+                    <dd className="mt-0.5 font-mono text-base font-bold text-[#2E6B52] castle:text-[#6EE7B7]">
+                      100% 可查證
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Link
+                  href={buildHref('/air')}
+                  data-testid="hero-enter-air-btn"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#C99B4E] bg-gradient-to-b from-[#493221] to-[#2E1E13] px-5 py-2.5 text-sm font-bold text-[#FCE9C3] shadow-[0_3px_12px_rgba(18,10,5,0.32)] transition-all hover:brightness-110 castle:border-[#C9A66B] castle:from-[#422D66] castle:to-[#281B40] castle:text-[#F8E4B6]"
+                >
+                  <Wind className="h-4 w-4 text-[#F5C76B]" aria-hidden="true" />
+                  <span>翻開 VOL. 01《島嶼氣息》</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+
+                <Link
+                  href={buildHref('/power')}
+                  data-testid="hero-enter-power-btn"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBBBA0] bg-[#FFFBF2] px-4 py-2.5 text-sm font-semibold text-[#332419] transition-colors hover:bg-[#EFE5D3] castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E8DFF2] castle:hover:bg-[#2B2240]"
+                >
+                  <Zap className="h-4 w-4 text-[#B45309] castle:text-[#F5C76B]" aria-hidden="true" />
+                  <span>搶先預覽《島嶼電流》</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 立體精裝書架：兩冊主專題卡片 */}
+        <section aria-label="立體精裝圖誌書架" className="mt-8">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="font-serif text-xl font-bold text-[#FAF0DD] drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] castle:text-[#F4E6CA]">
+                立體精裝書架 · 系列專冊總覽
+              </h2>
+              <p className="mt-1 text-xs text-[#D5C3AA] castle:text-[#B5A8C9]">
+                點選任一冊立體圖誌進入互動地圖，全系列共享「暖光紙雕 ⇄ 惡靈風」雙世界觀與離線向量紙雕工藝。
+              </p>
+            </div>
+            <span className="font-mono text-xs text-[#C7B398] castle:text-[#A89BB8]">
+              chronicle.tw · VOL. 01 – VOL. 02
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* VOL. 01 島嶼氣息 */}
+            <article
+              data-testid="volume-card-air"
+              className="desk-cardstock group flex flex-col overflow-hidden rounded-2xl transition-transform duration-300 hover:-translate-y-0.5"
+            >
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D140E] castle:bg-[#100C1A]">
+                <Image
+                  src="/og-cover.jpg"
+                  alt="VOL. 01 島嶼氣息 — 臺灣空品立體書紙雕地圖封面"
+                  fill
+                  referrerPolicy="no-referrer"
+                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+                <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
+                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-[#F8D68D]">
+                    VOL. 01
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-xs font-semibold text-[#D1F5DC]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" aria-hidden="true" />
+                    現正上線
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-serif text-xl font-bold text-[#2E2015] castle:text-[#F5E6C8]">
+                      《島嶼氣息》臺灣空品立體紙雕圖誌
+                    </h3>
+                    <span className="font-mono text-xs font-semibold text-[#8C5E22] castle:text-[#D8B878]">
+                      /air
+                    </span>
+                  </div>
+
+                  <p className="mt-2 text-sm leading-relaxed text-[#574738] castle:text-[#CEC3DE]">
+                    整合環境部即時監測站、TEDS 13.0 排放清冊與台電主要火力電廠運轉與減煤歷程。從民眾三秒看懂的好空氣分數、加拿大 AQHI 與等效吸菸支數，到專業雙時空拉簾、污染成因偵探、首長任期對決與歷年趨勢圖一次完整呈現。
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-2 text-xs">
+                    {[
+                      '今日空氣手札・AQHI',
+                      '雙時空拉簾對比',
+                      'TEDS 偵探與電廠減煤對照',
+                      '首長任期與歷年趨勢圖',
+                      '環團空污事件編年史',
+                    ].map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md border border-[#D8C8AE] bg-[#FAF3E4] px-2.5 py-1 font-medium text-[#4B3A2C] castle:border-[#493B61] castle:bg-[#221A34] castle:text-[#DDD2EC]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F]">
+                  <span className="text-xs text-[#7A6855] castle:text-[#A89BB8]">
+                    支援全臺 22 縣市與 50 座代表測站
+                  </span>
+                  <Link
+                    href={buildHref('/air')}
+                    data-testid="card-link-air"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-xs font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
+                  >
+                    <span>進入《島嶼氣息》</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </article>
+
+            {/* VOL. 02 島嶼電流 */}
+            <article
+              data-testid="volume-card-power"
+              className="desk-cardstock group flex flex-col overflow-hidden rounded-2xl transition-transform duration-300 hover:-translate-y-0.5"
+            >
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D140E] castle:bg-[#100C1A]">
+                <Image
+                  src={powerImgFailed ? '/og-cover.jpg' : '/og-power.png'}
+                  alt="VOL. 02 島嶼電流 — 臺灣能源電力結構與電網轉型立體紙雕地圖封面"
+                  fill
+                  referrerPolicy="no-referrer"
+                  onError={() => setPowerImgFailed(true)}
+                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+                <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
+                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-[#F8D68D]">
+                    VOL. 02
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#D49A42]/75 bg-[#3D2712]/90 px-2.5 py-1 text-xs font-semibold text-[#FCE2A6] castle:border-[#B89962]/75 castle:bg-[#2C1E42]/92">
+                    <Compass className="h-3 w-3" aria-hidden="true" />
+                    企劃開發中・預覽版
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-serif text-xl font-bold text-[#2E2015] castle:text-[#F5E6C8]">
+                      《島嶼電流》臺灣電力結構與能源轉型圖誌
+                    </h3>
+                    <span className="font-mono text-xs font-semibold text-[#8C5E22] castle:text-[#D8B878]">
+                      /power
+                    </span>
+                  </div>
+
+                  <p className="mt-2 text-sm leading-relaxed text-[#574738] castle:text-[#CEC3DE]">
+                    聚焦臺灣即時發電配比與十年能源轉型脈絡：從核能、燃煤、燃氣到風力、光電、水力與儲能調度，並與《島嶼氣息》主力火力電廠減煤實績相互對照，看懂每一度電如何牽動空品與電網韌性。
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-2 text-xs">
+                    {[
+                      '全臺即時電力結構占比',
+                      '燃煤／燃氣／再生能源消長',
+                      '主力電廠減煤與改燃氣檔案',
+                      '跨年度能源轉型拉簾（預告）',
+                      '日夜鴨子曲線調度（預告）',
+                    ].map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md border border-[#D8C8AE] bg-[#FAF3E4] px-2.5 py-1 font-medium text-[#4B3A2C] castle:border-[#493B61] castle:bg-[#221A34] castle:text-[#DDD2EC]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F]">
+                  <span className="text-xs text-[#7A6855] castle:text-[#A89BB8]">
+                    已開放全臺電力結構預覽與 7 大電廠速覽
+                  </span>
+                  <Link
+                    href={buildHref('/power')}
+                    data-testid="card-link-power"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FFFBF2] px-4 py-2 text-xs font-bold text-[#332419] transition-colors hover:bg-[#EFE5D3] castle:border-[#B89962]/75 castle:bg-[#231A36] castle:text-[#F2D591] castle:hover:bg-[#32254C]"
+                  >
+                    <span>查看《島嶼電流》預覽</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        {/* 跨專題設計原則小卡（3 欄精簡呈現） */}
+        <section
+          aria-label="島嶼編年史資料與視覺原則"
+          className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3"
+        >
+          <div className="desk-cardstock rounded-xl p-4 sm:p-5">
+            <div className="flex items-center gap-2 font-serif text-sm font-bold text-[#2E2015] castle:text-[#F2D591]">
+              <Layers className="h-4 w-4 text-[#9A3412] castle:text-[#E5C17A]" aria-hidden="true" />
+              <span>純本機離線向量立體紙雕</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[#5C4B3B] castle:text-[#C5BACF]">
+              採用離線 `taiwan-atlas` 行政區界向量與固定隨機種子手繪描邊，不依賴外部地圖圖磚，並支援暖光紙雕與惡靈風雙世界觀無縫切換。
+            </p>
+          </div>
+
+          <div className="desk-cardstock rounded-xl p-4 sm:p-5">
+            <div className="flex items-center gap-2 font-serif text-sm font-bold text-[#2E2015] castle:text-[#F2D591]">
+              <Factory className="h-4 w-4 text-[#8C5E22] castle:text-[#E5C17A]" aria-hidden="true" />
+              <span>空品與電力跨冊交叉對照</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[#5C4B3B] castle:text-[#C5BACF]">
+              在《島嶼氣息》歷年趨勢與成因偵探中直接疊加大型火力電廠減煤與改燃氣里程碑，串聯《島嶼電流》的能源結構變遷脈絡。
+            </p>
+          </div>
+
+          <div className="desk-cardstock rounded-xl p-4 sm:p-5">
+            <div className="flex items-center gap-2 font-serif text-sm font-bold text-[#2E2015] castle:text-[#F2D591]">
+              <ShieldCheck className="h-4 w-4 text-[#2E6B52] castle:text-[#6EE7B7]" aria-hidden="true" />
+              <span>中立客觀與雙軌開源透明</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[#5C4B3B] castle:text-[#C5BACF]">
+              所有科學公式、政府公開資料出處（OGDL 1.0）與公民倡議編年史皆附原始查證來源，程式碼以 MIT License 開放社群檢視與共筆。
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="mt-10 border-t border-[#4B3727]/80 bg-[#1E150F]/85 castle:border-[#493B61]/85 castle:bg-[#0D0A16]/92">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[#BBA78E] sm:px-6 castle:text-[#A89BB8]">
+          <span>
+            島嶼編年史（Chronicle-TW）· 臺灣公共數據立體書紙雕圖誌開源系列
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={buildHref('/air')} className="hover:text-[#FAF0DD] hover:underline">
+              VOL. 01 島嶼氣息
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href={buildHref('/power')} className="hover:text-[#FAF0DD] hover:underline">
+              VOL. 02 島嶼電流
+            </Link>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://github.com/mosil/Chronicle-TW"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#F4CF82] hover:underline castle:text-[#E8C984]"
+            >
+              GitHub 開源專案（MIT）
+            </a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

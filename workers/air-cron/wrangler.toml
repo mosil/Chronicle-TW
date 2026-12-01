@@ -10,6 +10,9 @@ name = "chronicle-tw-air-cron"
 main = "src/index.ts"
 compatibility_date = "2025-09-01"
 
+[observability]
+enabled = true
+
 [triggers]
 # 1. "15 * * * *" ：每小時第 15 分同步環境部即時空品（aqx_p_432）與台電即時發電量
 # 2. "30 1 1 * *" ：每月 1 日 UTC 01:30（臺灣時間 09:30）彙整上月資料至任期月報與歷年年度趨勢

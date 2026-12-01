@@ -1,8 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   BarChart3,
@@ -27,10 +25,8 @@ import {
   Palette,
   RotateCcw,
   Scale,
-  ScrollText,
   Share2,
   SlidersHorizontal,
-  Sparkles,
   Square,
   Wand2,
   Wind,
@@ -86,6 +82,7 @@ import YearlyTrendsPanel from './YearlyTrendsPanel';
 import AdvocacyChroniclePanel from './AdvocacyChroniclePanel';
 import HomeAirJournal from './HomeAirJournal';
 import DataSourcesModal from './DataSourcesModal';
+import ChronicleHeader from './ChronicleHeader';
 
 const WORLD_THEME_STORAGE_KEY = 'island-breath-world-theme';
 
@@ -136,7 +133,6 @@ export default function AirQualityAtlas() {
 
   const [worldTheme, setWorldTheme] = useState<WorldThemeId>(initialState.theme ?? 'papercraft');
   const [activeDataIndex, setActiveDataIndex] = useState(DATA_INDEX);
-  const [brandImgFailed, setBrandImgFailed] = useState<boolean>(false);
   const [showRpgSubtitles, setShowRpgSubtitles] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<MainTab>(initialState.tab ?? 'home');
   const [citizenMode, setCitizenMode] = useState<CitizenMetricMode>(
@@ -451,45 +447,57 @@ export default function AirQualityAtlas() {
       data-world-theme={worldTheme}
       className={`min-h-screen ${themeSpec.surfaceClass} text-[#2C241D] castle:text-[#F0E8D8]`}
     >
-      {/* Top Navigation Bar — Zero Vertical Scrollbar Guardrail (wraps cleanly to 2 rows below 1024px) */}
-      <header className="sticky top-0 z-40 border-b border-[#533D2B] bg-[#231912] shadow-[0_6px_22px_rgba(8,4,2,0.5)] castle:border-[#5D4937] castle:bg-[#110D1B] castle:shadow-[0_6px_26px_rgba(0,0,0,0.75)]">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6 lg:flex-nowrap lg:gap-4 xl:gap-6 lg:py-0">
-          {/* Zone 1: Single-line Brand Wordmark with /app-icon.jpg Thumbnail */}
-          <Link
-            href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              handleChangeTab('home');
-              setZone('all');
-            }}
-            className="inline-flex items-center gap-2 py-1.5 font-serif text-lg font-bold tracking-wide text-[#F9EBD2] whitespace-nowrap shrink-0 lg:py-2.5 castle:text-[#F5E6C8]"
+      {/* 全站共用家族頂部導覽列（零垂直捲軸防呆） */}
+      <ChronicleHeader
+        activeRoute="air"
+        worldTheme={worldTheme}
+        onChangeWorldTheme={handleChangeWorldTheme}
+        rightSlot={
+          <button
+            type="button"
+            onClick={handleCopyShareUrl}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-3 py-1.5 text-xs font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984]"
           >
-            {!brandImgFailed ? (
-              <span className="relative inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-lg border border-[#E2B765]/75 bg-[#2A1D14] shadow-[0_2px_6px_rgba(0,0,0,0.42)] castle:border-[#C9A66B]/80 castle:bg-[#1B152A]">
-                <Image
-                  src="/app-icon.jpg"
-                  alt="島嶼氣息品牌圖示"
-                  width={32}
-                  height={32}
-                  referrerPolicy="no-referrer"
-                  onError={() => setBrandImgFailed(true)}
-                  className="h-full w-full object-cover"
-                  data-testid="header-brand-icon"
+            {copiedUrl ? (
+              <>
+                <Check
+                  className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6]"
+                  aria-hidden="true"
                 />
-              </span>
-            ) : isCastle ? (
-              <Ghost className="h-5 w-5 text-[#D8B878]" aria-hidden="true" />
+                <span>已複製網址</span>
+              </>
             ) : (
-              <Sparkles className="h-5 w-5 text-[#E6B85C]" aria-hidden="true" />
+              <>
+                <Share2
+                  className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
+                  aria-hidden="true"
+                />
+                <span>分享視圖</span>
+              </>
             )}
-            <span>島嶼氣息</span>
-          </Link>
+          </button>
+        }
+      />
 
-          {/* Zone 2: Three Main Tabs (strictly overflow-y-hidden + internal underline, wraps cleanly on <1024px) */}
+      {/* 《島嶼氣息》空品專頁三主分頁子導覽列（嚴格 overflow-y-hidden，零垂直捲軸） */}
+      <div className="border-b border-[#4B3727]/85 bg-[#1B130E]/92 castle:border-[#392C4F] castle:bg-[#151023]/94">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="hidden items-center gap-2 py-2 text-xs text-[#CBB79C] whitespace-nowrap shrink-0 md:inline-flex castle:text-[#B5A7CC]">
+            <span className="font-mono text-[10px] font-semibold tracking-wider text-[#E8BC66] castle:text-[#E5C17B]">
+              VOL. 01
+            </span>
+            <span aria-hidden="true" className="text-[#6E5640] castle:text-[#4E3E68]">
+              ·
+            </span>
+            <span className="font-serif font-semibold text-[#F6E4C2] castle:text-[#F0E8D8]">
+              島嶼氣息
+            </span>
+          </div>
+
           <nav
-            aria-label="全站主分頁導覽"
+            aria-label="島嶼氣息三大功能分頁"
             data-testid="main-header-nav"
-            className="order-3 flex w-full items-center justify-center gap-4 overflow-x-auto overflow-y-hidden no-scrollbar border-t border-[#4B3727]/65 px-1 text-sm font-medium sm:gap-6 lg:order-none lg:w-auto lg:flex-1 lg:border-t-0 lg:px-1.5 lg:gap-4 xl:gap-7 castle:border-[#392C4F]"
+            className="flex flex-1 items-center justify-start gap-4 overflow-x-auto overflow-y-hidden no-scrollbar text-sm font-medium sm:justify-center sm:gap-6 md:justify-end xl:gap-8"
           >
             {MAIN_TABS.map(({ id, label, icon: Icon }) => {
               const active = activeTab === id;
@@ -500,7 +508,7 @@ export default function AirQualityAtlas() {
                   onClick={() => handleChangeTab(id)}
                   aria-current={active ? 'page' : undefined}
                   data-testid={`main-tab-${id}`}
-                  className={`relative inline-flex items-center gap-1.5 py-2.5 whitespace-nowrap shrink-0 transition-colors lg:py-3.5 ${
+                  className={`relative inline-flex items-center gap-1.5 py-2.5 whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? 'font-bold text-[#FBE6BA] castle:text-[#F5E1B0]'
                       : 'text-[#C6B39A] hover:text-[#F9EBD2] castle:text-[#B5A7CC] castle:hover:text-[#F3E9D8]'
@@ -525,71 +533,8 @@ export default function AirQualityAtlas() {
               );
             })}
           </nav>
-
-          {/* Zone 3: Dual World-Theme Switcher + Primary Share Action */}
-          <div className="flex items-center gap-2 shrink-0 py-1 lg:py-2">
-            <div
-              data-testid="world-theme-switcher"
-              role="group"
-              aria-label="切換世界觀主題"
-              className="inline-flex items-center rounded-lg border border-[#5E4632] bg-[#1A120C] p-0.5 castle:border-[#5D4C7A] castle:bg-[#191326]"
-            >
-              <button
-                type="button"
-                onClick={() => handleChangeWorldTheme('papercraft')}
-                aria-pressed={!isCastle}
-                data-testid="theme-btn-papercraft"
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                  !isCastle
-                    ? 'border-transparent bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#24160B] shadow-xs'
-                    : 'border-transparent text-[#B5A7CC] hover:text-[#F5E6C8]'
-                }`}
-              >
-                <ScrollText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>暖光紙雕</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleChangeWorldTheme('castlevania')}
-                aria-pressed={isCastle}
-                data-testid="theme-btn-castlevania"
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                  isCastle
-                    ? 'border-[#C9A66B]/80 bg-[#3A2857] text-[#F6E2B3] shadow-xs'
-                    : 'border-transparent text-[#C6B39A] hover:text-[#F9EBD2]'
-                }`}
-              >
-                <Ghost className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>惡靈風</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleCopyShareUrl}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-3 py-1.5 text-xs font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984]"
-            >
-              {copiedUrl ? (
-                <>
-                  <Check
-                    className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6]"
-                    aria-hidden="true"
-                  />
-                  <span>已複製網址</span>
-                </>
-              ) : (
-                <>
-                  <Share2
-                    className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
-                    aria-hidden="true"
-                  />
-                  <span>分享視圖</span>
-                </>
-              )}
-            </button>
-          </div>
         </div>
-      </header>
+      </div>
 
       {/* Main 1440px Asymmetric Desk Workspace */}
       <main className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6 sm:py-5">

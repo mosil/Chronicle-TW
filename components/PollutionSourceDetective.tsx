@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   Activity,
+  ArrowRight,
   Compass,
   Factory,
   Flame,
@@ -11,8 +13,10 @@ import {
   PieChart,
   Radio,
   Search,
+  TrendingDown,
   Wind,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   formatPollutantValue,
@@ -22,7 +26,12 @@ import {
   STATION_TYPE_META,
 } from '@/lib/air-quality';
 import { analyzePollutionSources } from '@/lib/analytics';
-import { getStationsForCounty } from '@/lib/dataset';
+import { getStationsForCounty, POWER_PLANT_HISTORY_DATA } from '@/lib/dataset';
+import {
+  getNearbyHistoryPlantForCounty,
+  MILESTONE_CATEGORY_META,
+  summarizePlantCoalReduction,
+} from '@/lib/powerPlantHistory';
 import type { HourSnapshot, PaletteMode, PollutantKey, TimeSlot, WorldThemeId } from '@/lib/types';
 
 interface PollutionSourceDetectiveProps {
@@ -385,6 +394,28 @@ export default function PollutionSourceDetective({
 
   const stations = useMemo(() => getStationsForCounty(countyName), [countyName]);
 
+  const nearbyHistoryMatch = useMemo(() => {
+    const direct = getNearbyHistoryPlantForCounty(POWER_PLANT_HISTORY_DATA, countyName);
+    if (direct) return direct;
+    const correlations = analysis?.powerPlantCorrelations ?? [];
+    const nearestCorrelated = correlations.find((c) =>
+      POWER_PLANT_HISTORY_DATA.plants.some((p) => p.id === c.plant.id)
+    );
+    if (nearestCorrelated) {
+      return getNearbyHistoryPlantForCounty(
+        POWER_PLANT_HISTORY_DATA,
+        countyName,
+        nearestCorrelated.plant.id
+      );
+    }
+    return null;
+  }, [countyName, analysis]);
+
+  const nearbyCoalSummary = useMemo(
+    () => (nearbyHistoryMatch ? summarizePlantCoalReduction(nearbyHistoryMatch.plant) : null),
+    [nearbyHistoryMatch]
+  );
+
   if (!analysis) return null;
 
   const {
@@ -412,6 +443,8 @@ export default function PollutionSourceDetective({
 
   const maxGroupPm25 = Math.max(25, ...stationGroupAverages.map((g) => g.pm25));
   const topPlants = powerPlantCorrelations.slice(0, 4);
+
+  const powerHref = isCastle ? '/power?theme=castlevania' : '/power';
 
   return (
     <section
@@ -870,6 +903,120 @@ export default function PollutionSourceDetective({
               出處：台灣電力公司各機組即時發電量（001.json）與測站風向
             </div>
           </div>
+
+          {/* EVIDENCE 5 (Step 6): Nearby Thermal Power Plant Coal Reduction & Fuel Quality Card */}
+          {nearbyHistoryMatch && nearbyCoalSummary && (
+            <div
+              data-testid="detective-coal-reduction-card"
+              className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 xl:col-span-2 castle:border-[#4A3C63] castle:bg-[#191426]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2.5 castle:border-[#3D3155]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Flame
+                    className="h-4 w-4 text-[#B45309] castle:text-[#F59E0B]"
+                    aria-hidden="true"
+                  />
+                  <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+                    鄰近火力電廠減煤與煤質改善手札卡 · {nearbyHistoryMatch.plant.name}
+                  </h3>
+                  <span className="rounded-md border border-[#C9A66B]/60 bg-[#F5E8CE] px-2 py-0.5 text-[10px] font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#2A203E] castle:text-[#E8C984]">
+                    {nearbyHistoryMatch.isLocalHost
+                      ? `${countyName}境內主力電廠`
+                      : `鄰近影響圈（位於${nearbyHistoryMatch.plant.county}）`}
+                  </span>
+                </div>
+
+                <Link
+                  href={powerHref}
+                  data-testid="detective-to-power-cta"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-3 py-1.5 text-xs font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] whitespace-nowrap shrink-0 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
+                >
+                  <Zap className="h-3.5 w-3.5 text-[#F5C76B]" aria-hidden="true" />
+                  <span>前往《島嶼電流》探索全臺電力版圖</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
+                {/* 累積減煤與減排 KPI */}
+                <div className="grid grid-cols-3 gap-2 lg:col-span-5">
+                  <div className="rounded-lg border border-[#E5D8C2] bg-[#FAF3E4] p-2.5 castle:border-[#3A2F50] castle:bg-[#141020]">
+                    <div className="text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                      用煤高峰（{nearbyCoalSummary.peakYear}）
+                    </div>
+                    <div className="mt-1 font-mono text-base font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+                      {nearbyCoalSummary.peakCoalMt.toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-[#7A6855] castle:text-[#A99CBE]">萬公噸／年</div>
+                  </div>
+
+                  <div className="rounded-lg border border-[#BBD9C2] bg-[#EAF5ED] p-2.5 castle:border-[#245C4B] castle:bg-[#112A24]">
+                    <div className="flex items-center gap-1 text-[10px] font-semibold text-[#1F5C38] castle:text-[#6EE7B7]">
+                      <TrendingDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>累積減煤幅度</span>
+                    </div>
+                    <div className="mt-1 font-mono text-base font-bold text-[#1B4F30] tabular-nums castle:text-[#A7F3D0]">
+                      -{nearbyCoalSummary.coalReductionPct}%
+                    </div>
+                    <div className="font-mono text-[10px] text-[#2E6E47] tabular-nums castle:text-[#6EE7B7]">
+                      {nearbyCoalSummary.coalDeltaMt} 萬公噸
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg border border-[#D4E2EC] bg-[#EEF5FA] p-2.5 castle:border-[#2D4A6E] castle:bg-[#132236]">
+                    <div className="text-[10px] font-semibold text-[#1E4B6B] castle:text-[#93C5FD]">
+                      主要空污總量降幅
+                    </div>
+                    <div className="mt-1 font-mono text-base font-bold text-[#1E4B6B] tabular-nums castle:text-[#BFDBFE]">
+                      {nearbyCoalSummary.emissionReductionPct !== null
+                        ? `-${nearbyCoalSummary.emissionReductionPct}%`
+                        : '—'}
+                    </div>
+                    <div className="text-[10px] text-[#4C6D85] castle:text-[#93C5FD]">
+                      含防制設備升級
+                    </div>
+                  </div>
+                </div>
+
+                {/* 近期燃料與環保防制里程碑 */}
+                <div className="space-y-2 lg:col-span-7">
+                  {nearbyCoalSummary.latestMilestones.map((ms) => {
+                    const meta = MILESTONE_CATEGORY_META[ms.category];
+                    const accent = isCastle ? meta.castleColor : meta.papercraftColor;
+                    return (
+                      <div
+                        key={`${ms.year}-${ms.title}`}
+                        className="flex items-start gap-2.5 rounded-lg border border-[#E6DAC5] bg-[#FAF5EA]/85 px-3 py-2 text-xs castle:border-[#3A2F50] castle:bg-[#141020]"
+                      >
+                        <span className="mt-0.5 shrink-0 font-mono text-[11px] font-bold text-[#332419] tabular-nums castle:text-[#F2D591]">
+                          {ms.year}
+                        </span>
+                        <span
+                          className="mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
+                          style={{ backgroundColor: accent }}
+                        >
+                          {meta.shortLabel}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                            {ms.title}
+                          </div>
+                          <p className="mt-0.5 text-[11px] leading-snug text-[#6D5C4B] castle:text-[#BEB2D1]">
+                            {ms.detail}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
+                <span>燃料轉型概況：{nearbyHistoryMatch.plant.fuelSummary}</span>
+                <span>出處：{POWER_PLANT_HISTORY_DATA.dataNotice}</span>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="mt-4">

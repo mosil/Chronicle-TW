@@ -1,4 +1,4 @@
-# AGENTS.md — 「島嶼氣息」跨模型開發協作準則
+# AGENTS.md — 《島嶼編年史（Chronicle-TW）》跨模型開發協作準則
 
 本檔案為所有開啟本專案之 AI 開發助理（Gemini、Claude、Codex、Cursor 等）與工程師的共同最高指導原則。開始檢視或修改任何程式碼前，請先閱讀本指南並嚴格遵守。
 
@@ -6,18 +6,21 @@
 
 ## 1. 專案定位與實際目錄結構
 
-- **專案名稱**：島嶼氣息 — 臺灣空品立體紙雕視覺化與時空比對平台
-- **核心架構**：Next.js 15（App Router）+ React 19 + TypeScript 5.9 + Tailwind CSS v4 + `taiwan-atlas` + `d3-geo` + `topojson-client` + `roughjs` + `lucide-react`
+- **系列名稱**：《島嶼編年史（Chronicle-TW）》— 臺灣公共數據立體書視覺化系列
+  - `/`：系列總入口《島嶼編年史》（書冊櫥窗）
+  - `/air`：VOL. 01《島嶼氣息》— 臺灣空品立體紙雕視覺化與時空比對平台（完整上線）
+  - `/power`：VOL. 02《島嶼電流》— 臺灣能源發電結構與轉型時間軸（預覽版）
+- **核心架構**：Next.js 15（App Router，純靜態匯出 `output: 'export'` ＋ `images: { unoptimized: true }`）+ React 19 + TypeScript 5.9 + Tailwind CSS v4 + `taiwan-atlas` + `d3-geo` + `topojson-client` + `roughjs` + `lucide-react`
 - **套件鎖定檔**：`bun.lock`（亦相容 Node.js >= 20 與 npm 指令）
 - **重要目錄對照（本專案「沒有 `src/` 目錄」）**：
-  - `app/`：Next.js 路由進入點（`layout.tsx`、`page.tsx`、`globals.css`）
-  - `components/`：所有互動 UI 元件（三主分頁、立體紙雕地圖、拉簾對比、任期對決、偵探面板、公式手札彈出視窗）
-  - `hooks/`：共用 React Hooks
-  - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
-  - `public/data/`：靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`、`events/`）
+  - `app/`：Next.js 多專頁路由進入點（`layout.tsx`、`page.tsx`、`air/page.tsx`、`power/page.tsx`、`globals.css`）
+  - `components/`：共用家族導覽列（`ChronicleHeader.tsx`）、系列首頁（`ChronicleHomeHub.tsx`）、電力預覽（`PowerGridPreview.tsx`），以及《島嶼氣息》全部互動 UI 元件（三主分頁、立體紙雕地圖、拉簾對比、任期對決、歷年年度趨勢、電廠減煤疊加、偵探面板、公式手札彈出視窗）
+  - `hooks/`：共用 React Hooks（`useWorldTheme.ts`、`use-mobile.ts`）
+  - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`powerPlantHistory.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
+  - `public/`：品牌與分享圖（`og-chronicle.png`、`chronicle-icon.png`、`og-cover.jpg`、`app-icon.jpg`、`og-power.png`）、`robots.txt`、`sitemap.xml`，以及 `public/data/` 靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`、`events/`）
   - `scripts/`：離線資料建置與環境部歷年 CSV 清洗轉檔程式（`build-seed-data.mjs`、`build-terms-data.mjs`、`import-moenv-history.mjs`）
-  - `workers/air-cron/`：獨立純 Cloudflare Workers 定期排程子專案（含 `wrangler.toml.example`、`src/index.ts`；已於根目錄 `tsconfig.json` `exclude` 隔離，不影響 Next.js 建置）
-  - `docs/spec/`：分階段與分主題之完整系統規格書
+  - `workers/air-cron/`：獨立純 Cloudflare Workers 定期排程子專案（含 `wrangler.toml`、`wrangler.toml.example`、`src/index.ts`；已於根目錄 `tsconfig.json` `exclude` 隔離，不影響 Next.js 建置）
+  - `docs/spec/`：分階段與分主題之完整系統規格書（含 `seo.md` 長期 SEO 規範）
   - `.agents/skills/env-check/SKILL.md`：跨電腦安全透明環境檢查指南
 
 ---
@@ -28,20 +31,22 @@
    - 全站介面文案、註解、規格書、說明手冊與回覆內容，一律使用**臺灣正體中文慣用詞**（如：技術架構、目前、彈出視窗、側邊面板、醒目顯示、滑鼠移至、載入、快取、預設、檔案、介面、連結／網址、元件、專案、拉簾）。
    - 嚴禁夾雜中國大陸用語。
    - 縣市名稱一律以「**臺**」字正規化（臺北市、臺中市、臺南市、臺東縣）。
-2. **禁止更換底圖引擎**：
-   - 必須持續使用本機離線 `taiwan-atlas` + `d3-geo` + `topojson-client` + `roughjs` 繪製立體紙雕向量地圖。
-   - **嚴禁**改用 Leaflet、Google Maps 圖磚底圖，亦不可於前端即時向外部網址抓取 TopoJSON。
+2. **禁止更換底圖引擎與靜態匯出設定**：
+   - 必須持續使用本機離線 `taiwan-atlas` + `d3-geo` + `topojson-client` + `roughjs` 繪製立體紙雕向量地圖；**嚴禁**改用 Leaflet、Google Maps 圖磚底圖，亦不可於前端即時向外部網址抓取 TopoJSON。
+   - 必須維持 `next.config.ts` 之 `output: 'export'`、`images: { unoptimized: true }`，以及 `app/layout.tsx` 採用標準 Google Fonts `<link>`（禁止改回 `next/font/google`，避免 Cloudflare Pages 建置中文字型切片失敗）。
 3. **保護已完成階段功能（變更前須確認）**：
-   - 全階段功能（Step 1 立體紙雕地圖、Step 2 任期對決與成因偵探、Step 2.5 生活體感首頁、Step 3 純 Cloudflare 排程與歷史 CSV 轉檔、Step 4 雙世界觀主題與生態／靈體特效、Step 5 環團空污事件編年史、Step 5.5 歷年年度趨勢複合圖）皆已完成並通過測試。
-   - **未經使用者明確同意，禁止擅自刪除、簡化或更動已完成階段的核心互動、視覺紙雕風格或既有網址參數相容性**。
-4. **雙軌授權與開源資安**：
+   - 全階段功能（Step 1 立體紙雕地圖、Step 2 任期對決與成因偵探、Step 2.5 生活體感首頁、Step 3 純 Cloudflare 排程與歷史 CSV 轉檔、Step 4 雙世界觀主題與生態／靈體特效、Step 5 環團空污事件編年史、Step 5.5 歷年年度趨勢複合圖、Step 6 火力電廠減煤與煤質改善對照、多專頁家族導覽）皆已完成並通過測試。
+   - **未經使用者明確同意，禁止擅自刪除、簡化或更動已完成階段的核心互動、視覺紙雕風格、導覽列零垂直捲軸防呆或既有網址參數相容性**。
+4. **多專頁 SEO 強制檢核**：
+   - 往後**每新增任何新路由、新專題分冊或縣市登陸頁時，必須先查閱 `docs/spec/seo.md`**，完整設定該頁專屬 `metadata`、`alternates.canonical`、OpenGraph 圖卡、安全跳脫之 Schema.org JSON-LD（含 `BreadcrumbList`）並同步更新 `public/sitemap.xml`。
+5. **雙軌授權與開源資安**：
    - 本專案原始碼採 **MIT License**；新增任何相依套件前須確認授權與 MIT 相容（MIT、ISC、Apache-2.0、BSD），禁止引入 GPL 套件。
    - 政府開放資料須註明出處並遵守「政府資料開放授權條款-第 1 版 (OGDL 1.0)」。
-   - **嚴禁**在程式碼、設定檔、規格書或 Git 提交紀錄中寫入任何真實 API Key、私鑰或機密憑證；範例設定一律僅放置於 `.env.example`（留空或假字串）。
-5. **環境操作透明原則**：
+   - **嚴禁**在程式碼、設定檔（含 `workers/air-cron/wrangler.toml`）、規格書或 Git 提交紀錄中寫入任何真實 `account_id`、API Key、私鑰或機密憑證；範例設定一律僅放置於 `.env.example`（留空或假字串）。
+6. **環境操作透明原則**：
    - 協助開發者於新電腦檢查或建立開發環境時，必須先執行純唯讀檢查並列出完整計畫，**未經使用者明確確認前不得自動安裝套件或修改系統設定**。
-6. **驗證紀律**：
-   - 若涉及邏輯或介面變更，送出前須執行單元測試（`npx --yes tsx --test lib/*.test.ts` 或對應 `bun test`）、型別建置（`npm run build` / `bun run build`）與程式碼規範檢查（`npm run lint`）。
+7. **驗證紀律**：
+   - 若涉及邏輯或介面變更，送出前須執行單元測試（`npx --yes tsx --test lib/*.test.ts` 或對應 `bun test`）、型別與靜態匯出建置（`npm run build` / `bun run build`，確認 `out/` 順利產出）與程式碼規範檢查（`npm run lint`）。
 
 ---
 
@@ -49,12 +54,13 @@
 
 | 任務類型 | 請優先查閱之規格檔案 |
 | :--- | :--- |
-| 了解專案全貌、用語對照與進度總覽 | `docs/spec/README.md` |
-| 查閱 JSON 資料格式與 AQHI／好空氣分數／等效吸菸支數公式 | `docs/spec/data-schema.md` |
+| 了解系列全貌、多專頁架構、用語對照與進度總覽 | `docs/spec/README.md` |
+| 新增路由、專冊、縣市頁或檢查 Metadata／JSON-LD／Canonical | `docs/spec/seo.md` |
+| 查閱 JSON 資料格式（含 Step 6 電廠減煤）與健康換算公式 | `docs/spec/data-schema.md` |
 | 維護預設主題 A（復古木桌立體書紙雕） | `docs/spec/themes/01-papercraft.md` |
-| 設計或實作主題 B（惡魔城・死靈奇幻古堡） | `docs/spec/themes/02-castlevania.md` |
+| 維護主題 B（惡靈風・暗黑古堡古墓） | `docs/spec/themes/02-castlevania.md` |
 | 檢視已完成之 Step 1 / Step 2 / Step 2.5 規格 | `docs/spec/steps/step-1-core-map.md`、`step-2-terms-detective.md`、`step-2.5-home-ux.md` |
 | 維運 Step 3（純 Cloudflare Workers 排程、R2 與歷年 CSV 轉檔） | `docs/spec/steps/step-3-etl-cloudflare.md` |
 | 維運 Step 4（多世界觀主題引擎與生態／靈體特效） | `docs/spec/steps/step-4-world-themes.md` |
-| 維運 Step 5 / Step 5.5（環團空污編年史與歷年年度趨勢複合圖） | `docs/spec/steps/step-5-advocacy-events.md`、`step-5.5-yearly-trends.md` |
+| 維運 Step 5 / Step 5.5 / Step 6（環團編年史、年度趨勢、電廠減煤對照） | `docs/spec/steps/step-5-advocacy-events.md`、`step-5.5-yearly-trends.md`、`step-6-power-air-impact.md` |
 | 新電腦環境檢查與安全啟動 | `.agents/skills/env-check/SKILL.md` |

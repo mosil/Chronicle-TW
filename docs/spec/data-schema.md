@@ -15,7 +15,8 @@ public/data/
 │   ├── terms_monthly.json            # 2014–2026 跨三屆任期月報、季節與全國／空品區基準
 │   └── yearly_trends.json            # 2008–2026（支援動態往前擴充至 2006／1993）22 縣市與全臺平均年度趨勢
 ├── factors/
-│   └── sources_and_plants.json       # 50 座測站座標屬性、7 座火力電廠與 22 縣市 TEDS 13.0 比例
+│   ├── sources_and_plants.json       # 50 座測站座標屬性、7 座火力電廠與 22 縣市 TEDS 13.0 比例
+│   └── power_plant_history.json      # Step 6：5 座主要火力電廠 2014–2026 用煤量、排放量與減煤／煤質里程碑
 └── events/                           # 臺灣各縣市環團空污發聲與抗議事件時間軸
     └── advocacy_events.json          # 經事實查核並附原始新聞網址之倡議事件清單
 ```
@@ -238,6 +239,47 @@ public/data/
   ]
 }
 ```
+
+### 2.7 `public/data/factors/power_plant_history.json`（Step 6 火力電廠減煤與煤質改善）
+
+支撐 `/air` 分頁三「歷年年度趨勢」之電廠用煤量次 Y 軸疊加，以及分頁二「污染成因偵探」之鄰近火力電廠減煤與煤質改善手札卡：
+
+```json
+{
+  "schemaVersion": "1.0",
+  "dataMode": "seed",
+  "sourceAttribution": "依據台灣電力公司歷年環境保護報告書與環境部固定污染源公開資訊整理之對照基準",
+  "dataNotice": "各電廠年度用煤量單位為「萬公噸」、推估空污排放總量為「千公噸」，僅供與縣市空品歷年趨勢客觀並置參考。",
+  "plants": [
+    {
+      "id": "taichung",
+      "name": "台中火力發電廠",
+      "shortName": "台中電廠",
+      "county": "臺中市",
+      "fuel": "燃煤（新建燃氣機組接棒中）",
+      "capacityMW": 5500,
+      "lon": 120.481,
+      "lat": 24.212,
+      "summary": "2014 年高點約 1,839 萬公噸逐步降至近年約 1,180–1,220 萬公噸，同步導入空污防制設備升級、低硫低灰環保煤與燃氣複循環新機組工程。",
+      "records": [
+        { "year": 2014, "annualCoalMt": 1839, "annualEmissionKt": 38.9 },
+        { "year": 2025, "annualCoalMt": 1190, "annualEmissionKt": 11.1 }
+      ],
+      "milestones": [
+        {
+          "year": 2017,
+          "category": "coal_cut",
+          "title": "生煤使用許可首度大幅核減",
+          "detail": "臺中市政府核減全廠生煤許可上限，啟動秋冬空品不良季擴大降載調度機制。"
+        }
+      ]
+    }
+  ]
+}
+```
+
+- **里程碑分類（`category`）**：固定為 `coal_cut`（減煤降載）、`coal_quality`（煤質改善）、`equipment`（環保設備）、`gas_shift`（以氣代煤）四類。
+- **缺值相容**：`annualCoalMt` 與 `annualEmissionKt` 均允許 `null`，若未來年度軸往前延伸早於電廠統計起點，次 Y 軸折線會自動斷點不報錯。
 
 ---
 

@@ -1,0 +1,261 @@
+{
+  "schemaVersion": "1.0.0",
+  "dataMode": "seed",
+  "dataNotice": "依據台灣電力公司環境保護資訊揭露年報、公開減煤實績與經濟部能源統計彙整之歷年示範對照資料（2026 年為年度推估基準，持續依最新官方年報校對更新）。",
+  "sources": [
+    {
+      "name": "台灣電力公司環境保護資訊揭露年報與減煤實績",
+      "url": "https://www.taipower.com.tw/"
+    },
+    {
+      "name": "中華民國環境部固定污染源與空品監測公開資料",
+      "url": "https://data.moenv.gov.tw/"
+    }
+  ],
+  "plants": [
+    {
+      "id": "taichung",
+      "name": "台中電廠",
+      "shortName": "台中",
+      "county": "臺中市",
+      "affectedCounties": ["臺中市", "彰化縣", "南投縣"],
+      "fuelSummary": "燃煤主機（逐步以燃氣新機組銜接）",
+      "capacityMW": 5500,
+      "years": [
+        { "year": 2014, "annualCoalMt": 1839, "annualEmissionKt": 38.9 },
+        { "year": 2015, "annualCoalMt": 1796, "annualEmissionKt": 36.4 },
+        { "year": 2016, "annualCoalMt": 1773, "annualEmissionKt": 34.1 },
+        { "year": 2017, "annualCoalMt": 1772, "annualEmissionKt": 31.8 },
+        { "year": 2018, "annualCoalMt": 1597, "annualEmissionKt": 26.2 },
+        { "year": 2019, "annualCoalMt": 1264, "annualEmissionKt": 19.6 },
+        { "year": 2020, "annualCoalMt": 1229, "annualEmissionKt": 15.8 },
+        { "year": 2021, "annualCoalMt": 1244, "annualEmissionKt": 14.3 },
+        { "year": 2022, "annualCoalMt": 1236, "annualEmissionKt": 13.1 },
+        { "year": 2023, "annualCoalMt": 1209, "annualEmissionKt": 11.7 },
+        { "year": 2024, "annualCoalMt": 1192, "annualEmissionKt": 10.6 },
+        { "year": 2025, "annualCoalMt": 1138, "annualEmissionKt": 9.5 },
+        { "year": 2026, "annualCoalMt": 1045, "annualEmissionKt": 8.4, "isEstimate": true }
+      ],
+      "milestones": [
+        {
+          "year": 2017,
+          "category": "coal_quality",
+          "title": "加嚴低硫低灰燃煤採購規範",
+          "detail": "逐步調降入廠燃煤含硫量與灰分上限，搭配空污季降載調度降低粒狀物與硫氧化物生成。"
+        },
+        {
+          "year": 2018,
+          "category": "equipment",
+          "title": "1 至 4 號機環保防制設備改善啟動",
+          "detail": "升級靜電集塵器（ESP）、煙氣除硫（FGD）與選擇性觸媒還原脫硝（SCR），並推動煤倉室內化工程。"
+        },
+        {
+          "year": 2019,
+          "category": "coal_cut",
+          "title": "年度用煤量大幅降至 1,264 萬公噸",
+          "detail": "較 2014 年高峰（1,839 萬公噸）減少逾 570 萬公噸，非空污季與空污季啟動擴大自主減煤。"
+        },
+        {
+          "year": 2022,
+          "category": "equipment",
+          "title": "室內煤倉第一期啟用與全廠防制升級",
+          "detail": "降低強勁東北季風期間露天煤場逸散揚塵，5 至 10 號機防制效能持續調校。"
+        },
+        {
+          "year": 2025,
+          "category": "gas_shift",
+          "title": "新建燃氣 1 號機點火試運轉（以氣換煤）",
+          "detail": "新燃氣複循環機組銜接供電，既有老舊燃煤機組轉為備用或逐步除役，推動中臺灣空污減量。"
+        }
+      ]
+    },
+    {
+      "id": "hsinta",
+      "name": "興達電廠",
+      "shortName": "興達",
+      "county": "高雄市",
+      "affectedCounties": ["高雄市", "臺南市", "屏東縣"],
+      "fuelSummary": "燃煤除役轉型・新燃氣複循環接棒",
+      "capacityMW": 4326,
+      "years": [
+        { "year": 2014, "annualCoalMt": 568, "annualEmissionKt": 13.8 },
+        { "year": 2015, "annualCoalMt": 554, "annualEmissionKt": 12.9 },
+        { "year": 2016, "annualCoalMt": 546, "annualEmissionKt": 12.2 },
+        { "year": 2017, "annualCoalMt": 521, "annualEmissionKt": 11.1 },
+        { "year": 2018, "annualCoalMt": 462, "annualEmissionKt": 9.4 },
+        { "year": 2019, "annualCoalMt": 418, "annualEmissionKt": 7.9 },
+        { "year": 2020, "annualCoalMt": 385, "annualEmissionKt": 6.8 },
+        { "year": 2021, "annualCoalMt": 372, "annualEmissionKt": 6.2 },
+        { "year": 2022, "annualCoalMt": 348, "annualEmissionKt": 5.6 },
+        { "year": 2023, "annualCoalMt": 286, "annualEmissionKt": 4.5 },
+        { "year": 2024, "annualCoalMt": 195, "annualEmissionKt": 3.1 },
+        { "year": 2025, "annualCoalMt": 112, "annualEmissionKt": 1.9 },
+        { "year": 2026, "annualCoalMt": 64, "annualEmissionKt": 1.3, "isEstimate": true }
+      ],
+      "milestones": [
+        {
+          "year": 2018,
+          "category": "coal_cut",
+          "title": "秋冬空污季實施「停二減二」擴大減煤",
+          "detail": "每年 10 月至翌年 3 月高屏空污季期間，兩部燃煤機組停機、另兩部減載運轉，顯著削減冬季排放。"
+        },
+        {
+          "year": 2020,
+          "category": "coal_quality",
+          "title": "全面改採高熱值低硫煤並強化 FGD 效率",
+          "detail": "降低單位發電量之含硫與粒狀物產出，搭配室內化煤場防塵管理。"
+        },
+        {
+          "year": 2023,
+          "category": "coal_cut",
+          "title": "燃煤 1、2 號機正式除役",
+          "detail": "老舊燃煤機組功成身退，廠區總用煤量降至高峰期一半以下。"
+        },
+        {
+          "year": 2024,
+          "category": "gas_shift",
+          "title": "燃煤 3、4 號機轉緊急備用・新燃氣機組上線",
+          "detail": "興達燃氣新 1 號機併聯測試接棒高屏電力基載，大幅減少燃煤空污排放。"
+        }
+      ]
+    },
+    {
+      "id": "dalin",
+      "name": "大林電廠",
+      "shortName": "大林",
+      "county": "高雄市",
+      "affectedCounties": ["高雄市", "屏東縣"],
+      "fuelSummary": "超超臨界燃煤新機組・搭配燃氣機組",
+      "capacityMW": 2400,
+      "years": [
+        { "year": 2014, "annualCoalMt": 342, "annualEmissionKt": 7.6 },
+        { "year": 2015, "annualCoalMt": 328, "annualEmissionKt": 7.1 },
+        { "year": 2016, "annualCoalMt": 315, "annualEmissionKt": 6.6 },
+        { "year": 2017, "annualCoalMt": 336, "annualEmissionKt": 6.2 },
+        { "year": 2018, "annualCoalMt": 398, "annualEmissionKt": 5.4 },
+        { "year": 2019, "annualCoalMt": 425, "annualEmissionKt": 4.9 },
+        { "year": 2020, "annualCoalMt": 412, "annualEmissionKt": 4.5 },
+        { "year": 2021, "annualCoalMt": 405, "annualEmissionKt": 4.3 },
+        { "year": 2022, "annualCoalMt": 392, "annualEmissionKt": 4.0 },
+        { "year": 2023, "annualCoalMt": 374, "annualEmissionKt": 3.7 },
+        { "year": 2024, "annualCoalMt": 358, "annualEmissionKt": 3.4 },
+        { "year": 2025, "annualCoalMt": 340, "annualEmissionKt": 3.1 },
+        { "year": 2026, "annualCoalMt": 324, "annualEmissionKt": 2.9, "isEstimate": true }
+      ],
+      "milestones": [
+        {
+          "year": 2018,
+          "category": "equipment",
+          "title": "超超臨界新 1、2 號機上線與全密閉筒倉儲煤",
+          "detail": "淘汰舊式次臨界機組，改以高熱效率超超臨界機組搭配 SCR、濕式靜電集塵與密閉筒倉，單位排放大幅下降。"
+        },
+        {
+          "year": 2021,
+          "category": "coal_quality",
+          "title": "導入低硫低灰混煤優化管理",
+          "detail": "精準控制燃燒配風與脫硝噴氨量，使煙道硫氧化物與氮氧化物遠低於法規標準。"
+        },
+        {
+          "year": 2024,
+          "category": "coal_cut",
+          "title": "高屏空污季深化彈性降載調度",
+          "detail": "配合南部光電午間滿發與風場弱擴散時段降載，年度用煤與總排放同步收斂。"
+        }
+      ]
+    },
+    {
+      "id": "linkou",
+      "name": "林口電廠",
+      "shortName": "林口",
+      "county": "新北市",
+      "affectedCounties": ["新北市", "桃園市", "臺北市"],
+      "fuelSummary": "超超臨界燃煤新機組（高效率防制）",
+      "capacityMW": 2400,
+      "years": [
+        { "year": 2014, "annualCoalMt": 210, "annualEmissionKt": 5.8 },
+        { "year": 2015, "annualCoalMt": 145, "annualEmissionKt": 3.9 },
+        { "year": 2016, "annualCoalMt": 318, "annualEmissionKt": 4.2 },
+        { "year": 2017, "annualCoalMt": 495, "annualEmissionKt": 4.9 },
+        { "year": 2018, "annualCoalMt": 548, "annualEmissionKt": 4.8 },
+        { "year": 2019, "annualCoalMt": 638, "annualEmissionKt": 4.6 },
+        { "year": 2020, "annualCoalMt": 652, "annualEmissionKt": 4.4 },
+        { "year": 2021, "annualCoalMt": 640, "annualEmissionKt": 4.2 },
+        { "year": 2022, "annualCoalMt": 625, "annualEmissionKt": 4.0 },
+        { "year": 2023, "annualCoalMt": 608, "annualEmissionKt": 3.8 },
+        { "year": 2024, "annualCoalMt": 594, "annualEmissionKt": 3.6 },
+        { "year": 2025, "annualCoalMt": 578, "annualEmissionKt": 3.4 },
+        { "year": 2026, "annualCoalMt": 562, "annualEmissionKt": 3.2, "isEstimate": true }
+      ],
+      "milestones": [
+        {
+          "year": 2016,
+          "category": "equipment",
+          "title": "超超臨界新 1 號機商轉與全密閉煤倉完工",
+          "detail": "相較舊林口機組大幅提升發電效率並導入高規格 SCR／FGD／濕式靜電集塵，實現「增電減排」。"
+        },
+        {
+          "year": 2019,
+          "category": "equipment",
+          "title": "新 3 號機完工商轉・三部新機防制滿配",
+          "detail": "雖然總裝置容量與發電量增加，但透過高效防制設備使總空污排放反較舊廠時期更低。"
+        },
+        {
+          "year": 2023,
+          "category": "coal_quality",
+          "title": "優化低硫煤配比與北臺灣空品預警降載",
+          "detail": "配合大潭新燃氣機組陸續併聯，北臺灣燃煤調度更具彈性，空污總量持續緩降。"
+        }
+      ]
+    },
+    {
+      "id": "mailiao",
+      "name": "麥寮電廠",
+      "shortName": "麥寮",
+      "county": "雲林縣",
+      "affectedCounties": ["雲林縣", "彰化縣", "嘉義縣"],
+      "fuelSummary": "民營燃煤機組（逐步退役與轉型燃氣規劃）",
+      "capacityMW": 1800,
+      "years": [
+        { "year": 2014, "annualCoalMt": 545, "annualEmissionKt": 11.4 },
+        { "year": 2015, "annualCoalMt": 536, "annualEmissionKt": 10.8 },
+        { "year": 2016, "annualCoalMt": 528, "annualEmissionKt": 10.2 },
+        { "year": 2017, "annualCoalMt": 514, "annualEmissionKt": 9.6 },
+        { "year": 2018, "annualCoalMt": 496, "annualEmissionKt": 8.8 },
+        { "year": 2019, "annualCoalMt": 472, "annualEmissionKt": 8.1 },
+        { "year": 2020, "annualCoalMt": 454, "annualEmissionKt": 7.5 },
+        { "year": 2021, "annualCoalMt": 442, "annualEmissionKt": 7.1 },
+        { "year": 2022, "annualCoalMt": 428, "annualEmissionKt": 6.6 },
+        { "year": 2023, "annualCoalMt": 412, "annualEmissionKt": 6.1 },
+        { "year": 2024, "annualCoalMt": 356, "annualEmissionKt": 5.1 },
+        { "year": 2025, "annualCoalMt": 268, "annualEmissionKt": 3.8 },
+        { "year": 2026, "annualCoalMt": 215, "annualEmissionKt": 3.0, "isEstimate": true }
+      ],
+      "milestones": [
+        {
+          "year": 2017,
+          "category": "coal_quality",
+          "title": "配合雲林減煤許可加嚴生煤含硫量規範",
+          "detail": "收緊入廠生煤品質並縮減核定年度用煤上限，強化煙氣除硫與脫硝效率。"
+        },
+        {
+          "year": 2020,
+          "category": "equipment",
+          "title": "既有燃煤機組濕式靜電集塵與減排改造",
+          "detail": "針對細懸浮微粒與硫氧化物再加強捕集效率，降低濁水溪沿岸與雲嘉下風處負荷。"
+        },
+        {
+          "year": 2024,
+          "category": "coal_cut",
+          "title": "1、2 號燃煤機組合約屆期除役與減煤",
+          "detail": "隨著早期購售電合約陸續期滿，廠區總用煤量呈現階段性明顯下滑。"
+        },
+        {
+          "year": 2025,
+          "category": "gas_shift",
+          "title": "推動燃煤機組轉型天然氣發電計畫",
+          "detail": "配合國家淨零與空品改善路徑，規劃以天然氣接收站與複循環燃氣機組取代傳統燃煤。"
+        }
+      ]
+    }
+  ]
+}

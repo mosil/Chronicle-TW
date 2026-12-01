@@ -248,3 +248,44 @@ export interface AdvocacyEventsFile {
   events: AdvocacyEventRecord[];
 }
 
+export type PowerPlantMilestoneCategory =
+  | 'coal_cut'
+  | 'coal_quality'
+  | 'equipment'
+  | 'gas_shift';
+
+export interface PowerPlantMilestone {
+  year: number;
+  category: PowerPlantMilestoneCategory;
+  title: string;
+  detail: string;
+}
+
+export interface PowerPlantAnnualRecord {
+  year: number;
+  annualCoalMt: number | null; // 萬公噸
+  annualEmissionKt: number | null; // 千公噸
+  isEstimate?: boolean;
+}
+
+export interface PowerPlantHistoryRecord {
+  id: string;
+  name: string;
+  shortName: string;
+  county: string; // Canonical name using 臺
+  affectedCounties: string[];
+  fuelSummary: string;
+  capacityMW: number;
+  years: PowerPlantAnnualRecord[];
+  milestones: PowerPlantMilestone[];
+}
+
+export interface PowerPlantHistoryFile {
+  schemaVersion: string;
+  dataMode: 'seed' | 'live';
+  dataNotice: string;
+  sources: { name: string; url: string }[];
+  plants: PowerPlantHistoryRecord[];
+}
+
+

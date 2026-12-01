@@ -3,6 +3,7 @@ import factorsJson from '../public/data/factors/sources_and_plants.json';
 import termsMonthlyJson from '../public/data/aggregates/terms_monthly.json';
 import yearlyTrendsJson from '../public/data/aggregates/yearly_trends.json';
 import advocacyEventsJson from '../public/data/events/advocacy_events.json';
+import powerPlantHistoryJson from '../public/data/factors/power_plant_history.json';
 import daily20251210 from '../public/data/daily/2025-12-10.json';
 import daily20260718 from '../public/data/daily/2026-07-18.json';
 import daily20261130 from '../public/data/daily/2026-11-30.json';
@@ -12,6 +13,7 @@ import type {
   DataIndexFile,
   HourSnapshot,
   PollutantReading,
+  PowerPlantHistoryFile,
   SourcesAndPlantsFile,
   TermsAggregateFile,
   TimeSlot,
@@ -56,6 +58,7 @@ export const SOURCES_AND_PLANTS = factorsJson as SourcesAndPlantsFile;
 export const TERMS_AGGREGATE = termsMonthlyJson as TermsAggregateFile;
 export const YEARLY_TRENDS_DATA = yearlyTrendsJson as YearlyTrendsFile;
 export const ADVOCACY_EVENTS_DATA = advocacyEventsJson as AdvocacyEventsFile;
+export const POWER_PLANT_HISTORY_DATA = powerPlantHistoryJson as PowerPlantHistoryFile;
 
 const DAILY_MAP: Record<string, DailyAirQualityFile> = {
   '2025-12-10': daily20251210 as DailyAirQualityFile,
@@ -158,6 +161,19 @@ export async function fetchAdvocacyEvents(
     return remote;
   }
   return ADVOCACY_EVENTS_DATA;
+}
+
+export async function fetchPowerPlantHistory(
+  baseUrl: string = DATA_BASE_URL
+): Promise<PowerPlantHistoryFile> {
+  const remote = await fetchJsonSafely<PowerPlantHistoryFile>(
+    'factors/power_plant_history.json',
+    baseUrl
+  );
+  if (remote && Array.isArray(remote.plants)) {
+    return remote;
+  }
+  return POWER_PLANT_HISTORY_DATA;
 }
 
 export function getDailyDataset(date: string): DailyAirQualityFile | null {

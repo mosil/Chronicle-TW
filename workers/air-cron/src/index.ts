@@ -171,6 +171,121 @@ function parseCleanNumber(raw: unknown, maxValue = 2000): number | null {
   return num;
 }
 
+/**
+ * 同時相容環境部 v2 直接回傳頂層陣列 `[...]` 與物件包覆 `{ records: [...] }` 兩種結構
+ */
+export function extractMoenvRecords(payload: unknown): Record<string, unknown>[] {
+  const rawList = Array.isArray(payload)
+    ? payload
+    : payload &&
+        typeof payload === 'object' &&
+        Array.isArray((payload as { records?: unknown }).records)
+      ? (payload as { records: unknown[] }).records
+      : [];
+
+  return rawList.filter(
+    (item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object'
+  );
+}
+
+/**
+ * 讀取環境部測站欄位，同時相容小寫、大寫與駝峰命名寫法（如 sitename/SiteName、pm2.5/PM2.5）
+ */
+export function pickMoenvField(record: Record<string, unknown>, candidates: string[]): unknown {
+  for (const key of candidates) {
+    if (key in record && record[key] !== undefined && record[key] !== null) {
+      return record[key];
+    }
+  }
+  const lowerSet = new Set(candidates.map((k) => k.toLowerCase()));
+  for (const [k, v] of Object.entries(record)) {
+    if (lowerSet.has(k.toLowerCase()) && v !== undefined && v !== null) {
+      return v;
+    }
+  }
+  return undefined;
+}
+
+function stripHtmlTags(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/<[^>]*>/g, '')
+    .trim();
+}
+
+/**
+ * 動態解析台電 aaData 陣列：
+ * - 自動跳過「小計／總計」列
+ * - 清除 HTML 標籤後同時偵測 row[1] 與 row[2] 哪一欄符合 7 座電廠關鍵字
+ * - 將機組名稱欄後方緊鄰的兩個有效數值欄（略過百分比欄）解析為裝置容量（MW）與淨發電量（MW）
+ */
+export function parseTaipowerPlantLoads(rows: unknown[]): Record<string, number> {
+  const loads: Record<string, number> = {};
+  const acc = new Map<string, { net: number; cap: number }>();
+
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length < 4) continue;
+
+    const cleanedCells = row.map(stripHtmlTags);
+
+    // 跳過「小計」或「總計」彙總列，避免重複加總
+    if (
+      cleanedCells
+        .slice(0, 3)
+        .some((cell) => cell.includes('小計') || cell.includes('總計'))
+    ) {
+      continue;
+    }
+
+    // 動態偵測機組名稱位於 row[1] 或 row[2]
+    let matchedPlantId: string | null = null;
+    let nameColIdx = -1;
+
+    for (const candidateIdx of [1, 2]) {
+      const cellText = cleanedCells[candidateIdx] ?? '';
+      if (!cellText) continue;
+      const matcher = PLANT_MATCHERS.find((m) =>
+        m.keywords.some((kw) => cellText.includes(kw))
+      );
+      if (matcher) {
+        matchedPlantId = matcher.id;
+        nameColIdx = candidateIdx;
+        break;
+      }
+    }
+
+    if (!matchedPlantId || nameColIdx < 0) continue;
+
+    // 擷取機組名稱後方緊鄰的兩個有效數值欄（裝置容量 MW、淨發電量 MW），跳過含 % 之比率欄
+    const numericCols: number[] = [];
+    for (let idx = nameColIdx + 1; idx < cleanedCells.length; idx += 1) {
+      const cell = cleanedCells[idx];
+      if (!cell || cell.includes('%')) continue;
+      const num = parseCleanNumber(cell.replace(/,/g, ''), 20000);
+      if (num !== null) {
+        numericCols.push(num);
+        if (numericCols.length === 2) break;
+      }
+    }
+
+    if (numericCols.length < 2) continue;
+    const [capVal, netVal] = numericCols;
+    if (capVal <= 0) continue;
+
+    const prev = acc.get(matchedPlantId) ?? { net: 0, cap: 0 };
+    prev.cap += capVal;
+    prev.net += netVal;
+    acc.set(matchedPlantId, prev);
+  }
+
+  for (const [id, { net, cap }] of acc.entries()) {
+    if (cap > 0) {
+      loads[id] = Math.max(0, Math.min(100, Math.round((net / cap) * 100)));
+    }
+  }
+
+  return loads;
+}
+
 function avgOrZero(values: number[], decimals = 1): number {
   if (values.length === 0) return 0;
   return roundTo(values.reduce((s, v) => s + v, 0) / values.length, decimals);
@@ -194,7 +309,7 @@ async function fetchJsonWithRetry<T>(
   rawUrl: string,
   maxRetries = 3,
   timeoutMs = 15000
-): Promise<T> {
+): Promise<{ data: T; status: number }> {
   assertAllowedHttpsUrl(rawUrl);
   let lastError: unknown = null;
 
@@ -206,14 +321,15 @@ async function fetchJsonWithRetry<T>(
         signal: controller.signal,
         headers: {
           Accept: 'application/json',
-          'User-Agent': 'Chronicle-TW-AirCron/1.0 (+https://air.chronicle.tw)',
+          'User-Agent': 'Chronicle-TW-AirCron/1.0 (+https://chronicle.tw/air)',
         },
       });
       clearTimeout(timer);
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      return (await res.json()) as T;
+      const data = (await res.json()) as T;
+      return { data, status: res.status };
     } catch (err) {
       clearTimeout(timer);
       lastError = err;
@@ -272,42 +388,28 @@ async function writeR2Json(
 
 /**
  * 解析台電即時各機組發電量開放資料，彙整 7 座主要火力發電廠運轉負載率（%）
+ * 採獨立 try / catch，即使台電逾時或維護亦不影響環境部空品資料寫入 R2
  */
-async function fetchTaipowerPlantLoads(url: string): Promise<Record<string, number>> {
-  const loads: Record<string, number> = {};
+async function fetchTaipowerPlantLoads(url: string): Promise<{
+  loads: Record<string, number>;
+  httpStatus: number | null;
+  rawRowCount: number;
+}> {
   try {
-    const raw = await fetchJsonWithRetry<{ aaData?: unknown[][] }>(url, 2, 12000);
+    const { data: raw, status } = await fetchJsonWithRetry<{ aaData?: unknown[] }>(url, 2, 12000);
     const rows = Array.isArray(raw?.aaData) ? raw.aaData : [];
-    const acc = new Map<string, { net: number; cap: number }>();
+    const loads = parseTaipowerPlantLoads(rows);
 
-    for (const row of rows) {
-      if (!Array.isArray(row) || row.length < 5) continue;
-      const unitName = String(row[2] ?? '').replace(/<[^>]*>/g, '').trim();
-      const capVal = parseCleanNumber(String(row[3] ?? '').replace(/,/g, ''), 20000);
-      const netVal = parseCleanNumber(String(row[4] ?? '').replace(/,/g, ''), 20000);
-      if (!unitName || capVal === null || capVal <= 0 || netVal === null) continue;
-
-      for (const matcher of PLANT_MATCHERS) {
-        if (matcher.keywords.some((kw) => unitName.includes(kw))) {
-          const prev = acc.get(matcher.id) ?? { net: 0, cap: 0 };
-          prev.net += netVal;
-          prev.cap += capVal;
-          acc.set(matcher.id, prev);
-          break;
-        }
-      }
-    }
-
-    for (const [id, { net, cap }] of acc.entries()) {
-      if (cap > 0) {
-        loads[id] = Math.max(0, Math.min(100, Math.round((net / cap) * 100)));
-      }
-    }
+    console.log(
+      `[air-cron][taipower] HTTP ${status}，擷取機組列數=${rows.length}，成功配對電廠數=${Object.keys(loads).length}`
+    );
+    return { loads, httpStatus: status, rawRowCount: rows.length };
   } catch (err) {
-    // 台電資料短暫逾時時不中斷空品排程，保留空物件由既有預設負載補齊
-    console.warn('[air-cron] 台電即時發電量暫時無法讀取，將略過此次電廠負載更新：', String(err));
+    console.error(
+      `[air-cron][taipower] 擷取台電 001.json 失敗（不影響環境部空品寫入）：${String(err)}`
+    );
+    return { loads: {}, httpStatus: null, rawRowCount: 0 };
   }
-  return loads;
 }
 
 /**
@@ -322,7 +424,11 @@ async function runHourlySync(env: Env, scheduledTime: number): Promise<void> {
     'https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json';
 
   if (!env.MOENV_API_KEY) {
-    console.error('[air-cron] 尚未設定 MOENV_API_KEY Secret，已安全中止此次排程。');
+    console.error('[air-cron][moenv] 尚未設定 MOENV_API_KEY Secret，已安全中止此次排程。');
+    return;
+  }
+  if (!env.AIR_DATA) {
+    console.error('[air-cron][r2] 尚未綁定 AIR_DATA R2 儲存桶，已安全中止此次排程。');
     return;
   }
 
@@ -331,31 +437,43 @@ async function runHourlySync(env: Env, scheduledTime: number): Promise<void> {
   moenvUrl.searchParams.set('limit', '1000');
   moenvUrl.searchParams.set('api_key', env.MOENV_API_KEY);
 
+  // 獨立 try / catch 區塊 1：擷取環境部 aqx_p_432 即時測站資料（同時相容頂層陣列與 { records } 結構）
   let records: Record<string, unknown>[] = [];
+  let moenvHttpStatus = 0;
   try {
-    const payload = await fetchJsonWithRetry<{ records?: Record<string, unknown>[] }>(
+    const { data: payload, status } = await fetchJsonWithRetry<unknown>(
       moenvUrl.toString(),
       3,
       15000
     );
-    records = Array.isArray(payload?.records) ? payload.records : [];
+    moenvHttpStatus = status;
+    records = extractMoenvRecords(payload);
+    const payloadShape = Array.isArray(payload) ? 'top-level-array' : 'records-object';
+    console.log(
+      `[air-cron][moenv] 擷取 ${datasetId} 成功：HTTP ${moenvHttpStatus}，格式=${payloadShape}，原始筆數=${records.length}`
+    );
   } catch (err) {
-    console.error('[air-cron] 環境部 API 重試 3 次仍失敗，安全跳過不覆寫任何檔案：', String(err));
+    console.error(
+      `[air-cron][moenv] 擷取環境部 ${datasetId} 重試 3 次仍失敗，安全跳過不覆寫任何 R2 檔案：${String(err)}`
+    );
     return;
   }
 
   if (records.length === 0) {
-    console.warn('[air-cron] 環境部 API 回傳空資料，安全跳過不寫入空時段。');
+    console.error(
+      `[air-cron][moenv] HTTP ${moenvHttpStatus} 回傳 0 筆測站資料，安全跳過不寫入空時段。`
+    );
     return;
   }
 
-  // 解析發佈時間（以第一筆有效 publishtime 為準，無則退回排程臺灣時間）
+  // 解析發佈時間（同時相容 publishtime / PublishTime，無則退回排程臺灣時間）
   const fallbackTw = getTaipeiDateParts(new Date(scheduledTime));
   let dateStr = fallbackTw.dateStr;
   let hourStr = fallbackTw.hourStr;
 
   for (const r of records) {
-    const pub = String(r.publishtime ?? '').trim().replace(/\//g, '-');
+    const rawPub = pickMoenvField(r, ['publishtime', 'PublishTime', 'publish_time']);
+    const pub = String(rawPub ?? '').trim().replace(/\//g, '-');
     const match = pub.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2})/);
     if (match) {
       dateStr = `${match[1]}-${match[2]}-${match[3]}`;
@@ -381,19 +499,27 @@ async function runHourlySync(env: Env, scheduledTime: number): Promise<void> {
   >();
 
   for (const r of records) {
-    const county = normalizeCountyName(r.county);
-    const siteName = String(r.sitename ?? '').trim();
+    const county = normalizeCountyName(pickMoenvField(r, ['county', 'County']));
+    const siteName = String(
+      pickMoenvField(r, ['sitename', 'SiteName', 'site_name']) ?? ''
+    ).trim();
     if (!county || !siteName) continue;
 
-    const aqi = parseCleanNumber(r.aqi, 600);
-    const pm25 = parseCleanNumber(r['pm2.5'], 1000);
-    const pm10 = parseCleanNumber(r.pm10, 2000);
-    const o3 = parseCleanNumber(r.o3, 500);
-    const no2 = parseCleanNumber(r.no2, 500);
-    const so2 = parseCleanNumber(r.so2, 500);
-    const co = parseCleanNumber(r.co, 100);
-    const wd = parseCleanNumber(r.wind_direc, 360);
-    const ws = parseCleanNumber(r.wind_speed, 80);
+    const aqi = parseCleanNumber(pickMoenvField(r, ['aqi', 'AQI']), 600);
+    const pm25 = parseCleanNumber(pickMoenvField(r, ['pm2.5', 'PM2.5', 'pm25', 'PM25']), 1000);
+    const pm10 = parseCleanNumber(pickMoenvField(r, ['pm10', 'PM10']), 2000);
+    const o3 = parseCleanNumber(pickMoenvField(r, ['o3', 'O3']), 500);
+    const no2 = parseCleanNumber(pickMoenvField(r, ['no2', 'NO2']), 500);
+    const so2 = parseCleanNumber(pickMoenvField(r, ['so2', 'SO2']), 500);
+    const co = parseCleanNumber(pickMoenvField(r, ['co', 'CO']), 100);
+    const wd = parseCleanNumber(
+      pickMoenvField(r, ['wind_direc', 'WindDirec', 'windDirec']),
+      360
+    );
+    const ws = parseCleanNumber(
+      pickMoenvField(r, ['wind_speed', 'WindSpeed', 'windSpeed']),
+      80
+    );
 
     // 若主要指標全數無效，安全略過該測站
     if (aqi === null && pm25 === null && pm10 === null && o3 === null) continue;
@@ -453,12 +579,14 @@ async function runHourlySync(env: Env, scheduledTime: number): Promise<void> {
   // 防呆檢查：必須至少涵蓋 10 個有效縣市才允許寫入，避免異常維護回傳殘缺資料
   if (Object.keys(counties).length < 10) {
     console.warn(
-      `[air-cron] 有效縣市數僅 ${Object.keys(counties).length}（低於安全門檻 10），略過寫入保護既有資料。`
+      `[air-cron] 原始筆數=${records.length}、有效測站數=${Object.keys(stations).length}、有效縣市數=${Object.keys(counties).length}（低於安全門檻 10），略過寫入保護既有資料。`
     );
     return;
   }
 
-  const plantLoads = await fetchTaipowerPlantLoads(taipowerUrl);
+  // 獨立 try / catch 區塊 2：擷取台電 001.json 即時發電量（失敗時仍照常寫入環境部空品資料）
+  const { loads: plantLoads } = await fetchTaipowerPlantLoads(taipowerUrl);
+  const writtenKeys: string[] = [];
 
   // 1. 讀取並合併當日 daily/YYYY-MM-DD.json
   const dailyKey = `${prefix}/daily/${dateStr}.json`;
@@ -489,6 +617,8 @@ async function runHourlySync(env: Env, scheduledTime: number): Promise<void> {
       };
 
   await writeR2Json(env.AIR_DATA, dailyKey, updatedDaily, SHORT_CACHE);
+  writtenKeys.push(dailyKey);
+  console.log(`[air-cron][r2] 已寫入 ${dailyKey}（時段=${hourStr}:00）`);
 
   // 2. 更新 index.json（僅在日檔寫入成功後才登記該時段）
   const indexKey = `${prefix}/index.json`;
@@ -511,24 +641,36 @@ async function runHourlySync(env: Env, scheduledTime: number): Promise<void> {
   };
 
   await writeR2Json(env.AIR_DATA, indexKey, updatedIndex, SHORT_CACHE);
+  writtenKeys.push(indexKey);
+  console.log(`[air-cron][r2] 已寫入 ${indexKey}（dataMode=live）`);
 
   // 3. 若有最新台電電廠負載率，同步更新 factors/sources_and_plants.json
   if (Object.keys(plantLoads).length > 0) {
-    const factorsKey = `${prefix}/factors/sources_and_plants.json`;
-    const existingFactors = await readR2Json<SourcesAndPlantsFile>(env.AIR_DATA, factorsKey);
-    if (existingFactors && Array.isArray(existingFactors.powerPlants)) {
-      const refreshed: SourcesAndPlantsFile = {
-        ...existingFactors,
-        powerPlants: existingFactors.powerPlants.map((plant) => ({
-          ...plant,
-          defaultLoadPct: plantLoads[plant.id] ?? plant.defaultLoadPct,
-        })),
-      };
-      await writeR2Json(env.AIR_DATA, factorsKey, refreshed, SHORT_CACHE);
+    try {
+      const factorsKey = `${prefix}/factors/sources_and_plants.json`;
+      const existingFactors = await readR2Json<SourcesAndPlantsFile>(env.AIR_DATA, factorsKey);
+      if (existingFactors && Array.isArray(existingFactors.powerPlants)) {
+        const refreshed: SourcesAndPlantsFile = {
+          ...existingFactors,
+          powerPlants: existingFactors.powerPlants.map((plant) => ({
+            ...plant,
+            defaultLoadPct: plantLoads[plant.id] ?? plant.defaultLoadPct,
+          })),
+        };
+        await writeR2Json(env.AIR_DATA, factorsKey, refreshed, SHORT_CACHE);
+        writtenKeys.push(factorsKey);
+        console.log(`[air-cron][r2] 已寫入 ${factorsKey}（已更新電廠負載率）`);
+      }
+    } catch (err) {
+      console.error(
+        `[air-cron][r2] 更新 factors/sources_and_plants.json 失敗（不影響空品日檔）：${String(err)}`
+      );
     }
   }
 
-  console.log(`[air-cron] 已成功同步 ${dateStr} ${hourStr}:00（${Object.keys(counties).length} 縣市）。`);
+  console.log(
+    `[air-cron] 排程同步完成：時間=${dateStr} ${hourStr}:00，環境部原始筆數=${records.length}，有效測站數=${Object.keys(stations).length}，有效縣市數=${Object.keys(counties).length}，成功配對台電電廠數=${Object.keys(plantLoads).length}，寫入 R2 路徑=${writtenKeys.join(', ')}`
+  );
 }
 
 /**
@@ -714,15 +856,21 @@ const workerHandler: ExportedHandler<Env> = {
     ctx.waitUntil(runHourlySync(env, controller.scheduledTime));
   },
 
-  async fetch(): Promise<Response> {
+  async fetch(_request: Request, env: Env): Promise<Response> {
+    // 安全唯讀健康檢查端點：僅回傳布林狀態與排程清單，絕不外洩任何金鑰內容
     return new Response(
       JSON.stringify({
         service: 'chronicle-tw-air-cron',
         status: 'ok',
-        schedules: ['15 * * * *', '30 1 1 * *'],
+        hasApiKey: Boolean(env.MOENV_API_KEY),
+        hasR2: Boolean(env.AIR_DATA),
+        crons: ['15 * * * *', '30 1 1 * *'],
       }),
       {
-        headers: { 'content-type': 'application/json; charset=utf-8' },
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+        },
       }
     );
   },

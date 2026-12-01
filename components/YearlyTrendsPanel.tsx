@@ -1,21 +1,31 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
+  ArrowRight,
   Award,
   BarChart3,
   CalendarRange,
   Check,
   Download,
+  Flame,
   Info,
   Layers,
+  Milestone,
   Minus,
   ShieldAlert,
   TrendingDown,
   TrendingUp,
+  Zap,
 } from 'lucide-react';
 import { AIR_QUALITY_ZONES, normalizeCountyName } from '@/lib/air-quality';
-import { YEARLY_TRENDS_DATA } from '@/lib/dataset';
+import { POWER_PLANT_HISTORY_DATA, YEARLY_TRENDS_DATA } from '@/lib/dataset';
+import {
+  buildCountyCoalOverlaySeries,
+  getHostPlantsForCounty,
+  MILESTONE_CATEGORY_META,
+} from '@/lib/powerPlantHistory';
 import {
   buildExportableTrendSvg,
   buildSegmentedSmoothPaths,
@@ -28,7 +38,12 @@ import {
   PM25_STD_LEGACY,
   YEARLY_METRIC_LIST,
 } from '@/lib/yearlyTrends';
-import type { WorldThemeId, YearlyMetricKey, YearlyRangeMode } from '@/lib/types';
+import type {
+  PowerPlantMilestone,
+  WorldThemeId,
+  YearlyMetricKey,
+  YearlyRangeMode,
+} from '@/lib/types';
 
 interface YearlyTrendsPanelProps {
   selectedCounty: string;
@@ -55,6 +70,10 @@ export default function YearlyTrendsPanel({
   const [showNationalAvg, setShowNationalAvg] = useState<boolean>(true);
   const [showPm25Standards, setShowPm25Standards] = useState<boolean>(true);
   const [showNeutralTermBands, setShowNeutralTermBands] = useState<boolean>(false);
+  const [showCoalOverlay, setShowCoalOverlay] = useState<boolean>(true);
+  const [showCoalMilestones, setShowCoalMilestones] = useState<boolean>(true);
+  const [selectedPlantId, setSelectedPlantId] = useState<string>('');
+  const [activeMilestoneKey, setActiveMilestoneKey] = useState<string | null>(null);
   const [hoveredYear, setHoveredYear] = useState<number | null>(null);
   const [exportState, setExportState] = useState<'idle' | 'exporting' | 'done' | 'error'>('idle');
 
@@ -71,6 +90,50 @@ export default function YearlyTrendsPanel({
     [showNeutralTermBands, visibleYears]
   );
 
+  const hostPlants = useMemo(
+    () => getHostPlantsForCounty(POWER_PLANT_HISTORY_DATA, canonicalCounty),
+    [canonicalCounty]
+  );
+
+  const coalOverlay = useMemo(
+    () =>
+      buildCountyCoalOverlaySeries(
+        POWER_PLANT_HISTORY_DATA,
+        canonicalCounty,
+        visibleYears,
+        selectedPlantId || undefined
+      ),
+    [canonicalCounty, visibleYears, selectedPlantId]
+  );
+
+  const hasCoalOverlayActive = Boolean(coalOverlay && showCoalOverlay);
+  const hasMilestonesActive = Boolean(coalOverlay && showCoalMilestones);
+
+  const visibleMilestones = useMemo(() => {
+    if (!coalOverlay) return [];
+    const list: { year: number; idx: number; milestone: PowerPlantMilestone; key: string }[] = [];
+    coalOverlay.points.forEach((pt, idx) => {
+      pt.milestones.forEach((ms, mIdx) => {
+        list.push({
+          year: pt.year,
+          idx,
+          milestone: ms,
+          key: `${coalOverlay.plant.id}-${pt.year}-${mIdx}`,
+        });
+      });
+    });
+    return list;
+  }, [coalOverlay]);
+
+  const activeMilestoneEntry = useMemo(() => {
+    if (visibleMilestones.length === 0) return null;
+    if (activeMilestoneKey) {
+      const exact = visibleMilestones.find((m) => m.key === activeMilestoneKey);
+      if (exact) return exact;
+    }
+    return visibleMilestones[visibleMilestones.length - 1];
+  }, [activeMilestoneKey, visibleMilestones]);
+
   const activePoint = useMemo(() => {
     if (hoveredYear !== null) {
       const match = series.points.find((p) => p.year === hoveredYear);
@@ -82,7 +145,11 @@ export default function YearlyTrendsPanel({
   // SVG layout geometry (responsive width when <= 15 bars; horizontal scroll when > 15 bars)
   const barCount = Math.max(1, series.points.length);
   const marginLeft = 52;
-  const marginRight = metric === 'pm25' && showPm25Standards ? 128 : 28;
+  const marginRight = hasCoalOverlayActive
+    ? 78
+    : metric === 'pm25' && showPm25Standards
+      ? 128
+      : 28;
   const plotTop = 58;
   const plotHeight = 264;
   const plotBottom = plotTop + plotHeight;
@@ -102,6 +169,11 @@ export default function YearlyTrendsPanel({
     (Math.max(0, Math.min(series.yMax, val)) / Math.max(0.001, series.yMax)) * plotHeight;
   const xOf = (idx: number) => marginLeft + stepX * (idx + 0.5);
 
+  const yOfCoal = (val: number) => {
+    const maxCoal = coalOverlay?.coalYMax ?? 2000;
+    return plotBottom - (Math.max(0, Math.min(maxCoal, val)) / Math.max(1, maxCoal)) * plotHeight;
+  };
+
   const mainCoords = useMemo(
     () =>
       series.points.map((pt, idx) =>
@@ -120,10 +192,25 @@ export default function YearlyTrendsPanel({
     [series.points, series.yMax, baseWidth, marginRight]
   );
 
+  const coalCoords = useMemo(
+    () =>
+      coalOverlay
+        ? coalOverlay.points.map((pt, idx) =>
+            pt.coalMt !== null ? { x: xOf(idx), y: yOfCoal(pt.coalMt) } : null
+          )
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [coalOverlay, baseWidth, marginRight]
+  );
+
   const mainSmoothPaths = useMemo(() => buildSegmentedSmoothPaths(mainCoords), [mainCoords]);
   const natSmoothPaths = useMemo(
     () => (showNationalAvg ? buildSegmentedSmoothPaths(natCoords) : []),
     [natCoords, showNationalAvg]
+  );
+  const coalSmoothPaths = useMemo(
+    () => (hasCoalOverlayActive ? buildSegmentedSmoothPaths(coalCoords) : []),
+    [coalCoords, hasCoalOverlayActive]
   );
 
   const handleExportPng = async () => {
@@ -458,6 +545,83 @@ export default function YearlyTrendsPanel({
             </button>
           </div>
         </div>
+
+        {/* Row 4 (Step 6): Coal Consumption & Fuel Improvement Milestones Overlay Controls */}
+        {hostPlants.length > 0 && coalOverlay && (
+          <div
+            data-testid="trends-coal-controls"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#DFC7A0] bg-[#FBF3E2] px-3.5 py-2.5 castle:border-[#53426E] castle:bg-[#1B1429]"
+          >
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1 font-serif font-bold text-[#7A3E12] castle:text-[#F5C76B]">
+                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>大型火力電廠對照（{coalOverlay.plant.name}）</span>
+              </span>
+
+              {hostPlants.length > 1 && (
+                <div
+                  role="group"
+                  aria-label="選擇對照電廠"
+                  className="inline-flex rounded-md border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
+                >
+                  {hostPlants.map((pl) => {
+                    const active = coalOverlay.plant.id === pl.id;
+                    return (
+                      <button
+                        key={pl.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedPlantId(pl.id);
+                          setActiveMilestoneKey(null);
+                        }}
+                        aria-pressed={active}
+                        className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-[#352418] text-[#FCEAC6] castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                            : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4]'
+                        }`}
+                      >
+                        {pl.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCoalOverlay((prev) => !prev)}
+                aria-pressed={showCoalOverlay}
+                data-testid="trends-toggle-coal-overlay"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  showCoalOverlay
+                    ? 'border-[#B45309]/65 bg-[#FCE9CC] text-[#7A3408] castle:border-[#F59E0B]/70 castle:bg-[#3B2614] castle:text-[#FCD34D]'
+                    : 'border-[#D4C4A8] bg-[#FFFBF2]/75 text-[#6D5C4B] hover:text-[#332419] castle:border-[#44365C] castle:bg-[#161124] castle:text-[#A89BB8]'
+                }`}
+              >
+                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>疊加主力電廠用煤量（萬公噸）</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowCoalMilestones((prev) => !prev)}
+                aria-pressed={showCoalMilestones}
+                data-testid="trends-toggle-coal-milestones"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  showCoalMilestones
+                    ? 'border-[#2E6B52]/65 bg-[#E4F3EA] text-[#1D5636] castle:border-[#34D399]/70 castle:bg-[#133329] castle:text-[#6EE7B7]'
+                    : 'border-[#D4C4A8] bg-[#FFFBF2]/75 text-[#6D5C4B] hover:text-[#332419] castle:border-[#44365C] castle:bg-[#161124] castle:text-[#A89BB8]'
+                }`}
+              >
+                <Milestone className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>顯示減煤／換煤／改燃氣里程碑</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Main Composite Chart Card */}
@@ -686,7 +850,13 @@ export default function YearlyTrendsPanel({
               單位：{series.meta.unit}
             </text>
 
-            <g transform={`translate(${plotRight - (showNationalAvg ? 248 : 112)}, 18)`}>
+            <g
+              transform={`translate(${
+                plotRight -
+                (showNationalAvg ? 248 : 112) -
+                (hasCoalOverlayActive ? 148 : 0)
+              }, 18)`}
+            >
               <line
                 x1="0"
                 y1="0"
@@ -722,6 +892,30 @@ export default function YearlyTrendsPanel({
                   />
                   <text x="28" y="4" fontSize="11" fontWeight="600" fill={palette.natLine}>
                     全臺平均基準線
+                  </text>
+                </g>
+              )}
+
+              {hasCoalOverlayActive && coalOverlay && (
+                <g transform={`translate(${showNationalAvg ? 256 : 118}, 0)`}>
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2="22"
+                    y2="0"
+                    stroke={isCastle ? '#F59E0B' : '#B45309'}
+                    strokeWidth="2.4"
+                    strokeDasharray="6 3"
+                    strokeLinecap="round"
+                  />
+                  <text
+                    x="28"
+                    y="4"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={isCastle ? '#FCD34D' : '#9A3412'}
+                  >
+                    {coalOverlay.plant.shortName}用煤(萬噸)
                   </text>
                 </g>
               )}
@@ -770,9 +964,10 @@ export default function YearlyTrendsPanel({
                   strokeOpacity="0.82"
                 />
                 <text
-                  x={plotRight + 8}
-                  y={yOf(PM25_STD_LEGACY) + 4}
-                  fontSize="10.5"
+                  x={hasCoalOverlayActive ? plotRight - 6 : plotRight + 8}
+                  y={hasCoalOverlayActive ? yOf(PM25_STD_LEGACY) - 4 : yOf(PM25_STD_LEGACY) + 4}
+                  textAnchor={hasCoalOverlayActive ? 'end' : 'start'}
+                  fontSize="10"
                   fontWeight="700"
                   fill={palette.stdLeg}
                 >
@@ -790,14 +985,63 @@ export default function YearlyTrendsPanel({
                   strokeDasharray="7 4"
                 />
                 <text
-                  x={plotRight + 8}
-                  y={yOf(PM25_STD_CURRENT) + 4}
-                  fontSize="10.5"
+                  x={hasCoalOverlayActive ? plotRight - 6 : plotRight + 8}
+                  y={hasCoalOverlayActive ? yOf(PM25_STD_CURRENT) - 4 : yOf(PM25_STD_CURRENT) + 4}
+                  textAnchor={hasCoalOverlayActive ? 'end' : 'start'}
+                  fontSize="10"
                   fontWeight="700"
                   fill={palette.stdCurr}
                 >
                   現行標準 {PM25_STD_CURRENT.toFixed(1)}
                 </text>
+              </g>
+            )}
+
+            {/* Right Secondary Y-Axis for Coal Consumption (萬公噸) */}
+            {hasCoalOverlayActive && coalOverlay && (
+              <g data-testid="trends-coal-right-axis">
+                <line
+                  x1={plotRight}
+                  y1={plotTop}
+                  x2={plotRight}
+                  y2={plotBottom}
+                  stroke={isCastle ? '#F59E0B' : '#B45309'}
+                  strokeWidth="1.2"
+                  strokeOpacity="0.65"
+                />
+                <text
+                  x={plotRight + 8}
+                  y={plotTop - 10}
+                  fontSize="10"
+                  fontWeight="700"
+                  fill={isCastle ? '#FCD34D' : '#9A3412'}
+                >
+                  用煤(萬噸)
+                </text>
+                {coalOverlay.coalYTicks.map((tick) => {
+                  const y = yOfCoal(tick);
+                  return (
+                    <g key={`coal-tick-${tick}`}>
+                      <line
+                        x1={plotRight}
+                        y1={y}
+                        x2={plotRight + 4}
+                        y2={y}
+                        stroke={isCastle ? '#F59E0B' : '#B45309'}
+                        strokeWidth="1"
+                      />
+                      <text
+                        x={plotRight + 8}
+                        y={y + 3.5}
+                        fontSize="10"
+                        className="font-mono"
+                        fill={isCastle ? '#FCD34D' : '#9A3412'}
+                      >
+                        {tick}
+                      </text>
+                    </g>
+                  );
+                })}
               </g>
             )}
 
@@ -1056,6 +1300,75 @@ export default function YearlyTrendsPanel({
               })}
             </g>
 
+            {/* Step 6: Coal Consumption Secondary-Axis Polyline */}
+            {hasCoalOverlayActive && coalOverlay && (
+              <g pointerEvents="none" data-testid="trends-coal-line">
+                {coalSmoothPaths.map((d, i) => (
+                  <path
+                    key={`coal-seg-${i}`}
+                    d={d}
+                    fill="none"
+                    stroke={isCastle ? '#F59E0B' : '#B45309'}
+                    strokeWidth="2.4"
+                    strokeDasharray="6 3"
+                    strokeLinecap="round"
+                  />
+                ))}
+                {coalCoords.map((pt, idx) =>
+                  pt ? (
+                    <circle
+                      key={`coal-dot-${coalOverlay.points[idx].year}`}
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={hoveredYear === coalOverlay.points[idx].year ? 4.6 : 3.1}
+                      fill={isCastle ? '#171124' : '#FFFBF2'}
+                      stroke={isCastle ? '#F59E0B' : '#B45309'}
+                      strokeWidth="2"
+                    />
+                  ) : null
+                )}
+              </g>
+            )}
+
+            {/* Step 6: Interactive Coal-Cut / Coal-Quality / Equipment / Gas-Shift Milestone Pins */}
+            {hasMilestonesActive && visibleMilestones.length > 0 && (
+              <g data-testid="trends-coal-milestones">
+                {visibleMilestones.map((entry) => {
+                  const cx = xOf(entry.idx);
+                  const coalPt = coalCoords[entry.idx];
+                  const cy =
+                    hasCoalOverlayActive && coalPt
+                      ? Math.max(plotTop + 14, coalPt.y - 16)
+                      : plotTop + 16;
+                  const meta = MILESTONE_CATEGORY_META[entry.milestone.category];
+                  const pinColor = isCastle ? meta.castleColor : meta.papercraftColor;
+                  const isSelected = activeMilestoneEntry?.key === entry.key;
+                  return (
+                    <g
+                      key={entry.key}
+                      transform={`translate(${cx}, ${cy})`}
+                      className="cursor-pointer outline-none"
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${entry.year} 年 ${meta.label}：${entry.milestone.title}`}
+                      data-testid={`trends-milestone-${entry.year}`}
+                      onMouseEnter={() => setActiveMilestoneKey(entry.key)}
+                      onClick={() => setActiveMilestoneKey(entry.key)}
+                      onFocus={() => setActiveMilestoneKey(entry.key)}
+                    >
+                      <polygon
+                        points="0,-8 8,0 0,8 -8,0"
+                        fill={pinColor}
+                        stroke={isSelected ? '#FFFDF7' : isCastle ? '#171124' : '#332419'}
+                        strokeWidth={isSelected ? 2.2 : 1.2}
+                      />
+                      <circle cx="0" cy="0" r="2.2" fill="#FFFDF7" />
+                    </g>
+                  );
+                })}
+              </g>
+            )}
+
             {/* Optional Neutral 4-Year Interval Bands (Default OFF, Strictly Years Only) */}
             {showNeutralTermBands && neutralBands.length > 0 && (
               <g data-testid="trends-neutral-term-bands">
@@ -1093,6 +1406,91 @@ export default function YearlyTrendsPanel({
             )}
           </svg>
         </div>
+
+        {/* Step 6: Interactive Coal Reduction & Milestone Inspector Card */}
+        {coalOverlay && (hasCoalOverlayActive || hasMilestonesActive) && (
+          <div
+            data-testid="trends-coal-milestone-inspector"
+            className="mt-3 rounded-xl border border-[#DFC7A0] bg-[#FBF4E5] p-3.5 text-xs castle:border-[#52416C] castle:bg-[#191326]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5D5B8] pb-2 castle:border-[#3A2E52]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-serif font-bold text-[#332419] castle:text-[#F2D591]">
+                  {coalOverlay.plant.name} 減煤與環保改善大事紀
+                </span>
+                <span className="rounded bg-[#EAF5ED] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1B4F30] castle:bg-[#133329] castle:text-[#6EE7B7]">
+                  {coalOverlay.summary.peakYear} 高峰 {coalOverlay.summary.peakCoalMt} →{' '}
+                  {coalOverlay.summary.latestYear} 年 {coalOverlay.summary.latestCoalMt} 萬噸（-
+                  {coalOverlay.summary.coalReductionPct}%）
+                </span>
+              </div>
+
+              <Link
+                href={isCastle ? '/power?theme=castlevania' : '/power'}
+                className="inline-flex items-center gap-1 font-semibold text-[#8A3B1E] hover:underline castle:text-[#E8C984]"
+              >
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>探索《島嶼電流》</span>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {visibleMilestones.length > 0 && (
+              <>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {visibleMilestones.map((entry) => {
+                    const meta = MILESTONE_CATEGORY_META[entry.milestone.category];
+                    const pinColor = isCastle ? meta.castleColor : meta.papercraftColor;
+                    const isSelected = activeMilestoneEntry?.key === entry.key;
+                    return (
+                      <button
+                        key={entry.key}
+                        type="button"
+                        onClick={() => setActiveMilestoneKey(entry.key)}
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                          isSelected
+                            ? 'border-[#332419] bg-[#352418] text-[#FCEAC6] castle:border-[#E5C17A] castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                            : 'border-[#D8C8AE] bg-[#FFFBF2] text-[#4B3A2C] hover:bg-[#F1E6D2] castle:border-[#493B61] castle:bg-[#151021] castle:text-[#CFC4DF]'
+                        }`}
+                      >
+                        <span
+                          className="h-2 w-2 rounded-xs"
+                          style={{ backgroundColor: pinColor }}
+                          aria-hidden="true"
+                        />
+                        <span className="font-mono">{entry.year}</span>
+                        <span>{meta.shortLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeMilestoneEntry && (
+                  <div className="mt-2.5 rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-3 py-2 castle:border-[#3E3156] castle:bg-[#140F20]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-bold text-[#9A3412] castle:text-[#F5C76B]">
+                        {activeMilestoneEntry.year} 年
+                      </span>
+                      <span className="rounded bg-[#F2E5CC] px-1.5 py-0.5 text-[10px] font-bold text-[#6F4B18] castle:bg-[#2A203E] castle:text-[#E8C984]">
+                        {MILESTONE_CATEGORY_META[activeMilestoneEntry.milestone.category].label}
+                      </span>
+                      <strong className="text-[#332419] castle:text-[#F5EFE2]">
+                        {activeMilestoneEntry.milestone.title}
+                      </strong>
+                    </div>
+                    <p className="mt-1 leading-relaxed text-[#5C4B3B] castle:text-[#CEC3DE]">
+                      {activeMilestoneEntry.milestone.detail}
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+
+            <div className="mt-2 text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
+              資料說明：{POWER_PLANT_HISTORY_DATA.dataNotice}
+            </div>
+          </div>
+        )}
 
         {/* Footer Micro-Attribution & Brand Signature */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#DFD1B8] pt-2.5 text-[11px] text-[#6D5C4B] castle:border-[#3D3152] castle:text-[#AEA1C4]">
