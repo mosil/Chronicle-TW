@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import Image from 'next/image';
 import {
   BookOpen,
   Calculator,
@@ -8,6 +9,7 @@ import {
   ExternalLink,
   FlaskConical,
   Info,
+  Scale,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -80,11 +82,11 @@ export default function DataSourcesModal({ open, onClose }: DataSourcesModalProp
                 id="data-sources-modal-title"
                 className="font-serif text-lg font-bold text-[#332419] castle:text-[#F5EAD5]"
               >
-                資料來源與科學換算公式手札
+                關於島嶼氣息・資料來源與科學公式手札
               </h2>
             </div>
             <p className="mt-1 text-xs text-[#6D5C4B] castle:text-[#C4B8D4]">
-              完整公開本平台所採用之官方開放資料接口、無效值過濾規則、民眾體感分數與健康風險計算方法。
+              完整公開本平台之專案理念、MIT 開源授權、官方開放資料接口與民眾體感健康風險計算方法。
             </p>
           </div>
           <button
@@ -98,6 +100,38 @@ export default function DataSourcesModal({ open, onClose }: DataSourcesModalProp
         </div>
 
         <div className="mt-4 space-y-5 text-xs leading-relaxed">
+          {/* Project Cover Banner & MIT Open-Source Introduction */}
+          <div className="overflow-hidden rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] shadow-xs castle:border-[#5B4B77] castle:bg-[#1B152A]">
+            <div className="relative aspect-[1200/520] w-full overflow-hidden border-b border-[#E5D8C0] bg-[#241A13] castle:border-[#493D63]">
+              <Image
+                src="/og-cover.jpg"
+                alt="島嶼氣息 — 臺灣空品立體紙雕視覺化與時空比對平台封面插畫"
+                fill
+                sizes="(max-width: 768px) 100vw, 720px"
+                referrerPolicy="no-referrer"
+                className="object-cover object-center"
+                data-testid="modal-og-cover-img"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#19110B]/88 via-[#19110B]/45 to-transparent px-4 py-3 text-[#FAF1DF]">
+                <div className="font-serif text-sm font-bold tracking-wide sm:text-base">
+                  島嶼氣息（Chronicle-TW）
+                </div>
+                <div className="mt-0.5 text-[11px] text-[#EBD9B7]">
+                  臺灣空品立體紙雕視覺化、暖光紙雕 ⇄ 惡靈風雙世界觀與時空比對開源平台
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-start justify-between gap-2.5 px-3.5 py-2.5 text-[11px] text-[#5C4B3B] castle:text-[#C5BACF]">
+              <div className="flex min-w-0 flex-1 items-start gap-2">
+                <Scale className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8C5E22] castle:text-[#D8B878]" aria-hidden="true" />
+                <p className="min-w-0">
+                  <strong className="text-[#332419] castle:text-[#F0E8D8]">雙軌開源授權聲明：</strong>
+                  本專案原始碼與原創向量視覺採 <span className="font-mono font-semibold text-[#8C5A21] castle:text-[#E6C687]">MIT License</span> 免費開源；環境部空品監測、TEDS 排放清冊、台電發電量與內政部縣市圖資皆依「政府資料開放授權條款-第 1 版 (OGDL 1.0)」使用並標明出處。本平台為非官方公民科普專案，所有指標與任期數據皆採客觀公開資料呈現，不代表任何政黨或團體立場。
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Current Mode Banner */}
           <div
             className={`flex flex-wrap items-start gap-2.5 rounded-xl border px-3.5 py-2.5 ${

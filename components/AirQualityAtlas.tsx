@@ -1,19 +1,23 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
+  BarChart3,
+  Bird,
   Bookmark,
   BookOpen,
   Box,
-  Castle,
   Check,
   CheckCircle2,
   Columns2,
   Compass,
   Factory,
   FlaskConical,
+  Ghost,
+  History,
   Landmark,
   Layers,
   Leaf,
@@ -22,6 +26,7 @@ import {
   Mountain,
   Palette,
   RotateCcw,
+  Scale,
   ScrollText,
   Share2,
   SlidersHorizontal,
@@ -44,7 +49,12 @@ import {
   stepAvailableHour,
   type AppUrlState,
 } from '@/lib/air-quality';
-import { DATA_INDEX, getHourSnapshot } from '@/lib/dataset';
+import {
+  DATA_INDEX,
+  fetchDataIndex,
+  getHourSnapshot,
+  isRemoteDataSourceConfigured,
+} from '@/lib/dataset';
 import { resolveWorldTheme, WORLD_THEMES } from '@/lib/themes';
 import type {
   ActivityKey,
@@ -59,6 +69,7 @@ import type {
   TermId,
   TermMetricKey,
   TermPerspective,
+  TermsSubView,
   TimeSlot,
   ViewMode,
   WorldThemeId,
@@ -71,6 +82,8 @@ import LegendBar from './LegendBar';
 import { ComparisonFloatingCard } from './ComparisonHoverCard';
 import PollutionSourceDetective from './PollutionSourceDetective';
 import MayoralTermDuel from './MayoralTermDuel';
+import YearlyTrendsPanel from './YearlyTrendsPanel';
+import AdvocacyChroniclePanel from './AdvocacyChroniclePanel';
 import HomeAirJournal from './HomeAirJournal';
 import DataSourcesModal from './DataSourcesModal';
 
@@ -82,6 +95,7 @@ const DEFAULT_STATE: AppUrlState = {
   citizenMode: 'score',
   activity: 'jogging',
   termView: 'citizen',
+  termSub: 'duel',
   mode: 'single',
   metric: 'aqi',
   palette: 'watercolor',
@@ -101,7 +115,7 @@ const MAIN_TABS: {
 }[] = [
   { id: 'home', label: '今日空氣手札', icon: Leaf },
   { id: 'params', label: '專業參數與成因偵探', icon: Microscope },
-  { id: 'terms', label: '首長任期對決', icon: Landmark },
+  { id: 'terms', label: '首長任期與事件編年史', icon: Landmark },
 ];
 
 export default function AirQualityAtlas() {
@@ -116,11 +130,13 @@ export default function AirQualityAtlas() {
 
   const hasExplicitThemeParam = useMemo(() => {
     const raw = searchParams?.get('theme');
-    return raw === 'papercraft' || raw === 'castlevania';
+    return raw === 'papercraft' || raw === 'castlevania' || raw === 'ghost';
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [worldTheme, setWorldTheme] = useState<WorldThemeId>(initialState.theme ?? 'papercraft');
+  const [activeDataIndex, setActiveDataIndex] = useState(DATA_INDEX);
+  const [brandImgFailed, setBrandImgFailed] = useState<boolean>(false);
   const [showRpgSubtitles, setShowRpgSubtitles] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<MainTab>(initialState.tab ?? 'home');
   const [citizenMode, setCitizenMode] = useState<CitizenMetricMode>(
@@ -131,6 +147,9 @@ export default function AirQualityAtlas() {
   );
   const [termPerspective, setTermPerspective] = useState<TermPerspective>(
     initialState.termView ?? 'citizen'
+  );
+  const [termsSubView, setTermsSubView] = useState<TermsSubView>(
+    initialState.termSub ?? 'duel'
   );
   const [paramsSubMode, setParamsSubMode] = useState<'single' | 'split' | 'swipe'>(() =>
     initialState.mode === 'split' || initialState.mode === 'swipe' ? initialState.mode : 'single'
@@ -162,6 +181,7 @@ export default function AirQualityAtlas() {
     wind: true,
     powerPlants: true,
     oceanDecor: true,
+    spirits: true,
   });
 
   // SSR-safe localStorage preference fallback when URL does not explicitly specify ?theme=
@@ -183,6 +203,24 @@ export default function AirQualityAtlas() {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [hasExplicitThemeParam]);
+
+  // 若部署環境已設定遠端 Cloudflare R2 資料網址，於載入後同步最新 index.json（dataMode / lastUpdated）
+  useEffect(() => {
+    if (!isRemoteDataSourceConfigured()) return;
+    let active = true;
+    fetchDataIndex()
+      .then((remoteIndex) => {
+        if (active && remoteIndex) {
+          setActiveDataIndex(remoteIndex);
+        }
+      })
+      .catch(() => {
+        // 遠端連線異常時保留內建基準資料，不中斷介面
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -220,6 +258,7 @@ export default function AirQualityAtlas() {
       citizenMode,
       activity: activityKey,
       termView: termPerspective,
+      termSub: termsSubView,
       mode: effectiveViewMode,
       metric: activeTab === 'terms' ? termMetric : metric,
       palette,
@@ -241,6 +280,7 @@ export default function AirQualityAtlas() {
     citizenMode,
     activityKey,
     termPerspective,
+    termsSubView,
     effectiveViewMode,
     metric,
     termMetric,
@@ -332,6 +372,7 @@ export default function AirQualityAtlas() {
       citizenMode,
       activity: activityKey,
       termView: termPerspective,
+      termSub: termsSubView,
       mode: effectiveViewMode,
       metric: activeTab === 'terms' ? termMetric : metric,
       palette,
@@ -361,6 +402,7 @@ export default function AirQualityAtlas() {
     citizenMode,
     activityKey,
     termPerspective,
+    termsSubView,
     effectiveViewMode,
     metric,
     termMetric,
@@ -375,7 +417,10 @@ export default function AirQualityAtlas() {
   ]);
 
   const toggleLayer = (key: keyof MapLayerToggles) => {
-    setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
+    setLayers((prev) => ({
+      ...prev,
+      [key]: key === 'spirits' ? !(prev.spirits ?? true) : !prev[key],
+    }));
   };
 
   // Compute island-wide ranking summary for current snapshotA (Tab 2)
@@ -396,7 +441,7 @@ export default function AirQualityAtlas() {
 
   const activeCountyForCard = hoveredCounty ?? focusedCounty;
   const activeMetricCfg = POLLUTANT_CONFIGS[metric];
-  const isSeedMode = (DATA_INDEX.dataMode ?? 'seed') === 'seed';
+  const isSeedMode = (activeDataIndex.dataMode ?? 'seed') === 'seed';
   const themeSpec = WORLD_THEMES[worldTheme];
   const isCastle = worldTheme === 'castlevania';
 
@@ -408,8 +453,8 @@ export default function AirQualityAtlas() {
     >
       {/* Top Navigation Bar — Zero Vertical Scrollbar Guardrail (wraps cleanly to 2 rows below 1024px) */}
       <header className="sticky top-0 z-40 border-b border-[#533D2B] bg-[#231912] shadow-[0_6px_22px_rgba(8,4,2,0.5)] castle:border-[#5D4937] castle:bg-[#110D1B] castle:shadow-[0_6px_26px_rgba(0,0,0,0.75)]">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6 lg:flex-nowrap lg:gap-6 lg:py-0">
-          {/* Zone 1: Single-line Brand Wordmark */}
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6 lg:flex-nowrap lg:gap-4 xl:gap-6 lg:py-0">
+          {/* Zone 1: Single-line Brand Wordmark with /app-icon.jpg Thumbnail */}
           <Link
             href="/"
             onClick={(e) => {
@@ -417,12 +462,25 @@ export default function AirQualityAtlas() {
               handleChangeTab('home');
               setZone('all');
             }}
-            className="inline-flex items-center gap-2 py-2 font-serif text-lg font-bold tracking-wide text-[#F9EBD2] whitespace-nowrap shrink-0 lg:py-3 castle:text-[#F5E6C8]"
+            className="inline-flex items-center gap-2 py-1.5 font-serif text-lg font-bold tracking-wide text-[#F9EBD2] whitespace-nowrap shrink-0 lg:py-2.5 castle:text-[#F5E6C8]"
           >
-            {isCastle ? (
-              <Castle className="h-4 w-4 text-[#D8B878]" aria-hidden="true" />
+            {!brandImgFailed ? (
+              <span className="relative inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-lg border border-[#E2B765]/75 bg-[#2A1D14] shadow-[0_2px_6px_rgba(0,0,0,0.42)] castle:border-[#C9A66B]/80 castle:bg-[#1B152A]">
+                <Image
+                  src="/app-icon.jpg"
+                  alt="島嶼氣息品牌圖示"
+                  width={32}
+                  height={32}
+                  referrerPolicy="no-referrer"
+                  onError={() => setBrandImgFailed(true)}
+                  className="h-full w-full object-cover"
+                  data-testid="header-brand-icon"
+                />
+              </span>
+            ) : isCastle ? (
+              <Ghost className="h-5 w-5 text-[#D8B878]" aria-hidden="true" />
             ) : (
-              <Sparkles className="h-4 w-4 text-[#E6B85C]" aria-hidden="true" />
+              <Sparkles className="h-5 w-5 text-[#E6B85C]" aria-hidden="true" />
             )}
             <span>島嶼氣息</span>
           </Link>
@@ -431,7 +489,7 @@ export default function AirQualityAtlas() {
           <nav
             aria-label="全站主分頁導覽"
             data-testid="main-header-nav"
-            className="order-3 flex w-full items-center justify-center gap-4 overflow-x-auto overflow-y-hidden no-scrollbar border-t border-[#4B3727]/65 px-1 text-sm font-medium sm:gap-6 lg:order-none lg:w-auto lg:flex-1 lg:border-t-0 lg:px-2 lg:gap-7 castle:border-[#392C4F]"
+            className="order-3 flex w-full items-center justify-center gap-4 overflow-x-auto overflow-y-hidden no-scrollbar border-t border-[#4B3727]/65 px-1 text-sm font-medium sm:gap-6 lg:order-none lg:w-auto lg:flex-1 lg:border-t-0 lg:px-1.5 lg:gap-4 xl:gap-7 castle:border-[#392C4F]"
           >
             {MAIN_TABS.map(({ id, label, icon: Icon }) => {
               const active = activeTab === id;
@@ -501,8 +559,8 @@ export default function AirQualityAtlas() {
                     : 'border-transparent text-[#C6B39A] hover:text-[#F9EBD2]'
                 }`}
               >
-                <Castle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>惡魔城古堡</span>
+                <Ghost className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>惡靈風</span>
               </button>
             </div>
 
@@ -561,7 +619,7 @@ export default function AirQualityAtlas() {
             <span className="text-[#CBB79C] castle:text-[#B4A7C9]">
               最新觀測基準：
               <strong className="ml-1 font-mono text-[#FAF0DD] tabular-nums castle:text-[#F0E8D8]">
-                {DATA_INDEX.lastUpdated.slice(0, 16).replace('T', ' ')}
+                {activeDataIndex.lastUpdated.slice(0, 16).replace('T', ' ')}
               </strong>
             </span>
           </div>
@@ -606,14 +664,14 @@ export default function AirQualityAtlas() {
                   : '今日空氣手札 · 一眼看懂全臺呼吸體感'
                 : activeTab === 'params'
                   ? '專業化學參數比對與污染成因偵探'
-                  : '縣市首長任期空品客觀對決'}
+                  : '首長任期對決與環團空污事件編年史'}
             </h1>
             <p className="mt-0.5 text-xs text-[#D5C3AA] sm:text-sm castle:text-[#BEB2D1]">
               {activeTab === 'home'
                 ? '隱藏艱澀化學名詞，直接以好空氣分數、健康風險 AQHI、等效吸菸支數與生活行動紅綠燈掌握今日出門建議。'
                 : activeTab === 'params'
                   ? '檢視 7 項完整化學監測指標、單時／並排／拉簾雙時空對照，點擊縣市展開 TEDS 排放清冊與上風處電廠溯源。'
-                  : '自 2014/12/25 起跨三屆法定任期，支援民眾體感與專業統計雙視角，結合全國趨勢校正與季節同期對照。'}
+                  : '自 2014/12/25 起跨三屆法定任期，客觀對決各縣市空品演變，並並置查核歷年環團倡議發聲與真實空氣數據。'}
             </p>
           </div>
 
@@ -690,6 +748,7 @@ export default function AirQualityAtlas() {
             onHoverCounty={setHoveredCounty}
             onChangeTimeA={setTimeA}
             onChangeTimeB={setTimeB}
+            onToggleSpirits={() => toggleLayer('spirits')}
             onOpenSourcesModal={() => setSourcesModalOpen(true)}
             onInspectExpert={handleInspectExpertFromHome}
           />
@@ -893,39 +952,64 @@ export default function AirQualityAtlas() {
                 <div>
                   <div className="mb-2.5 flex items-center gap-1.5">
                     <Layers className="h-4 w-4 text-[#8C5E22] castle:text-[#E5C17A]" aria-hidden="true" />
-                    <h2 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F5EFE2]">
-                      {isCastle ? '古堡魔瘴與地形圖層' : '立體紙雕與光軌圖層'}
-                    </h2>
+                      <h2 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F5EFE2]">
+                        {isCastle ? '惡靈風古堡與靈體圖層' : '立體紙雕與光軌圖層'}
+                      </h2>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(
+                        [
+                          { key: 'mountains', label: themeSpec.layerLabels.mountains, icon: Mountain },
+                          { key: 'wind', label: themeSpec.layerLabels.wind, icon: Wind },
+                          { key: 'powerPlants', label: themeSpec.layerLabels.powerPlants, icon: Factory },
+                          { key: 'oceanDecor', label: themeSpec.layerLabels.oceanDecor, icon: Compass },
+                        ] as const
+                      ).map(({ key, label, icon: Icon }) => {
+                        const enabled = layers[key];
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => toggleLayer(key)}
+                            aria-pressed={enabled}
+                            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                              enabled
+                                ? 'border border-[#B3833A] bg-[#B3833A]/15 text-[#4A3114] castle:border-[#C9A66B]/75 castle:bg-[#3A2857]/80 castle:text-[#F2D591]'
+                                : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#7D6C5A] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#9689A8] castle:hover:bg-[#251D38]'
+                            }`}
+                          >
+                            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => toggleLayer('spirits')}
+                        aria-pressed={layers.spirits ?? true}
+                        data-testid="layer-toggle-spirits"
+                        className={`col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                          isCastle
+                            ? (layers.spirits ?? true)
+                              ? 'border border-[#C9A66B]/75 bg-[#3A2857]/80 text-[#F2D591]'
+                              : 'border border-[#4A3C63] bg-[#191426] text-[#9689A8] hover:bg-[#251D38]'
+                            : (layers.spirits ?? true)
+                              ? 'border border-[#B3833A] bg-[#B3833A]/15 text-[#4A3114]'
+                              : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#7D6C5A] hover:bg-[#EFE5D3]'
+                        }`}
+                      >
+                        {isCastle ? (
+                          <Ghost className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Bird className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>
+                          {themeSpec.layerLabels.spirits}
+                          {isCastle ? '（好空氣幽靈 / 空污惡靈）' : '（紙鶴清新 / 霧霾警戒）'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(
-                      [
-                        { key: 'mountains', label: themeSpec.layerLabels.mountains, icon: Mountain },
-                        { key: 'wind', label: themeSpec.layerLabels.wind, icon: Wind },
-                        { key: 'powerPlants', label: themeSpec.layerLabels.powerPlants, icon: Factory },
-                        { key: 'oceanDecor', label: themeSpec.layerLabels.oceanDecor, icon: Compass },
-                      ] as const
-                    ).map(({ key, label, icon: Icon }) => {
-                      const enabled = layers[key];
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => toggleLayer(key)}
-                          aria-pressed={enabled}
-                          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                            enabled
-                              ? 'border border-[#B3833A] bg-[#B3833A]/15 text-[#4A3114] castle:border-[#C9A66B]/75 castle:bg-[#3A2857]/80 castle:text-[#F2D591]'
-                              : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#7D6C5A] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#9689A8] castle:hover:bg-[#251D38]'
-                          }`}
-                        >
-                          <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span>{label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
 
                 <div className="border-t border-[#DFD1B8] pt-3.5 castle:border-[#3D3152]">
                   <div className="mb-2 flex items-center gap-1.5">
@@ -971,30 +1055,109 @@ export default function AirQualityAtlas() {
             {/* MAIN ATLAS STAGE */}
             <div className="min-w-0 space-y-3.5">
               {activeTab === 'terms' ? (
-                <MayoralTermDuel
-                  termA={termA}
-                  termB={termB}
-                  termMetric={termMetric}
-                  termCitizenMetric={termCitizenMetric}
-                  termPerspective={termPerspective}
-                  seasonMode={seasonMode}
-                  selectedMonths={selectedMonths}
-                  palette={palette}
-                  worldTheme={worldTheme}
-                  layers={layers}
-                  zone={zone}
-                  selectedCounty={focusedCounty ?? '高雄市'}
-                  hoveredCounty={hoveredCounty}
-                  onChangeTermA={setTermA}
-                  onChangeTermB={setTermB}
-                  onChangeTermMetric={setTermMetric}
-                  onChangeTermCitizenMetric={setTermCitizenMetric}
-                  onChangeTermPerspective={setTermPerspective}
-                  onChangeSeasonMode={setSeasonMode}
-                  onChangeSelectedMonths={setSelectedMonths}
-                  onSelectCounty={(county) => setFocusedCounty(normalizeCountyName(county))}
-                  onHoverCounty={setHoveredCounty}
-                />
+                <div className="space-y-4">
+                  {/* Tab 3 Sub-View Switcher: Cross-Term Map Duel <-> Yearly Trends <-> Advocacy Events Chronicle */}
+                  <div
+                    className="desk-cardstock flex flex-wrap items-center justify-between gap-2.5 rounded-xl px-4 py-2.5"
+                    data-testid="terms-subview-bar"
+                  >
+                    <div
+                      className="inline-flex flex-wrap gap-0.5 rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
+                      role="group"
+                      aria-label="切換任期對決、歷年趨勢與環團事件編年史"
+                      data-testid="terms-subview-switch"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setTermsSubView('duel')}
+                        aria-pressed={termsSubView === 'duel'}
+                        data-testid="terms-subview-duel"
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                          termsSubView === 'duel'
+                            ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                            : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                        }`}
+                      >
+                        <Scale className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>跨屆任期地圖對決</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTermsSubView('trends')}
+                        aria-pressed={termsSubView === 'trends'}
+                        data-testid="terms-subview-trends"
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                          termsSubView === 'trends'
+                            ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                            : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                        }`}
+                      >
+                        <BarChart3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>歷年年度趨勢</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTermsSubView('chronicle')}
+                        aria-pressed={termsSubView === 'chronicle'}
+                        data-testid="terms-subview-chronicle"
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                          termsSubView === 'chronicle'
+                            ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                            : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                        }`}
+                      >
+                        <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>環團發聲與空品編年史</span>
+                      </button>
+                    </div>
+
+                    <span className="text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
+                      目前連動縣市：
+                      <strong className="ml-1 font-serif text-[#332419] castle:text-[#F2D591]">
+                        {focusedCounty ?? '高雄市'}
+                      </strong>
+                    </span>
+                  </div>
+
+                  {termsSubView === 'duel' ? (
+                    <MayoralTermDuel
+                      termA={termA}
+                      termB={termB}
+                      termMetric={termMetric}
+                      termCitizenMetric={termCitizenMetric}
+                      termPerspective={termPerspective}
+                      seasonMode={seasonMode}
+                      selectedMonths={selectedMonths}
+                      palette={palette}
+                      worldTheme={worldTheme}
+                      layers={layers}
+                      zone={zone}
+                      selectedCounty={focusedCounty ?? '高雄市'}
+                      hoveredCounty={hoveredCounty}
+                      onChangeTermA={setTermA}
+                      onChangeTermB={setTermB}
+                      onChangeTermMetric={setTermMetric}
+                      onChangeTermCitizenMetric={setTermCitizenMetric}
+                      onChangeTermPerspective={setTermPerspective}
+                      onChangeSeasonMode={setSeasonMode}
+                      onChangeSelectedMonths={setSelectedMonths}
+                      onSelectCounty={(county) => setFocusedCounty(normalizeCountyName(county))}
+                      onHoverCounty={setHoveredCounty}
+                    />
+                  ) : termsSubView === 'trends' ? (
+                    <YearlyTrendsPanel
+                      selectedCounty={focusedCounty ?? '高雄市'}
+                      worldTheme={worldTheme}
+                      onSelectCounty={(county) => setFocusedCounty(normalizeCountyName(county))}
+                    />
+                  ) : (
+                    <AdvocacyChroniclePanel
+                      selectedCounty={focusedCounty ?? '高雄市'}
+                      worldTheme={worldTheme}
+                      onSelectCounty={(county) => setFocusedCounty(normalizeCountyName(county))}
+                    />
+                  )}
+                </div>
               ) : (
                 <>
                   {/* Tab 2 Sub-Mode Switcher Strip: Single / Split / Curtain */}
@@ -1203,11 +1366,11 @@ export default function AirQualityAtlas() {
 
                           <div className="desk-cardstock rounded-xl p-4 text-xs leading-relaxed text-[#5C4C3D] castle:text-[#C5B8D4]">
                             <div className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
-                              {isCastle ? '古堡黑曜山脊與幽魂風場誌' : '立體紙雕地形與風場手札'}
+                              {isCastle ? '惡靈風古堡古墓與靈體異象誌' : '立體紙雕地形與風場手札'}
                             </div>
                             <p className="mt-1.5">
                               {isCastle
-                                ? '東北季風南下時，幽魂靈風氣流會沿著海峽掠過並受黑曜尖峰山脈阻擋，於中南部背風側凝結為滯留魔瘴渦旋。高運轉率死靈煉金爐塔會燃起暗紅紫焰，點擊任一縣市即可召喚下方污染成因偵探魔典。'
+                                ? '東北季風南下時，幽魂靈風會沿著海峽掠過古堡古墓山脊，在空氣清新的東臺灣召喚出友善可愛的小幽靈棲息，而中南部背風側累積空污時則會引來兇惡怨靈盤踞，高運轉率煉獄石造魔爐同步升起紫紅煙塵。點擊任一縣市即可展開下方污染成因偵探面板。'
                                 : '東北季風南下時，金色粒子風軌會順著臺灣海峽南行並受折紙中央山脈阻擋，於中南部背風側形成緩速渦旋與微粒累積。高運轉率火力電廠與微縮地標皆點亮暖黃微光，點擊任一縣市即可展開下方污染成因偵探面板。'}
                             </p>
                           </div>
@@ -1335,18 +1498,20 @@ export default function AirQualityAtlas() {
                 </>
               )}
 
-              {/* Dual-Palette Legend Index Card */}
-              <LegendBar
-                metric={activeTab === 'terms' ? termMetric : metric}
-                palette={palette}
-                worldTheme={worldTheme}
-                showRpgSubtitles={showRpgSubtitles}
-                citizenLegendMode={
-                  activeTab === 'terms' && termPerspective === 'citizen'
-                    ? termCitizenMetric
-                    : undefined
-                }
-              />
+              {/* Dual-Palette Legend Index Card (shown for map views; hidden on chronicle timeline) */}
+              {activeTab === 'terms' && termsSubView === 'chronicle' ? null : (
+                <LegendBar
+                  metric={activeTab === 'terms' ? termMetric : metric}
+                  palette={palette}
+                  worldTheme={worldTheme}
+                  showRpgSubtitles={showRpgSubtitles}
+                  citizenLegendMode={
+                    activeTab === 'terms' && termPerspective === 'citizen'
+                      ? termCitizenMetric
+                      : undefined
+                  }
+                />
+              )}
             </div>
           </div>
         )}
@@ -1357,14 +1522,14 @@ export default function AirQualityAtlas() {
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[#BBA78E] sm:px-6 castle:text-[#A89BB8]">
           <span>
             {isCastle
-              ? '島嶼氣息 · 惡魔城死靈奇幻古堡 × 臺灣空品魔導書視覺化與時空比對平台'
+              ? '島嶼氣息 · 惡靈風暗黑古堡古墓 × 臺灣空品魔導書視覺化與時空比對平台'
               : '島嶼氣息 · 臺灣空品立體書紙雕手繪視覺化與時空比對平台'}
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <span>
               資料更新基準{' '}
               <span className="font-mono tabular-nums text-[#E8D7BE] castle:text-[#F0E8D8]">
-                {DATA_INDEX.lastUpdated.slice(0, 16).replace('T', ' ')}
+                {activeDataIndex.lastUpdated.slice(0, 16).replace('T', ' ')}
               </span>
             </span>
             <span aria-hidden="true" className="text-[#6E5944] castle:text-[#5B4D75]">

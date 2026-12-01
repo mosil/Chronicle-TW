@@ -528,3 +528,169 @@ fs.writeFileSync(outPath, JSON.stringify(output, null, 2) + '\n', 'utf8');
 console.log(
   `Generated ${outPath} with ${Object.keys(counties).length} counties across ${TERMS_META.length} terms.`
 );
+
+// ============================================================================
+// Step 5.5: Generate Dynamic Multi-Year Trends JSON (2008–2026)
+// Anchored consistently to each county's 2014–2026 term trajectory and extended
+// back to 2008 so both default 2014–2026 and All Available Years (2008–2026)
+// demonstrate dynamic data-driven axis expansion.
+// ============================================================================
+
+const YEARLY_RANGE = Array.from({ length: 2026 - 2008 + 1 }, (_, i) => 2008 + i);
+
+// Realistic Taiwan inter-annual meteorological & structural trend profile relative to county term baseline
+// Values represent ratio relative to each county's 2014-2018 baseline (pm25[0]) for pre-2015,
+// then smoothly interpolating across 2014-2018 (t0), 2018-2022 (t1), 2022-2026 (t2) with subtle annual weather variance
+const YEAR_WEATHER_WIGGLE = {
+  2008: 1.03,
+  2009: 1.01,
+  2010: 0.99,
+  2011: 1.04,
+  2012: 0.98,
+  2013: 1.02,
+  2014: 1.05,
+  2015: 1.03,
+  2016: 0.98,
+  2017: 1.01,
+  2018: 0.95,
+  2019: 1.02,
+  2020: 0.94, // Pandemic industrial/traffic lull + favorable ventilation
+  2021: 1.04, // Dry spring drought year
+  2022: 0.92,
+  2023: 1.04,
+  2024: 0.97,
+  2025: 0.94,
+  2026: 0.91, // Partial year cumulative to date
+};
+
+const YEAR_O3_WIGGLE = {
+  2008: 0.94,
+  2009: 0.95,
+  2010: 0.96,
+  2011: 0.97,
+  2012: 0.97,
+  2013: 0.98,
+  2014: 0.99,
+  2015: 1.0,
+  2016: 0.99,
+  2017: 1.01,
+  2018: 1.01,
+  2019: 1.02,
+  2020: 0.98,
+  2021: 1.03,
+  2022: 0.99,
+  2023: 1.02,
+  2024: 1.01,
+  2025: 1.0,
+  2026: 0.99,
+};
+
+function hashCountyYear(countyName, year) {
+  let h = year * 31;
+  for (let i = 0; i < countyName.length; i += 1) {
+    h = (h * 37 + countyName.charCodeAt(i)) % 997;
+  }
+  // Tiny deterministic +/- 2.5% county-specific variance so counties don't look identical
+  return 0.975 + ((h % 51) / 50) * 0.05;
+}
+
+function interpolateCountyYearValue(termArr, year, pre2014AnnualSlope) {
+  // termArr = [t0 (2015-2018 avg), t1 (2019-2022 avg), t2 (2023-2026 avg)]
+  const [t0, t1, t2] = termArr;
+  if (year < 2015) {
+    const yearsBefore = 2015 - year;
+    return t0 * Math.pow(1 + pre2014AnnualSlope, yearsBefore);
+  }
+  if (year <= 2018) {
+    // 2015 -> 2018 smoothly moves from slightly above t0 toward midpoint with t1
+    const frac = (year - 2015) / 3;
+    return t0 * (1.06 - 0.12 * frac);
+  }
+  if (year <= 2022) {
+    const frac = (year - 2019) / 3;
+    return t1 * (1.06 - 0.12 * frac);
+  }
+  const frac = (year - 2023) / 3;
+  return t2 * (1.05 - 0.10 * frac);
+}
+
+const yearlyCounties = {};
+const nationalByYear = new Map();
+for (const y of YEARLY_RANGE) {
+  nationalByYear.set(y, []);
+}
+
+for (const [countyName, spec] of Object.entries(COUNTY_SPECS)) {
+  const pmCurve = SEASON_CURVES[spec.zone];
+  const winterFactor =
+    WINTER_MONTH_INDICES.reduce((sum, idx) => sum + pmCurve[idx], 0) / WINTER_MONTH_INDICES.length;
+
+  const years = YEARLY_RANGE.map((year) => {
+    const localNoise = hashCountyYear(countyName, year);
+    const pmBase = interpolateCountyYearValue(spec.pm25, year, 0.042);
+    const pm25Avg = round1(Math.max(4.8, pmBase * YEAR_WEATHER_WIGGLE[year] * localNoise));
+
+    const o3Base = interpolateCountyYearValue(spec.o3, year, -0.008);
+    const o3Avg = round1(Math.max(28, o3Base * YEAR_O3_WIGGLE[year]));
+
+    const no2Base = interpolateCountyYearValue(spec.no2, year, 0.026);
+    const no2Avg = round1(Math.max(3.8, no2Base * (0.98 + (YEAR_WEATHER_WIGGLE[year] - 1) * 0.6)));
+
+    const winterPm25 = pm25Avg * winterFactor;
+    const rawOver100 = Math.max(
+      0,
+      Math.pow(Math.max(0, winterPm25 - 12.2), 1.48) * 0.92 + Math.max(0, o3Avg - 49) * 1.15
+    );
+    const isPartialYear = year === 2026;
+    // Partial year 2026 covers Jan–Nov (~11/12 of year)
+    const aqiOver100Days = round0(isPartialYear ? rawOver100 * (11 / 12) : rawOver100);
+
+    const record = {
+      year,
+      pm25Avg,
+      o3Avg,
+      no2Avg,
+      aqiOver100Days,
+      ...(isPartialYear ? { isPartialYear: true } : {}),
+    };
+    nationalByYear.get(year).push(record);
+    return record;
+  });
+
+  yearlyCounties[countyName] = {
+    zone: spec.zone,
+    years,
+  };
+}
+
+const nationalYearly = YEARLY_RANGE.map((year) => {
+  const list = nationalByYear.get(year);
+  const n = list.length;
+  const isPartialYear = year === 2026;
+  return {
+    year,
+    pm25Avg: round1(list.reduce((s, r) => s + r.pm25Avg, 0) / n),
+    o3Avg: round1(list.reduce((s, r) => s + r.o3Avg, 0) / n),
+    no2Avg: round1(list.reduce((s, r) => s + r.no2Avg, 0) / n),
+    aqiOver100Days: round0(list.reduce((s, r) => s + r.aqiOver100Days, 0) / n),
+    ...(isPartialYear ? { isPartialYear: true } : {}),
+  };
+});
+
+const yearlyTrendsOutput = {
+  schemaVersion: '1.0',
+  dataMode: 'seed',
+  dataNotice:
+    '目前為 2008–2026 擬真示範資料，正式上線將對接環境部歷年空氣品質監測站年報統計；資料結構支援往前擴充至 2006／1993 年並相容 PM2.5 缺值（null）。',
+  generatedFrom: 'MOENV Multi-Year 22-County Annual Trends Schema (Step 5.5)',
+  defaultRangeStart: 2014,
+  national: nationalYearly,
+  counties: yearlyCounties,
+};
+
+const yearlyOutPath = path.join(process.cwd(), 'public', 'data', 'aggregates', 'yearly_trends.json');
+fs.writeFileSync(yearlyOutPath, JSON.stringify(yearlyTrendsOutput, null, 2) + '\n', 'utf8');
+console.log(
+  `Generated ${yearlyOutPath} with ${Object.keys(yearlyCounties).length} counties across ${YEARLY_RANGE[0]}-${YEARLY_RANGE[YEARLY_RANGE.length - 1]} (${YEARLY_RANGE.length} years).`
+);
+

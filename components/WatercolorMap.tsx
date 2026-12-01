@@ -11,6 +11,15 @@ import {
   STATION_TYPE_META,
 } from '@/lib/air-quality';
 import { SOURCES_AND_PLANTS } from '@/lib/dataset';
+import { calculateAQHI, calculateGoodAirScore } from '@/lib/healthMetrics';
+import {
+  classifyAirSpirit,
+  computePlantSmokeDynamics,
+  computeWindmillDurationSec,
+  getPapercraftEcologyLabel,
+  selectRepresentativeSpirits,
+  type SpiritCandidate,
+} from '@/lib/themes';
 import {
   getTaiwanMapGeometry,
   MAP_HEIGHT,
@@ -96,6 +105,25 @@ const INTAGLIO_WAVES: { x: number; y: number; scale: number }[] = [
   { x: 478, y: 552, scale: 0.88 },
 ];
 
+// Cover-art inspired warm miniature city tungsten light pinpoints (Papercraft theme)
+const PAPERCRAFT_CITY_LIGHTS: {
+  id: string;
+  county: string;
+  lon: number;
+  lat: number;
+  radius: number;
+  delay: string;
+}[] = [
+  { id: 'city-taipei', county: '臺北市', lon: 121.52, lat: 25.04, radius: 7.5, delay: '0s' },
+  { id: 'city-taoyuan', county: '桃園市', lon: 121.3, lat: 24.99, radius: 5.5, delay: '-0.8s' },
+  { id: 'city-hsinchu', county: '新竹市', lon: 120.97, lat: 24.8, radius: 5.4, delay: '-1.5s' },
+  { id: 'city-taichung', county: '臺中市', lon: 120.68, lat: 24.15, radius: 7.0, delay: '-2.1s' },
+  { id: 'city-tainan', county: '臺南市', lon: 120.21, lat: 22.99, radius: 6.0, delay: '-0.5s' },
+  { id: 'city-kaohsiung', county: '高雄市', lon: 120.31, lat: 22.62, radius: 7.2, delay: '-1.9s' },
+  { id: 'city-hualien', county: '花蓮縣', lon: 121.61, lat: 23.98, radius: 5.4, delay: '-2.6s' },
+  { id: 'city-taitung', county: '臺東縣', lon: 121.15, lat: 22.76, radius: 5.0, delay: '-1.2s' },
+];
+
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
@@ -142,7 +170,9 @@ function renderMiniatureLandmark(
   dimmed: boolean,
   isCastle: boolean,
   soulHaloId: string,
-  bloodHaloId: string
+  bloodHaloId: string,
+  windmillDurationSec: number,
+  windmillWs: number
 ) {
   if (isCastle) {
     return (
@@ -153,33 +183,86 @@ function renderMiniatureLandmark(
         className="pointer-events-none"
       >
         {lm.kind === 'taipei101' ? (
-          /* Gothic Spire Belltower (哥德尖塔鐘樓) */
-          <g>
-            <circle cx="0" cy="-14" r="16" fill={`url(#${soulHaloId})`} opacity="0.65" />
+          /* 惡靈風：尖塔吸血鬼古堡主塔（發光哥德尖窗 ＋ 盤旋小蝙蝠剪影） */
+          <g data-testid="castle-vampire-keep">
+            <circle cx="0" cy="-16" r="19" fill={`url(#${bloodHaloId})`} opacity="0.58" />
+            <circle cx="0" cy="-24" r="14" fill={`url(#${soulHaloId})`} opacity="0.45" />
+            {/* Cast nocturnal shadow */}
             <path
-              d="M -4.2 2 L -3 -18 L 0 -29 L 3 -18 L 4.2 2 Z"
-              transform="translate(3.2, 2.4) skewX(16)"
-              fill="#07050C"
-              opacity="0.45"
+              d="M -9 2 L -6 -20 L 0 -33 L 6 -20 L 9 2 Z"
+              transform="translate(3.8, 2.8) skewX(15)"
+              fill="#05030A"
+              opacity="0.52"
             />
+            {/* Left & Right Gothic Flank Turrets */}
             <path
-              d="M -4.5 2 L -3.8 -5 L -4.6 -5 L -3.1 -11 L -3.8 -11 L -2.2 -17.5 L -2.8 -17.5 L -1.2 -23 L 0 -30 L 1.2 -23 L 2.8 -17.5 L 2.2 -17.5 L 3.8 -11 L 3.1 -11 L 4.6 -5 L 3.8 -5 L 4.5 2 Z"
-              fill="#29223B"
+              d="M -8.6 2 L -8.6 -10.5 L -6.5 -16.8 L -4.4 -10.5 L -4.4 2 Z"
+              fill="#241B36"
               stroke="#B89962"
-              strokeWidth="0.65"
+              strokeWidth="0.55"
               strokeLinejoin="round"
             />
             <path
-              d="M 0 -30 L 1.2 -23 L 2.8 -17.5 L 2.2 -17.5 L 3.8 -11 L 3.1 -11 L 4.6 -5 L 3.8 -5 L 4.5 2 L 0 2 Z"
-              fill="#141020"
-              opacity="0.72"
+              d="M 4.4 2 L 4.4 -11.5 L 6.6 -18.2 L 8.8 -11.5 L 8.8 2 Z"
+              fill="#191328"
+              stroke="#B89962"
+              strokeWidth="0.55"
+              strokeLinejoin="round"
             />
-            {/* Gothic glowing arched belltower windows & spire beacon */}
-            <circle cx="0" cy="-8" r="1.4" fill="#F43F5E" opacity="0.95" />
-            <line x1="-1.1" y1="-14.5" x2="1.1" y2="-14.5" stroke="#7DE8FF" strokeWidth="0.95" />
-            <line x1="-2.2" y1="-26.5" x2="2.2" y2="-26.5" stroke="#D8B878" strokeWidth="0.7" />
-            <circle cx="0" cy="-30.2" r="4.5" fill={`url(#${soulHaloId})`} />
-            <circle cx="0" cy="-30.2" r="1.45" fill="#E0FCFF" />
+            {/* Battlemented Curtain Wall connecting turrets */}
+            <path
+              d="M -5.4 2 L -5.4 -6.8 L -3.6 -6.8 L -3.6 -5.4 L -1.8 -5.4 L -1.8 -6.8 L 1.8 -6.8 L 1.8 -5.4 L 3.6 -5.4 L 3.6 -6.8 L 5.4 -6.8 L 5.4 2 Z"
+              fill="#211833"
+              stroke="#9D855A"
+              strokeWidth="0.45"
+            />
+            {/* Central Vampire Castle Main Keep & Tall Needle Spire */}
+            <path
+              d="M -4.2 2 L -3.8 -15.5 L -4.8 -15.5 L -2.6 -22 L 0 -33.5 L 2.6 -22 L 4.8 -15.5 L 3.8 -15.5 L 4.2 2 Z"
+              fill="#2B2140"
+              stroke="#D8B878"
+              strokeWidth="0.7"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 0 -33.5 L 2.6 -22 L 4.8 -15.5 L 3.8 -15.5 L 4.2 2 L 0 2 Z"
+              fill="#120D1E"
+              opacity="0.75"
+            />
+            {/* Spire Cross Finial */}
+            <line x1="0" y1="-37.2" x2="0" y2="-33.2" stroke="#E8C984" strokeWidth="0.85" />
+            <line x1="-2.1" y1="-35.4" x2="2.1" y2="-35.4" stroke="#E8C984" strokeWidth="0.75" />
+            {/* Glowing Pointed-Arch Gothic Windows & Crimson Keep Portal */}
+            <path d="M -1.3 -10.5 L -1.3 -14.5 Q 0 -16.6 1.3 -14.5 L 1.3 -10.5 Z" fill="#FF4D6D" opacity="0.96" />
+            <path d="M -1 -18.2 L -1 -20.8 Q 0 -22.2 1 -20.8 L 1 -18.2 Z" fill="#FDE68A" opacity="0.95" />
+            <path d="M -7.3 -5.8 L -7.3 -8.2 Q -6.5 -9.2 -5.7 -8.2 L -5.7 -5.8 Z" fill="#F59E0B" opacity="0.88" />
+            <path d="M 5.8 -6.4 L 5.8 -8.8 Q 6.6 -9.8 7.4 -8.8 L 7.4 -6.4 Z" fill="#FF4D6D" opacity="0.88" />
+            <path d="M -2.1 2 L -2.1 -2.4 Q 0 -4.8 2.1 -2.4 L 2.1 2 Z" fill="#B8293D" stroke="#D8B878" strokeWidth="0.45" />
+            {/* 3 Slowly Orbiting Mini Bat Silhouettes around Vampire Keep Spire */}
+            <g className="castle-bat-orbit" style={{ animationDelay: '0s' }}>
+              <path
+                d="M -11.5 -25 Q -9.8 -27.2 -8.4 -25.4 Q -7 -27.2 -5.3 -25 Q -7.2 -24.6 -8.4 -23.7 Q -9.6 -24.6 -11.5 -25 Z"
+                fill="#0D0916"
+                stroke="#C8BFD9"
+                strokeWidth="0.3"
+              />
+            </g>
+            <g className="castle-bat-orbit" style={{ animationDelay: '-2.1s' }}>
+              <path
+                d="M 6.2 -29.5 Q 7.6 -31.3 8.8 -29.8 Q 10 -31.3 11.4 -29.5 Q 9.8 -29.2 8.8 -28.4 Q 7.8 -29.2 6.2 -29.5 Z"
+                fill="#0D0916"
+                stroke="#D8B878"
+                strokeWidth="0.3"
+              />
+            </g>
+            <g className="castle-bat-orbit" style={{ animationDelay: '-3.8s' }}>
+              <path
+                d="M -3.5 -35.8 Q -2.3 -37.2 -1.3 -36 Q -0.3 -37.2 0.9 -35.8 Q -0.5 -35.6 -1.3 -34.9 Q -2.1 -35.6 -3.5 -35.8 Z"
+                fill="#140F22"
+                stroke="#C8BFD9"
+                strokeWidth="0.25"
+              />
+            </g>
           </g>
         ) : lm.kind === 'windmill' ? (
           /* Silver Arcane Wind Vanes (秘銀魔導風車) */
@@ -272,9 +355,18 @@ function renderMiniatureLandmark(
       className="pointer-events-none"
     >
       {lm.kind === 'taipei101' ? (
-        <g>
-          {/* Warm tungsten lantern aura around Taipei 101 */}
-          <circle cx="0" cy="-12" r="16" fill={`url(#${amberHaloId})`} opacity="0.85" />
+        <g data-testid="papercraft-taipei101">
+          {/* Warm tungsten lantern aura around Taipei 101 (breathing like cover art) */}
+          <g transform="translate(0, -14)">
+            <circle
+              cx="0"
+              cy="0"
+              r="18"
+              fill={`url(#${amberHaloId})`}
+              className="paper-city-twinkle"
+              opacity="0.88"
+            />
+          </g>
           {/* Cast paper shadow to bottom-right */}
           <path
             d="M -3.5 2 L -2.2 -19 L 0 -26 L 2.2 -19 L 3.5 2 Z"
@@ -296,19 +388,27 @@ function renderMiniatureLandmark(
             fill="#E3D2B4"
             opacity="0.72"
           />
-          {/* Glowing golden window slits & spire beacon */}
+          {/* Glowing golden window slits & breathing spire beacon */}
           <line x1="-1.2" y1="-6" x2="1.2" y2="-6" stroke="#F5B841" strokeWidth="1" />
           <line x1="-1" y1="-12" x2="1" y2="-12" stroke="#F5B841" strokeWidth="0.95" />
           <line x1="-0.8" y1="-17.5" x2="0.8" y2="-17.5" stroke="#FDE68A" strokeWidth="0.9" />
-          <circle cx="0" cy="-27.2" r="4.6" fill={`url(#${amberHaloId})`} />
-          <circle cx="0" cy="-27.2" r="1.7" fill="#FFFDF0" />
+          <g transform="translate(0, -27.2)">
+            <g className="paper-city-twinkle" style={{ animationDelay: '-0.9s' }}>
+              <circle cx="0" cy="0" r="6.2" fill={`url(#${amberHaloId})`} />
+              <circle cx="0" cy="0" r="1.9" fill="#FFFDF0" />
+            </g>
+          </g>
         </g>
       ) : lm.kind === 'windmill' ? (
-        <g>
-          {/* Twin miniature papercut coastal windmills (Gaomei / Central Taiwan) */}
+        <g
+          data-testid="papercraft-windmill"
+          data-windmill-ws={round2(windmillWs)}
+          data-windmill-duration={windmillDurationSec}
+        >
+          {/* Twin miniature papercut coastal windmills driven by live wind speed (ws) */}
           {[
-            { ox: -5.5, oy: 1, s: 0.92 },
-            { ox: 4.5, oy: -2.5, s: 1.05 },
+            { ox: -5.5, oy: 1, s: 0.92, delayFactor: 0 },
+            { ox: 4.5, oy: -2.5, s: 1.05, delayFactor: 0.37 },
           ].map((t, idx) => (
             <g key={idx} transform={`translate(${t.ox}, ${t.oy}) scale(${t.s})`}>
               {/* Soft cast shadow */}
@@ -327,12 +427,23 @@ function renderMiniatureLandmark(
                 stroke="#7E6749"
                 strokeWidth="0.5"
               />
-              {/* 3 crisp folded paper blades */}
+              {/* 3 crisp folded paper blades rotating at live wind speed */}
               <g transform="translate(0, -13)">
-                <path d="M 0 0 L -0.9 -7.2 L 0.6 -6.8 Z" fill="#FFFDF8" stroke="#8A7252" strokeWidth="0.35" />
-                <path d="M 0 0 L 6.3 3.6 L 5.4 4.7 Z" fill="#F2E7D3" stroke="#8A7252" strokeWidth="0.35" />
-                <path d="M 0 0 L -5.8 4.2 L -6.4 3.0 Z" fill="#FFFBF2" stroke="#8A7252" strokeWidth="0.35" />
-                <circle cx="0" cy="0" r="1.15" fill="#F5C45E" />
+                <g
+                  className="paper-windmill-spin"
+                  style={{
+                    animationDuration: `${windmillDurationSec}s`,
+                    animationDelay:
+                      t.delayFactor > 0
+                        ? `-${round2(windmillDurationSec * t.delayFactor)}s`
+                        : '0s',
+                  }}
+                >
+                  <path d="M 0 0 L -0.9 -7.2 L 0.6 -6.8 Z" fill="#FFFDF8" stroke="#8A7252" strokeWidth="0.35" />
+                  <path d="M 0 0 L 6.3 3.6 L 5.4 4.7 Z" fill="#F2E7D3" stroke="#8A7252" strokeWidth="0.35" />
+                  <path d="M 0 0 L -5.8 4.2 L -6.4 3.0 Z" fill="#FFFBF2" stroke="#8A7252" strokeWidth="0.35" />
+                </g>
+                <circle cx="0" cy="0" r="1.2" fill="#F5C45E" stroke="#7E6749" strokeWidth="0.25" />
               </g>
             </g>
           ))}
@@ -340,7 +451,17 @@ function renderMiniatureLandmark(
       ) : lm.kind === 'tower85' ? (
         <g>
           {/* Kaohsiung 85 Sky Tower miniature papercut silhouette with golden lantern crown */}
-          <circle cx="0" cy="-11" r="15" fill={`url(#${amberHaloId})`} opacity="0.85" />
+          <g transform="translate(0, -11)">
+            <circle
+              cx="0"
+              cy="0"
+              r="15"
+              fill={`url(#${amberHaloId})`}
+              className="paper-city-twinkle"
+              style={{ animationDelay: '-1.4s' }}
+              opacity="0.85"
+            />
+          </g>
           <path
             d="M -5 2 L -5 -10 L -2.6 -10 L -2.2 -19 L 0 -24 L 2.2 -19 L 2.6 -10 L 5 -10 L 5 2 Z"
             transform="translate(3, 2.2) skewX(16)"
@@ -361,47 +482,62 @@ function renderMiniatureLandmark(
             opacity="0.72"
           />
           <rect x="-1.1" y="-15.5" width="2.2" height="5.5" fill="#F6BE4F" opacity="0.92" />
-          <circle cx="0" cy="-23.6" r="4.4" fill={`url(#${amberHaloId})`} />
-          <circle cx="0" cy="-23.6" r="1.55" fill="#FFFDF0" />
+          <g transform="translate(0, -23.6)">
+            <g className="paper-city-twinkle" style={{ animationDelay: '-2.1s' }}>
+              <circle cx="0" cy="0" r="5" fill={`url(#${amberHaloId})`} />
+              <circle cx="0" cy="0" r="1.6" fill="#FFFDF0" />
+            </g>
+          </g>
         </g>
       ) : (
-        /* Kaohsiung Harbor Glowing Miniature Paper Ferry */
-        <g>
-          <ellipse cx="0" cy="0" rx="13" ry="7.5" fill={`url(#${amberHaloId})`} opacity="0.72" />
-          {/* Delicate golden water wake */}
-          <path
-            d="M -11 3.4 Q -5 5.2 0 3.8 Q 5 5.2 11 3.4"
-            fill="none"
-            stroke="#F4C768"
-            strokeWidth="0.85"
-            strokeLinecap="round"
-            opacity="0.82"
-          />
+        /* Kaohsiung Harbor Glowing Miniature Paper Ferry swaying gently with golden stern ripples */
+        <g data-testid="papercraft-ferry">
+          <ellipse cx="0" cy="0" rx="13.5" ry="7.8" fill={`url(#${amberHaloId})`} opacity="0.72" />
+          {/* Delicate shimmering golden water wake behind stern */}
+          <g className="paper-wake-ripple">
+            <path
+              d="M -12.5 3.4 Q -5.5 5.4 0 3.8 Q 5.5 5.4 11.5 3.4"
+              fill="none"
+              stroke="#F4C768"
+              strokeWidth="0.9"
+              strokeLinecap="round"
+              opacity="0.86"
+            />
+            <path
+              d="M -15.2 4.8 Q -10.5 6.2 -5.8 4.8"
+              fill="none"
+              stroke="#FFE4A0"
+              strokeWidth="0.65"
+              strokeLinecap="round"
+              opacity="0.65"
+            />
+          </g>
           {/* Paper shadow */}
-          <path d="M -6.5 2 L 7 2 L 5 4.2 L -5 4.2 Z" fill="#2B1C0E" opacity="0.2" />
-          {/* Paper hull */}
-          <path
-            d="M -7 0.8 L 7.4 0.8 L 5.2 3.2 L -5.2 3.2 Z"
-            fill="#FFF9EC"
-            stroke="#7B5E3A"
-            strokeWidth="0.55"
-            strokeLinejoin="round"
-          />
-          {/* Upper cabin with glowing warm amber windows */}
-          <rect
-            x="-4.2"
-            y="-2.4"
-            width="7.8"
-            height="3.2"
-            rx="0.6"
-            fill="#FFFDF7"
-            stroke="#7B5E3A"
-            strokeWidth="0.5"
-          />
-          <rect x="-2.8" y="-1.5" width="2" height="1.4" rx="0.2" fill="#F8C24E" />
-          <rect x="0.4" y="-1.5" width="2" height="1.4" rx="0.2" fill="#F8C24E" />
-          <circle cx="6.4" cy="0.4" r="3.4" fill={`url(#${amberHaloId})`} />
-          <circle cx="6.4" cy="0.4" r="1.15" fill="#FFFDF0" />
+          <path d="M -6.5 2 L 7 2 L 5 4.2 L -5 4.2 Z" fill="#2B1C0E" opacity="0.18" />
+          {/* Gently swaying paper ferry hull & glowing cabin */}
+          <g className="paper-ferry-bob">
+            <path
+              d="M -7 0.8 L 7.4 0.8 L 5.2 3.2 L -5.2 3.2 Z"
+              fill="#FFF9EC"
+              stroke="#7B5E3A"
+              strokeWidth="0.55"
+              strokeLinejoin="round"
+            />
+            <rect
+              x="-4.2"
+              y="-2.4"
+              width="7.8"
+              height="3.2"
+              rx="0.6"
+              fill="#FFFDF7"
+              stroke="#7B5E3A"
+              strokeWidth="0.5"
+            />
+            <rect x="-2.8" y="-1.5" width="2" height="1.4" rx="0.2" fill="#F8C24E" />
+            <rect x="0.4" y="-1.5" width="2" height="1.4" rx="0.2" fill="#F8C24E" />
+            <circle cx="6.4" cy="0.4" r="3.6" fill={`url(#${amberHaloId})`} />
+            <circle cx="6.4" cy="0.4" r="1.2" fill="#FFFDF0" />
+          </g>
         </g>
       )}
     </g>
@@ -510,6 +646,19 @@ export default function WatercolorMap({
     }
   };
 
+  const projectedCityLights = useMemo(() => {
+    return PAPERCRAFT_CITY_LIGHTS.map((city) => {
+      const pt = geometry.projectPoint(city.lon, city.lat, city.county);
+      if (!pt) return null;
+      return { ...city, point: pt };
+    }).filter((c): c is NonNullable<typeof c> => c !== null);
+  }, [geometry]);
+
+  // Live Central Taiwan wind speed driving the miniature papercut windmills
+  const centralWindSpeed =
+    snapshot?.counties['彰化縣']?.ws ?? snapshot?.counties['臺中市']?.ws ?? 2.8;
+  const windmillDurationSec = computeWindmillDurationSec(centralWindSpeed);
+
   // Strictly mapId-scoped SVG <defs> IDs so Split & Swipe maps never collide
   const cottonPaperBgId = `${mapId}-cotton-paper-bg`;
   const castleBgId = `${mapId}-castle-bg`;
@@ -524,9 +673,17 @@ export default function WatercolorMap({
   const soulHaloId = `${mapId}-soul-halo`;
   const bloodHaloId = `${mapId}-blood-halo`;
   const miasmaFillId = `${mapId}-miasma-fill`;
+  const cuteGhostGlowId = `${mapId}-cute-ghost-glow`;
+  const wraithAuraMidId = `${mapId}-wraith-aura-mid`;
+  const wraithAuraHighId = `${mapId}-wraith-aura-high`;
+  const craneGlowId = `${mapId}-crane-glow`;
+  const smogShadowMidId = `${mapId}-smog-shadow-mid`;
+  const smogShadowHeavyId = `${mapId}-smog-shadow-heavy`;
+  const cloudSeaGradId = `${mapId}-cloud-sea-grad`;
+  const cityLampGlowId = `${mapId}-city-lamp-glow`;
   const islandMaskId = `${mapId}-island-clip`;
 
-  // Layered origami Central Mountain Range (Papercraft) vs Obsidian Ridge (Castlevania)
+  // Layered origami Central Mountain Range (Papercraft) vs Obsidian Ridge (Castlevania / 惡靈風)
   const mountainFillByLevel: Record<
     1 | 2 | 3,
     { fill: string; opacity: number; shadowDx: number; shadowDy: number }
@@ -542,7 +699,7 @@ export default function WatercolorMap({
         3: { fill: '#FFFBF2', opacity: 0.82, shadowDx: 1.9, shadowDy: 2.7 },
       };
 
-  // Precompute which main counties need creeping miasma fog clips in Castlevania mode
+  // Precompute which main counties need creeping miasma fog clips in 惡靈風 mode
   const miasmaCounties = useMemo(() => {
     if (!isCastle) return [];
     return mainCounties.filter((county) => {
@@ -555,6 +712,72 @@ export default function WatercolorMap({
       return levelIdx >= 2;
     });
   }, [isCastle, mainCounties, snapshot, customCountyVisual, metric]);
+
+  // Dynamic Air-Quality Ecology / Spirit Layer (shared selection for both 暖光紙雕 & 惡靈風)
+  const spiritsEnabled = layers.spirits ?? true;
+  const activeSpirits = useMemo(() => {
+    if (!spiritsEnabled || !snapshot) return [];
+    const candidates: SpiritCandidate[] = [];
+
+    for (const county of mainCounties) {
+      if (normalizedFocus && county.name !== normalizedFocus) continue;
+      if (!normalizedFocus && zone !== 'all' && county.zone !== zone) continue;
+
+      const reading = snapshot.counties[county.name];
+      if (!reading) continue;
+
+      const customVis = customCountyVisual
+        ? customCountyVisual(county.name, reading)
+        : null;
+      const aqhi = calculateAQHI(reading);
+      const goodAirScore = calculateGoodAirScore(aqhi);
+      const val = reading[metric];
+      const levelIndex = customVis ? customVis.levelIndex : getLevelIndex(metric, val);
+
+      const status = customVis
+        ? classifyAirSpirit({ goodAirScore, aqhi, levelIndex })
+        : classifyAirSpirit({
+            aqi: metric === 'aqi' ? reading.aqi : undefined,
+            levelIndex,
+          });
+      if (!status) continue;
+
+      const [cx, cy] = county.centroid;
+      // Nudge slightly up so cranes/smog clouds/spirits hover gracefully without hiding coastal power plants
+      const priorityScore =
+        status.kind === 'fierce-wraith'
+          ? 120 + status.severity * 35 + (100 - goodAirScore)
+          : 60 + goodAirScore;
+
+      candidates.push({
+        countyName: county.name,
+        zone: county.zone,
+        x: cx,
+        y: cy - 6,
+        status,
+        priorityScore,
+      });
+    }
+
+    return selectRepresentativeSpirits(
+      candidates,
+      normalizedHover,
+      normalizedFocus ?? normalizedHighlight,
+      compact ? 5 : 7,
+      compact ? 64 : 54
+    );
+  }, [
+    spiritsEnabled,
+    snapshot,
+    mainCounties,
+    normalizedFocus,
+    normalizedHover,
+    normalizedHighlight,
+    zone,
+    customCountyVisual,
+    metric,
+    compact,
+  ]);
 
   // Regional sweeping offshore wind ribbons (reflecting prevailing Taiwan Strait monsoon / leeward flow)
   const offshoreWindTrails = useMemo(() => {
@@ -602,7 +825,7 @@ export default function WatercolorMap({
           aria-label={
             mapAriaLabel ??
             (isCastle
-              ? `臺灣空氣品質惡魔城魔導古卷地圖 (${POLLUTANT_CONFIGS[metric].label})`
+              ? `臺灣空氣品質惡靈風魔導古卷地圖 (${POLLUTANT_CONFIGS[metric].label})`
               : `臺灣空氣品質立體書紙雕水彩地圖 (${POLLUTANT_CONFIGS[metric].label})`)
           }
         >
@@ -650,6 +873,27 @@ export default function WatercolorMap({
                   <stop offset="0%" stopColor="#C084FC" stopOpacity="0.34" />
                   <stop offset="52%" stopColor="#8B2D6E" stopOpacity="0.22" />
                   <stop offset="100%" stopColor="#261036" stopOpacity="0" />
+                </radialGradient>
+
+                {/* 惡靈風：空氣清新區可愛小幽靈柔和月光薄荷光暈 */}
+                <radialGradient id={cuteGhostGlowId} cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#E6FFF5" stopOpacity="0.82" />
+                  <stop offset="48%" stopColor="#6EE7B7" stopOpacity="0.34" />
+                  <stop offset="100%" stopColor="#3C9D78" stopOpacity="0" />
+                </radialGradient>
+
+                {/* 惡靈風：空污警戒區惡靈暗紫紅怨氣光環 */}
+                <radialGradient id={wraithAuraMidId} cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#F43F5E" stopOpacity="0.62" />
+                  <stop offset="48%" stopColor="#7E22CE" stopOpacity="0.34" />
+                  <stop offset="100%" stopColor="#1E0B2E" stopOpacity="0" />
+                </radialGradient>
+
+                {/* 惡靈風：重度空污區深淵怨靈強烈黑紫血紅光環 */}
+                <radialGradient id={wraithAuraHighId} cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#FF2E54" stopOpacity="0.8" />
+                  <stop offset="45%" stopColor="#9333EA" stopOpacity="0.48" />
+                  <stop offset="100%" stopColor="#140724" stopOpacity="0" />
                 </radialGradient>
 
                 {/* Pure-Vector Dark Basalt Parchment Grain (Zero feTurbulence) */}
@@ -707,6 +951,42 @@ export default function WatercolorMap({
                   <stop offset="0%" stopColor="#FFB06B" stopOpacity="0.28" />
                   <stop offset="65%" stopColor="#C74428" stopOpacity="0.12" />
                   <stop offset="100%" stopColor="#7A1F12" stopOpacity="0" />
+                </radialGradient>
+
+                {/* 暖光紙雕：空氣清新區摺紙白紙鶴柔和暖金日光光暈 */}
+                <radialGradient id={craneGlowId} cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#FFFDF2" stopOpacity="0.85" />
+                  <stop offset="48%" stopColor="#FCE094" stopOpacity="0.34" />
+                  <stop offset="100%" stopColor="#F5B841" stopOpacity="0" />
+                </radialGradient>
+
+                {/* 暖光紙雕：橘色提醒區低垂霧霾紙雲淡灰褐陰影 */}
+                <radialGradient id={smogShadowMidId} cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#5C4D3E" stopOpacity="0.32" />
+                  <stop offset="56%" stopColor="#7C6B5A" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="#4A3C2E" stopOpacity="0" />
+                </radialGradient>
+
+                {/* 暖光紙雕：紅害／紫爆區厚重霧霾紙雲深暗遮光陰影 */}
+                <radialGradient id={smogShadowHeavyId} cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#3B2E28" stopOpacity="0.54" />
+                  <stop offset="54%" stopColor="#5A463E" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#2B1F19" stopOpacity="0" />
+                </radialGradient>
+
+                {/* 暖光紙雕：中央山脈折紙群峰間極淡暖白絲狀紙雲海漸層 */}
+                <linearGradient id={cloudSeaGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#FFFDF6" stopOpacity="0" />
+                  <stop offset="30%" stopColor="#FFFDF6" stopOpacity="0.62" />
+                  <stop offset="70%" stopColor="#FBF4E4" stopOpacity="0.58" />
+                  <stop offset="100%" stopColor="#FFFDF6" stopOpacity="0" />
+                </linearGradient>
+
+                {/* 暖光紙雕：封面圖同款主要城市微縮暖燈火光點 */}
+                <radialGradient id={cityLampGlowId} cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#FFFDE8" stopOpacity="0.96" />
+                  <stop offset="38%" stopColor="#FFD166" stopOpacity="0.55" />
+                  <stop offset="100%" stopColor="#E69A28" stopOpacity="0" />
                 </radialGradient>
 
                 {/* Tactile Heavy Cotton Paper Fiber Pattern (Pure Vector, Zero Raster Stalls) */}
@@ -1440,21 +1720,96 @@ export default function WatercolorMap({
                     strokeWidth="0.65"
                     opacity="0.88"
                   />
-                  {/* Gothic Fortress Watchtower perched on iconic central peaks in Castlevania */}
+                  {/* 惡靈風：山脊點綴殘破古堡城垛、尖頂哨塔、古老十字架與傾斜墓碑／古墓 */}
                   {isCastle && (pIdx === 1 || pIdx === 4) ? (
                     <g transform="translate(0, -11.5)">
                       <path
-                        d="M -2.3 0 L -2.3 -5.5 L -3 -5.5 L -3 -7.2 L -1.4 -7.2 L -1.4 -6.1 L 0 -6.1 L 0 -7.2 L 1.4 -7.2 L 1.4 -6.1 L 3 -6.1 L 3 -7.2 L 2.3 -5.5 L 2.3 0 Z"
+                        d="M -2.6 0 L -2.6 -5.8 L -3.3 -5.8 L -3.3 -7.6 L -1.5 -7.6 L -1.5 -6.3 L 0 -6.3 L 0 -7.6 L 1.5 -7.6 L 1.5 -6.3 L 3.3 -6.3 L 3.3 -7.6 L 2.6 -5.8 L 2.6 0 Z"
                         fill="#1B152A"
                         stroke="#B89962"
                         strokeWidth="0.55"
                       />
-                      <path d="M -2.2 -7.2 L 0 -11.5 L 2.2 -7.2 Z" fill="#2E2542" stroke="#C8C2DA" strokeWidth="0.45" />
-                      <rect x="-0.65" y="-4.4" width="1.3" height="2.2" fill="#FF4D6D" />
+                      <path d="M -2.3 -7.6 L 0 -12.4 L 2.3 -7.6 Z" fill="#2E2542" stroke="#C8C2DA" strokeWidth="0.45" />
+                      <rect x="-0.65" y="-4.6" width="1.3" height="2.4" fill="#FF4D6D" />
+                    </g>
+                  ) : isCastle && pIdx === 2 ? (
+                    /* 殘破古堡城垛 ＋ 傾斜墓碑 */
+                    <g transform="translate(0, -11)">
+                      <path
+                        d="M -4.2 1 L -4.2 -3.6 L -2.8 -3.6 L -2.8 -2.2 L -1.1 -2.2 L -1.1 -4.2 L 0.8 -4.2 L 0.8 -1.8 L 2.8 -1.8 L 2.8 1 Z"
+                        fill="#1E172E"
+                        stroke="#A89CC0"
+                        strokeWidth="0.5"
+                      />
+                      {/* Arched crypt doorway */}
+                      <path d="M -1.1 1 L -1.1 -0.8 Q 0 -1.9 1.1 -0.8 L 1.1 1 Z" fill="#090611" />
+                    </g>
+                  ) : isCastle && (pIdx === 0 || pIdx === 3 || pIdx === 5) ? (
+                    /* 古老十字架與墓碑群剪影（Crypts & Gravestones） */
+                    <g transform="translate(0, -10.5)">
+                      {/* Tilted weathered gravestone */}
+                      <path
+                        d="M -4.2 1.8 L -4.6 -2.4 Q -3.1 -4.2 -1.6 -2.4 L -1.8 1.8 Z"
+                        fill="#2A223D"
+                        stroke="#C8C2DA"
+                        strokeWidth="0.45"
+                      />
+                      {/* Ancient cemetery cross */}
+                      <line x1="2.2" y1="1.8" x2="2.2" y2="-4.8" stroke="#D8B878" strokeWidth="0.85" strokeLinecap="round" />
+                      <line x1="0.3" y1="-2.8" x2="4.1" y2="-2.8" stroke="#D8B878" strokeWidth="0.75" strokeLinecap="round" />
                     </g>
                   ) : null}
                 </g>
               ))}
+
+              {/* 暖光紙雕：中央山脈折紙群峰間緩慢飄移之暖白絲狀紙雲海 */}
+              {!isCastle ? (
+                <g data-testid="papercraft-mountain-clouds" className="pointer-events-none">
+                  <g className="paper-sea-of-clouds" style={{ animationDelay: '0s' }}>
+                    <path
+                      d="M 378 242 Q 402 232 426 239 Q 445 244 460 237"
+                      fill="none"
+                      stroke={`url(#${cloudSeaGradId})`}
+                      strokeWidth="7.5"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M 390 250 Q 414 244 440 249"
+                      fill="none"
+                      stroke="#FFFDF8"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      opacity="0.42"
+                    />
+                  </g>
+                  <g className="paper-sea-of-clouds" style={{ animationDelay: '-3.4s' }}>
+                    <path
+                      d="M 342 356 Q 372 344 402 352 Q 422 358 438 349"
+                      fill="none"
+                      stroke={`url(#${cloudSeaGradId})`}
+                      strokeWidth="8.5"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M 354 366 Q 382 358 414 364"
+                      fill="none"
+                      stroke="#FFFDF8"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      opacity="0.45"
+                    />
+                  </g>
+                  <g className="paper-sea-of-clouds" style={{ animationDelay: '-6.2s' }}>
+                    <path
+                      d="M 328 474 Q 354 464 380 471 Q 396 476 410 469"
+                      fill="none"
+                      stroke={`url(#${cloudSeaGradId})`}
+                      strokeWidth="7"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                </g>
+              ) : null}
 
               {!compact && !normalizedFocus ? (
                 <text
@@ -1476,9 +1831,31 @@ export default function WatercolorMap({
 
           {/* LAYER 5 (Animated Wind Trails) is isolated into the lightweight sibling FX SVG below for 60fps compositing */}
 
-          {/* LAYER 6: Landmarks & 7 Thermal Power Plants (Papercraft vs Necrotic Alchemy Dark Tower Furnaces) */}
+          {/* LAYER 6: Landmarks, City Warm Lights & 7 Thermal Power Plants */}
           {layers.powerPlants ? (
             <g>
+              {/* 暖光紙雕：封面圖同款主要城市微縮暖燈火呼吸光點 */}
+              {!isCastle ? (
+                <g data-testid="papercraft-city-lights" className="pointer-events-none">
+                  {projectedCityLights.map((city) => {
+                    const [cx, cy] = city.point;
+                    const dimmed = Boolean(normalizedFocus && city.county !== normalizedFocus);
+                    return (
+                      <g
+                        key={city.id}
+                        transform={`translate(${round2(cx)}, ${round2(cy)})`}
+                        opacity={dimmed ? 0.16 : 0.92}
+                      >
+                        <g className="paper-city-twinkle" style={{ animationDelay: city.delay }}>
+                          <circle cx="0" cy="0" r={city.radius} fill={`url(#${cityLampGlowId})`} />
+                          <circle cx="0" cy="0" r="1.45" fill="#FFFDF2" />
+                        </g>
+                      </g>
+                    );
+                  })}
+                </g>
+              ) : null}
+
               {geometry.landmarks.map((lm) =>
                 renderMiniatureLandmark(
                   lm,
@@ -1486,12 +1863,14 @@ export default function WatercolorMap({
                   Boolean(normalizedFocus && lm.county !== normalizedFocus),
                   isCastle,
                   soulHaloId,
-                  bloodHaloId
+                  bloodHaloId,
+                  windmillDurationSec,
+                  centralWindSpeed
                 )
               )}
 
-              {/* 7 Miniature Papercut Thermal Power Plants with Amber Load Glow & Glowing Smoke Wisps */}
-              {projectedPlants.map((plant) => {
+              {/* 7 Miniature Papercut Thermal Power Plants with Amber Load Glow & Load-Driven Smoke Wisps */}
+              {projectedPlants.map((plant, plantIdx) => {
                 const [px, py] = plant.point;
                 const loadPct = snapshot?.plantLoads?.[plant.id] ?? plant.defaultLoadPct;
                 const isHighLoad = loadPct >= 75;
@@ -1501,7 +1880,9 @@ export default function WatercolorMap({
                   dy: 4,
                   anchor: 'end' as const,
                 };
-                const plumeScale = round2(0.75 + (loadPct / 100) * 0.48);
+                const smokeDyn = computePlantSmokeDynamics(loadPct);
+                const plumeScale = smokeDyn.plumeScale;
+                const smokeDelay = `-${round2((plantIdx * 0.52) % 2.4)}s`;
 
                 return (
                   <g
@@ -1547,48 +1928,56 @@ export default function WatercolorMap({
                     />
 
                     {isCastle ? (
-                      /* Necrotic Alchemy Dark Tower Furnace (死靈煉金黑塔魔導爐) */
+                      /* 惡靈風：古堡煉獄石造魔爐（石砌魔爐、熔岩鐵柵與升騰紫紅怨氣煙塵） */
                       <>
+                        {/* Chiseled dark masonry furnace base */}
                         <path
-                          d="M -5.2 4.6 L -5.2 -0.6 L -3.5 -2.2 L -1.6 -0.6 L -1.6 4.6 Z"
-                          fill="#2D2342"
+                          d="M -5.6 4.8 L -5.6 -1.2 L -3.5 -2.8 L -1.2 -1.2 L -1.2 4.8 Z"
+                          fill="#251C38"
                           stroke="#B89962"
-                          strokeWidth="0.45"
+                          strokeWidth="0.55"
                         />
+                        {/* Stone mortar horizontal courses */}
+                        <line x1="-5.3" y1="0.8" x2="-1.5" y2="0.8" stroke="#53446D" strokeWidth="0.35" />
+                        <line x1="-5.3" y1="2.8" x2="-1.5" y2="2.8" stroke="#53446D" strokeWidth="0.35" />
+                        {/* Twin Masonry Infernal Chimneys with Iron Crowns */}
                         <path
-                          d="M 1.1 4.6 L 1.7 -5.6 L 2.9 -7.2 L 4.1 -5.6 L 4.6 4.6 Z"
-                          fill="#211834"
+                          d="M 1.0 4.8 L 1.6 -5.8 L 3.0 -7.5 L 4.4 -5.8 L 4.9 4.8 Z"
+                          fill="#1B142C"
                           stroke="#C8C2DA"
+                          strokeWidth="0.5"
+                        />
+                        <line x1="1.3" y1="-5.4" x2="4.6" y2="-5.4" stroke="#D8B878" strokeWidth="0.65" />
+                        <path
+                          d="M -1.2 4.8 L -0.7 -3.6 L 0.3 -5.0 L 1.2 -3.6 L 1.6 4.8 Z"
+                          fill="#241B38"
+                          stroke="#9E8FB8"
                           strokeWidth="0.45"
                         />
+                        {/* Glowing Magma Arched Furnace Grate */}
                         <path
-                          d="M -1.1 4.6 L -0.7 -3.6 L 0.2 -4.8 L 1.1 -3.6 L 1.4 4.6 Z"
-                          fill="#281F3D"
-                          stroke="#9E8FB8"
-                          strokeWidth="0.4"
+                          d="M -4.4 4.2 L -4.4 1.3 Q -3.4 -0.1 -2.4 1.3 L -2.4 4.2 Z"
+                          fill={isHighLoad ? '#FF4D6D' : '#D97706'}
                         />
-                        {/* Glowing Crimson-Violet Alchemical Furnace Portal */}
-                        <path
-                          d="M -4.2 3.2 L -4.2 1.2 Q -3.3 0.1 -2.4 1.2 L -2.4 3.2 Z"
-                          fill={isHighLoad ? '#FF4D6D' : '#C084FC'}
-                        />
-                        {/* Dark Violet Plumes & Crimson Ember Sparks */}
-                        <g transform={`translate(4.4, -7.4) scale(${plumeScale})`}>
-                          <circle cx="0.6" cy="0.6" r="2.6" fill="#3B254F" opacity="0.88" />
-                          <circle cx="4.3" cy="-0.8" r="3.1" fill="#4D295E" opacity="0.84" />
-                          <circle cx="8.0" cy="-1.7" r="2.2" fill="#321B42" opacity="0.78" />
-                          {isHighLoad ? (
-                            <g>
-                              <circle cx="2" cy="-2.8" r="3" fill={`url(#${bloodHaloId})`} />
-                              <circle cx="2" cy="-2.8" r="1.05" fill="#FF7A90" />
-                              <circle cx="6.2" cy="-4.3" r="0.95" fill="#D946EF" />
-                              <circle cx="9.6" cy="-5.2" r="0.8" fill="#FDE047" />
+                        <line x1="-3.4" y1="0.6" x2="-3.4" y2="4.2" stroke="#181126" strokeWidth="0.4" />
+                        <line x1="-4.3" y1="2.4" x2="-2.5" y2="2.4" stroke="#181126" strokeWidth="0.35" />
+                        {/* Rising Dark Purple-Crimson Resentment Smoke Plumes */}
+                        <g transform={`translate(4.4, -7.8) scale(${plumeScale})`}>
+                          <circle cx="0.6" cy="0.5" r="2.7" fill="#3B1D52" opacity="0.9" />
+                          <circle cx="4.3" cy="-1.0" r="3.2" fill="#581C6B" opacity="0.86" />
+                          <circle cx="8.2" cy="-2.0" r="2.4" fill="#3E154D" opacity="0.8" />
+                          {loadPct >= 70 ? (
+                            <g className="furnace-smoke-plume">
+                              <circle cx="2.2" cy="-2.8" r="3.4" fill={`url(#${bloodHaloId})`} />
+                              <circle cx="2.2" cy="-2.8" r="1.15" fill="#FF5C77" />
+                              <circle cx="6.2" cy="-4.5" r="1.05" fill="#C026D3" />
+                              <circle cx="9.6" cy="-5.8" r="0.85" fill="#F43F5E" />
                             </g>
                           ) : null}
                         </g>
                       </>
                     ) : (
-                      /* Miniature Papercut Powerhouse & Twin Chimneys */
+                      /* Miniature Papercut Powerhouse & Twin Chimneys with Load-Driven Curling Paper Smoke */
                       <>
                         <path
                           d="M -5 4.4 L -5 -0.8 L -1.4 -0.8 L -1.4 1.2 L 1.2 -1.2 L 1.2 4.4 Z"
@@ -1604,19 +1993,42 @@ export default function WatercolorMap({
                           rx="0.2"
                           fill={isHighLoad ? '#FCD34D' : '#E3C07B'}
                         />
-                        <g transform={`translate(4.4, -7.2) scale(${plumeScale})`}>
-                          <circle cx="1.2" cy="1.8" r="2.5" fill="#2A1B0E" opacity="0.14" />
-                          <circle cx="0.6" cy="0.6" r="2.5" fill="#FFFDF8" opacity="0.94" />
-                          <circle cx="4.3" cy="-0.8" r="3.0" fill="#F8EFE0" opacity="0.92" />
-                          <circle cx="8.0" cy="-1.7" r="2.1" fill="#FFF8E8" opacity="0.85" />
-                          {isHighLoad ? (
-                            <g>
-                              <circle cx="2" cy="-2.6" r="2.8" fill={`url(#${amberHaloId})`} />
-                              <circle cx="2" cy="-2.6" r="1.0" fill="#FFF7D1" />
-                              <circle cx="6.2" cy="-4.2" r="0.9" fill="#FDBA74" />
-                              <circle cx="9.6" cy="-5.2" r="0.75" fill="#FEF3C7" />
-                            </g>
-                          ) : null}
+                        <g
+                          transform={`translate(3.2, -6.2) scale(${plumeScale})`}
+                          opacity={smokeDyn.smokeOpacity}
+                        >
+                          {/* Anchored crisp papercut puff right above stack */}
+                          <circle cx="1.2" cy="1.4" r="2.2" fill="#2A1B0E" opacity="0.14" />
+                          <circle cx="0.6" cy="0.4" r="2.3" fill="#FFFDF8" stroke="#D5C4A6" strokeWidth="0.4" />
+                          {/* Load-driven rising curling papercut smoke wisp & faint amber motes */}
+                          <g
+                            className="paper-chimney-smoke"
+                            style={{
+                              animationDuration: `${smokeDyn.durationSec}s`,
+                              animationDelay: smokeDelay,
+                            }}
+                          >
+                            <path
+                              d="M 1.4 0.2 Q 4.8 -2.8 3.6 -6.0 Q 2.4 -8.8 6.8 -10.8"
+                              fill="none"
+                              stroke="#F9F2E4"
+                              strokeWidth="2.1"
+                              strokeLinecap="round"
+                              opacity="0.92"
+                            />
+                            <circle cx="3.8" cy="-2.2" r="2.6" fill="#F8EFE0" stroke="#D8C8AC" strokeWidth="0.35" />
+                            <circle cx="7.2" cy="-4.0" r="2.1" fill="#FFF8E8" opacity="0.88" />
+                            <circle cx="2.6" cy="-4.2" r="1.1" fill={isHighLoad ? '#FDBA74' : '#FDE68A'} />
+                            {smokeDyn.emberCount >= 2 ? (
+                              <circle cx="6.1" cy="-6.2" r="0.95" fill="#F5B841" />
+                            ) : null}
+                            {smokeDyn.emberCount >= 3 ? (
+                              <>
+                                <circle cx="4.0" cy="-5.2" r="3.2" fill={`url(#${amberHaloId})`} opacity="0.72" />
+                                <circle cx="9.2" cy="-7.6" r="0.8" fill="#FEF3C7" />
+                              </>
+                            ) : null}
+                          </g>
                         </g>
                       </>
                     )}
@@ -1819,20 +2231,61 @@ export default function WatercolorMap({
                     ) : null}
 
                     {isCastle ? (
-                      /* Gothic Pointed-Arch Heraldic Stone Frame (哥德尖拱紋章石框) */
+                      /* 惡靈風：古老墓園石碑／鐵藝雕花框（拱頂墓碑冠飾、鐵藝捲草、細微石裂與銀鉚釘） */
                       <>
                         <path
                           d={heraldicOuterPath}
                           transform="translate(1.4, 2)"
-                          fill="#0D0916"
+                          fill="#0B0813"
                         />
                         <path
                           d={heraldicOuterPath}
                           fill="#1B152A"
                           stroke={isFocused ? '#E6C687' : `url(#${silverGoldId})`}
-                          strokeWidth={isFocused ? 1.65 : 1.1}
+                          strokeWidth={isFocused ? 1.65 : 1.15}
                         />
                         <path d={heraldicOuterPath} fill={`url(#${stoneGrainId})`} />
+                        {/* Cemetery Tombstone Arch Finial Cross at Top Crest */}
+                        <line
+                          x1={stamp.x + stamp.width * 0.5}
+                          y1={stamp.y - 9.2}
+                          x2={stamp.x + stamp.width * 0.5}
+                          y2={stamp.y - 3.6}
+                          stroke="#D8B878"
+                          strokeWidth="0.9"
+                          strokeLinecap="round"
+                        />
+                        <line
+                          x1={stamp.x + stamp.width * 0.5 - 2.6}
+                          y1={stamp.y - 7.1}
+                          x2={stamp.x + stamp.width * 0.5 + 2.6}
+                          y2={stamp.y - 7.1}
+                          stroke="#D8B878"
+                          strokeWidth="0.8"
+                          strokeLinecap="round"
+                        />
+                        {/* Wrought-Iron Corner Filigree & Subtle Weathered Stone Crack Etchings */}
+                        <path
+                          d={`M ${stamp.x + 2} ${stamp.y + 13} Q ${stamp.x + 7} ${stamp.y + 7} ${stamp.x + 13} ${stamp.y + 2}`}
+                          fill="none"
+                          stroke="#9D855A"
+                          strokeWidth="0.7"
+                          opacity="0.7"
+                        />
+                        <path
+                          d={`M ${stamp.x + stamp.width - 2} ${stamp.y + 13} Q ${stamp.x + stamp.width - 7} ${stamp.y + 7} ${stamp.x + stamp.width - 13} ${stamp.y + 2}`}
+                          fill="none"
+                          stroke="#9D855A"
+                          strokeWidth="0.7"
+                          opacity="0.7"
+                        />
+                        <path
+                          d={`M ${stamp.x + stamp.width - 16} ${stamp.y + stamp.height - 2} L ${stamp.x + stamp.width - 11} ${stamp.y + stamp.height - 6.5} L ${stamp.x + stamp.width - 8} ${stamp.y + stamp.height - 5}`}
+                          fill="none"
+                          stroke="#5A4D75"
+                          strokeWidth="0.55"
+                          opacity="0.75"
+                        />
                         {/* 4 Tarnished Silver Corner Rivets */}
                         <circle cx={stamp.x + 5.5} cy={stamp.y + 5.5} r="1.35" fill="#C8C2DA" />
                         <circle cx={stamp.x + stamp.width - 5.5} cy={stamp.y + 5.5} r="1.35" fill="#C8C2DA" />
@@ -1989,6 +2442,453 @@ export default function WatercolorMap({
             })}
           </g>
 
+          {/* LAYER 8.5: 惡靈風動態靈體層（好空氣＝可愛友善小幽靈 vs 壞空氣＝兇惡陰森惡靈／怨靈） */}
+          {isCastle && spiritsEnabled && activeSpirits.length > 0 ? (
+            <g className="pointer-events-none" data-testid={`map-spirits-layer-${mapId}`}>
+              {activeSpirits.map((spirit, idx) => {
+                const isActive =
+                  normalizedHover === spirit.countyName ||
+                  normalizedFocus === spirit.countyName;
+                const isCute = spirit.status.kind === 'cute-ghost';
+                const severity = spirit.status.severity;
+                const auraRadius = isCute ? 17 : severity === 3 ? 25 : severity === 2 ? 21 : 18;
+                const delay = `${((idx * 0.55) % 2.4).toFixed(2)}s`;
+
+                return (
+                  <g
+                    key={`spirit-${spirit.countyName}`}
+                    transform={`translate(${round2(spirit.x)}, ${round2(spirit.y)})`}
+                    data-testid={isCute ? 'map-spirit-cute-ghost' : 'map-spirit-fierce-wraith'}
+                    data-spirit-county={spirit.countyName}
+                  >
+                    <g
+                      style={{
+                        transform: isActive
+                          ? 'translateY(-5px) scale(1.22)'
+                          : 'translateY(0px) scale(1)',
+                        transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+                      }}
+                    >
+                      <g
+                        className={isCute ? 'spirit-cute-float' : 'spirit-wraith-hover'}
+                        style={{ animationDelay: delay }}
+                      >
+                        {isCute ? (
+                          /* 可愛友善的小幽靈（空氣清新區） */
+                          <g>
+                            <circle
+                              cx="0"
+                              cy="-1"
+                              r={auraRadius}
+                              fill={`url(#${cuteGhostGlowId})`}
+                              opacity={isActive ? '0.96' : '0.8'}
+                            />
+                            {/* Soft ground shadow */}
+                            <ellipse cx="0" cy="11.5" rx="5.5" ry="1.8" fill="#07120E" opacity="0.34" />
+                            {/* Plump rounded storybook ghost body */}
+                            <path
+                              d="M -8.2 6.8 Q -8.8 -7.8 0 -10.4 Q 8.8 -7.8 8.2 6.8 Q 5.6 9.5 3.1 6.8 Q 0 10.0 -3.1 6.8 Q -5.6 9.5 -8.2 6.8 Z"
+                              fill="#F3FFF9"
+                              stroke="#6EE7B7"
+                              strokeWidth="0.95"
+                              strokeLinejoin="round"
+                            />
+                            {/* Tiny welcoming side nub arms */}
+                            <path
+                              d="M -7.6 0.2 Q -10.8 -0.8 -9.8 -2.8"
+                              fill="none"
+                              stroke="#E6FFF5"
+                              strokeWidth="2.1"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 7.6 0.2 Q 10.8 -0.8 9.8 -2.8"
+                              fill="none"
+                              stroke="#E6FFF5"
+                              strokeWidth="2.1"
+                              strokeLinecap="round"
+                            />
+                            {/* Smiling eyes + tiny sparkle catchlights */}
+                            <circle cx="-3.1" cy="-2.4" r="1.45" fill="#182C25" />
+                            <circle cx="3.1" cy="-2.4" r="1.45" fill="#182C25" />
+                            <circle cx="-3.6" cy="-2.9" r="0.45" fill="#FFFFFF" />
+                            <circle cx="2.6" cy="-2.9" r="0.45" fill="#FFFFFF" />
+                            {/* Rosy cheek blushes & friendly smile */}
+                            <ellipse cx="-5.2" cy="-0.4" rx="1.4" ry="0.85" fill="#FDA4AF" opacity="0.75" />
+                            <ellipse cx="5.2" cy="-0.4" rx="1.4" ry="0.85" fill="#FDA4AF" opacity="0.75" />
+                            <path
+                              d="M -1.8 -0.2 Q 0 1.6 1.8 -0.2"
+                              fill="none"
+                              stroke="#1E3A2F"
+                              strokeWidth="0.95"
+                              strokeLinecap="round"
+                            />
+                            {/* Floating mint sparkle */}
+                            <circle cx="7.4" cy="-8.6" r="1.15" fill="#A7F3D0" opacity="0.9" />
+                          </g>
+                        ) : (
+                          /* 兇惡陰森的惡靈／怨靈（空污嚴重區） */
+                          <g>
+                            <circle
+                              cx="0"
+                              cy="-1"
+                              r={auraRadius}
+                              fill={
+                                severity >= 2
+                                  ? `url(#${wraithAuraHighId})`
+                                  : `url(#${wraithAuraMidId})`
+                              }
+                              opacity={isActive ? '1' : '0.88'}
+                            />
+                            {/* Swirling dark purple-crimson resentment mist wisps */}
+                            <path
+                              d="M -13.5 5.5 Q -15.5 -4.5 -8.5 -10.5 M 13.5 4.5 Q 16 -5 9 -11"
+                              fill="none"
+                              stroke={severity >= 2 ? '#FF4D6D' : '#C084FC'}
+                              strokeWidth={severity === 3 ? '1.6' : '1.15'}
+                              strokeLinecap="round"
+                              opacity="0.78"
+                            />
+                            {severity >= 2 ? (
+                              <path
+                                d="M -11 9.5 Q 0 14.5 11 9.5"
+                                fill="none"
+                                stroke="#A855F7"
+                                strokeWidth="1.3"
+                                strokeLinecap="round"
+                                opacity="0.7"
+                              />
+                            ) : null}
+                            {/* Jagged tattered hooded wraith cloak */}
+                            <path
+                              d="M -9.8 7.5 L -10.8 -2.8 Q -8.8 -11.5 0 -13.2 Q 8.8 -11.5 10.8 -2.8 L 9.8 7.5 L 6.2 4.6 L 3.4 10.6 L 0 5.6 L -3.4 10.6 L -6.2 4.6 Z"
+                              fill="#170B26"
+                              stroke={severity >= 2 ? '#F43F5E' : '#A855F7'}
+                              strokeWidth="1.05"
+                              strokeLinejoin="round"
+                            />
+                            {/* Inner shadowy cowl edge */}
+                            <path
+                              d="M -6.2 -2.2 Q 0 -9.4 6.2 -2.2 Q 4.8 3.2 0 4.2 Q -4.8 3.2 -6.2 -2.2 Z"
+                              fill="#0A0512"
+                            />
+                            {/* Sharp menacing glowing crimson / spectral-gold eyes */}
+                            <polygon
+                              points="-5.2,-4.2 -1.3,-2.3 -4.6,-1.2"
+                              fill={severity === 3 ? '#FDE047' : '#FF2E54'}
+                            />
+                            <polygon
+                              points="5.2,-4.2 1.3,-2.3 4.6,-1.2"
+                              fill={severity === 3 ? '#FDE047' : '#FF2E54'}
+                            />
+                            {/* Jagged eerie grin */}
+                            <path
+                              d="M -3.6 1.2 L -2.1 2.5 L -0.7 1.3 L 0.7 2.5 L 2.1 1.3 L 3.6 2.4"
+                              fill="none"
+                              stroke={severity >= 2 ? '#FF8095' : '#D8B4FE'}
+                              strokeWidth="0.95"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </g>
+                        )}
+                      </g>
+
+                      {/* Crisp micro badge when user hovers or selects this county */}
+                      {isActive && !compact ? (
+                        <g transform="translate(0, -18.5)">
+                          <rect
+                            x="-30"
+                            y="-9.5"
+                            width="60"
+                            height="13"
+                            rx="4"
+                            fill="#120D1E"
+                            fillOpacity="0.92"
+                            stroke={isCute ? '#6EE7B7' : '#F43F5E'}
+                            strokeWidth="0.75"
+                          />
+                          <text
+                            x="0"
+                            y="-0.5"
+                            textAnchor="middle"
+                            fontSize="7.6"
+                            fontWeight="700"
+                            fill={isCute ? '#A7F3D0' : '#FF9EAA'}
+                            className="font-sans"
+                          >
+                            {spirit.status.label}
+                          </text>
+                        </g>
+                      ) : null}
+                    </g>
+                  </g>
+                );
+              })}
+            </g>
+          ) : null}
+
+          {/* LAYER 8.6: 暖光紙雕動態生態層（空氣清新＝摺紙白紙鶴與暖金光屑 vs 空氣惡化＝層疊霧霾紙雲與戴口罩小灰雲） */}
+          {!isCastle && spiritsEnabled && activeSpirits.length > 0 ? (
+            <g className="pointer-events-none" data-testid={`map-papercraft-eco-layer-${mapId}`}>
+              {activeSpirits.map((spirit, idx) => {
+                const isActive =
+                  normalizedHover === spirit.countyName ||
+                  normalizedFocus === spirit.countyName;
+                const isClean = spirit.status.kind === 'cute-ghost';
+                const severity = spirit.status.severity;
+                const ecoLabel = getPapercraftEcologyLabel(spirit.status);
+                const delay = `${((idx * 0.62) % 2.8).toFixed(2)}s`;
+                const smogShadeRadius = severity === 3 ? 28 : severity === 2 ? 23 : 18;
+
+                return (
+                  <g
+                    key={`paper-eco-${spirit.countyName}`}
+                    transform={`translate(${round2(spirit.x)}, ${round2(spirit.y)})`}
+                    data-testid={isClean ? 'map-paper-crane' : 'map-paper-smog-cloud'}
+                    data-eco-county={spirit.countyName}
+                    data-eco-severity={severity}
+                  >
+                    <g
+                      style={{
+                        transform: isActive
+                          ? 'translateY(-5px) scale(1.22)'
+                          : 'translateY(0px) scale(1)',
+                        transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+                      }}
+                    >
+                      {isClean ? (
+                        /* 空氣清新區：優雅立體摺紙白紙鶴／海鷗 ＋ 暖金微光光點／蒲公英光屑 */
+                        <g className="paper-crane-glide" style={{ animationDelay: delay }}>
+                          {/* Warm banker's-lamp sunlit halo */}
+                          <circle
+                            cx="0"
+                            cy="-1"
+                            r="18"
+                            fill={`url(#${craneGlowId})`}
+                            opacity={isActive ? '0.96' : '0.82'}
+                          />
+                          {/* Soft paper cast shadow below gliding crane */}
+                          <ellipse cx="2.5" cy="10.2" rx="6.5" ry="2.0" fill="#2A1B0E" opacity="0.16" />
+
+                          {/* Gently beating 3D folded origami white crane / seabird */}
+                          <g className="paper-crane-wing" style={{ animationDelay: delay }}>
+                            {/* Back folded right wing (warm shaded ivory) */}
+                            <polygon
+                              points="1,-1.5 11.8,-7.6 5.2,0.8"
+                              fill="#E8DBC2"
+                              stroke="#8C714E"
+                              strokeWidth="0.55"
+                              strokeLinejoin="round"
+                            />
+                            {/* Folded tail fan */}
+                            <polygon
+                              points="-2.5,0.6 -10.8,-3.8 -6.6,2.8"
+                              fill="#EFE3CC"
+                              stroke="#8C714E"
+                              strokeWidth="0.55"
+                              strokeLinejoin="round"
+                            />
+                            {/* Origami diamond body */}
+                            <polygon
+                              points="-5.5,1.2 1.2,-2.2 6.8,1.0 -0.4,3.8"
+                              fill="#FFFDF8"
+                              stroke="#8C714E"
+                              strokeWidth="0.6"
+                              strokeLinejoin="round"
+                            />
+                            {/* Shaded lower body crease */}
+                            <polygon
+                              points="-5.5,1.2 6.8,1.0 -0.4,3.8"
+                              fill="#E4D4B7"
+                              opacity="0.72"
+                            />
+                            {/* Graceful folded neck & beak */}
+                            <polygon
+                              points="4.2,0.2 9.4,-3.4 11.4,-2.6 8.2,-1.0 6.5,1.4"
+                              fill="#FFFBF0"
+                              stroke="#8C714E"
+                              strokeWidth="0.5"
+                              strokeLinejoin="round"
+                            />
+                            {/* Front sunlit left wing (bright ivory highlight) */}
+                            <polygon
+                              points="-1.6,-0.2 -8.4,-10.2 3.2,-1.2"
+                              fill="#FFFDF9"
+                              stroke="#8C714E"
+                              strokeWidth="0.6"
+                              strokeLinejoin="round"
+                            />
+                            {/* Crisp origami wing-fold ridge line */}
+                            <line
+                              x1="-1.2"
+                              y1="-0.3"
+                              x2="-6.8"
+                              y2="-8.2"
+                              stroke="#DFCFAF"
+                              strokeWidth="0.5"
+                            />
+                          </g>
+
+                          {/* Floating warm-gold dandelion light motes / tungsten dust sparkles */}
+                          <g className="paper-dandelion-drift" style={{ animationDelay: delay }}>
+                            <circle cx="-11.5" cy="-5.8" r="1.4" fill="#FCE08E" opacity="0.92" />
+                            <circle cx="-11.5" cy="-5.8" r="3.2" fill={`url(#${amberHaloId})`} opacity="0.55" />
+                          </g>
+                          <g
+                            className="paper-dandelion-drift"
+                            style={{ animationDelay: `${((idx * 0.62 + 1.4) % 3.2).toFixed(2)}s` }}
+                          >
+                            <circle cx="11.2" cy="4.4" r="1.2" fill="#FFF4C2" opacity="0.95" />
+                            <path
+                              d="M 11.2 2.4 L 11.2 6.4 M 9.2 4.4 L 13.2 4.4"
+                              stroke="#F6C85F"
+                              strokeWidth="0.45"
+                              opacity="0.78"
+                            />
+                          </g>
+                          <g
+                            className="paper-dandelion-drift"
+                            style={{ animationDelay: `${((idx * 0.62 + 2.3) % 3.6).toFixed(2)}s` }}
+                          >
+                            <circle cx="6.8" cy="-10.8" r="1.05" fill="#FDE68A" opacity="0.88" />
+                          </g>
+                        </g>
+                      ) : (
+                        /* 空氣惡化區：層疊灰琥珀霧霾紙雲團（越嚴重越厚重遮光）＋ 繪本剪紙風格戴口罩小灰雲 */
+                        <g className="paper-smog-hover" style={{ animationDelay: delay }}>
+                          {/* Overcast dim shadow beneath cloud, thickening at red/purple alerts */}
+                          <circle
+                            cx="0"
+                            cy="1"
+                            r={smogShadeRadius}
+                            fill={
+                              severity >= 2
+                                ? `url(#${smogShadowHeavyId})`
+                                : `url(#${smogShadowMidId})`
+                            }
+                            opacity={severity === 3 ? '0.96' : severity === 2 ? '0.88' : '0.78'}
+                          />
+
+                          {/* Heavy warm-brown cast paper shadow */}
+                          <path
+                            d="M -11.5 6.8 Q -13.5 2.0 -8.8 0.2 Q -6.8 -5.4 -0.6 -4.6 Q 5.2 -6.4 8.6 -1.4 Q 13.5 0.2 12.0 6.8 Z"
+                            transform="translate(2.6, 3.6)"
+                            fill="#26180C"
+                            opacity={severity >= 2 ? '0.32' : '0.22'}
+                          />
+
+                          {/* Back thick papercut smog layer (deeper charcoal-amber at severity >= 2) */}
+                          <path
+                            d="M -13.2 5.4 Q -14.8 -0.6 -9.4 -2.2 Q -7.2 -8.2 -0.2 -7.4 Q 6.4 -9.4 10.2 -3.2 Q 15.2 -1.2 13.6 5.4 Z"
+                            fill={severity === 3 ? '#52443E' : severity === 2 ? '#6B5D54' : '#85786C'}
+                            stroke="#CBBBA4"
+                            strokeWidth="0.65"
+                            strokeLinejoin="round"
+                          />
+
+                          {/* Extra middle heavy overcast paper slab for red/purple severity */}
+                          {severity >= 2 ? (
+                            <path
+                              d="M -14.4 7.4 Q -15.4 2.4 -10.8 0.8 Q -8.4 -3.6 -2.4 -3.2 Q 4.4 -5.2 9.4 -0.6 Q 14.8 1.2 13.4 7.4 Z"
+                              fill={severity === 3 ? '#433533' : '#5E5048'}
+                              stroke="#B8A38C"
+                              strokeWidth="0.55"
+                              strokeLinejoin="round"
+                              opacity="0.94"
+                            />
+                          ) : null}
+
+                          {/* Foreground papercut storybook little grey cloud wearing a mini white paper mask */}
+                          <path
+                            d="M -10.4 6.4 Q -12.0 1.4 -7.6 -0.2 Q -5.8 -5.4 0 -4.8 Q 5.4 -6.0 8.0 -0.8 Q 12.2 0.8 10.8 6.4 Z"
+                            fill={severity === 3 ? '#76675F' : severity === 2 ? '#8B7D72' : '#A39689'}
+                            stroke="#EFE4D2"
+                            strokeWidth="0.85"
+                            strokeLinejoin="round"
+                          />
+                          {/* Furrowed concerned eyebrows & dark eyes */}
+                          <path
+                            d="M -5.4 -0.8 L -2.6 0.2 M 5.4 -0.8 L 2.6 0.2"
+                            stroke="#2F241E"
+                            strokeWidth="0.85"
+                            strokeLinecap="round"
+                          />
+                          <circle cx="-3.8" cy="1.1" r="0.95" fill="#2A201B" />
+                          <circle cx="3.8" cy="1.1" r="0.95" fill="#2A201B" />
+
+                          {/* Crisp miniature folded white paper mask with delicate ear loops */}
+                          <path
+                            d="M -6.8 2.4 L -3.8 2.6 M 6.8 2.4 L 3.8 2.6 M -6.2 4.6 L -3.8 4.4 M 6.2 4.6 L 3.8 4.4"
+                            stroke="#E8DCC8"
+                            strokeWidth="0.55"
+                            strokeLinecap="round"
+                          />
+                          <rect
+                            x="-4.0"
+                            y="2.1"
+                            width="8.0"
+                            height="3.4"
+                            rx="0.9"
+                            fill="#FFFDF8"
+                            stroke="#8E7963"
+                            strokeWidth="0.55"
+                          />
+                          <line x1="-2.7" y1="3.3" x2="2.7" y2="3.3" stroke="#D2C2AA" strokeWidth="0.45" />
+                          <line x1="-2.7" y1="4.4" x2="2.7" y2="4.4" stroke="#D2C2AA" strokeWidth="0.45" />
+
+                          {/* Suspended stagnant grey-amber particulate motes */}
+                          <g className="paper-smog-mote" style={{ animationDelay: delay }}>
+                            <circle cx="-13.6" cy="-5.2" r="1.2" fill="#B59F86" opacity="0.82" />
+                            <circle cx="13.4" cy="-4.0" r="1.35" fill="#C4926B" opacity="0.84" />
+                            <circle cx="11.2" cy="8.2" r="1.0" fill="#8C7B6B" opacity="0.78" />
+                          </g>
+                          {severity >= 2 ? (
+                            <g
+                              className="paper-smog-mote"
+                              style={{ animationDelay: `${((idx * 0.55 + 1.3) % 3.1).toFixed(2)}s` }}
+                            >
+                              <circle cx="-11.5" cy="9.2" r="1.25" fill="#C46B48" opacity="0.8" />
+                              <circle cx="2.0" cy="-9.6" r="1.15" fill="#9E8272" opacity="0.8" />
+                            </g>
+                          ) : null}
+                        </g>
+                      )}
+
+                      {/* Crisp archival cardstock micro badge when user hovers or selects this county */}
+                      {isActive && !compact ? (
+                        <g transform="translate(0, -18.5)">
+                          <rect
+                            x="-37"
+                            y="-9.5"
+                            width="74"
+                            height="13.5"
+                            rx="4"
+                            fill="#FBF5E8"
+                            fillOpacity="0.96"
+                            stroke={isClean ? '#5E9E6E' : '#B44318'}
+                            strokeWidth="0.8"
+                          />
+                          <text
+                            x="0"
+                            y="-0.2"
+                            textAnchor="middle"
+                            fontSize="7.4"
+                            fontWeight="700"
+                            fill={isClean ? '#2B5B3F' : '#8F2D18'}
+                            className="font-sans"
+                          >
+                            {ecoLabel}
+                          </text>
+                        </g>
+                      ) : null}
+                    </g>
+                  </g>
+                );
+              })}
+            </g>
+          ) : null}
+
           {/* LAYER 9: Global Fine Texture Overlay */}
           <rect
             x="0"
@@ -2142,7 +3042,7 @@ export default function WatercolorMap({
           <div className="pointer-events-none absolute bottom-3 left-3 rounded border border-[#D4C4A8] bg-[#FBF6EA]/92 px-2.5 py-0.5 text-xs text-[#6B5742] castle:border-[#8C7046] castle:bg-[#161221]/92 castle:text-[#D5CBE4]">
             {hintText ??
               (isCastle
-                ? '點擊任一縣市或離島哥德紋章框可放大檢視測站與成因'
+                ? '點擊任一縣市或離島古墓石碑框可放大檢視測站與成因'
                 : '點擊任一縣市或離島立體郵票卡可放大檢視測站與成因')}
           </div>
         ) : null}

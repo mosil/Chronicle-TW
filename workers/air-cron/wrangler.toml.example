@@ -1,0 +1,28 @@
+# ==============================================================================
+# 島嶼氣息（Chronicle-TW）Cloudflare Workers 定時排程設定範例
+#
+# 資安提醒：
+# 1. 請複製本檔為 `workers/air-cron/wrangler.toml` 後於本機使用（wrangler.toml 已被 .gitignore 排除）。
+# 2. 絕不可將真實 `account_id` 或 `MOENV_API_KEY` 寫入版控檔案！
+# 3. 部署前請於此目錄執行：npx wrangler secret put MOENV_API_KEY
+# ==============================================================================
+
+name = "chronicle-tw-air-cron"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+# account_id 請於本機複製為 wrangler.toml 後填入，或透過 CLOUDFLARE_ACCOUNT_ID 環境變數提供
+
+[triggers]
+# 1. "15 * * * *" ：每小時第 15 分同步環境部即時空品（aqx_p_432）與台電即時發電量
+# 2. "30 1 1 * *" ：每月 1 日 UTC 01:30（臺灣時間 09:30）彙整上月資料至任期月報與歷年年度趨勢
+crons = ["15 * * * *", "30 1 1 * *"]
+
+[[r2_buckets]]
+binding = "AIR_DATA"
+bucket_name = "chronicle-tw-air-data"
+
+[vars]
+MOENV_DATASET_ID = "aqx_p_432"
+MOENV_API_BASE = "https://data.moenv.gov.tw/api/v2"
+TAIPOWER_GENARY_URL = "https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json"
+DATA_PREFIX = "data"

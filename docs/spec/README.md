@@ -12,7 +12,7 @@
 
 - **生活有感（分頁一：今日空氣手札）**：以加拿大官方 AQHI、好空氣 0–100 分、Berkeley Earth 等效吸菸支數與四大生活行動紅綠燈，將艱澀的化學數值翻譯成一般人三秒讀懂的出門建議。
 - **專業溯源（分頁二：專業參數與成因偵探）**：完整呈現 7 項化學指標（AQI、PM2.5、PM10、O3、NO2、SO2、CO）、單時／並排／拉簾雙時空對比、50 座代表測站屬性，以及結合 TEDS 13.0 排放清冊與 7 座火力電廠上風處關聯的「污染成因偵探面板」。
-- **客觀檢視（分頁三：首長任期對決）**：以 2014/12/25 起跨三屆法定縣市首長任期為基準，支援「民眾體感視角」與「專業統計視角」切換，導入全國／同空品區基準校正與季節同期對齊，並預留公民環團事件時間軸（Step 5）。
+- **客觀檢視（分頁三：首長任期與事件編年史）**：整合「跨屆任期地圖對決」（支援民眾體感與專業統計雙視角、全國／同空品區基準校正與季節同期對齊）、「歷年年度趨勢」（Step 5.5 動態年份複合長條折線圖、雙國家 PM2.5 標準線與高解析圖卡匯出）與「環團發聲與空品編年史」（Step 5）。
 
 ---
 
@@ -40,31 +40,48 @@
 │   ├── TimeControlBar.tsx            # 有效時間防呆選擇器與 24 小時播放控制列
 │   ├── LegendBar.tsx                 # 雙色階與民眾好空氣分數色階圖例
 │   ├── PollutionSourceDetective.tsx  # 分頁二：TEDS 排放結構、24h 曲線與上風處電廠偵探面板
-│   ├── MayoralTermDuel.tsx           # 分頁三：首長任期對決（雙視角、全國基準校正與排行）
+│   ├── MayoralTermDuel.tsx           # 分頁三（子頁籤一）：跨屆任期地圖對決（雙視角、全國基準校正與排行）
+│   ├── YearlyTrendsPanel.tsx         # 分頁三（子頁籤二）：歷年年度趨勢複合圖（動態年份、雙標準線與 PNG 匯出）
+│   ├── AdvocacyChroniclePanel.tsx    # 分頁三（子頁籤三）：環團空污發聲與空品編年史（時間軸、查核卡與聲量密度表）
 │   └── DataSourcesModal.tsx          # 第三層透明度：資料來源、官方網址與科學公式手札
 ├── hooks/
 │   └── use-mobile.ts                 # 響應式裝置寬度判斷 Hook
 ├── lib/                              # 純 TypeScript 資料處理、幾何投影與科學換算模組
-│   ├── types.ts                      # 全站型別定義（空品、測站、任期、生活指標、世界觀主題）
-│   ├── themes.ts                     # 多世界觀主題登錄層（暖光紙雕／惡魔城古堡色階與語彙）
+│   ├── types.ts                      # 全站型別定義（空品、測站、任期、生活指標、世界觀主題、環團事件、年度趨勢）
+│   ├── themes.ts                     # 多世界觀主題登錄層（暖光紙雕／惡靈風色階、生態／靈體分級與語彙）
 │   ├── air-quality.ts                # 色階分級、有效時段防呆、網址參數雙向序列化
 │   ├── healthMetrics.ts              # AQHI、好空氣分數、等效吸菸支數與生活紅綠燈公式
 │   ├── analytics.ts                  # 任期去大環境趨勢校正、季節對齊與污染成因推論
+│   ├── yearlyTrends.ts               # 歷年動態年份序列、null 缺值平滑曲線與高解析 PNG 匯出 SVG 產生器
+│   ├── advocacy.ts                   # 環團事件查核驗證、2014–2026 編年史曲線、自動空品對照與聲量密度計算
 │   ├── map-geometry.ts               # taiwan-atlas TopoJSON 投影、固定 seed 手繪路徑與離島郵票
 │   ├── dataset.ts                    # 內建靜態 JSON 資料讀取層
 │   ├── utils.ts                      # 樣式合併工具函式
-│   └── *.test.ts                     # node:test 單元測試套件（目前 28 項全數通過）
+│   └── *.test.ts                     # node:test 單元測試套件（目前 47 項全數通過）
 ├── public/
+│   ├── robots.txt                    # 搜尋引擎檢索規範與 Sitemap 指標
+│   ├── sitemap.xml                   # 網站地圖（涵蓋首頁、三大主分頁與子檢視）
 │   └── data/                         # 靜態預聚合 JSON 資料（免後端即可開箱即用）
 │       ├── index.json                # 資料模式（seed/live）、有效時段清單、書籤與任期設定
 │       ├── daily/                    # 逐日多時段空品與風場快照（2025-12-10 等）
-│       ├── aggregates/               # 跨屆任期月報與季節統計（terms_monthly.json）
-│       └── factors/                  # 測站清單、7 座電廠與 TEDS 13.0 比例（sources_and_plants.json）
-├── scripts/                          # 離線資料建置工具程式
-│   ├── build-seed-data.mjs           # 產製每日快照與因子 JSON
-│   └── build-terms-data.mjs          # 產製 22 縣市跨三屆任期統計 JSON
+│       ├── aggregates/               # 跨屆任期月報（terms_monthly.json）與歷年年度趨勢（yearly_trends.json）
+│       ├── factors/                  # 測站清單、7 座電廠與 TEDS 13.0 比例（sources_and_plants.json）
+│       └── events/                   # 臺灣各縣市環團空污發聲與抗議事件資料（advocacy_events.json）
+├── scripts/                          # 離線資料建置與歷史 CSV 轉檔程式
+│   ├── build-seed-data.mjs           # 產製每日示範快照與因子 JSON
+│   ├── build-terms-data.mjs          # 產製 22 縣市跨三屆任期統計與歷年年度趨勢示範 JSON
+│   └── import-moenv-history.mjs      # 環境部歷年逐時 CSV 清洗轉檔程式（輸出 R2-ready JSON）
+├── workers/
+│   └── air-cron/                     # 獨立純 Cloudflare Workers 定期排程（已於根目錄 tsconfig 隔離）
+│       ├── package.json              # Workers 獨立套件與部署指令
+│       ├── tsconfig.json             # Workers 獨立 TypeScript 設定
+│       ├── wrangler.toml.example     # Cron（每小時／每月 1 號）與 R2 綁定範例（無任何金鑰）
+│       └── src/index.ts              # 環境部 aqx_p_432 + 台電即時發電量排程與月度彙整程式
 ├── docs/
 │   └── spec/                         # 系統規格書主目錄（本目錄）
+├── .github/ISSUE_TEMPLATE/           # 社群資料勘誤與環團事件補登 Issue 範本
+├── LICENSE                           # MIT 開源授權條款
+├── CONTRIBUTING.md                   # 社群貢獻與事實查核規範
 ├── bun.lock                          # Bun 套件鎖定檔
 ├── package.json                      # 套件相依清單與指令定義
 ├── .env.example                      # 環境變數範例範本（僅留空欄位或假字串）
@@ -81,7 +98,7 @@
 | **版面樣式** | Tailwind CSS v4、tw-animate-css、clsx、tailwind-merge | 全站樣式統一管理，支援雙色階與多世界觀主題擴充（MIT 授權） |
 | **地理與紙雕引擎** | `taiwan-atlas`、`d3-geo`、`topojson-client`、`roughjs` | 純本機離線向量投影與固定 `seed` 手繪路徑，**嚴禁使用 Leaflet 或 Google Maps 圖磚**（MIT / ISC / BSD 相容授權） |
 | **圖示與動態** | `lucide-react`、`motion` | 統一採用 `lucide-react` 向量圖示，避免零散手寫圖示（ISC / MIT 授權） |
-| **資料層** | 靜態預聚合 JSON（`public/data/`） | 現階段內建示範資料開箱即用；Step 3 將銜接 Firebase Functions v2 自動排程寫入 Firebase Storage 或 Cloudflare R2 |
+| **資料層與排程** | 靜態預聚合 JSON（`public/data/`）、Cloudflare R2 ＋ Workers Cron（`workers/air-cron/`） | 本機與預覽免後端開箱即用；正式環境透過 `NEXT_PUBLIC_DATA_BASE_URL` 無縫切換至 Cloudflare R2 即時同步資料 |
 | **測試與品質** | Node.js 原生 `node:test`（搭配 `tsx`）、ESLint 9、TypeScript 嚴格檢查 | 核心科學公式、時空比對、幾何投影皆具獨立單元測試驗證 |
 
 ---
@@ -120,15 +137,16 @@
 | **Step 1** | [立體紙雕地圖與雙模式比較器](./steps/step-1-core-map.md) | **已完成** | `taiwan-atlas` 離線向量投影、Rough.js 固定 seed、離島郵票、單時／並排／拉簾對比、雙色階與 7 項指標 |
 | **Step 2** | [首長任期對決與污染成因偵探](./steps/step-2-terms-detective.md) | **已完成** | 2014–2026 三屆法定任期對決、全國／空品區基準校正、季節對齊、TEDS 13.0 與上風處電廠偵探面板 |
 | **Step 2.5** | [生活體感首頁、三主分頁與資料透明](./steps/step-2.5-home-ux.md) | **已完成** | 三主分頁重構、AQHI／好空氣分數／等效吸菸支數／四大生活紅綠燈、三層式資料來源與公式透明呈現 |
-| **Step 3** | [歷史 CSV 轉檔與 Firebase Functions 排程](./steps/step-3-etl-firebase.md) | **待實作** | 歷史資料批次轉檔、Firebase Functions v2 排程抓取環境部與台電資料，支援 Firebase Storage 與可選切換 Cloudflare R2 |
-| **Step 4** | [多世界觀主題引擎](./steps/step-4-world-themes.md) | **已完成** | 主題切換架構（`?theme=papercraft\|castlevania`）、完整實作主題 B「惡魔城・死靈奇幻古堡」與 RPG 魔導書副標開關，完整保留既有紙雕主題不覆蓋 |
-| **Step 5** | [臺灣各縣市環團空污事件時間軸](./steps/step-5-advocacy-events.md) | **待實作** | 整合於分頁三、預設中性任期色帶與選配政黨色帶、強制附原始新聞網址、選前 90 天標記與 GitHub 投稿補登 |
+| **Step 3** | [純 Cloudflare 定期排程、歷史 CSV 轉檔與開源發布](./steps/step-3-etl-cloudflare.md) | **已完成** | `NEXT_PUBLIC_DATA_BASE_URL` 抽離、環境部歷年 CSV 清洗轉檔、`workers/air-cron/` 每小時與每月 R2 排程、完整 SEO／JSON-LD 與 MIT 開源發布套件 |
+| **Step 4** | [多世界觀主題引擎](./steps/step-4-world-themes.md) | **已完成** | 主題切換架構（`?theme=papercraft\|castlevania\|ghost`）、主題 B「惡靈風」古堡靈體異象，以及主題 A「暖光紙雕」對稱紙雕生態動態圖層（摺紙紙鶴／口罩霧霾紙雲、風速風車、微縮暖燈與動態雲海） |
+| **Step 5** | [臺灣各縣市環團空污事件時間軸](./steps/step-5-advocacy-events.md) | **已完成** | 整合於分頁三「首長任期與事件編年史」、預設中性任期色帶與選配政黨色帶、事件事實查核手札卡（自動對照 PM2.5／全臺相對位置／年增減）、跨任期聲量密度對照表與 GitHub 投稿補登 |
+| **Step 5.5** | [歷年年度空品趨勢複合圖](./steps/step-5.5-yearly-trends.md) | **已完成** | 分頁三「歷年年度趨勢」子檢視（`?tab=terms&sub=trends`）：資料驅動動態年份軸（2008–2026，相容往前擴充與 `null` 缺值）、雙國家 PM2.5 標準線（12.0／15.0）、全臺平均基準線、純年份客觀設計與一鍵匯出高解析 PNG 圖卡 |
 
 ### 5.2 資料規格與視覺主題設計
 
 - **資料結構與科學公式**：[靜態 JSON 規格與健康換算公式](./data-schema.md)
 - **主題 A（已上線預設）**：[復古木桌立體書紙雕 × 暖光桌燈 × 魔法寫實](./themes/01-papercraft.md)
-- **主題 B（已上線可切換）**：[惡魔城・死靈奇幻古堡](./themes/02-castlevania.md)
+- **主題 B（已上線可切換）**：[惡靈風（暗黑古堡古墓 × 動態靈體異象）](./themes/02-castlevania.md)
 
 ---
 

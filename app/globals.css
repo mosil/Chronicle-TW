@@ -230,6 +230,276 @@
     animation: ember-drift 2.8s ease-out infinite;
   }
 
+  /* 惡靈風：吸血鬼古堡外圍緩慢盤旋小蝙蝠 */
+  @keyframes bat-orbit {
+    0% {
+      transform: translate3d(0px, 0px, 0) scale(0.94);
+      opacity: 0.72;
+    }
+    25% {
+      transform: translate3d(7px, -4px, 0) scale(1.04);
+      opacity: 0.96;
+    }
+    50% {
+      transform: translate3d(2px, -8px, 0) scale(0.92);
+      opacity: 0.78;
+    }
+    75% {
+      transform: translate3d(-6px, -3px, 0) scale(1.02);
+      opacity: 0.92;
+    }
+    100% {
+      transform: translate3d(0px, 0px, 0) scale(0.94);
+      opacity: 0.72;
+    }
+  }
+
+  .castle-bat-orbit {
+    animation: bat-orbit 5.6s ease-in-out infinite;
+  }
+
+  /* 惡靈風：空氣清新區可愛小幽靈輕柔漂浮 */
+  @keyframes spirit-float-gentle {
+    0%,
+    100% {
+      transform: translate3d(0px, 0px, 0);
+    }
+    50% {
+      transform: translate3d(0px, -4.5px, 0);
+    }
+  }
+
+  .spirit-cute-float {
+    animation: spirit-float-gentle 3.4s ease-in-out infinite;
+  }
+
+  /* 惡靈風：空污嚴重區兇惡怨靈陰森盤旋 */
+  @keyframes spirit-hover-ominous {
+    0%,
+    100% {
+      transform: translate3d(-1.5px, 0px, 0) scale(1);
+    }
+    35% {
+      transform: translate3d(2px, -4px, 0) scale(1.05);
+    }
+    70% {
+      transform: translate3d(-1px, -2px, 0) scale(0.98);
+    }
+  }
+
+  .spirit-wraith-hover {
+    animation: spirit-hover-ominous 2.9s ease-in-out infinite;
+  }
+
+  /* 惡靈風：煉獄石造魔爐紫紅怨氣煙塵緩升 */
+  @keyframes furnace-smoke-rise {
+    0% {
+      transform: translate3d(0px, 0px, 0) scale(0.82);
+      opacity: 0.25;
+    }
+    45% {
+      opacity: 0.85;
+    }
+    100% {
+      transform: translate3d(5px, -14px, 0) scale(1.22);
+      opacity: 0;
+    }
+  }
+
+  .furnace-smoke-plume {
+    animation: furnace-smoke-rise 3.1s ease-out infinite;
+  }
+
+  /* 暖光紙雕：空氣清新區摺紙白紙鶴／海鷗輕盈滑翔 */
+  @keyframes paper-crane-glide-path {
+    0%,
+    100% {
+      transform: translate3d(-2.5px, 0.5px, 0) rotate(-3deg);
+    }
+    33% {
+      transform: translate3d(2px, -4.5px, 0) rotate(2.5deg);
+    }
+    66% {
+      transform: translate3d(3.5px, -1.5px, 0) rotate(-1.5deg);
+    }
+  }
+
+  .paper-crane-glide {
+    animation: paper-crane-glide-path 4.8s ease-in-out infinite;
+  }
+
+  /* 暖光紙雕：摺紙白紙鶴緩慢優雅振翅 */
+  @keyframes paper-crane-wingbeat {
+    0%,
+    100% {
+      transform: scaleY(1);
+    }
+    50% {
+      transform: scaleY(0.68);
+    }
+  }
+
+  .paper-crane-wing {
+    transform-origin: 0px 0px;
+    animation: paper-crane-wingbeat 2.2s ease-in-out infinite;
+  }
+
+  /* 暖光紙雕：暖金微光光點／蒲公英光屑輕柔飄浮 */
+  @keyframes paper-dandelion-float {
+    0%,
+    100% {
+      transform: translate3d(0px, 0px, 0) scale(0.86);
+      opacity: 0.45;
+    }
+    50% {
+      transform: translate3d(3px, -5px, 0) scale(1.15);
+      opacity: 0.98;
+    }
+  }
+
+  .paper-dandelion-drift {
+    animation: paper-dandelion-float 3.8s ease-in-out infinite;
+  }
+
+  /* 暖光紙雕：空污警戒區層疊灰琥珀霧霾紙雲團沉重盤旋 */
+  @keyframes paper-smog-drift {
+    0%,
+    100% {
+      transform: translate3d(-2px, 0px, 0);
+    }
+    50% {
+      transform: translate3d(2.5px, -2.5px, 0);
+    }
+  }
+
+  .paper-smog-hover {
+    animation: paper-smog-drift 4.6s ease-in-out infinite;
+  }
+
+  /* 暖光紙雕：霧霾滯留微塵粒子緩慢浮動 */
+  @keyframes paper-smog-mote-float {
+    0%,
+    100% {
+      transform: translate3d(0px, 0px, 0);
+      opacity: 0.35;
+    }
+    50% {
+      transform: translate3d(-2.5px, -3px, 0);
+      opacity: 0.82;
+    }
+  }
+
+  .paper-smog-mote {
+    animation: paper-smog-mote-float 3.6s ease-in-out infinite;
+  }
+
+  /* 暖光紙雕：中臺灣紙雕風力發電機組葉片旋轉（週期由真實風速 ws 動態驅動） */
+  @keyframes paper-windmill-rotate {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .paper-windmill-spin {
+    transform-origin: 0px 0px;
+    animation-name: paper-windmill-rotate;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  /* 暖光紙雕：封面圖同款城市微縮暖燈火與臺北 101 塔尖溫柔呼吸閃爍 */
+  @keyframes paper-city-lamp-twinkle {
+    0%,
+    100% {
+      transform: scale(0.88);
+      opacity: 0.62;
+    }
+    50% {
+      transform: scale(1.14);
+      opacity: 1;
+    }
+  }
+
+  .paper-city-twinkle {
+    transform-origin: 0px 0px;
+    animation: paper-city-lamp-twinkle 3.4s ease-in-out infinite;
+  }
+
+  /* 暖光紙雕：高雄港迷你紙雕渡輪隨波輕柔搖曳 */
+  @keyframes paper-ferry-sway {
+    0%,
+    100% {
+      transform: translate3d(0px, 0px, 0) rotate(-1.8deg);
+    }
+    50% {
+      transform: translate3d(0.8px, -1.4px, 0) rotate(1.8deg);
+    }
+  }
+
+  .paper-ferry-bob {
+    transform-origin: 0px 1px;
+    animation: paper-ferry-sway 3.6s ease-in-out infinite;
+  }
+
+  /* 暖光紙雕：渡輪船尾細金水波紋輕柔蕩漾 */
+  @keyframes paper-wake-shimmer {
+    0%,
+    100% {
+      transform: translate3d(0px, 0px, 0) scaleX(0.94);
+      opacity: 0.45;
+    }
+    50% {
+      transform: translate3d(-2px, 0.5px, 0) scaleX(1.08);
+      opacity: 0.9;
+    }
+  }
+
+  .paper-wake-ripple {
+    transform-origin: 0px 3.5px;
+    animation: paper-wake-shimmer 3.2s ease-in-out infinite;
+  }
+
+  /* 暖光紙雕：中央山脈折紙群峰間極淡暖白絲狀紙雲海緩慢飄移 */
+  @keyframes paper-cloud-sea-drift {
+    0%,
+    100% {
+      transform: translate3d(-6px, 0px, 0);
+      opacity: 0.34;
+    }
+    50% {
+      transform: translate3d(7px, -2px, 0);
+      opacity: 0.66;
+    }
+  }
+
+  .paper-sea-of-clouds {
+    animation: paper-cloud-sea-drift 9.5s ease-in-out infinite;
+  }
+
+  /* 暖光紙雕：7 座火力發電廠紙雕煙囪捲曲紙煙與琥珀微粒動態緩升 */
+  @keyframes paper-chimney-curl {
+    0% {
+      transform: translate3d(0px, 0px, 0) scale(0.84);
+      opacity: 0.28;
+    }
+    40% {
+      opacity: 0.92;
+    }
+    100% {
+      transform: translate3d(5.5px, -11px, 0) scale(1.18);
+      opacity: 0;
+    }
+  }
+
+  .paper-chimney-smoke {
+    animation-name: paper-chimney-curl;
+    animation-timing-function: ease-out;
+    animation-iteration-count: infinite;
+  }
+
   /* Vintage Brass & Ivory Hand-Crafted Range Slider */
   input[type="range"].watercolor-range {
     -webkit-appearance: none;
@@ -306,7 +576,22 @@
   .golden-wind-trail,
   .miasma-fog-drift,
   .magic-lantern-glow,
-  .plant-ember-particle {
+  .plant-ember-particle,
+  .castle-bat-orbit,
+  .spirit-cute-float,
+  .spirit-wraith-hover,
+  .furnace-smoke-plume,
+  .paper-crane-glide,
+  .paper-crane-wing,
+  .paper-dandelion-drift,
+  .paper-smog-hover,
+  .paper-smog-mote,
+  .paper-windmill-spin,
+  .paper-city-twinkle,
+  .paper-ferry-bob,
+  .paper-wake-ripple,
+  .paper-sea-of-clouds,
+  .paper-chimney-smoke {
     animation: none;
   }
 }

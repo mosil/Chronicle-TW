@@ -1,0 +1,1110 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import {
+  Award,
+  BarChart3,
+  CalendarRange,
+  Check,
+  Download,
+  Info,
+  Layers,
+  Minus,
+  ShieldAlert,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
+import { AIR_QUALITY_ZONES, normalizeCountyName } from '@/lib/air-quality';
+import { YEARLY_TRENDS_DATA } from '@/lib/dataset';
+import {
+  buildExportableTrendSvg,
+  buildSegmentedSmoothPaths,
+  buildYearlyTrendSeries,
+  formatSignedDelta,
+  formatYearlyMetricValue,
+  getVisibleNeutralTermBands,
+  isDeltaImproved,
+  PM25_STD_CURRENT,
+  PM25_STD_LEGACY,
+  YEARLY_METRIC_LIST,
+} from '@/lib/yearlyTrends';
+import type { WorldThemeId, YearlyMetricKey, YearlyRangeMode } from '@/lib/types';
+
+interface YearlyTrendsPanelProps {
+  selectedCounty: string;
+  worldTheme: WorldThemeId;
+  onSelectCounty: (county: string) => void;
+}
+
+const ORDERED_COUNTIES: { zoneLabel: string; counties: string[] }[] = AIR_QUALITY_ZONES.filter(
+  (z) => z.id !== 'all'
+).map((z) => ({
+  zoneLabel: z.label,
+  counties: z.counties,
+}));
+
+export default function YearlyTrendsPanel({
+  selectedCounty,
+  worldTheme,
+  onSelectCounty,
+}: YearlyTrendsPanelProps) {
+  const isCastle = worldTheme === 'castlevania';
+
+  const [metric, setMetric] = useState<YearlyMetricKey>('pm25');
+  const [rangeMode, setRangeMode] = useState<YearlyRangeMode>('recent_terms');
+  const [showNationalAvg, setShowNationalAvg] = useState<boolean>(true);
+  const [showPm25Standards, setShowPm25Standards] = useState<boolean>(true);
+  const [showNeutralTermBands, setShowNeutralTermBands] = useState<boolean>(false);
+  const [hoveredYear, setHoveredYear] = useState<number | null>(null);
+  const [exportState, setExportState] = useState<'idle' | 'exporting' | 'done' | 'error'>('idle');
+
+  const canonicalCounty = normalizeCountyName(selectedCounty || '高雄市');
+
+  const series = useMemo(
+    () => buildYearlyTrendSeries(YEARLY_TRENDS_DATA, canonicalCounty, metric, rangeMode),
+    [canonicalCounty, metric, rangeMode]
+  );
+
+  const visibleYears = useMemo(() => series.points.map((p) => p.year), [series.points]);
+  const neutralBands = useMemo(
+    () => (showNeutralTermBands ? getVisibleNeutralTermBands(visibleYears) : []),
+    [showNeutralTermBands, visibleYears]
+  );
+
+  const activePoint = useMemo(() => {
+    if (hoveredYear !== null) {
+      const match = series.points.find((p) => p.year === hoveredYear);
+      if (match) return match;
+    }
+    return series.latestValidPoint ?? series.points[series.points.length - 1] ?? null;
+  }, [hoveredYear, series.latestValidPoint, series.points]);
+
+  // SVG layout geometry (responsive width when <= 15 bars; horizontal scroll when > 15 bars)
+  const barCount = Math.max(1, series.points.length);
+  const marginLeft = 52;
+  const marginRight = metric === 'pm25' && showPm25Standards ? 128 : 28;
+  const plotTop = 58;
+  const plotHeight = 264;
+  const plotBottom = plotTop + plotHeight;
+  const bandAreaHeight = showNeutralTermBands ? 34 : 0;
+  const svgHeight = plotBottom + 54 + bandAreaHeight;
+
+  const baseWidth = series.needsHorizontalScroll
+    ? Math.max(980, marginLeft + marginRight + barCount * 66)
+    : 880;
+  const plotRight = baseWidth - marginRight;
+  const innerWidth = Math.max(200, plotRight - marginLeft);
+  const stepX = innerWidth / barCount;
+  const barWidth = Math.min(40, Math.max(22, stepX * 0.54));
+
+  const yOf = (val: number) =>
+    plotBottom -
+    (Math.max(0, Math.min(series.yMax, val)) / Math.max(0.001, series.yMax)) * plotHeight;
+  const xOf = (idx: number) => marginLeft + stepX * (idx + 0.5);
+
+  const mainCoords = useMemo(
+    () =>
+      series.points.map((pt, idx) =>
+        pt.value !== null ? { x: xOf(idx), y: yOf(pt.value) } : null
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [series.points, series.yMax, baseWidth, marginRight]
+  );
+
+  const natCoords = useMemo(
+    () =>
+      series.points.map((pt, idx) =>
+        pt.nationalValue !== null ? { x: xOf(idx), y: yOf(pt.nationalValue) } : null
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [series.points, series.yMax, baseWidth, marginRight]
+  );
+
+  const mainSmoothPaths = useMemo(() => buildSegmentedSmoothPaths(mainCoords), [mainCoords]);
+  const natSmoothPaths = useMemo(
+    () => (showNationalAvg ? buildSegmentedSmoothPaths(natCoords) : []),
+    [natCoords, showNationalAvg]
+  );
+
+  const handleExportPng = async () => {
+    if (exportState === 'exporting') return;
+    setExportState('exporting');
+    try {
+      const svgMarkup = buildExportableTrendSvg({
+        series,
+        worldTheme,
+        showNationalAvg,
+        showPm25Standards,
+        showNeutralTermBands,
+        dataNotice: YEARLY_TRENDS_DATA.dataNotice,
+      });
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(svgMarkup, 'image/svg+xml');
+      const svgEl = doc.documentElement;
+      const width = Number(svgEl.getAttribute('width') || 980);
+      const height = Number(svgEl.getAttribute('height') || 560);
+
+      const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      await new Promise<void>((resolve, reject) => {
+        const img = new window.Image();
+        img.onload = () => {
+          try {
+            const scale = 2; // HiDPI 2x export
+            const canvas = document.createElement('canvas');
+            canvas.width = width * scale;
+            canvas.height = height * scale;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              throw new Error('Canvas 2D context unavailable');
+            }
+            ctx.scale(scale, scale);
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const pngUrl = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.href = pngUrl;
+            link.download = `島嶼氣息_${series.county}_${series.metric}_${series.visibleStartYear}-${series.visibleEndYear}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            resolve();
+          } catch (err) {
+            URL.revokeObjectURL(url);
+            reject(err);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('SVG rasterization failed'));
+        };
+        img.src = url;
+      });
+
+      setExportState('done');
+      window.setTimeout(() => {
+        setExportState('idle');
+      }, 2600);
+    } catch {
+      setExportState('error');
+      window.setTimeout(() => {
+        setExportState('idle');
+      }, 3000);
+    }
+  };
+
+  // Theme color palette for SVG elements
+  const palette = isCastle
+    ? {
+        grid: 'rgba(139, 114, 179, 0.24)',
+        axisText: '#B9ADD0',
+        yearText: '#EFE7DA',
+        barTop: '#8B5CF6',
+        barBottom: '#2F1F4E',
+        barStroke: '#A78BFA',
+        bestTop: '#34D399',
+        bestBottom: '#144438',
+        bestStroke: '#34D399',
+        trendLine: '#F2D591',
+        dotFill: '#171124',
+        natLine: '#93C5FD',
+        miniBg: '#251C38',
+        miniBorder: '#65508A',
+        miniText: '#F5EFE2',
+        bestMiniBg: '#113A2F',
+        bestMiniBorder: '#34D399',
+        bestMiniText: '#86EFAC',
+        hoverCol: 'rgba(242, 213, 145, 0.08)',
+        stdCurr: '#FB7185',
+        stdLeg: '#F59E0B',
+        partialBg: '#3A2857',
+        partialBorder: '#C9A66B',
+        partialText: '#F6E2B3',
+        bandEven: 'rgba(139, 92, 246, 0.16)',
+        bandOdd: 'rgba(56, 189, 248, 0.13)',
+        bandBorder: '#4F3E6D',
+      }
+    : {
+        grid: 'rgba(138, 116, 92, 0.22)',
+        axisText: '#6D5C4B',
+        yearText: '#332419',
+        barTop: '#C97B4B',
+        barBottom: '#F1DAB6',
+        barStroke: '#A85C30',
+        bestTop: '#4E8D66',
+        bestBottom: '#CEE6D4',
+        bestStroke: '#3E7A56',
+        trendLine: '#8A3B1E',
+        dotFill: '#FFFBF2',
+        natLine: '#3C6E91',
+        miniBg: '#FFFDF7',
+        miniBorder: '#CBB694',
+        miniText: '#332419',
+        bestMiniBg: '#E4F3E8',
+        bestMiniBorder: '#4E8D66',
+        bestMiniText: '#1D5636',
+        hoverCol: 'rgba(180, 130, 74, 0.10)',
+        stdCurr: '#C23B2B',
+        stdLeg: '#B4691E',
+        partialBg: '#F3E5CA',
+        partialBorder: '#C08D42',
+        partialText: '#7A4913',
+        bandEven: 'rgba(184, 142, 92, 0.16)',
+        bandOdd: 'rgba(116, 152, 128, 0.16)',
+        bandBorder: '#D5C3A5',
+      };
+
+  const rangeImproved = isDeltaImproved(series.rangeDelta, metric);
+  const activeYoyImproved = isDeltaImproved(activePoint?.yoyDelta, metric);
+  const activeVsNatImproved = isDeltaImproved(activePoint?.vsNationalDelta, metric);
+
+  return (
+    <section
+      className="space-y-4"
+      aria-label="歷年年度空品趨勢複合圖"
+      data-testid="yearly-trends-panel"
+    >
+      {/* Header & Controls Card */}
+      <div className="desk-cardstock rounded-2xl p-4 sm:p-5">
+        {/* Row 1: Title + Export PNG Button */}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-[#332419] castle:text-[#F5EFE2]">
+              <BarChart3
+                className="h-5 w-5 shrink-0 text-[#9A3412] castle:text-[#E5C17A]"
+                aria-hidden="true"
+              />
+              <span>
+                {series.county}・{series.meta.label}歷年年度趨勢
+              </span>
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#6D5C4B] castle:text-[#BEB2D1]">
+              {series.meta.description}；橫軸純以客觀年份呈現，不標註個人姓名，並支援資料動態往前擴充。
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportPng}
+            disabled={exportState === 'exporting'}
+            data-testid="trends-export-png-btn"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#C6B18E] bg-[#352418] px-3.5 py-2 text-xs font-semibold text-[#FCEAC6] shadow-xs transition-colors hover:bg-[#493222] disabled:opacity-60 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
+          >
+            {exportState === 'done' ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-[#86EFAC]" aria-hidden="true" />
+                <span>已下載高解析圖卡</span>
+              </>
+            ) : exportState === 'error' ? (
+              <>
+                <ShieldAlert className="h-3.5 w-3.5 text-[#FCA5A5]" aria-hidden="true" />
+                <span>匯出失敗，請再試</span>
+              </>
+            ) : (
+              <>
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{exportState === 'exporting' ? '圖卡繪製中…' : '匯出趨勢圖卡'}</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Row 2: County Selector + Dynamic Year Range + 4 Annual Metrics */}
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-[#DFD1B8] pt-3.5 castle:border-[#3D3152]">
+          {/* 22-County Select */}
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C4B3B] castle:text-[#CFC3E0]">
+            <span className="whitespace-nowrap">縣市</span>
+            <select
+              value={series.county}
+              onChange={(e) => {
+                onSelectCounty(normalizeCountyName(e.target.value));
+                setHoveredYear(null);
+              }}
+              aria-label="選擇歷年趨勢縣市"
+              data-testid="trends-county-select"
+              className="rounded-lg border border-[#D4C4A8] bg-[#FFFBF2] px-2.5 py-1.5 text-xs font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4F3F6B] castle:bg-[#191326] castle:text-[#F5EFE2] castle:focus:border-[#E5C17A]"
+            >
+              {ORDERED_COUNTIES.map((group) => (
+                <optgroup key={group.zoneLabel} label={`${group.zoneLabel}空品區`}>
+                  {group.counties.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+
+          {/* Dynamic Year Range Switcher */}
+          <div
+            className="inline-flex flex-wrap rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
+            role="group"
+            aria-label="切換歷年年份區間"
+            data-testid="trends-range-switch"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setRangeMode('recent_terms');
+                setHoveredYear(null);
+              }}
+              aria-pressed={rangeMode === 'recent_terms'}
+              data-testid="trends-range-recent"
+              className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                rangeMode === 'recent_terms'
+                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                  : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+              }`}
+            >
+              {series.defaultRangeStart}–{series.allEndYear}（近三屆完整區間）
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRangeMode('all');
+                setHoveredYear(null);
+              }}
+              aria-pressed={rangeMode === 'all'}
+              data-testid="trends-range-all"
+              className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                rangeMode === 'all'
+                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                  : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+              }`}
+            >
+              全部可用年份（{series.allStartYear}–{series.allEndYear}）
+            </button>
+          </div>
+        </div>
+
+        {/* Row 3: 4 Annual Metric Tabs + Optional Overlays */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div
+            className="inline-flex flex-wrap gap-1 rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-1 castle:border-[#4A3C63] castle:bg-[#141020]"
+            role="group"
+            aria-label="切換歷年統計指標"
+            data-testid="trends-metric-switch"
+          >
+            {YEARLY_METRIC_LIST.map((m) => {
+              const active = metric === m.key;
+              return (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => setMetric(m.key)}
+                  aria-pressed={active}
+                  data-testid={`trends-metric-${m.key}`}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-[#FFFBF2] text-[#332419] shadow-xs castle:bg-[#3A2857] castle:text-[#F2D591]'
+                      : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F5EFE2]'
+                  }`}
+                >
+                  {m.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowNationalAvg((prev) => !prev)}
+              aria-pressed={showNationalAvg}
+              data-testid="trends-toggle-national"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                showNationalAvg
+                  ? 'border-[#3C6E91]/60 bg-[#E6F0F7] text-[#1E4B6B] castle:border-[#93C5FD]/60 castle:bg-[#1A2D46] castle:text-[#BFDBFE]'
+                  : 'border-[#D4C4A8] bg-[#FFFBF2]/70 text-[#6D5C4B] hover:text-[#332419] castle:border-[#44365C] castle:bg-[#1A1426] castle:text-[#A89BB8]'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>疊加全臺平均基準線</span>
+            </button>
+
+            {metric === 'pm25' && (
+              <button
+                type="button"
+                onClick={() => setShowPm25Standards((prev) => !prev)}
+                aria-pressed={showPm25Standards}
+                data-testid="trends-toggle-standards"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  showPm25Standards
+                    ? 'border-[#C23B2B]/50 bg-[#FBEAE6] text-[#94261A] castle:border-[#FB7185]/60 castle:bg-[#3D1B28] castle:text-[#FDA4AF]'
+                    : 'border-[#D4C4A8] bg-[#FFFBF2]/70 text-[#6D5C4B] hover:text-[#332419] castle:border-[#44365C] castle:bg-[#1A1426] castle:text-[#A89BB8]'
+                }`}
+              >
+                <span>國家標準線（12.0 / 15.0）</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowNeutralTermBands((prev) => !prev)}
+              aria-pressed={showNeutralTermBands}
+              data-testid="trends-toggle-term-bands"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                showNeutralTermBands
+                  ? 'border-[#9A6B2F]/60 bg-[#F5E8CE] text-[#6B4311] castle:border-[#E5C17A]/60 castle:bg-[#34264E] castle:text-[#F6E2B3]'
+                  : 'border-[#D4C4A8] bg-[#FFFBF2]/70 text-[#6D5C4B] hover:text-[#332419] castle:border-[#44365C] castle:bg-[#1A1426] castle:text-[#A89BB8]'
+              }`}
+            >
+              <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>顯示四年屆次年份區間條</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Composite Chart Card */}
+      <div className="desk-cardstock rounded-2xl p-4 sm:p-5">
+        {/* 3 Compact Summary KPI Strip */}
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {/* KPI 1: Latest Year */}
+          <div className="rounded-xl border border-[#DFD1B8] bg-[#FAF3E4]/85 px-3.5 py-2.5 castle:border-[#3E3154] castle:bg-[#191326]/90">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#6D5C4B] castle:text-[#B9ADD0]">
+              <span>
+                最新年度（{series.latestValidPoint?.year ?? '—'} 年）
+              </span>
+              {series.latestValidPoint?.isPartialYear && (
+                <span className="rounded bg-[#EFE2C8] px-1.5 py-0.5 text-[10px] font-bold text-[#7A4913] castle:bg-[#3A2857] castle:text-[#F6E2B3]">
+                  累計至今
+                </span>
+              )}
+            </div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-mono text-2xl font-bold text-[#332419] castle:text-[#F5EFE2]">
+                {formatYearlyMetricValue(series.latestValidPoint?.value, metric)}
+              </span>
+              <span className="text-xs font-medium text-[#6D5C4B] castle:text-[#BEB2D1]">
+                {series.meta.unit}
+              </span>
+            </div>
+          </div>
+
+          {/* KPI 2: Range Long-term Delta */}
+          <div className="rounded-xl border border-[#DFD1B8] bg-[#FAF3E4]/85 px-3.5 py-2.5 castle:border-[#3E3154] castle:bg-[#191326]/90">
+            <div className="text-[11px] font-medium text-[#6D5C4B] castle:text-[#B9ADD0]">
+              區間長期變化（{series.firstValidPoint?.year ?? '—'} → {series.latestValidPoint?.year ?? '—'}）
+            </div>
+            <div className="mt-1 flex items-center gap-1.5">
+              {rangeImproved === true ? (
+                <TrendingDown
+                  className="h-4 w-4 shrink-0 text-[#2E7D4A] castle:text-[#34D399]"
+                  aria-hidden="true"
+                />
+              ) : rangeImproved === false ? (
+                <TrendingUp
+                  className="h-4 w-4 shrink-0 text-[#B83B2A] castle:text-[#FB7185]"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Minus className="h-4 w-4 shrink-0 text-[#6D5C4B]" aria-hidden="true" />
+              )}
+              <span
+                className={`font-mono text-xl font-bold ${
+                  rangeImproved === true
+                    ? 'text-[#256D3F] castle:text-[#6EE7B7]'
+                    : rangeImproved === false
+                      ? 'text-[#A83224] castle:text-[#FDA4AF]'
+                      : 'text-[#332419] castle:text-[#F5EFE2]'
+                }`}
+              >
+                {formatSignedDelta(series.rangeDelta, metric)} {series.meta.unit}
+              </span>
+              {series.rangeDeltaPercent !== null && (
+                <span className="font-mono text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
+                  ({series.rangeDeltaPercent > 0 ? '+' : ''}
+                  {series.rangeDeltaPercent}%)
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* KPI 3: Range Best Point */}
+          <div className="rounded-xl border border-[#BBD9C2] bg-[#EAF5ED]/90 px-3.5 py-2.5 castle:border-[#245C4B] castle:bg-[#112A24]/90">
+            <div className="flex items-center gap-1 text-[11px] font-semibold text-[#1F5C38] castle:text-[#6EE7B7]">
+              <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{series.meta.bestBadgeLabel}</span>
+            </div>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="font-mono text-2xl font-bold text-[#1B4F30] castle:text-[#A7F3D0]">
+                {formatYearlyMetricValue(series.bestPoint?.value, metric)}
+              </span>
+              <span className="text-xs font-semibold text-[#2E6E47] castle:text-[#6EE7B7]">
+                {series.meta.unit}（{series.bestPoint?.year ?? '—'} 年）
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Zero-CLS Hover / Focus Detail Inspector Bar */}
+        <div
+          className="mt-3 flex min-h-[54px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2 text-xs castle:border-[#45375E] castle:bg-[#151021]"
+          data-testid="trends-hover-detail"
+        >
+          {activePoint ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md bg-[#352418] px-2 py-0.5 font-mono text-xs font-bold text-[#FCEAC6] castle:bg-[#3A2857] castle:text-[#F6E2B3]">
+                  {activePoint.year} 年
+                </span>
+                {activePoint.isPartialYear && (
+                  <span className="rounded-md border border-[#C08D42]/60 bg-[#F3E5CA] px-1.5 py-0.5 text-[11px] font-semibold text-[#7A4913] castle:border-[#C9A66B]/60 castle:bg-[#2F2149] castle:text-[#F6E2B3]">
+                    累計至今
+                  </span>
+                )}
+                {activePoint.value !== null ? (
+                  <span className="font-semibold text-[#332419] castle:text-[#F5EFE2]">
+                    {series.county}：
+                    <strong className="ml-0.5 font-mono text-sm">
+                      {formatYearlyMetricValue(activePoint.value, metric)}
+                    </strong>{' '}
+                    {series.meta.unit}
+                  </span>
+                ) : (
+                  <span className="font-semibold text-[#9A3412] castle:text-[#FDA4AF]">
+                    {activePoint.missingReason ?? '該年度無監測資料'}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-[11px] sm:text-xs">
+                <span className="text-[#5C4B3B] castle:text-[#C5B9D8]">
+                  較前一年變化：
+                  <strong
+                    className={`ml-1 font-mono ${
+                      activeYoyImproved === true
+                        ? 'text-[#256D3F] castle:text-[#6EE7B7]'
+                        : activeYoyImproved === false
+                          ? 'text-[#A83224] castle:text-[#FDA4AF]'
+                          : 'text-[#332419] castle:text-[#F5EFE2]'
+                    }`}
+                  >
+                    {activePoint.yoyDelta !== null
+                      ? `${formatSignedDelta(activePoint.yoyDelta, metric)} ${series.meta.unit}${
+                          activePoint.yoyPercent !== null
+                            ? ` (${activePoint.yoyPercent > 0 ? '+' : ''}${activePoint.yoyPercent}%)`
+                            : ''
+                        }`
+                      : '無前一年基準'}
+                  </strong>
+                </span>
+
+                <span className="text-[#5C4B3B] castle:text-[#C5B9D8]">
+                  與同期全臺平均差距：
+                  <strong
+                    className={`ml-1 font-mono ${
+                      activeVsNatImproved === true
+                        ? 'text-[#256D3F] castle:text-[#6EE7B7]'
+                        : activeVsNatImproved === false
+                          ? 'text-[#A83224] castle:text-[#FDA4AF]'
+                          : 'text-[#332419] castle:text-[#F5EFE2]'
+                    }`}
+                  >
+                    {activePoint.vsNationalDelta !== null
+                      ? `${formatSignedDelta(activePoint.vsNationalDelta, metric)} ${series.meta.unit}（全臺 ${formatYearlyMetricValue(activePoint.nationalValue, metric)}）`
+                      : '—'}
+                  </strong>
+                </span>
+              </div>
+            </>
+          ) : (
+            <span className="text-[#6D5C4B] castle:text-[#BEB2D1]">
+              滑鼠移至任一年度長條即可檢視逐年變化與全臺對照。
+            </span>
+          )}
+        </div>
+
+        {/* Scroll hint when > 15 bars */}
+        {series.needsHorizontalScroll && (
+          <div
+            className="mt-2.5 flex items-center justify-between text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]"
+            data-testid="trends-scroll-hint"
+          >
+            <span>
+              目前顯示 {series.points.length} 個年度（{series.visibleStartYear}–{series.visibleEndYear}），已自動啟用水平捲動確保數值小卡清晰不重疊。
+            </span>
+            <span className="hidden font-mono sm:inline">← 左右滑動檢視 →</span>
+          </div>
+        )}
+
+        {/* Composite SVG Chart Stage */}
+        <div
+          className={`mt-2 rounded-xl border border-[#E2D4BC] bg-[#FFFDF7]/90 p-2 castle:border-[#3D3054] castle:bg-[#140F20]/90 ${
+            series.needsHorizontalScroll ? 'overflow-x-auto' : 'overflow-x-auto'
+          }`}
+          data-testid="trends-chart-scroll-container"
+        >
+          <svg
+            viewBox={`0 0 ${baseWidth} ${svgHeight}`}
+            width={series.needsHorizontalScroll ? baseWidth : undefined}
+            className={series.needsHorizontalScroll ? 'block h-auto min-w-[980px]' : 'block h-auto w-full'}
+            role="img"
+            aria-label={`${series.county} ${series.visibleStartYear} 至 ${series.visibleEndYear} 年 ${series.meta.label} 複合趨勢圖`}
+            data-testid="trends-chart-svg"
+          >
+            <defs>
+              <linearGradient id="yearlyMainBarGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={palette.barTop} stopOpacity="0.92" />
+                <stop offset="100%" stopColor={palette.barBottom} stopOpacity="0.58" />
+              </linearGradient>
+              <linearGradient id="yearlyBestBarGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={palette.bestTop} stopOpacity="0.96" />
+                <stop offset="100%" stopColor={palette.bestBottom} stopOpacity="0.65" />
+              </linearGradient>
+              <pattern
+                id="partialYearHatch"
+                width="8"
+                height="8"
+                patternTransform="rotate(45 0 0)"
+                patternUnits="userSpaceOnUse"
+              >
+                <line
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="8"
+                  stroke={isCastle ? 'rgba(246,226,179,0.28)' : 'rgba(255,251,242,0.48)'}
+                  strokeWidth="2.5"
+                />
+              </pattern>
+            </defs>
+
+            {/* Unit Label & Inline Legend */}
+            <text
+              x={marginLeft}
+              y={22}
+              fontSize="11"
+              fontWeight="600"
+              fill={palette.axisText}
+            >
+              單位：{series.meta.unit}
+            </text>
+
+            <g transform={`translate(${plotRight - (showNationalAvg ? 248 : 112)}, 18)`}>
+              <line
+                x1="0"
+                y1="0"
+                x2="20"
+                y2="0"
+                stroke={palette.trendLine}
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+              <circle
+                cx="10"
+                cy="0"
+                r="3.2"
+                fill={palette.dotFill}
+                stroke={palette.trendLine}
+                strokeWidth="2"
+              />
+              <text x="26" y="4" fontSize="11" fontWeight="600" fill={palette.axisText}>
+                {series.county}趨勢
+              </text>
+
+              {showNationalAvg && (
+                <g transform="translate(118, 0)">
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2="22"
+                    y2="0"
+                    stroke={palette.natLine}
+                    strokeWidth="2"
+                    strokeDasharray="5 4"
+                    strokeLinecap="round"
+                  />
+                  <text x="28" y="4" fontSize="11" fontWeight="600" fill={palette.natLine}>
+                    全臺平均基準線
+                  </text>
+                </g>
+              )}
+            </g>
+
+            {/* Horizontal Grid Lines & Y-Axis Ticks */}
+            {series.yTicks.map((tick) => {
+              const y = yOf(tick);
+              return (
+                <g key={tick}>
+                  <line
+                    x1={marginLeft}
+                    y1={y}
+                    x2={plotRight}
+                    y2={y}
+                    stroke={palette.grid}
+                    strokeWidth={tick === 0 ? 1.25 : 1}
+                    strokeDasharray={tick === 0 ? undefined : '3 4'}
+                  />
+                  <text
+                    x={marginLeft - 8}
+                    y={y + 4}
+                    textAnchor="end"
+                    fontSize="11"
+                    className="font-mono"
+                    fill={palette.axisText}
+                  >
+                    {tick}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Dual PM2.5 National Standard Dashed Reference Lines */}
+            {metric === 'pm25' && showPm25Standards && (
+              <g data-testid="trends-pm25-standards">
+                {/* Legacy 15.0 μg/m³ */}
+                <line
+                  x1={marginLeft}
+                  y1={yOf(PM25_STD_LEGACY)}
+                  x2={plotRight}
+                  y2={yOf(PM25_STD_LEGACY)}
+                  stroke={palette.stdLeg}
+                  strokeWidth="1.4"
+                  strokeDasharray="6 4"
+                  strokeOpacity="0.82"
+                />
+                <text
+                  x={plotRight + 8}
+                  y={yOf(PM25_STD_LEGACY) + 4}
+                  fontSize="10.5"
+                  fontWeight="700"
+                  fill={palette.stdLeg}
+                >
+                  舊制標準 {PM25_STD_LEGACY.toFixed(1)}
+                </text>
+
+                {/* Current 12.0 μg/m³ (2024/09 revision) */}
+                <line
+                  x1={marginLeft}
+                  y1={yOf(PM25_STD_CURRENT)}
+                  x2={plotRight}
+                  y2={yOf(PM25_STD_CURRENT)}
+                  stroke={palette.stdCurr}
+                  strokeWidth="1.9"
+                  strokeDasharray="7 4"
+                />
+                <text
+                  x={plotRight + 8}
+                  y={yOf(PM25_STD_CURRENT) + 4}
+                  fontSize="10.5"
+                  fontWeight="700"
+                  fill={palette.stdCurr}
+                >
+                  現行標準 {PM25_STD_CURRENT.toFixed(1)}
+                </text>
+              </g>
+            )}
+
+            {/* Bars, Column Spotlights, Top Value Mini-Cards, Best Badge & Year-Only X-Axis */}
+            {series.points.map((pt, idx) => {
+              const cx = xOf(idx);
+              const bx = cx - barWidth / 2;
+              const isHovered = hoveredYear === pt.year;
+              const yearY = plotBottom + 21;
+
+              const barTop = pt.value !== null ? yOf(pt.value) : plotBottom - 18;
+              const barH = pt.value !== null ? Math.max(4, plotBottom - barTop) : 18;
+              const valStr = formatYearlyMetricValue(pt.value, metric);
+              const miniW = Math.max(40, valStr.length * 7.6 + 12);
+              const miniH = 21;
+              const miniY = Math.max(30, barTop - 32);
+
+              return (
+                <g
+                  key={pt.year}
+                  className="cursor-pointer outline-none"
+                  tabIndex={0}
+                  role="button"
+                  aria-label={
+                    pt.value !== null
+                      ? `${pt.year} 年 ${series.meta.shortLabel} ${valStr} ${series.meta.unit}`
+                      : `${pt.year} 年 ${pt.missingReason ?? '無資料'}`
+                  }
+                  data-testid={`trends-bar-${pt.year}`}
+                  onMouseEnter={() => setHoveredYear(pt.year)}
+                  onMouseLeave={() => setHoveredYear(null)}
+                  onFocus={() => setHoveredYear(pt.year)}
+                  onBlur={() => setHoveredYear(null)}
+                >
+                  {/* Hover column spotlight & generous hit target */}
+                  <rect
+                    x={cx - stepX / 2}
+                    y={plotTop - 16}
+                    width={stepX}
+                    height={plotHeight + 52}
+                    rx="8"
+                    fill={isHovered ? palette.hoverCol : 'transparent'}
+                  />
+
+                  {pt.value !== null ? (
+                    <>
+                      {/* Main gradient rounded bar */}
+                      <rect
+                        x={bx}
+                        y={barTop}
+                        width={barWidth}
+                        height={barH}
+                        rx="6"
+                        fill={pt.isBestPoint ? 'url(#yearlyBestBarGrad)' : 'url(#yearlyMainBarGrad)'}
+                        fillOpacity={pt.isPartialYear ? 0.85 : isHovered ? 1 : 0.92}
+                        stroke={pt.isBestPoint ? palette.bestStroke : palette.barStroke}
+                        strokeWidth={isHovered ? 1.8 : 1}
+                        strokeOpacity={isHovered ? 0.9 : 0.45}
+                        strokeDasharray={pt.isPartialYear ? '4 2.5' : undefined}
+                      />
+
+                      {/* Subtle diagonal hatch on partial year (e.g. 2026) */}
+                      {pt.isPartialYear && (
+                        <rect
+                          x={bx}
+                          y={barTop}
+                          width={barWidth}
+                          height={barH}
+                          rx="6"
+                          fill="url(#partialYearHatch)"
+                          pointerEvents="none"
+                        />
+                      )}
+
+                      {/* Top Value Mini-Card Box */}
+                      <rect
+                        x={cx - miniW / 2}
+                        y={miniY}
+                        width={miniW}
+                        height={miniH}
+                        rx="6"
+                        fill={pt.isBestPoint ? palette.bestMiniBg : palette.miniBg}
+                        stroke={
+                          isHovered
+                            ? palette.trendLine
+                            : pt.isBestPoint
+                              ? palette.bestMiniBorder
+                              : palette.miniBorder
+                        }
+                        strokeWidth={isHovered || pt.isBestPoint ? 1.5 : 1}
+                      />
+                      <text
+                        x={cx}
+                        y={miniY + 14}
+                        textAnchor="middle"
+                        fontSize="10.8"
+                        fontWeight="700"
+                        className="font-mono"
+                        fill={pt.isBestPoint ? palette.bestMiniText : palette.miniText}
+                      >
+                        {valStr}
+                      </text>
+
+                      {/* Auto-detected Best Point Pill */}
+                      {pt.isBestPoint && (
+                        <g data-testid="trends-best-badge">
+                          <rect
+                            x={cx - 41}
+                            y={Math.max(4, miniY - 21)}
+                            width={82}
+                            height={17}
+                            rx="8.5"
+                            fill={palette.bestMiniBg}
+                            stroke={palette.bestMiniBorder}
+                            strokeWidth="1"
+                          />
+                          <text
+                            x={cx}
+                            y={Math.max(4, miniY - 21) + 12}
+                            textAnchor="middle"
+                            fontSize="9.5"
+                            fontWeight="700"
+                            fill={palette.bestMiniText}
+                          >
+                            {series.meta.bestBadgeLabel}
+                          </text>
+                        </g>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {/* Graceful Null/Missing Placeholder */}
+                      <rect
+                        x={bx}
+                        y={plotBottom - 20}
+                        width={barWidth}
+                        height={20}
+                        rx="4"
+                        fill="none"
+                        stroke={palette.grid}
+                        strokeWidth="1.2"
+                        strokeDasharray="3 2"
+                      />
+                      <text
+                        x={cx}
+                        y={plotBottom - 7}
+                        textAnchor="middle"
+                        fontSize="9.5"
+                        fill={palette.axisText}
+                      >
+                        無資料
+                      </text>
+                    </>
+                  )}
+
+                  {/* X-Axis Year Number ONLY (Zero Politician Names) */}
+                  <text
+                    x={cx}
+                    y={yearY}
+                    textAnchor="middle"
+                    fontSize="11.5"
+                    fontWeight={isHovered || pt.isBestPoint ? '800' : '700'}
+                    className="font-mono"
+                    fill={isHovered ? palette.trendLine : palette.yearText}
+                  >
+                    {pt.year}
+                  </text>
+
+                  {/* Partial Year Tag (累計至今) */}
+                  {pt.isPartialYear && (
+                    <g data-testid="trends-partial-year-badge">
+                      <rect
+                        x={cx - 25}
+                        y={yearY + 6}
+                        width={50}
+                        height={15}
+                        rx="7.5"
+                        fill={palette.partialBg}
+                        stroke={palette.partialBorder}
+                        strokeWidth="0.9"
+                      />
+                      <text
+                        x={cx}
+                        y={yearY + 16.5}
+                        textAnchor="middle"
+                        fontSize="9"
+                        fontWeight="700"
+                        fill={palette.partialText}
+                      >
+                        累計至今
+                      </text>
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+
+            {/* National Average Dashed Reference Polyline */}
+            {showNationalAvg && (
+              <g pointerEvents="none" data-testid="trends-national-line">
+                {natSmoothPaths.map((d, i) => (
+                  <path
+                    key={`nat-seg-${i}`}
+                    d={d}
+                    fill="none"
+                    stroke={palette.natLine}
+                    strokeWidth="2"
+                    strokeDasharray="5 4"
+                    strokeLinecap="round"
+                    opacity="0.9"
+                  />
+                ))}
+                {natCoords.map((pt, idx) =>
+                  pt ? (
+                    <circle
+                      key={`nat-dot-${series.points[idx].year}`}
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={hoveredYear === series.points[idx].year ? 3.5 : 2.3}
+                      fill={palette.natLine}
+                      opacity="0.92"
+                    />
+                  ) : null
+                )}
+              </g>
+            )}
+
+            {/* Main Smooth Trend Line & Dots */}
+            <g pointerEvents="none">
+              {mainSmoothPaths.map((d, i) => (
+                <path
+                  key={`main-seg-${i}`}
+                  d={d}
+                  fill="none"
+                  stroke={palette.trendLine}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ))}
+              {mainCoords.map((pt, idx) => {
+                if (!pt) return null;
+                const row = series.points[idx];
+                const isHovered = hoveredYear === row.year;
+                return (
+                  <circle
+                    key={`dot-${row.year}`}
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={isHovered ? 5.6 : row.isBestPoint ? 4.8 : 3.6}
+                    fill={row.isBestPoint ? palette.bestStroke : palette.dotFill}
+                    stroke={row.isBestPoint ? palette.dotFill : palette.trendLine}
+                    strokeWidth="2.2"
+                  />
+                );
+              })}
+            </g>
+
+            {/* Optional Neutral 4-Year Interval Bands (Default OFF, Strictly Years Only) */}
+            {showNeutralTermBands && neutralBands.length > 0 && (
+              <g data-testid="trends-neutral-term-bands">
+                {neutralBands.map((band, i) => {
+                  const x1 = xOf(band.startIndex) - stepX * 0.44;
+                  const x2 = xOf(band.endIndex) + stepX * 0.44;
+                  const y = plotBottom + 48;
+                  return (
+                    <g key={band.id}>
+                      <rect
+                        x={x1}
+                        y={y}
+                        width={Math.max(28, x2 - x1)}
+                        height={22}
+                        rx="6"
+                        fill={i % 2 === 0 ? palette.bandEven : palette.bandOdd}
+                        stroke={palette.bandBorder}
+                        strokeWidth="0.9"
+                      />
+                      <text
+                        x={(x1 + x2) / 2}
+                        y={y + 14.5}
+                        textAnchor="middle"
+                        fontSize="10.5"
+                        fontWeight="700"
+                        className="font-mono"
+                        fill={palette.axisText}
+                      >
+                        {band.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            )}
+          </svg>
+        </div>
+
+        {/* Footer Micro-Attribution & Brand Signature */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#DFD1B8] pt-2.5 text-[11px] text-[#6D5C4B] castle:border-[#3D3152] castle:text-[#AEA1C4]">
+          <p className="flex items-start gap-1.5 leading-relaxed">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A3412] castle:text-[#E5C17A]" aria-hidden="true" />
+            <span>{YEARLY_TRENDS_DATA.dataNotice}</span>
+          </p>
+          <span className="shrink-0 font-mono font-bold text-[#8A3B1E] castle:text-[#F2D591]">
+            air.chronicle.tw
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}

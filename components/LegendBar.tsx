@@ -104,7 +104,34 @@ export default function LegendBar({
             );
           })}
         </div>
-        <div className="mt-2.5 flex items-center justify-between border-t border-[#E6DAC4] pt-2 text-[10px] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
+        {isCastle ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[11px] text-[#E6DEC8]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#6EE7B7] shadow-[0_0_6px_rgba(110,231,183,0.75)]" aria-hidden="true" />
+              <strong className="font-medium text-[#9AF0CD]">可愛幽靈棲息</strong>
+              <span className="text-[#BDB2CD]">（空氣清新）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#E11D48] shadow-[0_0_6px_rgba(225,29,72,0.8)]" aria-hidden="true" />
+              <strong className="font-medium text-[#FF9EAA]">惡靈盤踞警戒</strong>
+              <span className="text-[#BDB2CD]">（空污嚴重）</span>
+            </span>
+          </div>
+        ) : (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[11px] text-[#4E3D2E]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#5E9E6E] shadow-[0_0_5px_rgba(244,191,82,0.7)]" aria-hidden="true" />
+              <strong className="font-medium text-[#2E5E42]">紙鶴滑翔</strong>
+              <span className="text-[#6D5C4B]">（空氣清新）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#8D7B68] shadow-[0_0_5px_rgba(141,123,104,0.5)]" aria-hidden="true" />
+              <strong className="font-medium text-[#8C3B28]">霧霾紙雲</strong>
+              <span className="text-[#6D5C4B]">（空污警戒）</span>
+            </span>
+          </div>
+        )}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[10px] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
           <span>好空氣分數依加拿大 AQHI 多污染物健康模型換算</span>
           <span>資料來源：環境部歷年監測資料・加拿大 AQHI 模型</span>
         </div>
@@ -157,7 +184,34 @@ export default function LegendBar({
             );
           })}
         </div>
-        <div className="mt-2.5 flex items-center justify-between border-t border-[#E6DAC4] pt-2 text-[10px] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
+        {isCastle ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[11px] text-[#E6DEC8]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#6EE7B7] shadow-[0_0_6px_rgba(110,231,183,0.75)]" aria-hidden="true" />
+              <strong className="font-medium text-[#9AF0CD]">可愛幽靈棲息</strong>
+              <span className="text-[#BDB2CD]">（空氣清新）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#E11D48] shadow-[0_0_6px_rgba(225,29,72,0.8)]" aria-hidden="true" />
+              <strong className="font-medium text-[#FF9EAA]">惡靈盤踞警戒</strong>
+              <span className="text-[#BDB2CD]">（空污嚴重）</span>
+            </span>
+          </div>
+        ) : (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[11px] text-[#4E3D2E]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#5E9E6E] shadow-[0_0_5px_rgba(244,191,82,0.7)]" aria-hidden="true" />
+              <strong className="font-medium text-[#2E5E42]">紙鶴滑翔</strong>
+              <span className="text-[#6D5C4B]">（空氣清新）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#8D7B68] shadow-[0_0_5px_rgba(141,123,104,0.5)]" aria-hidden="true" />
+              <strong className="font-medium text-[#8C3B28]">霧霾紙雲</strong>
+              <span className="text-[#6D5C4B]">（空污警戒）</span>
+            </span>
+          </div>
+        )}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[10px] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
           <span>等效吸菸支數屬 24 小時群體暴露科普換算，非個人醫療診斷</span>
           <span>資料來源：環境部歷年監測資料・Berkeley Earth 換算係數</span>
         </div>
@@ -209,7 +263,37 @@ export default function LegendBar({
           );
         })}
       </div>
-      <div className="mt-2.5 flex items-center justify-between border-t border-[#E6DAC4] pt-2 text-[10px] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
+      {isCastle ? (
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[11px] text-[#E6DEC8]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#6EE7B7] shadow-[0_0_6px_rgba(110,231,183,0.75)]" aria-hidden="true" />
+            <strong className="font-medium text-[#9AF0CD]">可愛幽靈棲息</strong>
+            <span className="text-[#BDB2CD]">（空氣清新）</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#E11D48] shadow-[0_0_6px_rgba(225,29,72,0.8)]" aria-hidden="true" />
+            <strong className="font-medium text-[#FF9EAA]">惡靈盤踞警戒</strong>
+            <span className="text-[#BDB2CD]">（空污嚴重）</span>
+          </span>
+        </div>
+      ) : (
+        <div
+          data-testid="legend-papercraft-eco-strip"
+          className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[11px] text-[#4E3D2E]"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#5E9E6E] shadow-[0_0_5px_rgba(244,191,82,0.7)]" aria-hidden="true" />
+            <strong className="font-medium text-[#2E5E42]">紙鶴滑翔</strong>
+            <span className="text-[#6D5C4B]">（空氣清新）</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#8D7B68] shadow-[0_0_5px_rgba(141,123,104,0.5)]" aria-hidden="true" />
+            <strong className="font-medium text-[#8C3B28]">霧霾紙雲</strong>
+            <span className="text-[#6D5C4B]">（空污警戒）</span>
+          </span>
+        </div>
+      )}
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[10px] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
         <span>色階基準依環境部空氣品質分級標準設定</span>
         <span>資料來源：環境部監測站・台電發電機組</span>
       </div>

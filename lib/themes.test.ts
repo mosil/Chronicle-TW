@@ -2,12 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CASTLEVANIA_MIASMA_SCALE,
+  classifyAirSpirit,
+  computePlantSmokeDynamics,
+  computeWindmillDurationSec,
+  getPapercraftEcologyLabel,
   getRpgAqhiSubtitle,
   getRpgLevelSubtitle,
   getRpgScoreSubtitle,
   getThemePollutantFill,
   resolveWorldTheme,
+  selectRepresentativeSpirits,
   WORLD_THEMES,
+  type SpiritCandidate,
 } from './themes';
 import {
   getPollutantColor,
@@ -17,13 +23,18 @@ import {
 } from './air-quality';
 import { getCitizenMapVisual, getGoodAirScoreColor } from './healthMetrics';
 
-test('resolveWorldTheme defaults safely to papercraft and accepts castlevania', () => {
+test('resolveWorldTheme defaults safely to papercraft and accepts castlevania & ghost alias', () => {
   assert.equal(resolveWorldTheme(undefined), 'papercraft');
   assert.equal(resolveWorldTheme(null), 'papercraft');
   assert.equal(resolveWorldTheme(''), 'papercraft');
   assert.equal(resolveWorldTheme('unknown'), 'papercraft');
   assert.equal(resolveWorldTheme('papercraft'), 'papercraft');
   assert.equal(resolveWorldTheme('castlevania'), 'castlevania');
+  assert.equal(resolveWorldTheme('ghost'), 'castlevania');
+  assert.equal(WORLD_THEMES.castlevania.label, '惡靈風');
+  assert.equal(WORLD_THEMES.castlevania.shortLabel, '惡靈風');
+  assert.equal(WORLD_THEMES.castlevania.layerLabels.spirits, '靈體特效');
+  assert.equal(WORLD_THEMES.papercraft.layerLabels.spirits, '紙雕生態特效');
 });
 
 test('Castlevania miasma palette matches exact 6-tier dark-parchment hex codes and preserves official override', () => {
@@ -86,7 +97,74 @@ test('RPG grimoire flavor subtitles map all tiers in authentic Taiwan Traditiona
   assert.equal(getRpgAqhiSubtitle(8.2), '血月紅害');
 });
 
-test('URL serialization & parsing roundtrips ?theme=castlevania without losing tab, county, or time', () => {
+test('classifyAirSpirit separates clean cute-ghost, moderate null, and multi-tier fierce-wraith accurately', () => {
+  const cleanEast = classifyAirSpirit({ goodAirScore: 88, aqhi: 2.4, aqi: 32, levelIndex: 0 });
+  assert.equal(cleanEast?.kind, 'cute-ghost');
+  assert.equal(cleanEast?.label, '可愛幽靈棲息');
+
+  const moderateMid = classifyAirSpirit({ goodAirScore: 65, aqhi: 5.1, aqi: 72, levelIndex: 1 });
+  assert.equal(moderateMid, null);
+
+  const orangeAlert = classifyAirSpirit({ goodAirScore: 52, aqhi: 6.8, aqi: 122, levelIndex: 2 });
+  assert.equal(orangeAlert?.kind, 'fierce-wraith');
+  assert.equal(orangeAlert?.severity, 1);
+
+  const redAlert = classifyAirSpirit({ goodAirScore: 38, aqhi: 8.4, aqi: 162, levelIndex: 3 });
+  assert.equal(redAlert?.kind, 'fierce-wraith');
+  assert.equal(redAlert?.severity, 2);
+
+  const purpleAlert = classifyAirSpirit({ goodAirScore: 22, aqhi: 10.2, aqi: 215, levelIndex: 4 });
+  assert.equal(purpleAlert?.kind, 'fierce-wraith');
+  assert.equal(purpleAlert?.severity, 3);
+});
+
+test('selectRepresentativeSpirits spaces spirits cleanly and always preserves hovered/focused county', () => {
+  const candidates: SpiritCandidate[] = [
+    {
+      countyName: '花蓮縣',
+      zone: 'east',
+      x: 430,
+      y: 350,
+      status: { kind: 'cute-ghost', severity: 1, label: '可愛幽靈棲息' },
+      priorityScore: 92,
+    },
+    {
+      countyName: '臺東縣',
+      zone: 'east',
+      x: 395,
+      y: 480,
+      status: { kind: 'cute-ghost', severity: 1, label: '可愛幽靈棲息' },
+      priorityScore: 88,
+    },
+    {
+      countyName: '高雄市',
+      zone: 'kaoping',
+      x: 292,
+      y: 525,
+      status: { kind: 'fierce-wraith', severity: 2, label: '血月怨靈警戒' },
+      priorityScore: 180,
+    },
+    {
+      countyName: '屏東縣',
+      zone: 'kaoping',
+      x: 310,
+      y: 540, // Very close to 高雄市 (< 56px)
+      status: { kind: 'fierce-wraith', severity: 1, label: '魔瘴惡靈出沒' },
+      priorityScore: 140,
+    },
+  ];
+
+  const defaultPicked = selectRepresentativeSpirits(candidates, null, null, 7, 56);
+  assert.equal(defaultPicked.some((s) => s.countyName === '高雄市'), true);
+  assert.equal(defaultPicked.some((s) => s.countyName === '屏東縣'), false); // Decluttered due to proximity
+  assert.equal(defaultPicked.some((s) => s.countyName === '花蓮縣'), true);
+
+  // When hovering 屏東縣, it MUST be included immediately
+  const hoveredPicked = selectRepresentativeSpirits(candidates, '屏東縣', null, 7, 56);
+  assert.equal(hoveredPicked.some((s) => s.countyName === '屏東縣'), true);
+});
+
+test('URL serialization & parsing roundtrips ?theme=castlevania and accepts ?theme=ghost without losing state', () => {
   const availableDates = { '2025-12-10': ['06', '18'] };
   const defaults: AppUrlState = {
     theme: 'papercraft',
@@ -119,9 +197,54 @@ test('URL serialization & parsing roundtrips ?theme=castlevania without losing t
   assert.equal(parsed.metric, 'pm25');
   assert.equal(parsed.county, '高雄市');
 
+  const parsedGhostAlias = parseUrlState(
+    new URLSearchParams('theme=ghost&tab=home&county=花蓮縣'),
+    availableDates,
+    defaults
+  );
+  assert.equal(parsedGhostAlias.theme, 'castlevania');
+  assert.equal(parsedGhostAlias.county, '花蓮縣');
+
   // Default papercraft omits ?theme= to stay clean and backward-compatible
   const defaultQs = serializeUrlState(defaults);
   assert.doesNotMatch(defaultQs, /theme=/);
   const parsedDefault = parseUrlState(new URLSearchParams(defaultQs), availableDates, defaults);
   assert.equal(parsedDefault.theme, 'papercraft');
 });
+
+test('papercraft ecology labels, windmill wind-speed duration, and plant smoke dynamics scale monotonically', () => {
+  assert.equal(
+    getPapercraftEcologyLabel({ kind: 'cute-ghost', severity: 1, label: '可愛幽靈棲息' }),
+    '紙鶴滑翔・空氣清新'
+  );
+  assert.equal(
+    getPapercraftEcologyLabel({ kind: 'fierce-wraith', severity: 1, label: '魔瘴惡靈出沒' }),
+    '霧霾紙雲・空污提醒'
+  );
+  assert.equal(
+    getPapercraftEcologyLabel({ kind: 'fierce-wraith', severity: 2, label: '血月怨靈警戒' }),
+    '厚重霧霾・紅害警戒'
+  );
+  assert.equal(
+    getPapercraftEcologyLabel({ kind: 'fierce-wraith', severity: 3, label: '深淵惡靈盤踞' }),
+    '濃重霾雲・紫爆警戒'
+  );
+
+  // Stronger wind speed => shorter (faster) rotation cycle; stagnant wind => slow cycle
+  const calmSec = computeWindmillDurationSec(0.3);
+  const breezeSec = computeWindmillDurationSec(2.8);
+  const monsoonSec = computeWindmillDurationSec(8.5);
+  assert.equal(calmSec, 16);
+  assert.ok(breezeSec < calmSec && breezeSec > monsoonSec);
+  assert.ok(monsoonSec >= 1.6 && monsoonSec <= 2.2);
+
+  // Higher power plant load => larger plume, faster smoke cycle, more amber embers
+  const lowLoad = computePlantSmokeDynamics(30);
+  const highLoad = computePlantSmokeDynamics(92);
+  assert.ok(highLoad.plumeScale > lowLoad.plumeScale);
+  assert.ok(highLoad.durationSec < lowLoad.durationSec);
+  assert.equal(lowLoad.emberCount, 1);
+  assert.equal(highLoad.emberCount, 3);
+  assert.ok(highLoad.smokeOpacity > lowLoad.smokeOpacity);
+});
+

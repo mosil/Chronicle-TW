@@ -12,10 +12,11 @@ public/data/
 ├── daily/
 │   └── YYYY-MM-DD.json               # 單日逐時 22 縣市與測站空品、風場與電廠運轉率快照
 ├── aggregates/
-│   └── terms_monthly.json            # 2014–2026 跨三屆任期月報、季節與全國／空品區基準
+│   ├── terms_monthly.json            # 2014–2026 跨三屆任期月報、季節與全國／空品區基準
+│   └── yearly_trends.json            # 2008–2026（支援動態往前擴充至 2006／1993）22 縣市與全臺平均年度趨勢
 ├── factors/
 │   └── sources_and_plants.json       # 50 座測站座標屬性、7 座火力電廠與 22 縣市 TEDS 13.0 比例
-└── events/                           # （Step 5 預留）臺灣各縣市環團空污發聲與抗議事件時間軸
+└── events/                           # 臺灣各縣市環團空污發聲與抗議事件時間軸
     └── advocacy_events.json          # 經事實查核並附原始新聞網址之倡議事件清單
 ```
 
@@ -157,7 +158,37 @@ public/data/
 }
 ```
 
-### 2.4 `public/data/factors/sources_and_plants.json`
+### 2.4 `public/data/aggregates/yearly_trends.json`（Step 5.5 歷年年度趨勢）
+
+支撐分頁三「歷年年度趨勢」複合式長條折線圖，採**資料驅動動態年份軸**設計（前端不寫死年份，未來可無縫往前擴充至 2006 或 1993 年）。所有數值欄位皆容許 `null`（例如 2006 年以前尚未建置 $\text{PM}_{2.5}$ 自動監測站之年度），前端會自動斷開趨勢折線且絕不出現 `NaN`。
+
+```json
+{
+  "schemaVersion": "1.0",
+  "dataMode": "seed",
+  "dataNotice": "目前為 2008–2026 擬真示範資料，正式上線將對接環境部歷年空氣品質監測站年報統計；資料結構支援往前擴充至 2006／1993 年並相容 PM2.5 缺值（null）。",
+  "generatedFrom": "MOENV Multi-Year 22-County Annual Trends Schema (Step 5.5)",
+  "defaultRangeStart": 2014,
+  "national": [
+    { "year": 2008, "pm25Avg": 28.2, "o3Avg": 42.2, "no2Avg": 15.9, "aqiOver100Days": 99 },
+    { "year": 2026, "pm25Avg": 12.1, "o3Avg": 48.0, "no2Avg": 10.6, "aqiOver100Days": 11, "isPartialYear": true }
+  ],
+  "counties": {
+    "高雄市": {
+      "zone": "kaoping",
+      "years": [
+        { "year": 2008, "pm25Avg": 39.2, "o3Avg": 47.4, "no2Avg": 20.4, "aqiOver100Days": 168 },
+        { "year": 2026, "pm25Avg": 15.5, "o3Avg": 53.7, "no2Avg": 13.7, "aqiOver100Days": 31, "isPartialYear": true }
+      ]
+    }
+  }
+}
+```
+
+- **缺值相容規則**：若某年度 `pm25Avg: null`，該年於 PM2.5、好空氣年均分數與等效吸菸支數指標皆安全回傳 `null` 並於介面提示「該年尚未建置 PM2.5 監測」。
+- **未滿整年標註**：最新未滿全年之統計年度須標記 `"isPartialYear": true`，前端自動顯示「累計至今」徽章。
+
+### 2.5 `public/data/factors/sources_and_plants.json`
 
 收納 50 座代表測站（含一般、交通、工業、背景屬性）、7 座主要火力發電廠（林口、大潭、通霄、台中、麥寮、興達、大林）及 22 縣市 TEDS 13.0 點／線／面源排放比例（三者總和恆為 100%）。
 
@@ -175,9 +206,9 @@ public/data/
 }
 ```
 
-### 2.5 `public/data/events/advocacy_events.json`（Step 5 預留規格）
+### 2.6 `public/data/events/advocacy_events.json`（Step 5 環團空污事件）
 
-供未來 Step 5「臺灣各縣市環團空污事件時間軸」使用，每筆事件**強制要求可公開查證之原始新聞或官方新聞稿網址**，並支援單一環團篩選與選前 90 天標記。
+供分頁三「環團發聲與空品編年史」使用，每筆事件**強制要求可公開查證之原始新聞或官方新聞稿網址**，並支援單一環團篩選與選前 90 天標記。
 
 ```json
 {

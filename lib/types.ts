@@ -120,6 +120,7 @@ export interface MapLayerToggles {
   wind: boolean;
   powerPlants: boolean;
   oceanDecor: boolean;
+  spirits?: boolean;
 }
 
 export interface TimeSlot {
@@ -184,3 +185,66 @@ export interface TermsAggregateFile {
   zoneBaselines: Record<Exclude<AirQualityZoneId, 'all'>, Record<TermId, TermBaselineMetrics>>;
   counties: Record<string, CountyTermsRecord>;
 }
+
+export type TermsSubView = 'duel' | 'trends' | 'chronicle';
+
+export type YearlyMetricKey = 'pm25' | 'score' | 'over100' | 'cigs';
+
+export type YearlyRangeMode = 'recent_terms' | 'all';
+
+export interface YearlyAirRecord {
+  year: number;
+  pm25Avg: number | null;
+  o3Avg: number | null;
+  no2Avg: number | null;
+  aqiOver100Days: number | null;
+  isPartialYear?: boolean;
+}
+
+export interface CountyYearlyTrendsRecord {
+  zone: Exclude<AirQualityZoneId, 'all'>;
+  years: YearlyAirRecord[];
+}
+
+export interface YearlyTrendsFile {
+  schemaVersion: string;
+  dataMode?: 'seed' | 'live';
+  dataNotice: string;
+  generatedFrom: string;
+  defaultRangeStart: number;
+  national: YearlyAirRecord[];
+  counties: Record<string, CountyYearlyTrendsRecord>;
+}
+
+export type AdvocacyEventType = 'protest' | 'press' | 'hearing';
+
+export type AdvocacyTarget = 'local_gov' | 'central_gov' | 'facility' | 'candidates';
+
+export type PreElectionFilterMode = 'all' | 'exclude' | 'only';
+
+export type ChronicleMetricMode = 'pm25' | 'over100';
+
+export type GoverningPartyCode = 'kmt' | 'dpp' | 'tpp' | 'ind';
+
+export interface AdvocacyEventRecord {
+  id: string;
+  date: string; // YYYY-MM-DD
+  county: string; // Canonical name using 臺
+  title: string;
+  eventType: AdvocacyEventType;
+  groups: string[];
+  targets: AdvocacyTarget[];
+  isPreElection: boolean;
+  summary: string;
+  sourceName: string;
+  sourceUrl: string;
+}
+
+export interface AdvocacyEventsFile {
+  schemaVersion: string;
+  dataMode?: string;
+  dataNotice: string;
+  lastReviewed: string;
+  events: AdvocacyEventRecord[];
+}
+

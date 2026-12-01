@@ -1,7 +1,31 @@
+# 相依套件與建置產物
 node_modules/
 .next/
+out/
 coverage/
+dist-r2/
+.wrangler/
+
+# 獨立 Cloudflare Workers 目錄與私密設定（僅保留 .example 納入版控）
+workers/air-cron/node_modules/
+workers/air-cron/.wrangler/
+workers/air-cron/wrangler.toml
+
+# 本機原始大型 CSV 與未公開私有文件
+raw_data/
+docs/private/
+
+# 環境變數與金鑰憑證（僅保留 .env.example）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+*credentials*.json
+
+# 編輯器、測試暫存與作業系統檔案
+.aistudio/
+.playwright-cli/
 .DS_Store
 *.log
-.env*
-!.env.example

@@ -1,0 +1,70 @@
+# Step 3：純 Cloudflare 定期資料排程、歷年 CSV 轉檔與開源發布
+
+> **目前狀態**：**已完成**（前端 `NEXT_PUBLIC_DATA_BASE_URL` 抽離、環境部歷年 CSV 清洗轉檔程式、獨立 `workers/air-cron/` Cloudflare Workers 排程、完整 SEO／JSON-LD 與 MIT 開源發布全套檔案均已就緒）。
+> **開源資安鐵則**：任何 `MOENV_API_KEY`、Cloudflare `account_id` 或 R2 存取金鑰，**嚴禁**寫入程式碼、範例檔或 Git 提交紀錄；所有機密一律透過 `wrangler secret put` 與被 `.gitignore` 排除之本機設定管理。
+
+---
+
+## 1. 純 Cloudflare 零維運架構總覽
+
+為達成極致低成本、高可用性與零出口流量費（Zero Egress），本平台正式環境採用純 Cloudflare 無伺服器架構：
+
+| 層級 | 採用服務 | 職責與快取策略 |
+| :--- | :--- | :--- |
+| **前端靜態網站** | **Cloudflare Pages**（`https://air.chronicle.tw`） | 託管 Next.js 靜態介面；環境變數設定 `NEXT_PUBLIC_DATA_BASE_URL=https://air-data.chronicle.tw/data` 即可無縫切換真實資料 |
+| **靜態資料儲存** | **Cloudflare R2**（`https://air-data.chronicle.tw/data/`） | 存放所有預聚合靜態 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`、`events/`），全球 CDN 邊緣快取且免出口流量費 |
+| **定時同步排程** | **Cloudflare Workers Cron**（`workers/air-cron/`） | 獨立 TypeScript 子專案（已於根目錄 `tsconfig.json` `exclude` 隔離，絕不影響 Next.js 建置） |
+| **離線歷史轉檔** | **Node.js 批次轉檔程式**（`scripts/import-moenv-history.mjs`） | 讀取本機 `raw_data/` 之環境部歷年逐時 CSV，產出 R2-ready 靜態 JSON |
+
+---
+
+## 2. 前端資料來源無痛切換（`lib/dataset.ts`）
+
+- 統一透過 `DATA_BASE_URL = process.env.NEXT_PUBLIC_DATA_BASE_URL || '/data'` 與 `resolveDataUrl()` 組合靜態 JSON 網址，內建路徑穿越防呆檢查。
+- 本機開發與內建預覽預設讀取 `public/data/`（`dataMode: "seed"`），頂部狀態條顯示「**🧪 擬真示範資料模式**」；當 `NEXT_PUBLIC_DATA_BASE_URL` 指向 Cloudflare R2 公開網址時，自動於背景同步遠端 `index.json`（`dataMode: "live"`），頂部狀態條即時切換為「**🟢 即時資料已同步**」。
+
+---
+
+## 3. 環境部歷年 CSV 批次清洗轉檔（`scripts/import-moenv-history.mjs`）
+
+### 3.1 執行方式
+```bash
+# 將環境部歷年逐時 CSV 放進 raw_data/（已被 .gitignore 排除）後執行：
+node scripts/import-moenv-history.mjs --input raw_data --output dist-r2/data
+```
+
+### 3.2 核心清洗與防呆規格
+1. **不寫死年份**：依 `raw_data/` 實際匯入之 CSV 動態涵蓋 `2006–2026+`（甚至更早年度）。
+2. **雙格式相容**：同時支援環境部寬表格式（測站、日期、測項、`00`–`23` 小時欄位）與長表格式（逐列單站單時多指標）。
+3. **無效值過濾與正規化**：自動過濾 `#`、`*`、`x`、`A`、`-`、`NR`、`ND`、`-999`、空白、負值與含註記符號（如 `18#`）之讀值；統一將縣市字首「台」正規化為「臺」（並相容升格前舊縣市名稱）。
+4. **R2-ready 輸出**：
+   - `daily/YYYY-MM-DD.json`：單日逐時 22 縣市與各測站快照。
+   - `aggregates/terms_monthly.json`：2014–2026 跨三屆法定任期平均、秋冬空污季（10–3 月）、1–12 月曲線、AQI > 100／150 天數與全國／空品區基準線。
+   - `aggregates/yearly_trends.json`：全臺 22 縣市與全國平均動態年份趨勢（早期尚未建置 PM2.5 測站之年度安全輸出 `null`）。
+   - `index.json`：自動彙整全部有效日期與小時陣列，標註 `"dataMode": "live"`。
+
+---
+
+## 4. 純 Cloudflare Workers 定時排程（`workers/air-cron/`）
+
+### 4.1 檔案結構與編譯隔離
+- `workers/air-cron/package.json`、`workers/air-cron/tsconfig.json`：完全獨立之 Workers 專案設定。
+- `workers/air-cron/wrangler.toml.example`：不含真實 `account_id` 與金鑰之設定範例（真實 `wrangler.toml` 已列入 `.gitignore`）。
+- 根目錄 `tsconfig.json` 已加入 `"exclude": ["node_modules", "workers"]`，確保 Cloudflare Workers 型別完全不干擾 Next.js 建置。
+
+### 4.2 雙重 Cron 排程（`workers/air-cron/src/index.ts`）
+1. **每小時排程（`15 * * * *`）**：
+   - 以 `env.MOENV_API_KEY` 擷取環境部 `aqx_p_432`（內建最多 **3 次重試**與逾時控制，僅允許白名單 HTTPS 主機）。
+   - 免金鑰擷取台電 `https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json`，計算林口、大潭、通霄、台中、麥寮、興達、大林 7 座火力電廠即時運轉負載率。
+   - 合併寫入 R2 的 `data/daily/YYYY-MM-DD.json`、`data/index.json`（`Cache-Control: public, max-age=300`）與 `data/factors/sources_and_plants.json`。
+   - **斷線與異常防呆**：若環境部 API 維護失敗、逾時或有效縣市數低於安全門檻，立即安全跳過，絕不覆寫壞檔亦不將空時段加入 `index.json`。
+2. **每月 1 日排程（`30 1 1 * *`，臺灣時間 09:30）**：
+   - 自動掃描上個月所有 `data/daily/YYYY-MM-*.json`，將已定案歷史日檔升級為 7 天長快取（`Cache-Control: public, max-age=604800`）。
+   - 逐月累加更新 `data/aggregates/terms_monthly.json` 與 `data/aggregates/yearly_trends.json`（`Cache-Control: public, max-age=3600`）。
+
+---
+
+## 5. SEO、結構化資料與 MIT 開源發布合規
+
+- **SEO 與社群分享**：完善 `app/layout.tsx` 的 `metadata`（`canonical`、`keywords`、`openGraph` `/og-cover.jpg`、`twitter: summary_large_image`、`icons` `/app-icon.jpg`）與 Schema.org JSON-LD（`WebApplication` ＋ `Dataset`），並建立 `public/robots.txt` 與 `public/sitemap.xml`。
+- **MIT 開源發布檔案**：備妥根目錄 `LICENSE`、`CONTRIBUTING.md`、`.github/ISSUE_TEMPLATE/data-correction.md`、`.github/ISSUE_TEMPLATE/advocacy-event.md`，並強化 `.gitignore` 與 `.env.example` 確保零機密外洩。

@@ -1,10 +1,13 @@
 import indexJson from '../public/data/index.json';
 import factorsJson from '../public/data/factors/sources_and_plants.json';
 import termsMonthlyJson from '../public/data/aggregates/terms_monthly.json';
+import yearlyTrendsJson from '../public/data/aggregates/yearly_trends.json';
+import advocacyEventsJson from '../public/data/events/advocacy_events.json';
 import daily20251210 from '../public/data/daily/2025-12-10.json';
 import daily20260718 from '../public/data/daily/2026-07-18.json';
 import daily20261130 from '../public/data/daily/2026-11-30.json';
 import type {
+  AdvocacyEventsFile,
   DailyAirQualityFile,
   DataIndexFile,
   HourSnapshot,
@@ -12,18 +15,150 @@ import type {
   SourcesAndPlantsFile,
   TermsAggregateFile,
   TimeSlot,
+  YearlyTrendsFile,
 } from './types';
 import { normalizeCountyName } from './air-quality';
+
+/**
+ * 靜態資料基底網址設定：
+ * - 本機開發與內建示範預覽預設讀取 "/data"（public/data/）
+ * - 正式部署至 Cloudflare Pages 時，僅需將環境變數 NEXT_PUBLIC_DATA_BASE_URL
+ *   設為 "https://air-data.chronicle.tw/data" 即可無痛切換至 Cloudflare R2 即時資料。
+ */
+export const DATA_BASE_URL: string = (
+  process.env.NEXT_PUBLIC_DATA_BASE_URL || '/data'
+).replace(/\/+$/, '');
+
+/**
+ * 將相對資料路徑安全組合成完整靜態 JSON 網址，避免路徑穿越或雙斜線錯誤。
+ */
+export function resolveDataUrl(
+  relativePath: string,
+  baseUrl: string = DATA_BASE_URL
+): string {
+  const cleanBase = (baseUrl || '/data').replace(/\/+$/, '');
+  const cleanRel = relativePath.replace(/^\/+/, '');
+  if (!cleanRel || cleanRel.includes('..')) {
+    throw new Error(`無效的資料路徑：${relativePath}`);
+  }
+  return `${cleanBase}/${cleanRel}`;
+}
+
+/**
+ * 判斷目前是否已設定遠端靜態資料來源（例如 Cloudflare R2 公開網域）。
+ */
+export function isRemoteDataSourceConfigured(baseUrl: string = DATA_BASE_URL): boolean {
+  return /^https?:\/\//i.test(baseUrl);
+}
 
 export const DATA_INDEX = indexJson as DataIndexFile;
 export const SOURCES_AND_PLANTS = factorsJson as SourcesAndPlantsFile;
 export const TERMS_AGGREGATE = termsMonthlyJson as TermsAggregateFile;
+export const YEARLY_TRENDS_DATA = yearlyTrendsJson as YearlyTrendsFile;
+export const ADVOCACY_EVENTS_DATA = advocacyEventsJson as AdvocacyEventsFile;
 
 const DAILY_MAP: Record<string, DailyAirQualityFile> = {
   '2025-12-10': daily20251210 as DailyAirQualityFile,
   '2026-07-18': daily20260718 as DailyAirQualityFile,
   '2026-11-30': daily20261130 as DailyAirQualityFile,
 };
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * 統一遠端 JSON 讀取封裝，失敗時回傳 null 由呼叫端安全降級至內建示範資料。
+ */
+async function fetchJsonSafely<T>(
+  relativePath: string,
+  baseUrl: string = DATA_BASE_URL
+): Promise<T | null> {
+  if (typeof fetch !== 'function') return null;
+  try {
+    const url = resolveDataUrl(relativePath, baseUrl);
+    const res = await fetch(url, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchDataIndex(
+  baseUrl: string = DATA_BASE_URL
+): Promise<DataIndexFile> {
+  const remote = await fetchJsonSafely<DataIndexFile>('index.json', baseUrl);
+  if (remote && remote.availableDates && typeof remote.lastUpdated === 'string') {
+    return remote;
+  }
+  return DATA_INDEX;
+}
+
+export async function fetchDailyDataset(
+  date: string,
+  baseUrl: string = DATA_BASE_URL
+): Promise<DailyAirQualityFile | null> {
+  if (!DATE_PATTERN.test(date)) return null;
+  const remote = await fetchJsonSafely<DailyAirQualityFile>(`daily/${date}.json`, baseUrl);
+  if (remote && remote.hours) {
+    DAILY_MAP[date] = remote;
+    return remote;
+  }
+  return DAILY_MAP[date] ?? null;
+}
+
+export async function fetchSourcesAndPlants(
+  baseUrl: string = DATA_BASE_URL
+): Promise<SourcesAndPlantsFile> {
+  const remote = await fetchJsonSafely<SourcesAndPlantsFile>(
+    'factors/sources_and_plants.json',
+    baseUrl
+  );
+  if (remote && Array.isArray(remote.stations) && Array.isArray(remote.powerPlants)) {
+    return remote;
+  }
+  return SOURCES_AND_PLANTS;
+}
+
+export async function fetchTermsAggregate(
+  baseUrl: string = DATA_BASE_URL
+): Promise<TermsAggregateFile> {
+  const remote = await fetchJsonSafely<TermsAggregateFile>(
+    'aggregates/terms_monthly.json',
+    baseUrl
+  );
+  if (remote && remote.counties && remote.nationalBaseline) {
+    return remote;
+  }
+  return TERMS_AGGREGATE;
+}
+
+export async function fetchYearlyTrends(
+  baseUrl: string = DATA_BASE_URL
+): Promise<YearlyTrendsFile> {
+  const remote = await fetchJsonSafely<YearlyTrendsFile>(
+    'aggregates/yearly_trends.json',
+    baseUrl
+  );
+  if (remote && remote.counties && Array.isArray(remote.national)) {
+    return remote;
+  }
+  return YEARLY_TRENDS_DATA;
+}
+
+export async function fetchAdvocacyEvents(
+  baseUrl: string = DATA_BASE_URL
+): Promise<AdvocacyEventsFile> {
+  const remote = await fetchJsonSafely<AdvocacyEventsFile>(
+    'events/advocacy_events.json',
+    baseUrl
+  );
+  if (remote && Array.isArray(remote.events)) {
+    return remote;
+  }
+  return ADVOCACY_EVENTS_DATA;
+}
 
 export function getDailyDataset(date: string): DailyAirQualityFile | null {
   return DAILY_MAP[date] ?? null;
@@ -67,14 +202,14 @@ export function getCountyHourlySeries(date: string, countyName: string): CountyH
     .filter((entry): entry is CountyHourlyPoint => Boolean(entry.reading));
 }
 
-export function getAvailableDateMeta(): {
+export function getAvailableDateMeta(index: DataIndexFile = DATA_INDEX): {
   date: string;
   label: string;
   scenarioTitle: string;
   scenarioNote: string;
   hours: string[];
 }[] {
-  return Object.entries(DATA_INDEX.availableDates)
+  return Object.entries(index.availableDates)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, hours]) => {
       const daily = DAILY_MAP[date];

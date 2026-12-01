@@ -350,6 +350,7 @@ export interface AppUrlState {
   citizenMode?: 'score' | 'aqhi' | 'cigs' | 'activity';
   activity?: 'jogging' | 'ventilation' | 'sensitive' | 'laundry';
   termView?: 'citizen' | 'pro';
+  termSub?: 'duel' | 'trends' | 'chronicle';
   mode: ViewMode;
   metric: PollutantKey;
   palette: PaletteMode;
@@ -362,11 +363,12 @@ export interface AppUrlState {
   season?: 'full' | 'winter' | 'months';
 }
 
-const VALID_THEMES = new Set(['papercraft', 'castlevania']);
+const VALID_THEMES = new Set(['papercraft', 'castlevania', 'ghost']);
 const VALID_TABS = new Set(['home', 'params', 'terms']);
 const VALID_CITIZEN_MODES = new Set(['score', 'aqhi', 'cigs', 'activity']);
 const VALID_ACTIVITIES = new Set(['jogging', 'ventilation', 'sensitive', 'laundry']);
 const VALID_TERM_VIEWS = new Set(['citizen', 'pro']);
+const VALID_TERM_SUBS = new Set(['duel', 'trends', 'chronicle']);
 const VALID_TERM_IDS = new Set(['2014-2018', '2018-2022', '2022-2026']);
 const VALID_SEASONS = new Set(['full', 'winter', 'months']);
 
@@ -398,6 +400,7 @@ export function serializeUrlState(state: AppUrlState): string {
     if (state.termB) params.set('termB', state.termB);
     if (state.season && state.season !== 'full') params.set('season', state.season);
     if (state.termView && state.termView !== 'pro') params.set('termView', state.termView);
+    if (state.termSub && state.termSub !== 'duel') params.set('sub', state.termSub);
   }
   if (state.zone !== 'all') {
     params.set('zone', state.zone);
@@ -416,7 +419,7 @@ export function parseUrlState(
   const themeRaw = searchParams.get('theme');
   const theme =
     themeRaw && VALID_THEMES.has(themeRaw)
-      ? (themeRaw as WorldThemeId)
+      ? ((themeRaw === 'ghost' ? 'castlevania' : themeRaw) as WorldThemeId)
       : defaults.theme;
 
   const tabRaw = searchParams.get('tab');
@@ -452,6 +455,12 @@ export function parseUrlState(
     termViewRaw && VALID_TERM_VIEWS.has(termViewRaw)
       ? (termViewRaw as AppUrlState['termView'])
       : defaults.termView;
+
+  const termSubRaw = searchParams.get('sub');
+  const termSub =
+    termSubRaw && VALID_TERM_SUBS.has(termSubRaw)
+      ? (termSubRaw as AppUrlState['termSub'])
+      : defaults.termSub;
 
   const metricRaw = searchParams.get('metric');
   const metric: PollutantKey =
@@ -498,6 +507,7 @@ export function parseUrlState(
     ...(citizenMode !== undefined ? { citizenMode } : {}),
     ...(activity !== undefined ? { activity } : {}),
     ...(termView !== undefined ? { termView } : {}),
+    ...(termSub !== undefined ? { termSub } : {}),
     mode,
     metric,
     palette,

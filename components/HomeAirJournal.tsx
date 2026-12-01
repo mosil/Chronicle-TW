@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Baby,
+  Bird,
   Bookmark,
   Box,
   Cigarette,
@@ -13,6 +14,7 @@ import {
   Compass,
   Footprints,
   Gauge,
+  Ghost,
   HeartPulse,
   HelpCircle,
   Map as MapIcon,
@@ -80,6 +82,7 @@ interface HomeAirJournalProps {
   onHoverCounty: (county: string | null) => void;
   onChangeTimeA: (slot: TimeSlot) => void;
   onChangeTimeB: (slot: TimeSlot) => void;
+  onToggleSpirits?: () => void;
   onOpenSourcesModal: () => void;
   onInspectExpert: (countyName: string) => void;
 }
@@ -118,6 +121,7 @@ export default function HomeAirJournal({
   onHoverCounty,
   onChangeTimeA,
   onChangeTimeB,
+  onToggleSpirits,
   onOpenSourcesModal,
   onInspectExpert,
 }: HomeAirJournalProps) {
@@ -309,10 +313,10 @@ export default function HomeAirJournal({
       </section>
 
       {/* Main 2-Column Workspace: Left Pop-Up Taiwan Map Stage + Right Citizen Air Journal Card */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,580px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,470px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,570px)_minmax(0,1fr)]">
         {/* LEFT COLUMN: Map Stage + Quick Bookmarks + Citizen Legend */}
-        <div className="min-w-0 space-y-3.5">
-          {/* Featured Event Bookmarks & Angle Toggle */}
+        <div className="min-w-0 max-w-full space-y-3.5">
+          {/* Featured Event Bookmarks & Angle / Spirit Toggle */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 text-xs font-medium text-[#E5D4BB] castle:text-[#D9CEE6]">
@@ -334,40 +338,67 @@ export default function HomeAirJournal({
               ))}
             </div>
 
-            {!compareCurtain ? (
-              <div
-                className="inline-flex rounded-lg border border-[#5B4330] bg-[#251A13]/85 p-0.5 castle:border-[#5D4C7A] castle:bg-[#140F20]/90"
-                role="group"
-                aria-label="切換首頁地圖角度"
-              >
+            <div className="flex flex-wrap items-center gap-1.5">
+              {onToggleSpirits ? (
                 <button
                   type="button"
-                  onClick={() => setPerspective3d(false)}
-                  aria-pressed={!perspective3d}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                    !perspective3d
-                      ? 'bg-[#F7EFE0] text-[#332419] castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                      : 'text-[#CBB89E] hover:text-[#FAF0DD] castle:text-[#AFA2C4] castle:hover:text-[#F0E8D8]'
+                  onClick={onToggleSpirits}
+                  aria-pressed={layers.spirits ?? true}
+                  data-testid="home-toggle-spirits-btn"
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    isCastle
+                      ? (layers.spirits ?? true)
+                        ? 'border-[#C9A66B]/80 bg-[#3A2857] text-[#F6E2B3]'
+                        : 'border-[#5D4C7A] bg-[#140F20]/90 text-[#AFA2C4] hover:text-[#F0E8D8]'
+                      : (layers.spirits ?? true)
+                        ? 'border-[#D4A653] bg-[#3B2A1C] text-[#FBE7BC] shadow-[0_1px_4px_rgba(24,14,6,0.3)]'
+                        : 'border-[#5B4330] bg-[#251A13]/85 text-[#CBB89E] hover:text-[#FAF0DD]'
                   }`}
                 >
-                  <Square className="h-3 w-3" aria-hidden="true" />
-                  <span>平面</span>
+                  {isCastle ? (
+                    <Ghost className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Bird className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{WORLD_THEMES[worldTheme].layerLabels.spirits}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setPerspective3d(true)}
-                  aria-pressed={perspective3d}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                    perspective3d
-                      ? 'bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#26180C] font-semibold castle:from-[#C9A66B] castle:to-[#8B6A37] castle:text-[#150F1E]'
-                      : 'text-[#CBB89E] hover:text-[#FAF0DD] castle:text-[#AFA2C4] castle:hover:text-[#F0E8D8]'
-                  }`}
+              ) : null}
+
+              {!compareCurtain ? (
+                <div
+                  className="inline-flex rounded-lg border border-[#5B4330] bg-[#251A13]/85 p-0.5 castle:border-[#5D4C7A] castle:bg-[#140F20]/90"
+                  role="group"
+                  aria-label="切換首頁地圖角度"
                 >
-                  <Box className="h-3 w-3" aria-hidden="true" />
-                  <span>2.5D 立體</span>
-                </button>
-              </div>
-            ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setPerspective3d(false)}
+                    aria-pressed={!perspective3d}
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                      !perspective3d
+                        ? 'bg-[#F7EFE0] text-[#332419] castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                        : 'text-[#CBB89E] hover:text-[#FAF0DD] castle:text-[#AFA2C4] castle:hover:text-[#F0E8D8]'
+                    }`}
+                  >
+                    <Square className="h-3 w-3" aria-hidden="true" />
+                    <span>平面</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPerspective3d(true)}
+                    aria-pressed={perspective3d}
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                      perspective3d
+                        ? 'bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#26180C] font-semibold castle:from-[#C9A66B] castle:to-[#8B6A37] castle:text-[#150F1E]'
+                        : 'text-[#CBB89E] hover:text-[#FAF0DD] castle:text-[#AFA2C4] castle:hover:text-[#F0E8D8]'
+                    }`}
+                  >
+                    <Box className="h-3 w-3" aria-hidden="true" />
+                    <span>2.5D 立體</span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
 
           {/* Curtain Live Comparison Strip when comparing A vs B */}
@@ -432,10 +463,10 @@ export default function HomeAirJournal({
                 customCountyVisual={citizenVisualResolver}
                 hintText={
                   isCastle
-                    ? '滑鼠移至或點擊任一縣市與離島魔導紋章框，即時閱讀魔導手札'
+                    ? '滑鼠移至或點擊任一縣市與離島古墓石碑框，即時閱讀魔導手札'
                     : '滑鼠移至或點擊任一縣市與離島立體郵票卡，即時閱讀生活手札'
                 }
-                mapAriaLabel={`臺灣今日空氣手札${isCastle ? '惡魔城魔導古卷' : '立體紙雕'}地圖 (${activeModeMeta.label})`}
+                mapAriaLabel={`臺灣今日空氣手札${isCastle ? '惡靈風魔導古卷' : '立體紙雕'}地圖 (${activeModeMeta.label})`}
               />
             </div>
           ) : (
@@ -639,16 +670,50 @@ export default function HomeAirJournal({
                 ))}
               </div>
             )}
+
+            {isCastle ? (
+              <div
+                data-testid="home-spirit-legend-strip"
+                className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[11px] text-[#E6DEC8]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#6EE7B7] shadow-[0_0_6px_rgba(110,231,183,0.75)]" aria-hidden="true" />
+                  <strong className="font-medium text-[#9AF0CD]">可愛幽靈棲息</strong>
+                  <span className="text-[#BDB2CD]">（空氣清新）</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#E11D48] shadow-[0_0_6px_rgba(225,29,72,0.8)]" aria-hidden="true" />
+                  <strong className="font-medium text-[#FF9EAA]">惡靈盤踞警戒</strong>
+                  <span className="text-[#BDB2CD]">（空污嚴重）</span>
+                </span>
+              </div>
+            ) : (
+              <div
+                data-testid="home-spirit-legend-strip"
+                className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[11px] text-[#4E3D2E]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#5E9E6E] shadow-[0_0_5px_rgba(244,191,82,0.7)]" aria-hidden="true" />
+                  <strong className="font-medium text-[#2E5E42]">紙鶴滑翔</strong>
+                  <span className="text-[#6D5C4B]">（空氣清新）</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#8D7B68] shadow-[0_0_5px_rgba(141,123,104,0.5)]" aria-hidden="true" />
+                  <strong className="font-medium text-[#8C3B28]">霧霾紙雲</strong>
+                  <span className="text-[#6D5C4B]">（空污警戒）</span>
+                </span>
+              </div>
+            )}
           </section>
         </div>
 
         {/* RIGHT COLUMN: Archival Cardstock / Gothic Grimoire 「縣市生活手札卡」 */}
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 max-w-full space-y-4">
           {healthA && activeReading ? (
             <section
               data-testid="citizen-journal-card"
               aria-label={`${activeCounty} 今日空氣生活手札`}
-              className="desk-cardstock rounded-2xl p-5"
+              className="desk-cardstock max-w-full min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5"
             >
               {/* Card Header + County Switcher */}
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD1B8] pb-3.5 castle:border-[#3D3155]">
@@ -693,15 +758,15 @@ export default function HomeAirJournal({
               </div>
 
               {/* Hero Primary Citizen Metric + Side-by-Side AQHI & Cigarettes Badges */}
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1.15fr_0.85fr]">
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:grid-cols-1 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
                 {/* Primary Hero Score Block */}
-                <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#6D5C4B] castle:text-[#BEB2D1]">
                       今日好空氣分數
                     </span>
                     <span
-                      className="rounded-md px-2 py-0.5 text-[11px] font-bold"
+                      className="rounded-md px-2 py-0.5 text-[11px] font-bold whitespace-nowrap"
                       style={{
                         backgroundColor: getGoodAirScoreColor(
                           healthA.score,
@@ -772,16 +837,16 @@ export default function HomeAirJournal({
                 </div>
 
                 {/* Side-by-Side AQHI & Equivalent Cigarettes Mini Cards */}
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-1">
-                  <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2.5 castle:border-[#4A3C63] castle:bg-[#191426]">
-                    <div className="flex items-center justify-between text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
-                      <span>健康風險 AQHI</span>
+                <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-1">
+                  <div className="min-w-0 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2.5 castle:border-[#4A3C63] castle:bg-[#191426]">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+                      <span className="truncate">健康風險 AQHI</span>
                       <HeartPulse
-                        className="h-3.5 w-3.5 text-[#9A3412] castle:text-[#E56B7A]"
+                        className="h-3.5 w-3.5 shrink-0 text-[#9A3412] castle:text-[#E56B7A]"
                         aria-hidden="true"
                       />
                     </div>
-                    <div className="mt-1 flex items-baseline justify-between gap-1">
+                    <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                       <span className="font-mono text-xl font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
                         {healthA.aqhi.toFixed(1)}
                       </span>
@@ -794,15 +859,15 @@ export default function HomeAirJournal({
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2.5 castle:border-[#4A3C63] castle:bg-[#191426]">
-                    <div className="flex items-center justify-between text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
-                      <span>等效吸菸支數</span>
+                  <div className="min-w-0 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2.5 castle:border-[#4A3C63] castle:bg-[#191426]">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+                      <span className="truncate">等效吸菸支數</span>
                       <Cigarette
-                        className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878]"
+                        className="h-3.5 w-3.5 shrink-0 text-[#8C5E22] castle:text-[#D8B878]"
                         aria-hidden="true"
                       />
                     </div>
-                    <div className="mt-1 flex items-baseline justify-between gap-1">
+                    <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                       <span className="font-mono text-xl font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
                         {healthA.cigsPerDay.toFixed(1)}
                       </span>

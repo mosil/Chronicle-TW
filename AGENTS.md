@@ -13,9 +13,10 @@
   - `app/`：Next.js 路由進入點（`layout.tsx`、`page.tsx`、`globals.css`）
   - `components/`：所有互動 UI 元件（三主分頁、立體紙雕地圖、拉簾對比、任期對決、偵探面板、公式手札彈出視窗）
   - `hooks/`：共用 React Hooks
-  - `lib/`：純 TypeScript 邏輯（`types.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
-  - `public/data/`：靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`，未來新增 `events/`）
-  - `scripts/`：離線資料建置工具程式（`build-seed-data.mjs`、`build-terms-data.mjs`）
+  - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
+  - `public/data/`：靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`、`events/`）
+  - `scripts/`：離線資料建置與環境部歷年 CSV 清洗轉檔程式（`build-seed-data.mjs`、`build-terms-data.mjs`、`import-moenv-history.mjs`）
+  - `workers/air-cron/`：獨立純 Cloudflare Workers 定期排程子專案（含 `wrangler.toml.example`、`src/index.ts`；已於根目錄 `tsconfig.json` `exclude` 隔離，不影響 Next.js 建置）
   - `docs/spec/`：分階段與分主題之完整系統規格書
   - `.agents/skills/env-check/SKILL.md`：跨電腦安全透明環境檢查指南
 
@@ -31,7 +32,7 @@
    - 必須持續使用本機離線 `taiwan-atlas` + `d3-geo` + `topojson-client` + `roughjs` 繪製立體紙雕向量地圖。
    - **嚴禁**改用 Leaflet、Google Maps 圖磚底圖，亦不可於前端即時向外部網址抓取 TopoJSON。
 3. **保護已完成階段功能（變更前須確認）**：
-   - Step 1（立體紙雕地圖與雙模式比較器）、Step 2（首長任期對決與污染成因偵探）、Step 2.5（生活體感首頁、三主分頁與資料透明呈現）皆已完成並通過測試。
+   - 全階段功能（Step 1 立體紙雕地圖、Step 2 任期對決與成因偵探、Step 2.5 生活體感首頁、Step 3 純 Cloudflare 排程與歷史 CSV 轉檔、Step 4 雙世界觀主題與生態／靈體特效、Step 5 環團空污事件編年史、Step 5.5 歷年年度趨勢複合圖）皆已完成並通過測試。
    - **未經使用者明確同意，禁止擅自刪除、簡化或更動已完成階段的核心互動、視覺紙雕風格或既有網址參數相容性**。
 4. **雙軌授權與開源資安**：
    - 本專案原始碼採 **MIT License**；新增任何相依套件前須確認授權與 MIT 相容（MIT、ISC、Apache-2.0、BSD），禁止引入 GPL 套件。
@@ -53,7 +54,7 @@
 | 維護預設主題 A（復古木桌立體書紙雕） | `docs/spec/themes/01-papercraft.md` |
 | 設計或實作主題 B（惡魔城・死靈奇幻古堡） | `docs/spec/themes/02-castlevania.md` |
 | 檢視已完成之 Step 1 / Step 2 / Step 2.5 規格 | `docs/spec/steps/step-1-core-map.md`、`step-2-terms-detective.md`、`step-2.5-home-ux.md` |
-| 準備開發 Step 3（歷史 CSV 轉檔與 Firebase Functions 排程） | `docs/spec/steps/step-3-etl-firebase.md` |
-| 準備開發 Step 4（多世界觀主題引擎） | `docs/spec/steps/step-4-world-themes.md` |
-| 準備開發 Step 5（環團空污事件時間軸） | `docs/spec/steps/step-5-advocacy-events.md` |
+| 維運 Step 3（純 Cloudflare Workers 排程、R2 與歷年 CSV 轉檔） | `docs/spec/steps/step-3-etl-cloudflare.md` |
+| 維運 Step 4（多世界觀主題引擎與生態／靈體特效） | `docs/spec/steps/step-4-world-themes.md` |
+| 維運 Step 5 / Step 5.5（環團空污編年史與歷年年度趨勢複合圖） | `docs/spec/steps/step-5-advocacy-events.md`、`step-5.5-yearly-trends.md` |
 | 新電腦環境檢查與安全啟動 | `.agents/skills/env-check/SKILL.md` |

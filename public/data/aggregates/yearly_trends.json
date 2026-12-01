@@ -1,0 +1,3203 @@
+{
+  "schemaVersion": "1.0",
+  "dataMode": "seed",
+  "dataNotice": "目前為 2008–2026 擬真示範資料，正式上線將對接環境部歷年空氣品質監測站年報統計；資料結構支援往前擴充至 2006／1993 年並相容 PM2.5 缺值（null）。",
+  "generatedFrom": "MOENV Multi-Year 22-County Annual Trends Schema (Step 5.5)",
+  "defaultRangeStart": 2014,
+  "national": [
+    {
+      "year": 2008,
+      "pm25Avg": 28.2,
+      "o3Avg": 42.2,
+      "no2Avg": 15.9,
+      "aqiOver100Days": 99
+    },
+    {
+      "year": 2009,
+      "pm25Avg": 26.7,
+      "o3Avg": 43,
+      "no2Avg": 15.3,
+      "aqiOver100Days": 88
+    },
+    {
+      "year": 2010,
+      "pm25Avg": 25,
+      "o3Avg": 43.8,
+      "no2Avg": 14.7,
+      "aqiOver100Days": 76
+    },
+    {
+      "year": 2011,
+      "pm25Avg": 25.2,
+      "o3Avg": 44.6,
+      "no2Avg": 14.8,
+      "aqiOver100Days": 77
+    },
+    {
+      "year": 2012,
+      "pm25Avg": 22.8,
+      "o3Avg": 45,
+      "no2Avg": 13.9,
+      "aqiOver100Days": 61
+    },
+    {
+      "year": 2013,
+      "pm25Avg": 22.7,
+      "o3Avg": 45.8,
+      "no2Avg": 13.9,
+      "aqiOver100Days": 60
+    },
+    {
+      "year": 2014,
+      "pm25Avg": 22.4,
+      "o3Avg": 46.7,
+      "no2Avg": 13.8,
+      "aqiOver100Days": 59
+    },
+    {
+      "year": 2015,
+      "pm25Avg": 22.6,
+      "o3Avg": 50.4,
+      "no2Avg": 14.1,
+      "aqiOver100Days": 62
+    },
+    {
+      "year": 2016,
+      "pm25Avg": 20.5,
+      "o3Avg": 48,
+      "no2Avg": 13.2,
+      "aqiOver100Days": 48
+    },
+    {
+      "year": 2017,
+      "pm25Avg": 20.4,
+      "o3Avg": 47,
+      "no2Avg": 12.9,
+      "aqiOver100Days": 47
+    },
+    {
+      "year": 2018,
+      "pm25Avg": 18.4,
+      "o3Avg": 45.1,
+      "no2Avg": 11.9,
+      "aqiOver100Days": 35
+    },
+    {
+      "year": 2019,
+      "pm25Avg": 17.6,
+      "o3Avg": 53.7,
+      "no2Avg": 12,
+      "aqiOver100Days": 36
+    },
+    {
+      "year": 2020,
+      "pm25Avg": 15.7,
+      "o3Avg": 49.6,
+      "no2Avg": 11,
+      "aqiOver100Days": 24
+    },
+    {
+      "year": 2021,
+      "pm25Avg": 16.6,
+      "o3Avg": 50.1,
+      "no2Avg": 11.2,
+      "aqiOver100Days": 28
+    },
+    {
+      "year": 2022,
+      "pm25Avg": 14.1,
+      "o3Avg": 46.2,
+      "no2Avg": 10,
+      "aqiOver100Days": 15
+    },
+    {
+      "year": 2023,
+      "pm25Avg": 15,
+      "o3Avg": 54.4,
+      "no2Avg": 10.5,
+      "aqiOver100Days": 25
+    },
+    {
+      "year": 2024,
+      "pm25Avg": 13.4,
+      "o3Avg": 52.2,
+      "no2Avg": 9.7,
+      "aqiOver100Days": 17
+    },
+    {
+      "year": 2025,
+      "pm25Avg": 12.6,
+      "o3Avg": 50,
+      "no2Avg": 9.2,
+      "aqiOver100Days": 12
+    },
+    {
+      "year": 2026,
+      "pm25Avg": 11.9,
+      "o3Avg": 47.8,
+      "no2Avg": 8.7,
+      "aqiOver100Days": 7,
+      "isPartialYear": true
+    }
+  ],
+  "counties": {
+    "基隆市": {
+      "zone": "north",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 20.1,
+          "o3Avg": 39.1,
+          "no2Avg": 17.3,
+          "aqiOver100Days": 30
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 19.3,
+          "o3Avg": 39.8,
+          "no2Avg": 16.7,
+          "aqiOver100Days": 26
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 17.6,
+          "o3Avg": 40.6,
+          "no2Avg": 16.1,
+          "aqiOver100Days": 19
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 18.1,
+          "o3Avg": 41.3,
+          "no2Avg": 16.1,
+          "aqiOver100Days": 21
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 15.8,
+          "o3Avg": 41.7,
+          "no2Avg": 15.2,
+          "aqiOver100Days": 12
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 16.6,
+          "o3Avg": 42.4,
+          "no2Avg": 15.1,
+          "aqiOver100Days": 15
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 15.9,
+          "o3Avg": 43.2,
+          "no2Avg": 15,
+          "aqiOver100Days": 12
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 16.1,
+          "o3Avg": 46.6,
+          "no2Avg": 15.3,
+          "aqiOver100Days": 13
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 14.3,
+          "o3Avg": 44.4,
+          "no2Avg": 14.3,
+          "aqiOver100Days": 7
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 14.4,
+          "o3Avg": 43.6,
+          "no2Avg": 14,
+          "aqiOver100Days": 7
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 13.3,
+          "o3Avg": 41.8,
+          "no2Avg": 12.9,
+          "aqiOver100Days": 4
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 12.2,
+          "o3Avg": 49.7,
+          "no2Avg": 12.8,
+          "aqiOver100Days": 3
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 11,
+          "o3Avg": 46,
+          "no2Avg": 11.7,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 11.9,
+          "o3Avg": 46.4,
+          "no2Avg": 12,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 9.8,
+          "o3Avg": 42.8,
+          "no2Avg": 10.7,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 10.6,
+          "o3Avg": 50.3,
+          "no2Avg": 11.2,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 9.3,
+          "o3Avg": 48.3,
+          "no2Avg": 10.4,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 8.9,
+          "o3Avg": 46.2,
+          "no2Avg": 9.8,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 8.4,
+          "o3Avg": 44.2,
+          "no2Avg": 9.3,
+          "aqiOver100Days": 0,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "臺北市": {
+      "zone": "north",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 23.4,
+          "o3Avg": 40,
+          "no2Avg": 24.4,
+          "aqiOver100Days": 47
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 22.4,
+          "o3Avg": 40.7,
+          "no2Avg": 23.5,
+          "aqiOver100Days": 42
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 21.5,
+          "o3Avg": 41.5,
+          "no2Avg": 22.6,
+          "aqiOver100Days": 37
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 21,
+          "o3Avg": 42.3,
+          "no2Avg": 22.7,
+          "aqiOver100Days": 35
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 19.3,
+          "o3Avg": 42.6,
+          "no2Avg": 21.3,
+          "aqiOver100Days": 26
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 19.7,
+          "o3Avg": 43.4,
+          "no2Avg": 21.3,
+          "aqiOver100Days": 28
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 18.8,
+          "o3Avg": 44.2,
+          "no2Avg": 21.1,
+          "aqiOver100Days": 24
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 19.1,
+          "o3Avg": 47.7,
+          "no2Avg": 21.6,
+          "aqiOver100Days": 26
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 17,
+          "o3Avg": 45.4,
+          "no2Avg": 20.1,
+          "aqiOver100Days": 17
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 17.6,
+          "o3Avg": 44.5,
+          "no2Avg": 19.7,
+          "aqiOver100Days": 19
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 15.4,
+          "o3Avg": 42.7,
+          "no2Avg": 18.2,
+          "aqiOver100Days": 11
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 14.9,
+          "o3Avg": 50.8,
+          "no2Avg": 18.1,
+          "aqiOver100Days": 11
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 12.8,
+          "o3Avg": 47,
+          "no2Avg": 16.6,
+          "aqiOver100Days": 3
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 13.8,
+          "o3Avg": 47.4,
+          "no2Avg": 16.9,
+          "aqiOver100Days": 6
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 11.9,
+          "o3Avg": 43.7,
+          "no2Avg": 15.1,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 12.2,
+          "o3Avg": 51.4,
+          "no2Avg": 15.6,
+          "aqiOver100Days": 5
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 11.3,
+          "o3Avg": 49.3,
+          "no2Avg": 14.5,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 10.8,
+          "o3Avg": 47.2,
+          "no2Avg": 13.7,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 9.8,
+          "o3Avg": 45.1,
+          "no2Avg": 13,
+          "aqiOver100Days": 0,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "新北市": {
+      "zone": "north",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 25,
+          "o3Avg": 40.9,
+          "no2Avg": 23.4,
+          "aqiOver100Days": 56
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 24,
+          "o3Avg": 41.6,
+          "no2Avg": 22.5,
+          "aqiOver100Days": 51
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 21.8,
+          "o3Avg": 42.4,
+          "no2Avg": 21.7,
+          "aqiOver100Days": 39
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 22.4,
+          "o3Avg": 43.2,
+          "no2Avg": 21.8,
+          "aqiOver100Days": 42
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 20.2,
+          "o3Avg": 43.6,
+          "no2Avg": 20.5,
+          "aqiOver100Days": 31
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 20.6,
+          "o3Avg": 44.4,
+          "no2Avg": 20.5,
+          "aqiOver100Days": 33
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 19.7,
+          "o3Avg": 45.2,
+          "no2Avg": 20.3,
+          "aqiOver100Days": 28
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 20,
+          "o3Avg": 48.8,
+          "no2Avg": 20.7,
+          "aqiOver100Days": 30
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 17.8,
+          "o3Avg": 46.5,
+          "no2Avg": 19.4,
+          "aqiOver100Days": 20
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 17.9,
+          "o3Avg": 45.5,
+          "no2Avg": 18.9,
+          "aqiOver100Days": 20
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 16.5,
+          "o3Avg": 43.7,
+          "no2Avg": 17.5,
+          "aqiOver100Days": 15
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 15.2,
+          "o3Avg": 51.9,
+          "no2Avg": 17.4,
+          "aqiOver100Days": 13
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 13.7,
+          "o3Avg": 48,
+          "no2Avg": 15.9,
+          "aqiOver100Days": 5
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 14.9,
+          "o3Avg": 48.5,
+          "no2Avg": 16.2,
+          "aqiOver100Days": 9
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 12.2,
+          "o3Avg": 44.7,
+          "no2Avg": 14.5,
+          "aqiOver100Days": 2
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 13.3,
+          "o3Avg": 52.5,
+          "no2Avg": 15,
+          "aqiOver100Days": 8
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 11.6,
+          "o3Avg": 50.3,
+          "no2Avg": 13.9,
+          "aqiOver100Days": 2
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 11.1,
+          "o3Avg": 48.2,
+          "no2Avg": 13.2,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 10.6,
+          "o3Avg": 46.1,
+          "no2Avg": 12.5,
+          "aqiOver100Days": 0,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "桃園市": {
+      "zone": "north",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 26.5,
+          "o3Avg": 40.9,
+          "no2Avg": 22.5,
+          "aqiOver100Days": 65
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 25.5,
+          "o3Avg": 41.6,
+          "no2Avg": 21.6,
+          "aqiOver100Days": 59
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 24.4,
+          "o3Avg": 42.4,
+          "no2Avg": 20.8,
+          "aqiOver100Days": 53
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 23.8,
+          "o3Avg": 43.2,
+          "no2Avg": 20.9,
+          "aqiOver100Days": 50
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 22,
+          "o3Avg": 43.6,
+          "no2Avg": 19.7,
+          "aqiOver100Days": 40
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 21.3,
+          "o3Avg": 44.4,
+          "no2Avg": 19.6,
+          "aqiOver100Days": 36
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 21.4,
+          "o3Avg": 45.2,
+          "no2Avg": 19.5,
+          "aqiOver100Days": 37
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 21.8,
+          "o3Avg": 48.8,
+          "no2Avg": 19.9,
+          "aqiOver100Days": 39
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 19.3,
+          "o3Avg": 46.5,
+          "no2Avg": 18.6,
+          "aqiOver100Days": 26
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 19.5,
+          "o3Avg": 45.5,
+          "no2Avg": 18.2,
+          "aqiOver100Days": 27
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 17.9,
+          "o3Avg": 43.7,
+          "no2Avg": 16.8,
+          "aqiOver100Days": 20
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 16.9,
+          "o3Avg": 51.9,
+          "no2Avg": 17,
+          "aqiOver100Days": 20
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 15.3,
+          "o3Avg": 48,
+          "no2Avg": 15.6,
+          "aqiOver100Days": 10
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 15.7,
+          "o3Avg": 48.5,
+          "no2Avg": 15.9,
+          "aqiOver100Days": 12
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 13.6,
+          "o3Avg": 44.7,
+          "no2Avg": 14.2,
+          "aqiOver100Days": 5
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 14.9,
+          "o3Avg": 53.6,
+          "no2Avg": 14.8,
+          "aqiOver100Days": 14
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 13,
+          "o3Avg": 51.3,
+          "no2Avg": 13.7,
+          "aqiOver100Days": 6
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 12.4,
+          "o3Avg": 49.2,
+          "no2Avg": 13,
+          "aqiOver100Days": 3
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 11.8,
+          "o3Avg": 47,
+          "no2Avg": 12.3,
+          "aqiOver100Days": 1,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "宜蘭縣": {
+      "zone": "north",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 16.9,
+          "o3Avg": 36.4,
+          "no2Avg": 10.5,
+          "aqiOver100Days": 16
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 16.3,
+          "o3Avg": 37.1,
+          "no2Avg": 10.1,
+          "aqiOver100Days": 14
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 14.8,
+          "o3Avg": 37.8,
+          "no2Avg": 9.7,
+          "aqiOver100Days": 9
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 14.9,
+          "o3Avg": 38.5,
+          "no2Avg": 9.8,
+          "aqiOver100Days": 9
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 13.7,
+          "o3Avg": 38.8,
+          "no2Avg": 9.2,
+          "aqiOver100Days": 5
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 14,
+          "o3Avg": 39.5,
+          "no2Avg": 9.2,
+          "aqiOver100Days": 6
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 13.3,
+          "o3Avg": 40.3,
+          "no2Avg": 9.1,
+          "aqiOver100Days": 4
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 13.6,
+          "o3Avg": 43.5,
+          "no2Avg": 9.3,
+          "aqiOver100Days": 5
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 12.7,
+          "o3Avg": 41.4,
+          "no2Avg": 8.7,
+          "aqiOver100Days": 3
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 12.2,
+          "o3Avg": 40.6,
+          "no2Avg": 8.5,
+          "aqiOver100Days": 2
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 11.2,
+          "o3Avg": 38.9,
+          "no2Avg": 7.9,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 10.8,
+          "o3Avg": 45.4,
+          "no2Avg": 8,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 9.7,
+          "o3Avg": 42,
+          "no2Avg": 7.3,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 10.6,
+          "o3Avg": 42.4,
+          "no2Avg": 7.5,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 8.7,
+          "o3Avg": 39.1,
+          "no2Avg": 6.7,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 9.6,
+          "o3Avg": 46.1,
+          "no2Avg": 7.2,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 8.9,
+          "o3Avg": 44.2,
+          "no2Avg": 6.7,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 8,
+          "o3Avg": 42.3,
+          "no2Avg": 6.3,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 7.7,
+          "o3Avg": 40.4,
+          "no2Avg": 6,
+          "aqiOver100Days": 0,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "新竹市": {
+      "zone": "chumiao",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 25.1,
+          "o3Avg": 41.8,
+          "no2Avg": 18.4,
+          "aqiOver100Days": 60
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 22.9,
+          "o3Avg": 42.5,
+          "no2Avg": 17.7,
+          "aqiOver100Days": 47
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 22.5,
+          "o3Avg": 43.3,
+          "no2Avg": 17.1,
+          "aqiOver100Days": 45
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 22,
+          "o3Avg": 44.1,
+          "no2Avg": 17.1,
+          "aqiOver100Days": 42
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 20.3,
+          "o3Avg": 44.5,
+          "no2Avg": 16.1,
+          "aqiOver100Days": 33
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 19.6,
+          "o3Avg": 45.3,
+          "no2Avg": 16.1,
+          "aqiOver100Days": 30
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 19.8,
+          "o3Avg": 46.2,
+          "no2Avg": 16,
+          "aqiOver100Days": 31
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 20.1,
+          "o3Avg": 49.8,
+          "no2Avg": 16.3,
+          "aqiOver100Days": 33
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 17.8,
+          "o3Avg": 47.5,
+          "no2Avg": 15.2,
+          "aqiOver100Days": 21
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 18,
+          "o3Avg": 46.5,
+          "no2Avg": 14.9,
+          "aqiOver100Days": 22
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 16.5,
+          "o3Avg": 44.6,
+          "no2Avg": 13.8,
+          "aqiOver100Days": 16
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 15.5,
+          "o3Avg": 53,
+          "no2Avg": 13.9,
+          "aqiOver100Days": 17
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 14,
+          "o3Avg": 49,
+          "no2Avg": 12.7,
+          "aqiOver100Days": 7
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 14.5,
+          "o3Avg": 49.5,
+          "no2Avg": 13,
+          "aqiOver100Days": 9
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 12.5,
+          "o3Avg": 45.6,
+          "no2Avg": 11.6,
+          "aqiOver100Days": 3
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 13.8,
+          "o3Avg": 53.6,
+          "no2Avg": 12.1,
+          "aqiOver100Days": 12
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 12,
+          "o3Avg": 51.3,
+          "no2Avg": 11.2,
+          "aqiOver100Days": 5
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 11.5,
+          "o3Avg": 49.2,
+          "no2Avg": 10.7,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 11,
+          "o3Avg": 47,
+          "no2Avg": 10.1,
+          "aqiOver100Days": 0,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "新竹縣": {
+      "zone": "chumiao",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 26.2,
+          "o3Avg": 42.7,
+          "no2Avg": 17,
+          "aqiOver100Days": 67
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 25.1,
+          "o3Avg": 43.5,
+          "no2Avg": 16.3,
+          "aqiOver100Days": 60
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 22.9,
+          "o3Avg": 44.3,
+          "no2Avg": 15.7,
+          "aqiOver100Days": 47
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 23.5,
+          "o3Avg": 45.1,
+          "no2Avg": 15.8,
+          "aqiOver100Days": 51
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 20.6,
+          "o3Avg": 45.5,
+          "no2Avg": 14.8,
+          "aqiOver100Days": 35
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 21,
+          "o3Avg": 46.3,
+          "no2Avg": 14.8,
+          "aqiOver100Days": 37
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 21.1,
+          "o3Avg": 47.1,
+          "no2Avg": 14.7,
+          "aqiOver100Days": 37
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 20.4,
+          "o3Avg": 50.9,
+          "no2Avg": 15,
+          "aqiOver100Days": 36
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 19,
+          "o3Avg": 48.5,
+          "no2Avg": 14,
+          "aqiOver100Days": 27
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 18.8,
+          "o3Avg": 47.5,
+          "no2Avg": 13.7,
+          "aqiOver100Days": 26
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 17.3,
+          "o3Avg": 45.6,
+          "no2Avg": 12.7,
+          "aqiOver100Days": 19
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 16.3,
+          "o3Avg": 54.1,
+          "no2Avg": 13,
+          "aqiOver100Days": 21
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 14.7,
+          "o3Avg": 50,
+          "no2Avg": 11.9,
+          "aqiOver100Days": 11
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 16,
+          "o3Avg": 50.5,
+          "no2Avg": 12.2,
+          "aqiOver100Days": 16
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 13.1,
+          "o3Avg": 46.5,
+          "no2Avg": 10.9,
+          "aqiOver100Days": 5
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 14.3,
+          "o3Avg": 54.6,
+          "no2Avg": 11.4,
+          "aqiOver100Days": 15
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 12.5,
+          "o3Avg": 52.4,
+          "no2Avg": 10.6,
+          "aqiOver100Days": 7
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 12,
+          "o3Avg": 50.2,
+          "no2Avg": 10,
+          "aqiOver100Days": 3
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 11.4,
+          "o3Avg": 48,
+          "no2Avg": 9.5,
+          "aqiOver100Days": 1,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "苗栗縣": {
+      "zone": "chumiao",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 27.8,
+          "o3Avg": 43.5,
+          "no2Avg": 15,
+          "aqiOver100Days": 77
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 26.7,
+          "o3Avg": 44.4,
+          "no2Avg": 14.5,
+          "aqiOver100Days": 70
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 24.3,
+          "o3Avg": 45.2,
+          "no2Avg": 14,
+          "aqiOver100Days": 55
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 25,
+          "o3Avg": 46,
+          "no2Avg": 14,
+          "aqiOver100Days": 59
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 23,
+          "o3Avg": 46.4,
+          "no2Avg": 13.2,
+          "aqiOver100Days": 48
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 22.3,
+          "o3Avg": 47.3,
+          "no2Avg": 13.2,
+          "aqiOver100Days": 44
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 22.4,
+          "o3Avg": 48.1,
+          "no2Avg": 13.1,
+          "aqiOver100Days": 44
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 22.8,
+          "o3Avg": 51.9,
+          "no2Avg": 13.3,
+          "aqiOver100Days": 50
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 20.2,
+          "o3Avg": 49.5,
+          "no2Avg": 12.4,
+          "aqiOver100Days": 33
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 20.4,
+          "o3Avg": 48.5,
+          "no2Avg": 12.2,
+          "aqiOver100Days": 34
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 17.8,
+          "o3Avg": 46.5,
+          "no2Avg": 11.3,
+          "aqiOver100Days": 21
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 17.8,
+          "o3Avg": 55.1,
+          "no2Avg": 11.6,
+          "aqiOver100Days": 28
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 16.1,
+          "o3Avg": 51,
+          "no2Avg": 10.6,
+          "aqiOver100Days": 17
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 16.5,
+          "o3Avg": 51.5,
+          "no2Avg": 10.8,
+          "aqiOver100Days": 19
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 14.3,
+          "o3Avg": 47.5,
+          "no2Avg": 9.6,
+          "aqiOver100Days": 8
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 15.2,
+          "o3Avg": 55.7,
+          "no2Avg": 10.1,
+          "aqiOver100Days": 19
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 14,
+          "o3Avg": 53.4,
+          "no2Avg": 9.4,
+          "aqiOver100Days": 12
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 12.7,
+          "o3Avg": 51.1,
+          "no2Avg": 8.9,
+          "aqiOver100Days": 6
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 12.1,
+          "o3Avg": 48.9,
+          "no2Avg": 8.4,
+          "aqiOver100Days": 2,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "臺中市": {
+      "zone": "central",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 30.8,
+          "o3Avg": 42.7,
+          "no2Avg": 21.3,
+          "aqiOver100Days": 116
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 29.6,
+          "o3Avg": 43.5,
+          "no2Avg": 20.5,
+          "aqiOver100Days": 106
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 28.3,
+          "o3Avg": 44.3,
+          "no2Avg": 19.7,
+          "aqiOver100Days": 96
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 27.7,
+          "o3Avg": 45.1,
+          "no2Avg": 19.8,
+          "aqiOver100Days": 91
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 25.5,
+          "o3Avg": 45.5,
+          "no2Avg": 18.6,
+          "aqiOver100Days": 75
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 24.7,
+          "o3Avg": 46.3,
+          "no2Avg": 18.6,
+          "aqiOver100Days": 70
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 24.8,
+          "o3Avg": 47.1,
+          "no2Avg": 18.4,
+          "aqiOver100Days": 70
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 25.3,
+          "o3Avg": 50.9,
+          "no2Avg": 18.8,
+          "aqiOver100Days": 76
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 22.4,
+          "o3Avg": 48.5,
+          "no2Avg": 17.6,
+          "aqiOver100Days": 54
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 22.6,
+          "o3Avg": 47.5,
+          "no2Avg": 17.2,
+          "aqiOver100Days": 56
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 20.8,
+          "o3Avg": 45.6,
+          "no2Avg": 15.9,
+          "aqiOver100Days": 44
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 18.8,
+          "o3Avg": 55.1,
+          "no2Avg": 15.7,
+          "aqiOver100Days": 40
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 17,
+          "o3Avg": 51,
+          "no2Avg": 14.3,
+          "aqiOver100Days": 26
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 17.5,
+          "o3Avg": 51.5,
+          "no2Avg": 14.7,
+          "aqiOver100Days": 29
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 15.1,
+          "o3Avg": 47.5,
+          "no2Avg": 13.1,
+          "aqiOver100Days": 15
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 15.6,
+          "o3Avg": 55.7,
+          "no2Avg": 13.3,
+          "aqiOver100Days": 25
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 13.7,
+          "o3Avg": 53.4,
+          "no2Avg": 12.3,
+          "aqiOver100Days": 15
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 13,
+          "o3Avg": 51.1,
+          "no2Avg": 11.7,
+          "aqiOver100Days": 10
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 12.2,
+          "o3Avg": 48.9,
+          "no2Avg": 11.1,
+          "aqiOver100Days": 4,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "彰化縣": {
+      "zone": "central",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 33.8,
+          "o3Avg": 43.5,
+          "no2Avg": 17.7,
+          "aqiOver100Days": 141
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 30.8,
+          "o3Avg": 44.4,
+          "no2Avg": 17,
+          "aqiOver100Days": 116
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 29.5,
+          "o3Avg": 45.2,
+          "no2Avg": 16.4,
+          "aqiOver100Days": 105
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 30.4,
+          "o3Avg": 46,
+          "no2Avg": 16.5,
+          "aqiOver100Days": 112
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 26.6,
+          "o3Avg": 46.4,
+          "no2Avg": 15.5,
+          "aqiOver100Days": 83
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 27.1,
+          "o3Avg": 47.3,
+          "no2Avg": 15.5,
+          "aqiOver100Days": 87
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 25.9,
+          "o3Avg": 48.1,
+          "no2Avg": 15.3,
+          "aqiOver100Days": 78
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 26.3,
+          "o3Avg": 51.9,
+          "no2Avg": 15.7,
+          "aqiOver100Days": 84
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 24.6,
+          "o3Avg": 49.5,
+          "no2Avg": 14.6,
+          "aqiOver100Days": 69
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 23.6,
+          "o3Avg": 48.5,
+          "no2Avg": 14.3,
+          "aqiOver100Days": 62
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 21.7,
+          "o3Avg": 46.5,
+          "no2Avg": 13.2,
+          "aqiOver100Days": 50
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 20.5,
+          "o3Avg": 55.1,
+          "no2Avg": 13.2,
+          "aqiOver100Days": 50
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 18.5,
+          "o3Avg": 51,
+          "no2Avg": 12.1,
+          "aqiOver100Days": 34
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 19.1,
+          "o3Avg": 51.5,
+          "no2Avg": 12.4,
+          "aqiOver100Days": 38
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 16.5,
+          "o3Avg": 47.5,
+          "no2Avg": 11,
+          "aqiOver100Days": 21
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 17.2,
+          "o3Avg": 56.8,
+          "no2Avg": 11.5,
+          "aqiOver100Days": 34
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 15.1,
+          "o3Avg": 54.4,
+          "no2Avg": 10.7,
+          "aqiOver100Days": 21
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 14.4,
+          "o3Avg": 52.1,
+          "no2Avg": 10.1,
+          "aqiOver100Days": 16
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 13,
+          "o3Avg": 49.8,
+          "no2Avg": 9.6,
+          "aqiOver100Days": 7,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "南投縣": {
+      "zone": "central",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 32.2,
+          "o3Avg": 45.3,
+          "no2Avg": 13.4,
+          "aqiOver100Days": 127
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 30.2,
+          "o3Avg": 46.2,
+          "no2Avg": 12.9,
+          "aqiOver100Days": 111
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 29,
+          "o3Avg": 47,
+          "no2Avg": 12.4,
+          "aqiOver100Days": 101
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 28.3,
+          "o3Avg": 47.9,
+          "no2Avg": 12.5,
+          "aqiOver100Days": 96
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 26.1,
+          "o3Avg": 48.3,
+          "no2Avg": 11.7,
+          "aqiOver100Days": 79
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 26.5,
+          "o3Avg": 49.2,
+          "no2Avg": 11.7,
+          "aqiOver100Days": 83
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 25.4,
+          "o3Avg": 50.1,
+          "no2Avg": 11.6,
+          "aqiOver100Days": 76
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 25.8,
+          "o3Avg": 54.1,
+          "no2Avg": 11.8,
+          "aqiOver100Days": 83
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 24.1,
+          "o3Avg": 51.5,
+          "no2Avg": 11.1,
+          "aqiOver100Days": 68
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 23.1,
+          "o3Avg": 50.5,
+          "no2Avg": 10.8,
+          "aqiOver100Days": 61
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 21.2,
+          "o3Avg": 48.4,
+          "no2Avg": 10,
+          "aqiOver100Days": 47
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 19.8,
+          "o3Avg": 57.3,
+          "no2Avg": 10.3,
+          "aqiOver100Days": 48
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 17.9,
+          "o3Avg": 53,
+          "no2Avg": 9.4,
+          "aqiOver100Days": 33
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 19.4,
+          "o3Avg": 53.5,
+          "no2Avg": 9.6,
+          "aqiOver100Days": 41
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 16,
+          "o3Avg": 49.3,
+          "no2Avg": 8.6,
+          "aqiOver100Days": 19
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 17.3,
+          "o3Avg": 58.9,
+          "no2Avg": 9.1,
+          "aqiOver100Days": 37
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 15.9,
+          "o3Avg": 56.5,
+          "no2Avg": 8.4,
+          "aqiOver100Days": 27
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 14.4,
+          "o3Avg": 54.1,
+          "no2Avg": 8,
+          "aqiOver100Days": 18
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 13.8,
+          "o3Avg": 51.7,
+          "no2Avg": 7.6,
+          "aqiOver100Days": 12,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "雲林縣": {
+      "zone": "yunchianan",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 36.6,
+          "o3Avg": 44.4,
+          "no2Avg": 15.3,
+          "aqiOver100Days": 178
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 35.1,
+          "o3Avg": 45.3,
+          "no2Avg": 14.7,
+          "aqiOver100Days": 163
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 32,
+          "o3Avg": 46.1,
+          "no2Avg": 14.2,
+          "aqiOver100Days": 135
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 32.9,
+          "o3Avg": 47,
+          "no2Avg": 14.2,
+          "aqiOver100Days": 143
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 30.3,
+          "o3Avg": 47.3,
+          "no2Avg": 13.4,
+          "aqiOver100Days": 120
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 29.3,
+          "o3Avg": 48.2,
+          "no2Avg": 13.4,
+          "aqiOver100Days": 112
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 28.8,
+          "o3Avg": 49.1,
+          "no2Avg": 13.3,
+          "aqiOver100Days": 108
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 29.3,
+          "o3Avg": 53,
+          "no2Avg": 13.5,
+          "aqiOver100Days": 116
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 27.4,
+          "o3Avg": 50.5,
+          "no2Avg": 12.6,
+          "aqiOver100Days": 98
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 26.2,
+          "o3Avg": 49.5,
+          "no2Avg": 12.4,
+          "aqiOver100Days": 87
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 24.1,
+          "o3Avg": 47.5,
+          "no2Avg": 11.4,
+          "aqiOver100Days": 71
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 22.6,
+          "o3Avg": 56.2,
+          "no2Avg": 11.7,
+          "aqiOver100Days": 69
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 20.4,
+          "o3Avg": 52,
+          "no2Avg": 10.7,
+          "aqiOver100Days": 50
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 22.1,
+          "o3Avg": 52.5,
+          "no2Avg": 10.9,
+          "aqiOver100Days": 61
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 18.2,
+          "o3Avg": 48.4,
+          "no2Avg": 9.7,
+          "aqiOver100Days": 33
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 19.5,
+          "o3Avg": 57.8,
+          "no2Avg": 10.2,
+          "aqiOver100Days": 51
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 17.9,
+          "o3Avg": 55.4,
+          "no2Avg": 9.5,
+          "aqiOver100Days": 39
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 16.3,
+          "o3Avg": 53.1,
+          "no2Avg": 9,
+          "aqiOver100Days": 28
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 15.5,
+          "o3Avg": 50.8,
+          "no2Avg": 8.5,
+          "aqiOver100Days": 20,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "嘉義市": {
+      "zone": "yunchianan",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 37.4,
+          "o3Avg": 45.3,
+          "no2Avg": 17.2,
+          "aqiOver100Days": 185
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 35.8,
+          "o3Avg": 46.2,
+          "no2Avg": 16.6,
+          "aqiOver100Days": 170
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 32.7,
+          "o3Avg": 47,
+          "no2Avg": 15.9,
+          "aqiOver100Days": 141
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 33.6,
+          "o3Avg": 47.9,
+          "no2Avg": 16,
+          "aqiOver100Days": 149
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 30.9,
+          "o3Avg": 48.3,
+          "no2Avg": 15.1,
+          "aqiOver100Days": 125
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 29.9,
+          "o3Avg": 49.2,
+          "no2Avg": 15,
+          "aqiOver100Days": 117
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 30.1,
+          "o3Avg": 50.1,
+          "no2Avg": 14.9,
+          "aqiOver100Days": 120
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 30.6,
+          "o3Avg": 54.1,
+          "no2Avg": 15.2,
+          "aqiOver100Days": 129
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 27.2,
+          "o3Avg": 51.5,
+          "no2Avg": 14.2,
+          "aqiOver100Days": 98
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 27.4,
+          "o3Avg": 50.5,
+          "no2Avg": 13.9,
+          "aqiOver100Days": 98
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 24,
+          "o3Avg": 48.4,
+          "no2Avg": 12.9,
+          "aqiOver100Days": 70
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 23.5,
+          "o3Avg": 58.4,
+          "no2Avg": 12.8,
+          "aqiOver100Days": 78
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 21.3,
+          "o3Avg": 54,
+          "no2Avg": 11.7,
+          "aqiOver100Days": 58
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 21.9,
+          "o3Avg": 54.5,
+          "no2Avg": 12,
+          "aqiOver100Days": 62
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 18.9,
+          "o3Avg": 50.3,
+          "no2Avg": 10.7,
+          "aqiOver100Days": 39
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 19.5,
+          "o3Avg": 58.9,
+          "no2Avg": 11.2,
+          "aqiOver100Days": 52
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 18,
+          "o3Avg": 56.5,
+          "no2Avg": 10.4,
+          "aqiOver100Days": 41
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 16.3,
+          "o3Avg": 54.1,
+          "no2Avg": 9.8,
+          "aqiOver100Days": 29
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 15.6,
+          "o3Avg": 51.7,
+          "no2Avg": 9.3,
+          "aqiOver100Days": 21,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "嘉義縣": {
+      "zone": "yunchianan",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 35.4,
+          "o3Avg": 44.4,
+          "no2Avg": 13.6,
+          "aqiOver100Days": 166
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 33.9,
+          "o3Avg": 45.3,
+          "no2Avg": 13.1,
+          "aqiOver100Days": 152
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 32.5,
+          "o3Avg": 46.1,
+          "no2Avg": 12.6,
+          "aqiOver100Days": 139
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 31.8,
+          "o3Avg": 47,
+          "no2Avg": 12.7,
+          "aqiOver100Days": 133
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 29.3,
+          "o3Avg": 47.3,
+          "no2Avg": 11.9,
+          "aqiOver100Days": 112
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 28.3,
+          "o3Avg": 48.2,
+          "no2Avg": 11.9,
+          "aqiOver100Days": 103
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 28.5,
+          "o3Avg": 49.1,
+          "no2Avg": 11.8,
+          "aqiOver100Days": 105
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 29,
+          "o3Avg": 53,
+          "no2Avg": 12.1,
+          "aqiOver100Days": 114
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 25.7,
+          "o3Avg": 50.5,
+          "no2Avg": 11.3,
+          "aqiOver100Days": 85
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 26,
+          "o3Avg": 49.5,
+          "no2Avg": 11,
+          "aqiOver100Days": 86
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 23.9,
+          "o3Avg": 47.5,
+          "no2Avg": 10.2,
+          "aqiOver100Days": 70
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 22.2,
+          "o3Avg": 57.3,
+          "no2Avg": 10.4,
+          "aqiOver100Days": 68
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 20.1,
+          "o3Avg": 53,
+          "no2Avg": 9.5,
+          "aqiOver100Days": 49
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 20.7,
+          "o3Avg": 53.5,
+          "no2Avg": 9.7,
+          "aqiOver100Days": 53
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 17.9,
+          "o3Avg": 49.3,
+          "no2Avg": 8.7,
+          "aqiOver100Days": 32
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 19,
+          "o3Avg": 57.8,
+          "no2Avg": 9.2,
+          "aqiOver100Days": 48
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 16.6,
+          "o3Avg": 55.4,
+          "no2Avg": 8.5,
+          "aqiOver100Days": 32
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 15.9,
+          "o3Avg": 53.1,
+          "no2Avg": 8.1,
+          "aqiOver100Days": 26
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 15.1,
+          "o3Avg": 50.8,
+          "no2Avg": 7.7,
+          "aqiOver100Days": 18,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "臺南市": {
+      "zone": "yunchianan",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 35,
+          "o3Avg": 46.2,
+          "no2Avg": 18.6,
+          "aqiOver100Days": 162
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 33.5,
+          "o3Avg": 47.1,
+          "no2Avg": 17.9,
+          "aqiOver100Days": 148
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 30.5,
+          "o3Avg": 48,
+          "no2Avg": 17.3,
+          "aqiOver100Days": 122
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 31.4,
+          "o3Avg": 48.8,
+          "no2Avg": 17.4,
+          "aqiOver100Days": 130
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 28.9,
+          "o3Avg": 49.2,
+          "no2Avg": 16.3,
+          "aqiOver100Days": 109
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 28,
+          "o3Avg": 50.1,
+          "no2Avg": 16.3,
+          "aqiOver100Days": 102
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 28.2,
+          "o3Avg": 51.1,
+          "no2Avg": 16.2,
+          "aqiOver100Days": 105
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 28.6,
+          "o3Avg": 55.1,
+          "no2Avg": 16.5,
+          "aqiOver100Days": 113
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 25.4,
+          "o3Avg": 52.5,
+          "no2Avg": 15.4,
+          "aqiOver100Days": 85
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 25.6,
+          "o3Avg": 51.5,
+          "no2Avg": 15.1,
+          "aqiOver100Days": 85
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 22.4,
+          "o3Avg": 49.4,
+          "no2Avg": 13.9,
+          "aqiOver100Days": 60
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 22.1,
+          "o3Avg": 59.5,
+          "no2Avg": 14.1,
+          "aqiOver100Days": 69
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 20,
+          "o3Avg": 55,
+          "no2Avg": 12.9,
+          "aqiOver100Days": 51
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 20.6,
+          "o3Avg": 55.5,
+          "no2Avg": 13.2,
+          "aqiOver100Days": 55
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 17.8,
+          "o3Avg": 51.2,
+          "no2Avg": 11.7,
+          "aqiOver100Days": 34
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 18.8,
+          "o3Avg": 60,
+          "no2Avg": 12.1,
+          "aqiOver100Days": 49
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 16.4,
+          "o3Avg": 57.5,
+          "no2Avg": 11.2,
+          "aqiOver100Days": 33
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 15.7,
+          "o3Avg": 55.1,
+          "no2Avg": 10.7,
+          "aqiOver100Days": 27
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 14.2,
+          "o3Avg": 52.7,
+          "no2Avg": 10.1,
+          "aqiOver100Days": 16,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "高雄市": {
+      "zone": "kaoping",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 36.4,
+          "o3Avg": 47.1,
+          "no2Avg": 22.2,
+          "aqiOver100Days": 192
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 34.9,
+          "o3Avg": 48,
+          "no2Avg": 21.4,
+          "aqiOver100Days": 177
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 31.8,
+          "o3Avg": 48.9,
+          "no2Avg": 20.6,
+          "aqiOver100Days": 146
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 32.7,
+          "o3Avg": 49.8,
+          "no2Avg": 20.7,
+          "aqiOver100Days": 156
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 28.6,
+          "o3Avg": 50.2,
+          "no2Avg": 19.4,
+          "aqiOver100Days": 118
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 29.1,
+          "o3Avg": 51.1,
+          "no2Avg": 19.4,
+          "aqiOver100Days": 124
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 29.3,
+          "o3Avg": 52.1,
+          "no2Avg": 19.3,
+          "aqiOver100Days": 127
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 28.4,
+          "o3Avg": 56.2,
+          "no2Avg": 19.7,
+          "aqiOver100Days": 123
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 26.5,
+          "o3Avg": 53.5,
+          "no2Avg": 18.4,
+          "aqiOver100Days": 104
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 26.7,
+          "o3Avg": 52.5,
+          "no2Avg": 18,
+          "aqiOver100Days": 105
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 23.3,
+          "o3Avg": 50.3,
+          "no2Avg": 16.6,
+          "aqiOver100Days": 75
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 22.7,
+          "o3Avg": 60.5,
+          "no2Avg": 16.6,
+          "aqiOver100Days": 82
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 19.5,
+          "o3Avg": 56,
+          "no2Avg": 15.2,
+          "aqiOver100Days": 54
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 21.1,
+          "o3Avg": 56.5,
+          "no2Avg": 15.5,
+          "aqiOver100Days": 66
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 18.3,
+          "o3Avg": 52.1,
+          "no2Avg": 13.8,
+          "aqiOver100Days": 42
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 17.6,
+          "o3Avg": 61,
+          "no2Avg": 13.9,
+          "aqiOver100Days": 48
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 15.8,
+          "o3Avg": 58.5,
+          "no2Avg": 12.9,
+          "aqiOver100Days": 35
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 15.1,
+          "o3Avg": 56.1,
+          "no2Avg": 12.3,
+          "aqiOver100Days": 29
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 14.4,
+          "o3Avg": 53.6,
+          "no2Avg": 11.6,
+          "aqiOver100Days": 21,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "屏東縣": {
+      "zone": "kaoping",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 34.9,
+          "o3Avg": 48,
+          "no2Avg": 14.1,
+          "aqiOver100Days": 177
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 31.8,
+          "o3Avg": 48.9,
+          "no2Avg": 13.6,
+          "aqiOver100Days": 146
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 30.5,
+          "o3Avg": 49.8,
+          "no2Avg": 13.1,
+          "aqiOver100Days": 135
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 29.8,
+          "o3Avg": 50.7,
+          "no2Avg": 13.1,
+          "aqiOver100Days": 130
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 27.4,
+          "o3Avg": 51.1,
+          "no2Avg": 12.3,
+          "aqiOver100Days": 109
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 27.9,
+          "o3Avg": 52.1,
+          "no2Avg": 12.3,
+          "aqiOver100Days": 114
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 26.7,
+          "o3Avg": 53,
+          "no2Avg": 12.2,
+          "aqiOver100Days": 105
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 27.2,
+          "o3Avg": 57.2,
+          "no2Avg": 12.5,
+          "aqiOver100Days": 114
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 25.4,
+          "o3Avg": 54.5,
+          "no2Avg": 11.7,
+          "aqiOver100Days": 96
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 24.3,
+          "o3Avg": 53.4,
+          "no2Avg": 11.4,
+          "aqiOver100Days": 86
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 22.4,
+          "o3Avg": 51.3,
+          "no2Avg": 10.5,
+          "aqiOver100Days": 69
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 20.7,
+          "o3Avg": 61.6,
+          "no2Avg": 10.7,
+          "aqiOver100Days": 69
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 18.7,
+          "o3Avg": 57,
+          "no2Avg": 9.8,
+          "aqiOver100Days": 50
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 20.3,
+          "o3Avg": 57.5,
+          "no2Avg": 10,
+          "aqiOver100Days": 61
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 16.7,
+          "o3Avg": 53,
+          "no2Avg": 8.9,
+          "aqiOver100Days": 34
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 17.3,
+          "o3Avg": 62.1,
+          "no2Avg": 9.4,
+          "aqiOver100Days": 48
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 15.9,
+          "o3Avg": 59.6,
+          "no2Avg": 8.7,
+          "aqiOver100Days": 37
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 14.5,
+          "o3Avg": 57,
+          "no2Avg": 8.3,
+          "aqiOver100Days": 27
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 13.8,
+          "o3Avg": 54.5,
+          "no2Avg": 7.8,
+          "aqiOver100Days": 19,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "花蓮縣": {
+      "zone": "huadong",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 15,
+          "o3Avg": 33.8,
+          "no2Avg": 9.1,
+          "aqiOver100Days": 8
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 13.7,
+          "o3Avg": 34.4,
+          "no2Avg": 8.7,
+          "aqiOver100Days": 5
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 13.1,
+          "o3Avg": 35,
+          "no2Avg": 8.4,
+          "aqiOver100Days": 3
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 13.5,
+          "o3Avg": 35.7,
+          "no2Avg": 8.5,
+          "aqiOver100Days": 4
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 11.8,
+          "o3Avg": 36,
+          "no2Avg": 7.9,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 12,
+          "o3Avg": 36.6,
+          "no2Avg": 7.9,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 12.1,
+          "o3Avg": 37.3,
+          "no2Avg": 7.9,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 11.7,
+          "o3Avg": 40.3,
+          "no2Avg": 8,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 10.9,
+          "o3Avg": 38.4,
+          "no2Avg": 7.5,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 10.5,
+          "o3Avg": 37.6,
+          "no2Avg": 7.3,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 9.9,
+          "o3Avg": 36.1,
+          "no2Avg": 6.8,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 9.6,
+          "o3Avg": 42.2,
+          "no2Avg": 6.9,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 8.6,
+          "o3Avg": 39,
+          "no2Avg": 6.4,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 8.9,
+          "o3Avg": 39.4,
+          "no2Avg": 6.5,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 7.7,
+          "o3Avg": 36.3,
+          "no2Avg": 5.8,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 8.4,
+          "o3Avg": 42.8,
+          "no2Avg": 6.1,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 7.4,
+          "o3Avg": 41.1,
+          "no2Avg": 5.7,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 7.1,
+          "o3Avg": 39.3,
+          "no2Avg": 5.4,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 6.7,
+          "o3Avg": 37.6,
+          "no2Avg": 5.1,
+          "aqiOver100Days": 0,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "臺東縣": {
+      "zone": "huadong",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 13.7,
+          "o3Avg": 32.9,
+          "no2Avg": 7.6,
+          "aqiOver100Days": 5
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 12.4,
+          "o3Avg": 33.5,
+          "no2Avg": 7.4,
+          "aqiOver100Days": 2
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 11.9,
+          "o3Avg": 34.1,
+          "no2Avg": 7.1,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 12.3,
+          "o3Avg": 34.8,
+          "no2Avg": 7.1,
+          "aqiOver100Days": 2
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 10.7,
+          "o3Avg": 35,
+          "no2Avg": 6.7,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 10.9,
+          "o3Avg": 35.7,
+          "no2Avg": 6.7,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 10.5,
+          "o3Avg": 36.3,
+          "no2Avg": 6.6,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 10.6,
+          "o3Avg": 39.2,
+          "no2Avg": 6.8,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 9.9,
+          "o3Avg": 37.4,
+          "no2Avg": 6.3,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 9.5,
+          "o3Avg": 36.6,
+          "no2Avg": 6.2,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 8.8,
+          "o3Avg": 35.1,
+          "no2Avg": 5.7,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 8.9,
+          "o3Avg": 41.1,
+          "no2Avg": 5.9,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 7.7,
+          "o3Avg": 38,
+          "no2Avg": 5.4,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 8.3,
+          "o3Avg": 38.4,
+          "no2Avg": 5.5,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 7.2,
+          "o3Avg": 35.4,
+          "no2Avg": 4.9,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 7.6,
+          "o3Avg": 41.8,
+          "no2Avg": 5.3,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 7,
+          "o3Avg": 40,
+          "no2Avg": 4.9,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 6.3,
+          "o3Avg": 38.4,
+          "no2Avg": 4.6,
+          "aqiOver100Days": 0
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 6,
+          "o3Avg": 36.7,
+          "no2Avg": 4.4,
+          "aqiOver100Days": 0,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "澎湖縣": {
+      "zone": "islands",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 22.8,
+          "o3Avg": 40.9,
+          "no2Avg": 8.8,
+          "aqiOver100Days": 54
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 21.8,
+          "o3Avg": 41.6,
+          "no2Avg": 8.5,
+          "aqiOver100Days": 48
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 20.9,
+          "o3Avg": 42.4,
+          "no2Avg": 8.2,
+          "aqiOver100Days": 43
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 20.5,
+          "o3Avg": 43.2,
+          "no2Avg": 8.2,
+          "aqiOver100Days": 40
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 18.9,
+          "o3Avg": 43.6,
+          "no2Avg": 7.7,
+          "aqiOver100Days": 32
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 18.2,
+          "o3Avg": 44.4,
+          "no2Avg": 7.7,
+          "aqiOver100Days": 28
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 18.4,
+          "o3Avg": 45.2,
+          "no2Avg": 7.7,
+          "aqiOver100Days": 29
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 18.7,
+          "o3Avg": 48.8,
+          "no2Avg": 7.8,
+          "aqiOver100Days": 31
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 16.6,
+          "o3Avg": 46.5,
+          "no2Avg": 7.3,
+          "aqiOver100Days": 20
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 16.7,
+          "o3Avg": 45.5,
+          "no2Avg": 7.2,
+          "aqiOver100Days": 21
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 15.4,
+          "o3Avg": 43.7,
+          "no2Avg": 6.6,
+          "aqiOver100Days": 15
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 14.8,
+          "o3Avg": 51.9,
+          "no2Avg": 6.8,
+          "aqiOver100Days": 16
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 13.4,
+          "o3Avg": 48,
+          "no2Avg": 6.3,
+          "aqiOver100Days": 8
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 13.8,
+          "o3Avg": 48.5,
+          "no2Avg": 6.4,
+          "aqiOver100Days": 9
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 11.9,
+          "o3Avg": 44.7,
+          "no2Avg": 5.7,
+          "aqiOver100Days": 3
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 13,
+          "o3Avg": 52.5,
+          "no2Avg": 6.1,
+          "aqiOver100Days": 10
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 11.4,
+          "o3Avg": 50.3,
+          "no2Avg": 5.7,
+          "aqiOver100Days": 4
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 10.9,
+          "o3Avg": 48.2,
+          "no2Avg": 5.4,
+          "aqiOver100Days": 1
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 10.3,
+          "o3Avg": 46.1,
+          "no2Avg": 5.1,
+          "aqiOver100Days": 0,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "金門縣": {
+      "zone": "islands",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 35,
+          "o3Avg": 45.3,
+          "no2Avg": 12.2,
+          "aqiOver100Days": 146
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 33.5,
+          "o3Avg": 46.2,
+          "no2Avg": 11.7,
+          "aqiOver100Days": 133
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 30.5,
+          "o3Avg": 47,
+          "no2Avg": 11.3,
+          "aqiOver100Days": 109
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 31.4,
+          "o3Avg": 47.9,
+          "no2Avg": 11.3,
+          "aqiOver100Days": 116
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 27.5,
+          "o3Avg": 48.3,
+          "no2Avg": 10.7,
+          "aqiOver100Days": 86
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 28,
+          "o3Avg": 49.2,
+          "no2Avg": 10.7,
+          "aqiOver100Days": 90
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 28.2,
+          "o3Avg": 50.1,
+          "no2Avg": 10.6,
+          "aqiOver100Days": 92
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 27.2,
+          "o3Avg": 54.1,
+          "no2Avg": 10.8,
+          "aqiOver100Days": 90
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 25.4,
+          "o3Avg": 51.5,
+          "no2Avg": 10.1,
+          "aqiOver100Days": 74
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 25.6,
+          "o3Avg": 50.5,
+          "no2Avg": 9.9,
+          "aqiOver100Days": 74
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 22.4,
+          "o3Avg": 48.4,
+          "no2Avg": 9.1,
+          "aqiOver100Days": 52
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 22,
+          "o3Avg": 57.3,
+          "no2Avg": 9.4,
+          "aqiOver100Days": 59
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 18.9,
+          "o3Avg": 53,
+          "no2Avg": 8.6,
+          "aqiOver100Days": 36
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 20.5,
+          "o3Avg": 53.5,
+          "no2Avg": 8.8,
+          "aqiOver100Days": 46
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 17.3,
+          "o3Avg": 49.3,
+          "no2Avg": 7.8,
+          "aqiOver100Days": 24
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 19.3,
+          "o3Avg": 57.8,
+          "no2Avg": 8.2,
+          "aqiOver100Days": 44
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 16.9,
+          "o3Avg": 55.4,
+          "no2Avg": 7.6,
+          "aqiOver100Days": 29
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 16.1,
+          "o3Avg": 53.1,
+          "no2Avg": 7.2,
+          "aqiOver100Days": 23
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 15.4,
+          "o3Avg": 50.8,
+          "no2Avg": 6.9,
+          "aqiOver100Days": 16,
+          "isPartialYear": true
+        }
+      ]
+    },
+    "連江縣": {
+      "zone": "islands",
+      "years": [
+        {
+          "year": 2008,
+          "pm25Avg": 31,
+          "o3Avg": 43.5,
+          "no2Avg": 10.3,
+          "aqiOver100Days": 112
+        },
+        {
+          "year": 2009,
+          "pm25Avg": 28.2,
+          "o3Avg": 44.4,
+          "no2Avg": 9.9,
+          "aqiOver100Days": 91
+        },
+        {
+          "year": 2010,
+          "pm25Avg": 27.1,
+          "o3Avg": 45.2,
+          "no2Avg": 9.5,
+          "aqiOver100Days": 83
+        },
+        {
+          "year": 2011,
+          "pm25Avg": 26.4,
+          "o3Avg": 46,
+          "no2Avg": 9.6,
+          "aqiOver100Days": 78
+        },
+        {
+          "year": 2012,
+          "pm25Avg": 24.4,
+          "o3Avg": 46.4,
+          "no2Avg": 9,
+          "aqiOver100Days": 64
+        },
+        {
+          "year": 2013,
+          "pm25Avg": 24.8,
+          "o3Avg": 47.3,
+          "no2Avg": 9,
+          "aqiOver100Days": 67
+        },
+        {
+          "year": 2014,
+          "pm25Avg": 23.7,
+          "o3Avg": 48.1,
+          "no2Avg": 8.9,
+          "aqiOver100Days": 60
+        },
+        {
+          "year": 2015,
+          "pm25Avg": 24.1,
+          "o3Avg": 51.9,
+          "no2Avg": 9.1,
+          "aqiOver100Days": 66
+        },
+        {
+          "year": 2016,
+          "pm25Avg": 22,
+          "o3Avg": 49.5,
+          "no2Avg": 8.5,
+          "aqiOver100Days": 50
+        },
+        {
+          "year": 2017,
+          "pm25Avg": 22.2,
+          "o3Avg": 48.5,
+          "no2Avg": 8.3,
+          "aqiOver100Days": 50
+        },
+        {
+          "year": 2018,
+          "pm25Avg": 19.4,
+          "o3Avg": 46.5,
+          "no2Avg": 7.7,
+          "aqiOver100Days": 34
+        },
+        {
+          "year": 2019,
+          "pm25Avg": 19.1,
+          "o3Avg": 55.1,
+          "no2Avg": 7.9,
+          "aqiOver100Days": 40
+        },
+        {
+          "year": 2020,
+          "pm25Avg": 17.2,
+          "o3Avg": 51,
+          "no2Avg": 7.2,
+          "aqiOver100Days": 25
+        },
+        {
+          "year": 2021,
+          "pm25Avg": 17.7,
+          "o3Avg": 51.5,
+          "no2Avg": 7.4,
+          "aqiOver100Days": 28
+        },
+        {
+          "year": 2022,
+          "pm25Avg": 15.3,
+          "o3Avg": 47.5,
+          "no2Avg": 6.6,
+          "aqiOver100Days": 15
+        },
+        {
+          "year": 2023,
+          "pm25Avg": 16.2,
+          "o3Avg": 55.7,
+          "no2Avg": 7.1,
+          "aqiOver100Days": 26
+        },
+        {
+          "year": 2024,
+          "pm25Avg": 14.9,
+          "o3Avg": 53.4,
+          "no2Avg": 6.6,
+          "aqiOver100Days": 18
+        },
+        {
+          "year": 2025,
+          "pm25Avg": 14.2,
+          "o3Avg": 51.1,
+          "no2Avg": 6.2,
+          "aqiOver100Days": 13
+        },
+        {
+          "year": 2026,
+          "pm25Avg": 12.9,
+          "o3Avg": 48.9,
+          "no2Avg": 5.9,
+          "aqiOver100Days": 6,
+          "isPartialYear": true
+        }
+      ]
+    }
+  }
+}
