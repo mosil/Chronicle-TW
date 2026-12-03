@@ -36,10 +36,10 @@ import {
   extractShareTokenFromHash,
 } from '@/lib/shareCodec';
 import {
+  describeObservationStatus,
   fetchPowerDaily,
   fetchPowerHistoryMix,
   fetchPowerLive,
-  isRemoteDataSourceConfigured,
   POWER_DAILY_20261201,
   POWER_HISTORY_MIX,
   POWER_LIVE_DATA,
@@ -206,15 +206,15 @@ export default function PowerAtlas() {
     };
   }, []);
 
+  // 掛載時以 { cache: 'no-store' } 重新抓取最新電力資料，避免瀏覽器舊快取
   useEffect(() => {
-    if (!isRemoteDataSourceConfigured()) return;
     let cancelled = false;
     Promise.all([fetchPowerLive(), fetchPowerHistoryMix()]).then(async ([live, history]) => {
       if (cancelled) return;
       setLiveData(live);
       setHistoryData(history);
       const targetDate =
-        live.dataMode === 'live' && /^\d{4}-\d{2}-\d{2}/.test(live.lastUpdated)
+        /^\d{4}-\d{2}-\d{2}/.test(live.lastUpdated)
           ? live.lastUpdated.slice(0, 10)
           : '2026-12-01';
       const daily = await fetchPowerDaily(targetDate);
@@ -324,6 +324,16 @@ export default function PowerAtlas() {
     });
   };
 
+  const powerObservationStatus = useMemo(
+    () =>
+      describeObservationStatus({
+        dataMode: liveData.dataMode,
+        lastUpdated: liveData.lastUpdated,
+        selectedDate: dailyData.date,
+      }),
+    [liveData.dataMode, liveData.lastUpdated, dailyData.date]
+  );
+
   const buildAirLink = (county: string) => buildAirCountyTrendHref(county);
 
   return (
@@ -398,9 +408,17 @@ export default function PowerAtlas() {
           </div>
         }
         rightMeta={
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#DED0BC] castle:text-[#C8BBE0]">
-            <Activity className="h-3.5 w-3.5 text-[#52C48A]" aria-hidden="true" />
-            <span>{liveData.dataMode === 'live' ? 'R2 即時同步模式' : '擬真示範資料模式'}</span>
+          <div
+            data-testid="power-observation-status"
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#DED0BC] castle:text-[#C8BBE0]"
+          >
+            <Activity
+              className={`h-3.5 w-3.5 ${
+                powerObservationStatus.isSeedMode ? 'text-[#E8B85A]' : 'text-[#52C48A]'
+              }`}
+              aria-hidden="true"
+            />
+            <span>{powerObservationStatus.badgeLabel}</span>
           </div>
         }
       />
@@ -501,7 +519,8 @@ export default function PowerAtlas() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="text-xs font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
-                        VOL. 02 即時電力手札・{dailyData.date} {currentHourRecord.hour}:00
+                        VOL. 02 {powerObservationStatus.badgeLabel}・{dailyData.date}{' '}
+                        {currentHourRecord.hour}:00
                       </p>
                       <h1 className="mt-0.5 font-serif text-2xl font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
                         全臺發電 {totalGenerationMW.toLocaleString()}{' '}

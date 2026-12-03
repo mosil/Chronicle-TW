@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeCountySpotlightViewBox,
+  computeSpotlightCssTransform,
   getTaiwanMapGeometry,
   interpolateViewBox,
   MAP_HEIGHT,
@@ -56,6 +57,20 @@ test('全臺 22 縣市（含 3 離島郵票框）聚焦放大後皆完美居中�
       dominantOcc >= 0.55 && dominantOcc <= 0.65,
       `${name} 佔比應落在 55%–65%，實測 ${(dominantOcc * 100).toFixed(1)}%`
     );
+
+    // 4. 固定 viewBox ＋ GPU CSS transform (translate3d + scale) 將縣市主體中心精準投影至畫面 (50%, 50%)
+    const tx = computeSpotlightCssTransform(vb, MAP_WIDTH, MAP_HEIGHT);
+    const projectedCenterXPct = (bodyCx / MAP_WIDTH) * tx.scale * 100 + tx.translateXPct;
+    const projectedCenterYPct = (bodyCy / MAP_HEIGHT) * tx.scale * 100 + tx.translateYPct;
+    assert.ok(
+      Math.abs(projectedCenterXPct - 50) < 0.05,
+      `${name} GPU transform 水平應居中於 50%，實測 ${projectedCenterXPct}%`
+    );
+    assert.ok(
+      Math.abs(projectedCenterYPct - 50) < 0.05,
+      `${name} GPU transform 垂直應居中於 50%，實測 ${projectedCenterYPct}%`
+    );
+    assert.match(tx.cssTransform, /^translate3d\(-?[\d.]+%, -?[\d.]+%, 0\) scale\([\d.]+\)$/);
   }
 });
 
@@ -67,6 +82,19 @@ test('高雄市與屏東縣 focusBounds 自動排除遠海小島，確保放大�
   const vb = geo.getZoneViewBox('all', '高雄市');
   assert.ok(vb.width < MAP_WIDTH * 0.5, `高雄市應聚焦本島而非縮到全臺視角，vb.width=${vb.width}`);
   assert.ok(vb.height < MAP_HEIGHT * 0.5, `高雄市高度應聚焦本島，vb.height=${vb.height}`);
+});
+
+test('getTaiwanMapGeometry 維持單例快取（Rough.js 手繪邊框縮放不重算）且全臺預設為單位矩陣', () => {
+  const geo1 = getTaiwanMapGeometry();
+  const geo2 = getTaiwanMapGeometry();
+  assert.equal(geo1, geo2);
+
+  const fullVb = geo1.getZoneViewBox('all', null);
+  const fullTx = computeSpotlightCssTransform(fullVb, MAP_WIDTH, MAP_HEIGHT);
+  assert.equal(fullTx.scale, 1);
+  assert.equal(fullTx.translateXPct, 0);
+  assert.equal(fullTx.translateYPct, 0);
+  assert.equal(fullTx.cssTransform, 'translate3d(0%, 0%, 0) scale(1)');
 });
 
 test('computeCountySpotlightViewBox 與 interpolateViewBox 邊界條件與線性內插精準正確', () => {

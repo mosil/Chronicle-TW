@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowRight,
@@ -28,6 +28,7 @@ import {
   normalizeCountyName,
   parseTimeSlotKey,
 } from '@/lib/air-quality';
+import { prefersReducedMotion } from '@/lib/bookFlip';
 import { DATA_INDEX } from '@/lib/dataset';
 import {
   ACTIVITY_META,
@@ -73,6 +74,8 @@ interface HomeAirJournalProps {
   hoveredCounty: string | null;
   timeA: TimeSlot;
   timeB: TimeSlot;
+  availableDates?: Record<string, string[]>;
+  bookmarks?: BookmarkPreset[];
   snapshotA: HourSnapshot | null;
   snapshotB: HourSnapshot | null;
   onChangeCitizenMode: (mode: CitizenMetricMode) => void;
@@ -115,6 +118,8 @@ export default function HomeAirJournal({
   hoveredCounty,
   timeA,
   timeB,
+  availableDates = DATA_INDEX.availableDates,
+  bookmarks = DATA_INDEX.bookmarks,
   snapshotA,
   snapshotB,
   onChangeCitizenMode,
@@ -130,6 +135,14 @@ export default function HomeAirJournal({
   onInspectExpert,
 }: HomeAirJournalProps) {
   const [compareCurtain, setCompareCurtain] = useState<boolean>(false);
+  const journalCardRef = useRef<HTMLElement | null>(null);
+
+  const handleScrollToDetails = useCallback(() => {
+    journalCardRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }, []);
 
   const isCastle = worldTheme === 'castlevania';
   const activeCounty = normalizeCountyName(hoveredCounty ?? selectedCounty);
@@ -168,8 +181,8 @@ export default function HomeAirJournal({
   }, [snapshotA]);
 
   const handleApplyHomeBookmark = (bm: BookmarkPreset) => {
-    const parsedA = parseTimeSlotKey(bm.timeA, DATA_INDEX.availableDates);
-    const parsedB = parseTimeSlotKey(bm.timeB, DATA_INDEX.availableDates);
+    const parsedA = parseTimeSlotKey(bm.timeA, availableDates);
+    const parsedB = parseTimeSlotKey(bm.timeB, availableDates);
     if (parsedA) onChangeTimeA(parsedA);
     if (parsedB) onChangeTimeB(parsedB);
     setCompareCurtain(true);
@@ -322,23 +335,31 @@ export default function HomeAirJournal({
           {/* Featured Event Bookmarks & Angle / Spirit Toggle */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#E5D4BB] castle:text-[#D9CEE6]">
-                <Bookmark
-                  className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
-                  aria-hidden="true"
-                />
-                早晚變化書籤：
-              </span>
-              {DATA_INDEX.bookmarks.map((bm) => (
-                <button
-                  key={bm.id}
-                  type="button"
-                  onClick={() => handleApplyHomeBookmark(bm)}
-                  className="rounded-lg border border-[#6E533D] bg-[#2D2017]/90 px-2.5 py-1 text-xs font-medium text-[#F5E6CC] hover:border-[#E6B85C] hover:text-white transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#181226]/90 castle:text-[#EAE0F2] castle:hover:border-[#D8B878]"
-                >
-                  {bm.title}
-                </button>
-              ))}
+              {bookmarks.length > 0 ? (
+                <>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#E5D4BB] castle:text-[#D9CEE6]">
+                    <Bookmark
+                      className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
+                      aria-hidden="true"
+                    />
+                    早晚變化書籤：
+                  </span>
+                  {bookmarks.map((bm) => (
+                    <button
+                      key={bm.id}
+                      type="button"
+                      onClick={() => handleApplyHomeBookmark(bm)}
+                      className="rounded-lg border border-[#6E533D] bg-[#2D2017]/90 px-2.5 py-1 text-xs font-medium text-[#F5E6CC] hover:border-[#E6B85C] hover:text-white transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#181226]/90 castle:text-[#EAE0F2] castle:hover:border-[#D8B878]"
+                    >
+                      {bm.title}
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <span className="text-xs font-medium text-[#D9C7AC] castle:text-[#C0B3D8]">
+                  點擊縣市放大聚焦，可再點擊測站、電廠或角色檢視即時詳情
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -427,6 +448,7 @@ export default function HomeAirJournal({
                 onHoverCounty={onHoverCounty}
                 onSelectCounty={(name) => onSelectCounty(normalizeCountyName(name))}
                 onResetFocus={onResetFocus}
+                onScrollToDetails={handleScrollToDetails}
                 labelOverlay={`${activeModeMeta.shortLabel} · ${timeA.date.replace(/-/g, '/')} ${timeA.hour}:00`}
                 customCountyVisual={citizenVisualResolver}
                 hintText={
@@ -446,14 +468,14 @@ export default function HomeAirJournal({
                 <TimeControlBar
                   label="左側拉簾 A"
                   slot={timeA}
-                  availableDates={DATA_INDEX.availableDates}
+                  availableDates={availableDates}
                   onChangeSlot={onChangeTimeA}
                   compact
                 />
                 <TimeControlBar
                   label="右側拉簾 B"
                   slot={timeB}
-                  availableDates={DATA_INDEX.availableDates}
+                  availableDates={availableDates}
                   onChangeSlot={onChangeTimeB}
                   compact
                 />
@@ -475,6 +497,7 @@ export default function HomeAirJournal({
                 onHoverCounty={onHoverCounty}
                 onSelectCounty={(name) => onSelectCounty(normalizeCountyName(name))}
                 onResetFocus={onResetFocus}
+                onScrollToDetails={handleScrollToDetails}
                 customCountyVisual={citizenVisualResolver}
                 hintText={
                   isCastle
@@ -490,7 +513,7 @@ export default function HomeAirJournal({
             <TimeControlBar
               label="觀測時段選擇"
               slot={timeA}
-              availableDates={DATA_INDEX.availableDates}
+              availableDates={availableDates}
               onChangeSlot={onChangeTimeA}
               compact
             />
@@ -683,9 +706,11 @@ export default function HomeAirJournal({
         <div className="min-w-0 max-w-full space-y-4">
           {healthA && activeReading ? (
             <section
+              id="air-county-journal-card"
+              ref={journalCardRef}
               data-testid="citizen-journal-card"
               aria-label={`${activeCounty} 今日空氣生活手札`}
-              className="desk-cardstock max-w-full min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5"
+              className="desk-cardstock max-w-full min-w-0 scroll-mt-24 overflow-hidden rounded-2xl p-4 sm:p-5"
             >
               {/* Card Header + County Switcher */}
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD1B8] pb-3.5 castle:border-[#3D3155]">

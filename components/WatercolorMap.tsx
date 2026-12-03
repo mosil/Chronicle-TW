@@ -1,7 +1,17 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import Link from 'next/link';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUpRight,
+  Compass,
+  Factory,
+  Radio,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import {
   formatPollutantValue,
   formatWindCompass,
@@ -9,11 +19,15 @@ import {
   getPollutantColor,
   normalizeCountyName,
   POLLUTANT_CONFIGS,
+  POLLUTANT_LIST,
   STATION_TYPE_META,
 } from '@/lib/air-quality';
-import { prefersReducedMotion } from '@/lib/bookFlip';
 import { SOURCES_AND_PLANTS } from '@/lib/dataset';
-import { calculateAQHI, calculateGoodAirScore } from '@/lib/healthMetrics';
+import {
+  buildCitizenHealthSummary,
+  calculateAQHI,
+  calculateGoodAirScore,
+} from '@/lib/healthMetrics';
 import {
   classifyAirSpirit,
   computePlantSmokeDynamics,
@@ -23,11 +37,10 @@ import {
   type SpiritCandidate,
 } from '@/lib/themes';
 import {
+  computeSpotlightCssTransform,
   getTaiwanMapGeometry,
-  interpolateViewBox,
   MAP_HEIGHT,
   MAP_WIDTH,
-  type MapViewBox,
   type MiniatureLandmark,
   type ProjectedCounty,
 } from '@/lib/map-geometry';
@@ -38,6 +51,7 @@ import type {
   PaletteMode,
   PollutantKey,
   PollutantReading,
+  StationType,
   WorldThemeId,
 } from '@/lib/types';
 
@@ -61,7 +75,9 @@ export interface WatercolorMapProps {
   onHoverCounty?: (countyName: string | null) => void;
   onSelectCounty?: (countyName: string) => void;
   onResetFocus?: () => void;
+  onScrollToDetails?: () => void;
   hideResetButton?: boolean;
+  hideBottomHud?: boolean;
   interactive?: boolean;
   compact?: boolean;
   labelOverlay?: string;
@@ -72,6 +88,51 @@ export interface WatercolorMapProps {
   hintText?: string;
   mapAriaLabel?: string;
   worldTheme?: WorldThemeId;
+}
+
+type MapDetailSelection =
+  | {
+      kind: 'character';
+      countyName: string;
+      isClean: boolean;
+      label: string;
+    }
+  | {
+      kind: 'station';
+      stationId: string;
+      stationName: string;
+      countyName: string;
+      stationType: StationType;
+    }
+  | {
+      kind: 'plant';
+      plantId: string;
+      plantName: string;
+      shortName: string;
+      countyName: string;
+      fuel: '燃煤' | '燃氣' | '煤氣混燒';
+      capacityMW: number;
+      defaultLoadPct: number;
+    };
+
+const FIXED_VIEWBOX = `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`;
+
+function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (onStoreChange) => {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        return () => {};
+      }
+      const mql = window.matchMedia(query);
+      mql.addEventListener('change', onStoreChange);
+      return () => mql.removeEventListener('change', onStoreChange);
+    },
+    () =>
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia(query).matches
+        : false,
+    () => false
+  );
 }
 
 const WIND_TRAIL_COUNTIES = new Set([
@@ -568,7 +629,9 @@ export default function WatercolorMap({
   onHoverCounty,
   onSelectCounty,
   onResetFocus,
+  onScrollToDetails,
   hideResetButton = false,
+  hideBottomHud = false,
   interactive = true,
   compact = false,
   labelOverlay,
@@ -579,86 +642,64 @@ export default function WatercolorMap({
 }: WatercolorMapProps) {
   const isCastle = worldTheme === 'castlevania';
   const geometry = useMemo(() => getTaiwanMapGeometry(), []);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const isLightweightMobile = useMediaQuery('(max-width: 768px), (pointer: coarse)');
 
-  const normalizedFocus = focusedCounty ? normalizeCountyName(focusedCounty) : null;
-  const normalizedHighlight = highlightedCounty ? normalizeCountyName(highlightedCounty) : null;
-  const normalizedHover = hoveredCounty ? normalizeCountyName(hoveredCounty) : null;
+  const normalizedFocus = useMemo(
+    () => (focusedCounty ? normalizeCountyName(focusedCounty) : null),
+    [focusedCounty]
+  );
+  const normalizedHighlight = useMemo(
+    () => (highlightedCounty ? normalizeCountyName(highlightedCounty) : null),
+    [highlightedCounty]
+  );
+  const normalizedHover = useMemo(
+    () => (hoveredCounty ? normalizeCountyName(hoveredCounty) : null),
+    [hoveredCounty]
+  );
+  const focusScopeKey = focusedCounty ?? '';
+
+  const [detailState, setDetailState] = useState<{
+    scopeKey: string;
+    detail: MapDetailSelection;
+  } | null>(null);
+
+  const activeDetail =
+    detailState && detailState.scopeKey === focusScopeKey ? detailState.detail : null;
+
+  const openDetailPopover = (detail: MapDetailSelection) => {
+    if (!interactive) return;
+    setDetailState({ scopeKey: focusScopeKey, detail });
+  };
 
   const targetViewBox = useMemo(
     () => geometry.getZoneViewBox(zone, normalizedFocus),
     [geometry, zone, normalizedFocus]
   );
 
-  const [settledViewBox, setSettledViewBox] = useState<MapViewBox>(targetViewBox);
-  const currentViewBoxRef = useRef<MapViewBox>(targetViewBox);
-  const baseSvgRef = useRef<SVGSVGElement | null>(null);
-  const fxSvgRef = useRef<SVGSVGElement | null>(null);
+  // 全程固定 SVG viewBox="0 0 620 760"，改採純 GPU CSS transform 平滑縮放居中，徹底消除手機閃爍與色塊消失
+  const spotlightTransform = useMemo(
+    () => computeSpotlightCssTransform(targetViewBox, MAP_WIDTH, MAP_HEIGHT),
+    [targetViewBox]
+  );
 
-  // 420ms ease-out cubic 平滑 SVG viewBox 鏡頭運鏡（遵循 prefers-reduced-motion，同步鎖定底圖與風場 SVG）
+  // 按下 Escape：若有詳情氣泡卡先關閉氣泡卡，否則退回全臺總覽
   useEffect(() => {
-    const from = currentViewBoxRef.current;
-    const to = targetViewBox;
-    const isSame =
-      Math.abs(from.x - to.x) < 0.05 &&
-      Math.abs(from.y - to.y) < 0.05 &&
-      Math.abs(from.width - to.width) < 0.05 &&
-      Math.abs(from.height - to.height) < 0.05;
-
-    const applyViewBoxAttr = (vb: MapViewBox) => {
-      const str = `${vb.x} ${vb.y} ${vb.width} ${vb.height}`;
-      baseSvgRef.current?.setAttribute('viewBox', str);
-      fxSvgRef.current?.setAttribute('viewBox', str);
-    };
-
-    if (isSame) {
-      applyViewBoxAttr(to);
-      return;
-    }
-
-    if (prefersReducedMotion()) {
-      const rafId = window.requestAnimationFrame(() => {
-        currentViewBoxRef.current = to;
-        applyViewBoxAttr(to);
-        setSettledViewBox(to);
-      });
-      return () => window.cancelAnimationFrame(rafId);
-    }
-
-    const durationMs = 420;
-    const startTime = performance.now();
-    let rafId = 0;
-
-    const step = (now: number) => {
-      const rawProgress = Math.min(1, (now - startTime) / durationMs);
-      const eased = 1 - Math.pow(1 - rawProgress, 3);
-      const nextVb = rawProgress >= 1 ? to : interpolateViewBox(from, to, eased);
-      currentViewBoxRef.current = nextVb;
-      applyViewBoxAttr(nextVb);
-
-      if (rawProgress < 1) {
-        rafId = window.requestAnimationFrame(step);
-      } else {
-        setSettledViewBox(to);
-      }
-    };
-
-    rafId = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [targetViewBox]);
-
-  // 聚焦縣市時按下 Escape 鍵可平滑退回全臺總覽
-  useEffect(() => {
-    if (!interactive || !normalizedFocus || !onResetFocus) return;
+    if (!interactive) return;
+    if (!activeDetail && (!normalizedFocus || !onResetFocus)) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key !== 'Escape') return;
+      if (activeDetail) {
+        event.preventDefault();
+        setDetailState(null);
+      } else if (normalizedFocus && onResetFocus) {
         onResetFocus();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [interactive, normalizedFocus, onResetFocus]);
+  }, [interactive, activeDetail, normalizedFocus, onResetFocus]);
 
-  const viewBox = `${settledViewBox.x} ${settledViewBox.y} ${settledViewBox.width} ${settledViewBox.height}`;
   const targetViewBoxStr = `${targetViewBox.x} ${targetViewBox.y} ${targetViewBox.width} ${targetViewBox.height}`;
   const isZoomed = zone !== 'all' || Boolean(normalizedFocus);
   // 縮放比例（供小市區放大聚焦時等比微調圖標、風軌與測站標示尺寸，保持清晰不擁擠）
@@ -669,6 +710,14 @@ export default function WatercolorMap({
   const strokeZoomScale = normalizedFocus
     ? Math.max(0.22, Math.min(1, Math.pow(zoomRatio, 0.65)))
     : 1;
+
+  // 放大聚焦單一縣市時之底部 HUD 精簡健康摘要
+  const focusedHudSummary = useMemo(() => {
+    if (!normalizedFocus || !snapshot) return null;
+    const reading = snapshot.counties[normalizedFocus];
+    if (!reading) return null;
+    return buildCitizenHealthSummary(normalizedFocus, reading);
+  }, [normalizedFocus, snapshot]);
 
   const mainCounties = useMemo(
     () => geometry.counties.filter((c) => !c.isIslandStamp),
@@ -949,42 +998,70 @@ export default function WatercolorMap({
       data-testid={`watercolor-map-${mapId}`}
       data-focused-county={normalizedFocus ?? ''}
       data-target-viewbox={targetViewBoxStr}
-      data-viewbox={viewBox}
+      data-viewbox={FIXED_VIEWBOX}
+      data-gpu-scale={spotlightTransform.scale}
+      data-mobile-lightweight={isLightweightMobile ? 'true' : 'false'}
     >
-      {interactive && normalizedFocus && !hideResetButton ? (
-        <button
-          type="button"
-          onClick={() => onResetFocus?.()}
-          data-testid={`map-reset-zoom-btn-${mapId}`}
-          className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2.5 py-1.5 text-xs font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>返回全臺總覽</span>
-          <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[10px] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984]">
-            {normalizedFocus}
-          </span>
-        </button>
-      ) : null}
+      {(interactive && normalizedFocus && !hideResetButton) || labelOverlay ? (
+        <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-20 flex flex-wrap items-start justify-between gap-1.5 sm:inset-x-3 sm:top-3">
+          {interactive && normalizedFocus && !hideResetButton ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDetailState(null);
+                onResetFocus?.();
+              }}
+              data-testid={`map-reset-zoom-btn-${mapId}`}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2 py-1 text-[11px] font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] sm:px-2.5 sm:py-1.5 sm:text-xs castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>返回全臺總覽</span>
+              <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[10px] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984]">
+                {normalizedFocus}
+              </span>
+            </button>
+          ) : (
+            <span aria-hidden="true" />
+          )}
 
-      {labelOverlay ? (
-        <div className="pointer-events-none absolute top-3 right-3 z-10 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/96 px-2.5 py-1 text-xs font-mono font-semibold text-[#3B2B1E] shadow-[0_2px_0_#CBB99B,0_4px_10px_rgba(24,14,6,0.22)] castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)]">
-          {labelOverlay}
+          {labelOverlay ? (
+            <div className="ml-auto rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/96 px-2 py-1 text-[11px] font-mono font-semibold text-[#3B2B1E] shadow-[0_2px_0_#CBB99B,0_4px_10px_rgba(24,14,6,0.22)] sm:px-2.5 sm:text-xs castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)]">
+              {labelOverlay}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
-      <svg
-        ref={baseSvgRef}
-        viewBox={viewBox}
-        className="block h-auto w-full select-none"
-        style={{ aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}` }}
-        role="img"
-        aria-label={
-          mapAriaLabel ??
-          (isCastle
-            ? `臺灣空氣品質惡靈風魔導古卷地圖 (${POLLUTANT_CONFIGS[metric].label})`
-            : `臺灣空氣品質立體書紙雕水彩地圖 (${POLLUTANT_CONFIGS[metric].label})`)
-        }
+      {/* GPU 合成縮放舞台：固定 viewBox="0 0 620 760"，僅以 translate3d + scale 做 60fps 硬體加速轉場 */}
+      <div
+        data-testid={`map-transform-stage-${mapId}`}
+        data-scale={spotlightTransform.scale}
+        data-transform={spotlightTransform.cssTransform}
+        className="relative w-full"
+        style={{
+          aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}`,
+          transformOrigin: '0 0',
+          transform: spotlightTransform.cssTransform,
+          transition: reducedMotion
+            ? 'none'
+            : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+          willChange: 'transform',
+          backfaceVisibility: 'hidden',
+        }}
       >
+        <svg
+          viewBox={FIXED_VIEWBOX}
+          className="block h-full w-full select-none"
+          style={{ aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}`, overflow: 'visible' }}
+          role="img"
+          aria-label={
+            mapAriaLabel ??
+            (isCastle
+              ? `臺灣空氣品質惡靈風魔導古卷地圖 (${POLLUTANT_CONFIGS[metric].label})`
+              : `臺灣空氣品質立體書紙雕水彩地圖 (${POLLUTANT_CONFIGS[metric].label})`)
+          }
+        >
           <defs>
             {isCastle ? (
               <>
@@ -1188,8 +1265,20 @@ export default function WatercolorMap({
             height={MAP_HEIGHT + 840}
             fill={isCastle ? `url(#${castleBgId})` : `url(#${cottonPaperBgId})`}
             data-testid={`map-ocean-backdrop-${mapId}`}
-            onClick={interactive && normalizedFocus ? () => onResetFocus?.() : undefined}
-            className={interactive && normalizedFocus ? 'cursor-zoom-out' : undefined}
+            onClick={
+              interactive && (activeDetail || normalizedFocus)
+                ? () => {
+                    if (activeDetail) {
+                      setDetailState(null);
+                    } else {
+                      onResetFocus?.();
+                    }
+                  }
+                : undefined
+            }
+            className={
+              interactive && (activeDetail || normalizedFocus) ? 'cursor-zoom-out' : undefined
+            }
           />
 
           {/* Cartographic Double-Rule Border (+ Gothic Corner Filigree Scrollwork in Castlevania) */}
@@ -1647,11 +1736,13 @@ export default function WatercolorMap({
                     fill={isCastle ? `url(#${castleWashId})` : `url(#${watercolorWashId})`}
                     fillOpacity={0.9}
                   />
-                  <path
-                    d={county.fillPath}
-                    fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
-                    fillOpacity={0.95}
-                  />
+                  {!isLightweightMobile ? (
+                    <path
+                      d={county.fillPath}
+                      fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
+                      fillOpacity={0.95}
+                    />
+                  ) : null}
                   {!isCastle && isHighPollution && !dimmed && palette === 'watercolor' ? (
                     <path d={county.fillPath} fill={`url(#${emberGlowId})`} opacity="0.88" />
                   ) : null}
@@ -1785,11 +1876,13 @@ export default function WatercolorMap({
                       fill={isCastle ? `url(#${castleWashId})` : `url(#${watercolorWashId})`}
                       opacity="0.9"
                     />
-                    <path
-                      d={county.fillPath}
-                      fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
-                      opacity="0.95"
-                    />
+                    {!isLightweightMobile ? (
+                      <path
+                        d={county.fillPath}
+                        fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
+                        opacity="0.95"
+                      />
+                    ) : null}
                     {!isCastle && isHighPollution && palette === 'watercolor' ? (
                       <path d={county.fillPath} fill={`url(#${emberGlowId})`} opacity="0.88" />
                     ) : null}
@@ -2062,14 +2155,58 @@ export default function WatercolorMap({
                 return (
                   <g
                     key={plant.id}
+                    data-testid={`map-plant-pin-${plant.id}`}
+                    data-plant-id={plant.id}
                     transform={
                       plantScale === 1
                         ? `translate(${px}, ${py})`
                         : `translate(${px}, ${py}) scale(${plantScale})`
                     }
                     opacity={dimmed ? 0.22 : 1}
-                    className="pointer-events-none"
+                    role={interactive ? 'button' : undefined}
+                    tabIndex={interactive ? 0 : undefined}
+                    aria-label={`${plant.name}（${plant.fuel}，負載 ${loadPct}%），點擊檢視機組詳情`}
+                    onClick={
+                      interactive
+                        ? (e) => {
+                            e.stopPropagation();
+                            openDetailPopover({
+                              kind: 'plant',
+                              plantId: plant.id,
+                              plantName: plant.name,
+                              shortName: plant.shortName,
+                              countyName: normalizeCountyName(plant.county),
+                              fuel: plant.fuel,
+                              capacityMW: plant.capacityMW,
+                              defaultLoadPct: plant.defaultLoadPct,
+                            });
+                          }
+                        : undefined
+                    }
+                    onKeyDown={
+                      interactive
+                        ? (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              openDetailPopover({
+                                kind: 'plant',
+                                plantId: plant.id,
+                                plantName: plant.name,
+                                shortName: plant.shortName,
+                                countyName: normalizeCountyName(plant.county),
+                                fuel: plant.fuel,
+                                capacityMW: plant.capacityMW,
+                                defaultLoadPct: plant.defaultLoadPct,
+                              });
+                            }
+                          }
+                        : undefined
+                    }
+                    className={interactive ? 'cursor-pointer outline-none' : 'pointer-events-none'}
                   >
+                    {/* 加大觸控點擊熱區 */}
+                    {interactive ? <circle cx="0" cy="0" r="14" fill="transparent" /> : null}
                     {/* Furnace Halo when Operating at High Capacity */}
                     {isHighLoad ? (
                       <circle
@@ -2282,9 +2419,47 @@ export default function WatercolorMap({
                   return (
                     <g
                       key={st.id}
+                      data-testid={`map-station-pin-${st.id}`}
+                      data-station-name={st.name}
                       transform={`translate(${sx}, ${sy}) scale(${stScale})`}
-                      className="pointer-events-none"
+                      role={interactive ? 'button' : undefined}
+                      tabIndex={interactive ? 0 : undefined}
+                      aria-label={`${st.name}測站（${meta.label}），點擊檢視 7 項污染物與風速風向`}
+                      onClick={
+                        interactive
+                          ? (e) => {
+                              e.stopPropagation();
+                              openDetailPopover({
+                                kind: 'station',
+                                stationId: st.id,
+                                stationName: st.name,
+                                countyName: normalizeCountyName(st.county),
+                                stationType: st.type,
+                              });
+                            }
+                          : undefined
+                      }
+                      onKeyDown={
+                        interactive
+                          ? (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                openDetailPopover({
+                                  kind: 'station',
+                                  stationId: st.id,
+                                  stationName: st.name,
+                                  countyName: normalizeCountyName(st.county),
+                                  stationType: st.type,
+                                });
+                              }
+                            }
+                          : undefined
+                      }
+                      className={interactive ? 'cursor-pointer outline-none' : 'pointer-events-none'}
                     >
+                      {/* 加大手機觸控熱區 */}
+                      {interactive ? <circle cx="0" cy="0" r="13" fill="transparent" /> : null}
                       <circle
                         cx="2"
                         cy="2.8"
@@ -2460,7 +2635,9 @@ export default function WatercolorMap({
                           stroke={isFocused ? '#E6C687' : `url(#${silverGoldId})`}
                           strokeWidth={isFocused ? 1.65 : 1.15}
                         />
-                        <path d={heraldicOuterPath} fill={`url(#${stoneGrainId})`} />
+                        {!isLightweightMobile ? (
+                          <path d={heraldicOuterPath} fill={`url(#${stoneGrainId})`} />
+                        ) : null}
                         {/* Cemetery Tombstone Arch Finial Cross at Top Crest */}
                         <line
                           x1={stamp.x + stamp.width * 0.5}
@@ -2533,7 +2710,9 @@ export default function WatercolorMap({
                           stroke={isFocused ? '#9A3412' : '#CEBD9F'}
                           strokeWidth={isFocused ? 1.5 : 0.85}
                         />
-                        <path d={stamp.outerStampPath} fill={`url(#${paperGrainId})`} />
+                        {!isLightweightMobile ? (
+                          <path d={stamp.outerStampPath} fill={`url(#${paperGrainId})`} />
+                        ) : null}
                         <rect x={wx} y={wy} width={ww} height={wh} rx="1.5" fill="#EFE6D3" />
                         <rect
                           x={wx + 5}
@@ -2658,9 +2837,12 @@ export default function WatercolorMap({
             })}
           </g>
 
-          {/* LAYER 8.5: 惡靈風動態靈體層（好空氣＝可愛友善小幽靈 vs 壞空氣＝兇惡陰森惡靈／怨靈） */}
+          {/* LAYER 8.5: 惡靈風動態靈體層（好空氣＝可愛友善小幽靈 vs 壞空氣＝兇惡陰森惡靈／怨靈；點擊可檢視生活體感） */}
           {isCastle && spiritsEnabled && activeSpirits.length > 0 ? (
-            <g className="pointer-events-none" data-testid={`map-spirits-layer-${mapId}`}>
+            <g
+              className={interactive ? undefined : 'pointer-events-none'}
+              data-testid={`map-spirits-layer-${mapId}`}
+            >
               {activeSpirits.map((spirit, idx) => {
                 const isActive =
                   normalizedHover === spirit.countyName ||
@@ -2678,7 +2860,42 @@ export default function WatercolorMap({
                     transform={`translate(${round2(spirit.x)}, ${round2(spirit.y)}) scale(${spiritBaseScale})`}
                     data-testid={isCute ? 'map-spirit-cute-ghost' : 'map-spirit-fierce-wraith'}
                     data-spirit-county={spirit.countyName}
+                    role={interactive ? 'button' : undefined}
+                    tabIndex={interactive ? 0 : undefined}
+                    aria-label={`${spirit.countyName} ${spirit.status.label}，點擊檢視好空氣分數與生活建議`}
+                    onClick={
+                      interactive
+                        ? (e) => {
+                            e.stopPropagation();
+                            openDetailPopover({
+                              kind: 'character',
+                              countyName: spirit.countyName,
+                              isClean: isCute,
+                              label: spirit.status.label,
+                            });
+                          }
+                        : undefined
+                    }
+                    onKeyDown={
+                      interactive
+                        ? (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              openDetailPopover({
+                                kind: 'character',
+                                countyName: spirit.countyName,
+                                isClean: isCute,
+                                label: spirit.status.label,
+                              });
+                            }
+                          }
+                        : undefined
+                    }
+                    className={interactive ? 'cursor-pointer outline-none' : 'pointer-events-none'}
                   >
+                    {/* 動態角色觸控點擊熱區 */}
+                    {interactive ? <circle cx="0" cy="0" r="18" fill="transparent" /> : null}
                     <g
                       style={{
                         transform: isActive
@@ -2846,9 +3063,12 @@ export default function WatercolorMap({
             </g>
           ) : null}
 
-          {/* LAYER 8.6: 暖光紙雕動態生態層（空氣清新＝摺紙白紙鶴與暖金光屑 vs 空氣惡化＝層疊霧霾紙雲與戴口罩小灰雲） */}
+          {/* LAYER 8.6: 暖光紙雕動態生態層（空氣清新＝摺紙白紙鶴與暖金光屑 vs 空氣惡化＝層疊霧霾紙雲與戴口罩小灰雲；點擊可檢視生活體感） */}
           {!isCastle && spiritsEnabled && activeSpirits.length > 0 ? (
-            <g className="pointer-events-none" data-testid={`map-papercraft-eco-layer-${mapId}`}>
+            <g
+              className={interactive ? undefined : 'pointer-events-none'}
+              data-testid={`map-papercraft-eco-layer-${mapId}`}
+            >
               {activeSpirits.map((spirit, idx) => {
                 const isActive =
                   normalizedHover === spirit.countyName ||
@@ -2868,7 +3088,42 @@ export default function WatercolorMap({
                     data-testid={isClean ? 'map-paper-crane' : 'map-paper-smog-cloud'}
                     data-eco-county={spirit.countyName}
                     data-eco-severity={severity}
+                    role={interactive ? 'button' : undefined}
+                    tabIndex={interactive ? 0 : undefined}
+                    aria-label={`${spirit.countyName} ${ecoLabel}，點擊檢視好空氣分數與生活建議`}
+                    onClick={
+                      interactive
+                        ? (e) => {
+                            e.stopPropagation();
+                            openDetailPopover({
+                              kind: 'character',
+                              countyName: spirit.countyName,
+                              isClean,
+                              label: ecoLabel,
+                            });
+                          }
+                        : undefined
+                    }
+                    onKeyDown={
+                      interactive
+                        ? (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              openDetailPopover({
+                                kind: 'character',
+                                countyName: spirit.countyName,
+                                isClean,
+                                label: ecoLabel,
+                              });
+                            }
+                          }
+                        : undefined
+                    }
+                    className={interactive ? 'cursor-pointer outline-none' : 'pointer-events-none'}
                   >
+                    {/* 動態角色觸控點擊熱區 */}
+                    {interactive ? <circle cx="0" cy="0" r="18" fill="transparent" /> : null}
                     <g
                       style={{
                         transform: isActive
@@ -3109,26 +3364,27 @@ export default function WatercolorMap({
             </g>
           ) : null}
 
-          {/* LAYER 9: Global Fine Texture Overlay (extended to match centered zoom canvas) */}
-          <rect
-            x="-420"
-            y="-420"
-            width={MAP_WIDTH + 840}
-            height={MAP_HEIGHT + 840}
-            fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
-            opacity={isCastle ? '0.52' : '0.58'}
-            className="pointer-events-none"
-          />
+          {/* LAYER 9: Global Fine Texture Overlay（行動裝置自動切換輕量 CSS 紙紋，避免縮放時 SVG pattern 重繪閃爍） */}
+          {!isLightweightMobile ? (
+            <rect
+              x="-420"
+              y="-420"
+              width={MAP_WIDTH + 840}
+              height={MAP_HEIGHT + 840}
+              fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
+              opacity={isCastle ? '0.52' : '0.58'}
+              className="pointer-events-none"
+            />
+          ) : null}
         </svg>
 
         {/* ISOLATED GPU-FAST FX OVERLAY SVG: Golden Wind Trails (Papercraft) vs Spectral Soul Wind Flow (Castlevania) */}
         {layers.wind && snapshot ? (
           <svg
-            ref={fxSvgRef}
-            viewBox={viewBox}
+            viewBox={FIXED_VIEWBOX}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 block h-auto w-full select-none"
-            style={{ aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}` }}
+            className="pointer-events-none absolute inset-0 block h-full w-full select-none"
+            style={{ aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}`, overflow: 'visible' }}
           >
             <defs>
               {isCastle ? (
@@ -3301,15 +3557,310 @@ export default function WatercolorMap({
                   })}
           </svg>
         ) : null}
+      </div>
 
-        {!isZoomed && interactive && !compact ? (
-          <div className="pointer-events-none absolute bottom-3 left-3 rounded border border-[#D4C4A8] bg-[#FBF6EA]/92 px-2.5 py-0.5 text-xs text-[#6B5742] castle:border-[#8C7046] castle:bg-[#161221]/92 castle:text-[#D5CBE4]">
-            {hintText ??
-              (isCastle
-                ? '點擊任一縣市或離島古墓石碑框可居中放大聚焦檢視'
-                : '點擊任一縣市或離島立體郵票卡可居中放大聚焦檢視')}
+      {/* 地圖內可點擊元素雙主題詳情氣泡卡（動態角色／測站點位／火力電廠） */}
+      {interactive && activeDetail && snapshot ? (
+        <div
+          role="dialog"
+          aria-label="地圖點位詳情氣泡卡"
+          data-testid={`map-detail-popover-${mapId}`}
+          data-detail-kind={activeDetail.kind}
+          onClick={(e) => e.stopPropagation()}
+          className={`absolute right-2.5 left-2.5 z-30 max-h-[60%] overflow-y-auto rounded-xl border p-3.5 text-xs shadow-[0_12px_30px_rgba(20,12,5,0.34)] backdrop-blur-md sm:right-3 sm:left-auto sm:w-[316px] ${
+            normalizedFocus && !hideBottomHud ? 'bottom-[4.75rem] sm:bottom-16' : 'bottom-3'
+          } border-[#C6A264] bg-[#FBF6EA]/98 text-[#2C2017] castle:border-[#B89962] castle:bg-[#171226]/98 castle:text-[#F0E8D8] castle:shadow-[0_14px_34px_rgba(0,0,0,0.78)]`}
+        >
+          {activeDetail.kind === 'character' ? (
+            (() => {
+              const reading = snapshot.counties[activeDetail.countyName];
+              if (!reading) return null;
+              const health = buildCitizenHealthSummary(activeDetail.countyName, reading);
+              return (
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155]">
+                    <div className="min-w-0">
+                      <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#8A5A1E] castle:text-[#E5C17B]">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{activeDetail.label}</span>
+                      </div>
+                      <h3 className="mt-0.5 font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                        {activeDetail.countyName}・即時空氣體感
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDetailState(null);
+                      }}
+                      data-testid="map-detail-popover-close"
+                      aria-label="關閉詳情氣泡卡"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D]"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 font-mono tabular-nums">
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        好空氣分數
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                        {health.score} <span className="text-[10px] font-normal">/ 100 分</span>
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        健康風險 AQHI
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#2C2017] castle:text-[#F0E8D8]">
+                        {health.aqhi.toFixed(1)}{' '}
+                        <span className="font-sans text-[10px] font-medium text-[#7A634C] castle:text-[#C5B4D9]">
+                          {health.aqhiBand}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        細懸浮微粒 PM2.5
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#2C2017] castle:text-[#F0E8D8]">
+                        {formatPollutantValue('pm25', reading.pm25)}{' '}
+                        <span className="text-[10px] font-normal">µg/m³</span>
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        等效吸菸（24h）
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#9A3412] castle:text-[#FF9EAA]">
+                        ≈ {health.cigsPerDay.toFixed(1)}{' '}
+                        <span className="font-sans text-[10px] font-normal">支/日</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-2.5 py-2 text-[11px] leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2]">
+                    {health.plainSummary}
+                  </p>
+                </div>
+              );
+            })()
+          ) : activeDetail.kind === 'station' ? (
+            (() => {
+              const stReading =
+                snapshot.stations[activeDetail.stationName] ??
+                snapshot.counties[activeDetail.countyName];
+              const typeMeta = STATION_TYPE_META[activeDetail.stationType];
+              if (!stReading) return null;
+              return (
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155]">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded bg-[#EFE4CF] px-1.5 py-0.5 text-[10px] font-bold text-[#6E481A] castle:bg-[#2F234A] castle:text-[#E8C984]">
+                          <Radio className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>{typeMeta.label}</span>
+                        </span>
+                        <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                          {activeDetail.countyName}
+                        </span>
+                      </div>
+                      <h3 className="mt-0.5 font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                        {activeDetail.stationName}監測站
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDetailState(null);
+                      }}
+                      data-testid="map-detail-popover-close"
+                      aria-label="關閉詳情氣泡卡"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D]"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-2.5 py-1.5 text-[11px] castle:border-[#4A3C63] castle:bg-[#221A36]">
+                    <span className="inline-flex items-center gap-1 font-medium text-[#5A4634] castle:text-[#CFC3E2]">
+                      <Compass className="h-3.5 w-3.5 text-[#3B6253] castle:text-[#5FD9A6]" aria-hidden="true" />
+                      <span>測站風向與風速</span>
+                    </span>
+                    <span className="font-mono font-bold text-[#2C2017] tabular-nums castle:text-[#F6E2B3]">
+                      {formatWindCompass(stReading.wd)}・{stReading.ws} m/s
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5 font-mono tabular-nums">
+                    {POLLUTANT_LIST.map((cfg) => {
+                      const val = stReading[cfg.key];
+                      const swatch = getPollutantColor(cfg.key, val, palette, worldTheme);
+                      return (
+                        <div
+                          key={cfg.key}
+                          className="flex items-center justify-between rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2 py-1 castle:border-[#3E3257] castle:bg-[#1E1730]"
+                        >
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4F3D2D] castle:text-[#D5C9E2]">
+                            <span
+                              className="h-2 w-2 rounded-full shrink-0"
+                              style={{ backgroundColor: swatch }}
+                              aria-hidden="true"
+                            />
+                            {cfg.shortLabel}
+                          </span>
+                          <span className="text-[11px] font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                            {formatPollutantValue(cfg.key, val)}
+                            {cfg.unit ? (
+                              <span className="ml-0.5 text-[9px] font-normal text-[#7A6855] castle:text-[#A99CBE]">
+                                {cfg.unit}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()
+          ) : (
+            (() => {
+              const loadPct =
+                snapshot.plantLoads?.[activeDetail.plantId] ?? activeDetail.defaultLoadPct;
+              const countyReading = snapshot.counties[activeDetail.countyName];
+              const windFrom = countyReading ? formatWindCompass(countyReading.wd) : '—';
+              const downwindTo = countyReading
+                ? formatWindCompass((countyReading.wd + 180) % 360)
+                : '—';
+              const wsText = countyReading ? `${countyReading.ws} m/s` : '';
+              return (
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155]">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded bg-[#EFE4CF] px-1.5 py-0.5 text-[10px] font-bold text-[#8A3B17] castle:bg-[#3A2034] castle:text-[#FF9EAA]">
+                          <Factory className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>
+                            {activeDetail.fuel === '燃煤'
+                              ? '燃煤火力機組'
+                              : activeDetail.fuel === '煤氣混燒'
+                                ? '煤氣混燒火力機組'
+                                : '燃氣複循環機組'}
+                          </span>
+                        </span>
+                        <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                          {activeDetail.countyName}
+                        </span>
+                      </div>
+                      <h3 className="mt-0.5 font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                        {activeDetail.plantName}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDetailState(null);
+                      }}
+                      data-testid="map-detail-popover-close"
+                      aria-label="關閉詳情氣泡卡"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D]"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 font-mono tabular-nums">
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        總裝置容量
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                        {activeDetail.capacityMW.toLocaleString()}{' '}
+                        <span className="text-[10px] font-normal">MW</span>
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        即時運轉負載
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#9A3412] castle:text-[#FF9EAA]">
+                        {loadPct}%
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-2.5 py-2 text-[11px] leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2]">
+                    目前 {activeDetail.countyName} 盛行
+                    <strong>
+                      {windFrom} {wsText}
+                    </strong>
+                    ，煙流主要向<strong>{downwindTo}下風側</strong>擴散。
+                  </p>
+
+                  <Link
+                    href="/power"
+                    onClick={(e) => e.stopPropagation()}
+                    data-testid="map-popover-power-link"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#B07A33] bg-[#352418] px-3 py-2 text-xs font-semibold text-[#FCEAC6] transition-colors hover:bg-[#493221] castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4B3470]"
+                  >
+                    <span>前往 VOL. 02《島嶼電流》檢視電廠發電</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </Link>
+                </div>
+              );
+            })()
+          )}
+        </div>
+      ) : null}
+
+      {/* 地圖底部浮動摘要條（Map Bottom HUD）：放大任一縣市時不擋主角，手機免滑動即看關鍵健康數據 */}
+      {interactive && normalizedFocus && !hideBottomHud && focusedHudSummary ? (
+        <div
+          data-testid={`map-bottom-hud-${mapId}`}
+          onClick={(e) => e.stopPropagation()}
+          className="absolute inset-x-2.5 bottom-2.5 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/95 px-3 py-2 text-[11px] text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/95 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)]"
+        >
+          <div className="min-w-0 flex-1 leading-snug">
+            <strong className="font-serif text-xs font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+              {normalizedFocus}
+            </strong>
+            <span className="mx-1 text-[#A48B68] castle:text-[#6D5B8A]">｜</span>
+            <span className="font-mono font-semibold tabular-nums">
+              好空氣 {focusedHudSummary.score} 分・AQHI {focusedHudSummary.aqhi.toFixed(1)}・≈{' '}
+              {focusedHudSummary.cigsPerDay.toFixed(1)} 支菸/日
+            </span>
           </div>
-        ) : null}
+          {onScrollToDetails ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onScrollToDetails();
+              }}
+              data-testid={`map-hud-details-btn-${mapId}`}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-2.5 py-1 text-[11px] font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270]"
+            >
+              <span>詳細建議</span>
+              <ArrowDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!isZoomed && interactive && !compact ? (
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded border border-[#D4C4A8] bg-[#FBF6EA]/92 px-2.5 py-0.5 text-xs text-[#6B5742] castle:border-[#8C7046] castle:bg-[#161221]/92 castle:text-[#D5CBE4]">
+          {hintText ??
+            (isCastle
+              ? '點擊任一縣市或離島古墓石碑框可居中放大聚焦檢視'
+              : '點擊任一縣市或離島立體郵票卡可居中放大聚焦檢視')}
+        </div>
+      ) : null}
     </div>
   );
 }

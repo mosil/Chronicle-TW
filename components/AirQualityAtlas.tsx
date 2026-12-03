@@ -44,10 +44,14 @@ import {
 } from '@/lib/air-quality';
 import {
   DATA_INDEX,
+  describeObservationStatus,
+  fetchDailyDataset,
   fetchDataIndex,
   getHourSnapshot,
-  isRemoteDataSourceConfigured,
+  getLatestAvailableSlot,
+  getPreviousAvailableSlot,
 } from '@/lib/dataset';
+import { prefersReducedMotion } from '@/lib/bookFlip';
 import {
   AIR_SESSION_STATE_KEY,
   cleanBrowserUrlQuery,
@@ -114,6 +118,13 @@ interface AirSessionState {
   season: SeasonAlignMode;
 }
 
+const INITIAL_LATEST_SLOT: TimeSlot =
+  getLatestAvailableSlot(DATA_INDEX.availableDates) ?? { date: '2026-11-30', hour: '18' };
+const INITIAL_PREV_SLOT: TimeSlot = getPreviousAvailableSlot(
+  DATA_INDEX.availableDates,
+  INITIAL_LATEST_SLOT
+);
+
 const DEFAULT_STATE: AppUrlState = {
   tab: 'home',
   theme: 'papercraft',
@@ -124,8 +135,8 @@ const DEFAULT_STATE: AppUrlState = {
   mode: 'single',
   metric: 'aqi',
   palette: 'watercolor',
-  timeA: { date: '2025-12-10', hour: '18' },
-  timeB: { date: '2025-12-10', hour: '06' },
+  timeA: INITIAL_LATEST_SLOT,
+  timeB: INITIAL_PREV_SLOT,
   zone: 'all',
   county: null,
   termA: '2018-2022',
@@ -182,11 +193,26 @@ export default function AirQualityAtlas() {
   const [seasonMode, setSeasonMode] = useState<SeasonAlignMode>(DEFAULT_STATE.season ?? 'full');
   const [selectedMonths, setSelectedMonths] = useState<number[]>(WINTER_MONTHS);
 
+  const [dataVersion, setDataVersion] = useState<number>(0);
+  const [indexSynced, setIndexSynced] = useState<boolean>(false);
+
   const [layers, setLayers] = useState<MapLayerToggles>(() => ({
     ...DEFAULT_USER_PREFERENCES.layers,
   }));
 
   const hasHydratedSessionRef = useRef<boolean>(false);
+  const hasIncomingShareRef = useRef<boolean>(false);
+  const userChangedTimeRef = useRef<boolean>(false);
+
+  const handleUserChangeTimeA = useCallback((slot: TimeSlot) => {
+    userChangedTimeRef.current = true;
+    setTimeA(slot);
+  }, []);
+
+  const handleUserChangeTimeB = useCallback((slot: TimeSlot) => {
+    userChangedTimeRef.current = true;
+    setTimeB(slot);
+  }, []);
 
   // SSR 安全掛載還原：
   // 1. 讀取 localStorage 個人視覺偏好（theme、palette、圖層、RPG 副標）
@@ -229,6 +255,7 @@ export default function AirQualityAtlas() {
       (hasIncomingQuery
         ? parseUrlState(params, DATA_INDEX.availableDates, DEFAULT_STATE)
         : null);
+    hasIncomingShareRef.current = Boolean(parsedShare);
     const savedSession = !parsedShare
       ? readSessionState<AirSessionState>(AIR_SESSION_STATE_KEY)
       : null;
@@ -267,6 +294,7 @@ export default function AirQualityAtlas() {
         if (parsedShare.termB) setTermB(parsedShare.termB);
         if (parsedShare.season) setSeasonMode(parsedShare.season);
       } else if (savedSession) {
+        // 無分享連結進入時保留介面探索進度，但觀測時段一律自動鎖定 index.json 最新日期與最新有效小時
         if (savedSession.tab) setActiveTab(savedSession.tab);
         if (savedSession.citizenMode) setCitizenMode(savedSession.citizenMode);
         if (savedSession.activity) setActivityKey(savedSession.activity);
@@ -275,8 +303,6 @@ export default function AirQualityAtlas() {
         if (savedSession.paramsSubMode) setParamsSubMode(savedSession.paramsSubMode);
         if (savedSession.metric) setMetric(savedSession.metric);
         if (savedSession.termMetric) setTermMetric(savedSession.termMetric);
-        if (savedSession.timeA) setTimeA(savedSession.timeA);
-        if (savedSession.timeB) setTimeB(savedSession.timeB);
         if (savedSession.zone) setZone(savedSession.zone);
         if (savedSession.county !== undefined) setFocusedCounty(savedSession.county);
         if (savedSession.termA) setTermA(savedSession.termA);
@@ -292,6 +318,7 @@ export default function AirQualityAtlas() {
       if (nextToken) {
         const decoded = decodeAirShareToken(nextToken, DATA_INDEX.availableDates, DEFAULT_STATE);
         if (decoded) {
+          hasIncomingShareRef.current = true;
           if (decoded.tab) setActiveTab(decoded.tab);
           if (decoded.citizenMode) setCitizenMode(decoded.citizenMode);
           if (decoded.activity) setActivityKey(decoded.activity);
@@ -326,23 +353,56 @@ export default function AirQualityAtlas() {
     };
   }, []);
 
-  // 若部署環境已設定遠端 Cloudflare R2 資料網址，於載入後同步最新 index.json（dataMode / lastUpdated）
+  // 掛載時以 { cache: 'no-store' } 重新抓取最新 index.json，防瀏覽器舊快取並自動鎖定最新觀測日期與小時
   useEffect(() => {
-    if (!isRemoteDataSourceConfigured()) return;
     let active = true;
     fetchDataIndex()
-      .then((remoteIndex) => {
-        if (active && remoteIndex) {
-          setActiveDataIndex(remoteIndex);
+      .then((freshIndex) => {
+        if (!active || !freshIndex) return;
+        setActiveDataIndex(freshIndex);
+        if (!hasIncomingShareRef.current && !userChangedTimeRef.current) {
+          const latestSlot = getLatestAvailableSlot(freshIndex.availableDates);
+          if (latestSlot) {
+            const prevSlot = getPreviousAvailableSlot(freshIndex.availableDates, latestSlot);
+            setTimeA(latestSlot);
+            setTimeB(prevSlot);
+          }
         }
       })
       .catch(() => {
         // 遠端連線異常時保留內建基準資料，不中斷介面
+      })
+      .finally(() => {
+        if (active) {
+          setIndexSynced(true);
+        }
       });
     return () => {
       active = false;
     };
   }, []);
+
+  // 切換日期時同步以 { cache: 'no-store' } 抓取對應當日 daily JSON，確保即時資料不落後且不對不存在日期發出 404 請求
+  useEffect(() => {
+    if (!indexSynced) return;
+    let active = true;
+    const uniqueDates = Array.from(new Set([timeA.date, timeB.date])).filter((d) =>
+      Boolean(activeDataIndex.availableDates[d])
+    );
+    if (uniqueDates.length === 0) return;
+    Promise.all(uniqueDates.map((d) => fetchDailyDataset(d)))
+      .then(() => {
+        if (active) {
+          setDataVersion((v) => v + 1);
+        }
+      })
+      .catch(() => {
+        // 保持既有快取與內建基準資料
+      });
+    return () => {
+      active = false;
+    };
+  }, [indexSynced, activeDataIndex.availableDates, timeA.date, timeB.date]);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -447,31 +507,52 @@ export default function AirQualityAtlas() {
     }, 120);
   }, []);
 
+  const handleScrollToDetective = useCallback(() => {
+    const el = document.querySelector('[data-testid="pollution-source-detective"]');
+    if (el) {
+      el.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+  }, []);
+
   // 24-hour valid-slot animation playback timer (in Tab 2 single mode)
   useEffect(() => {
     if (!isPlaying || activeTab !== 'params' || paramsSubMode !== 'single') return;
     const timer = window.setInterval(() => {
-      setTimeA((prev) => stepAvailableHour(prev, DATA_INDEX.availableDates, 1));
+      userChangedTimeRef.current = true;
+      setTimeA((prev) => stepAvailableHour(prev, activeDataIndex.availableDates, 1));
     }, 1150);
     return () => window.clearInterval(timer);
-  }, [isPlaying, activeTab, paramsSubMode]);
+  }, [isPlaying, activeTab, paramsSubMode, activeDataIndex.availableDates]);
 
-  const snapshotA = useMemo(() => getHourSnapshot(timeA), [timeA]);
-  const snapshotB = useMemo(() => getHourSnapshot(timeB), [timeB]);
+  const snapshotA = useMemo(() => {
+    void dataVersion;
+    return getHourSnapshot(timeA);
+  }, [timeA, dataVersion]);
+  const snapshotB = useMemo(() => {
+    void dataVersion;
+    return getHourSnapshot(timeB);
+  }, [timeB, dataVersion]);
 
-  const handleApplyBookmark = useCallback((bm: BookmarkPreset) => {
-    setIsPlaying(false);
-    const parsedA = parseTimeSlotKey(bm.timeA, DATA_INDEX.availableDates);
-    const parsedB = parseTimeSlotKey(bm.timeB, DATA_INDEX.availableDates);
-    if (parsedA) setTimeA(parsedA);
-    if (parsedB) setTimeB(parsedB);
-    setMetric(bm.recommendedMetric);
-    if (bm.recommendedMode === 'split' || bm.recommendedMode === 'swipe') {
-      setParamsSubMode(bm.recommendedMode);
-    } else {
-      setParamsSubMode('single');
-    }
-  }, []);
+  const handleApplyBookmark = useCallback(
+    (bm: BookmarkPreset) => {
+      setIsPlaying(false);
+      userChangedTimeRef.current = true;
+      const parsedA = parseTimeSlotKey(bm.timeA, activeDataIndex.availableDates);
+      const parsedB = parseTimeSlotKey(bm.timeB, activeDataIndex.availableDates);
+      if (parsedA) setTimeA(parsedA);
+      if (parsedB) setTimeB(parsedB);
+      setMetric(bm.recommendedMetric);
+      if (bm.recommendedMode === 'split' || bm.recommendedMode === 'swipe') {
+        setParamsSubMode(bm.recommendedMode);
+      } else {
+        setParamsSubMode('single');
+      }
+    },
+    [activeDataIndex.availableDates]
+  );
 
   const handleSelectCounty = useCallback((countyName: string) => {
     const canonical = normalizeCountyName(countyName);
@@ -494,10 +575,14 @@ export default function AirQualityAtlas() {
     setFocusedCounty(null);
   }, []);
 
-  const handleStepHour = useCallback((dir: 1 | -1) => {
-    setIsPlaying(false);
-    setTimeA((prev) => stepAvailableHour(prev, DATA_INDEX.availableDates, dir));
-  }, []);
+  const handleStepHour = useCallback(
+    (dir: 1 | -1) => {
+      setIsPlaying(false);
+      userChangedTimeRef.current = true;
+      setTimeA((prev) => stepAvailableHour(prev, activeDataIndex.availableDates, dir));
+    },
+    [activeDataIndex.availableDates]
+  );
 
   // 按需組裝純前端 Hash #v= 精簡分享連結（零 querystring、絕不含個人偏好 theme / palette）
   const handleCopyShareUrl = useCallback(async () => {
@@ -579,7 +664,16 @@ export default function AirQualityAtlas() {
 
   const activeCountyForCard = hoveredCounty ?? focusedCounty;
   const activeMetricCfg = POLLUTANT_CONFIGS[metric];
-  const isSeedMode = (activeDataIndex.dataMode ?? 'seed') === 'seed';
+  const observationStatus = useMemo(
+    () =>
+      describeObservationStatus({
+        dataMode: activeDataIndex.dataMode,
+        lastUpdated: activeDataIndex.lastUpdated,
+        selectedDate: timeA.date,
+      }),
+    [activeDataIndex.dataMode, activeDataIndex.lastUpdated, timeA.date]
+  );
+  const isSeedMode = observationStatus.isSeedMode;
   const themeSpec = WORLD_THEMES[worldTheme];
   const isCastle = worldTheme === 'castlevania';
 
@@ -660,26 +754,35 @@ export default function AirQualityAtlas() {
         >
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
             {isSeedMode ? (
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#C79A4B]/55 bg-[#463119]/75 px-2 py-0.5 font-medium text-[#FBE1A8] castle:border-[#B89962]/60 castle:bg-[#2B2040] castle:text-[#F2D591]">
+              <span
+                data-testid="observation-status-badge"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#C79A4B]/55 bg-[#463119]/75 px-2 py-0.5 font-medium text-[#FBE1A8] castle:border-[#B89962]/60 castle:bg-[#2B2040] castle:text-[#F2D591]"
+              >
                 <FlaskConical
                   className="h-3.5 w-3.5 text-[#F4C462] castle:text-[#E3C27A]"
                   aria-hidden="true"
                 />
-                <span>擬真示範資料模式</span>
+                <span>{observationStatus.badgeLabel}</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/55 bg-[#1F3A26]/75 px-2 py-0.5 font-medium text-[#CBEBD1] castle:border-[#49B58C]/60 castle:bg-[#143329] castle:text-[#84E6BD]">
+              <span
+                data-testid="observation-status-badge"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/55 bg-[#1F3A26]/75 px-2 py-0.5 font-medium text-[#CBEBD1] castle:border-[#49B58C]/60 castle:bg-[#143329] castle:text-[#84E6BD]"
+              >
                 <CheckCircle2
                   className="h-3.5 w-3.5 text-[#7FB685] castle:text-[#5FD9A6]"
                   aria-hidden="true"
                 />
-                <span>即時資料已同步</span>
+                <span>{observationStatus.badgeLabel}</span>
               </span>
             )}
             <span className="text-[#CBB79C] castle:text-[#B4A7C9]">
-              最新觀測基準：
-              <strong className="ml-1 font-mono text-[#FAF0DD] tabular-nums castle:text-[#F0E8D8]">
-                {activeDataIndex.lastUpdated.slice(0, 16).replace('T', ' ')}
+              {observationStatus.benchmarkLabel}：
+              <strong
+                data-testid="observation-status-timestamp"
+                className="ml-1 font-mono text-[#FAF0DD] tabular-nums castle:text-[#F0E8D8]"
+              >
+                {timeA.date.replace(/-/g, '/')} {timeA.hour}:00
               </strong>
             </span>
           </div>
@@ -801,6 +904,8 @@ export default function AirQualityAtlas() {
             hoveredCounty={hoveredCounty}
             timeA={timeA}
             timeB={timeB}
+            availableDates={activeDataIndex.availableDates}
+            bookmarks={activeDataIndex.bookmarks}
             snapshotA={snapshotA}
             snapshotB={snapshotB}
             onChangeCitizenMode={setCitizenMode}
@@ -809,8 +914,8 @@ export default function AirQualityAtlas() {
             onPickCounty={handlePickCounty}
             onResetFocus={handleResetFocus}
             onHoverCounty={setHoveredCounty}
-            onChangeTimeA={setTimeA}
-            onChangeTimeB={setTimeB}
+            onChangeTimeA={handleUserChangeTimeA}
+            onChangeTimeB={handleUserChangeTimeB}
             onToggleSpirits={() => toggleLayer('spirits')}
             onOpenSourcesModal={() => setSourcesModalOpen(true)}
             onInspectExpert={handleInspectExpertFromHome}
@@ -898,7 +1003,7 @@ export default function AirQualityAtlas() {
                       </h2>
                     </div>
                     <div className="space-y-2">
-                      {DATA_INDEX.bookmarks.map((bm) => (
+                      {activeDataIndex.bookmarks.map((bm) => (
                         <button
                           key={bm.id}
                           type="button"
@@ -1295,6 +1400,7 @@ export default function AirQualityAtlas() {
                           onHoverCounty={setHoveredCounty}
                           onSelectCounty={handleSelectCounty}
                           onResetFocus={handleResetFocus}
+                          onScrollToDetails={handleScrollToDetective}
                           labelOverlay={`${timeA.date.replace(/-/g, '/')} ${timeA.hour}:00`}
                         />
 
@@ -1413,10 +1519,10 @@ export default function AirQualityAtlas() {
                       <TimeControlBar
                         label="單時探索時間軸"
                         slot={timeA}
-                        availableDates={DATA_INDEX.availableDates}
+                        availableDates={activeDataIndex.availableDates}
                         onChangeSlot={(next) => {
                           setIsPlaying(false);
-                          setTimeA(next);
+                          handleUserChangeTimeA(next);
                         }}
                         isPlaying={isPlaying}
                         onTogglePlay={() => setIsPlaying((p) => !p)}
@@ -1432,8 +1538,8 @@ export default function AirQualityAtlas() {
                         <TimeControlBar
                           label="地圖 A"
                           slot={timeA}
-                          availableDates={DATA_INDEX.availableDates}
-                          onChangeSlot={setTimeA}
+                          availableDates={activeDataIndex.availableDates}
+                          onChangeSlot={handleUserChangeTimeA}
                           compact
                         />
                         <WatercolorMap
@@ -1449,6 +1555,7 @@ export default function AirQualityAtlas() {
                           onHoverCounty={setHoveredCounty}
                           onSelectCounty={handleSelectCounty}
                           onResetFocus={handleResetFocus}
+                          onScrollToDetails={handleScrollToDetective}
                           compact
                           labelOverlay={`A · ${timeA.date.replace(/-/g, '/')} ${timeA.hour}:00`}
                         />
@@ -1458,8 +1565,8 @@ export default function AirQualityAtlas() {
                         <TimeControlBar
                           label="地圖 B"
                           slot={timeB}
-                          availableDates={DATA_INDEX.availableDates}
-                          onChangeSlot={setTimeB}
+                          availableDates={activeDataIndex.availableDates}
+                          onChangeSlot={handleUserChangeTimeB}
                           compact
                         />
                         <WatercolorMap
@@ -1475,6 +1582,7 @@ export default function AirQualityAtlas() {
                           onHoverCounty={setHoveredCounty}
                           onSelectCounty={handleSelectCounty}
                           onResetFocus={handleResetFocus}
+                          onScrollToDetails={handleScrollToDetective}
                           compact
                           labelOverlay={`B · ${timeB.date.replace(/-/g, '/')} ${timeB.hour}:00`}
                         />
@@ -1489,15 +1597,15 @@ export default function AirQualityAtlas() {
                         <TimeControlBar
                           label="左側拉簾 A"
                           slot={timeA}
-                          availableDates={DATA_INDEX.availableDates}
-                          onChangeSlot={setTimeA}
+                          availableDates={activeDataIndex.availableDates}
+                          onChangeSlot={handleUserChangeTimeA}
                           compact
                         />
                         <TimeControlBar
                           label="右側拉簾 B"
                           slot={timeB}
-                          availableDates={DATA_INDEX.availableDates}
-                          onChangeSlot={setTimeB}
+                          availableDates={activeDataIndex.availableDates}
+                          onChangeSlot={handleUserChangeTimeB}
                           compact
                         />
                       </div>
@@ -1518,6 +1626,7 @@ export default function AirQualityAtlas() {
                         onHoverCounty={setHoveredCounty}
                         onSelectCounty={handleSelectCounty}
                         onResetFocus={handleResetFocus}
+                        onScrollToDetails={handleScrollToDetective}
                       />
                     </div>
                   )}

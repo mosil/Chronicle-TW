@@ -136,7 +136,7 @@ export function computeCountySpotlightViewBox(
 }
 
 /**
- * 在兩個 SVG viewBox 之間線性內插，供 requestAnimationFrame 驅動 420ms 平滑鏡頭縮放運鏡。
+ * 在兩個 SVG viewBox 之間線性內插（保留供純函式工具與既有測試相容）。
  */
 export function interpolateViewBox(from: MapViewBox, to: MapViewBox, t: number): MapViewBox {
   const k = Math.max(0, Math.min(1, t));
@@ -146,6 +146,54 @@ export function interpolateViewBox(from: MapViewBox, to: MapViewBox, t: number):
     y: lerp(from.y, to.y),
     width: lerp(from.width, to.width),
     height: lerp(from.height, to.height),
+  };
+}
+
+export interface SpotlightCssTransform {
+  scale: number;
+  translateXPct: number;
+  translateYPct: number;
+  cssTransform: string;
+}
+
+/**
+ * 將縣市聚焦 viewBox 換算為「固定 SVG viewBox ＋ 外層 GPU 硬體加速 CSS transform」參數：
+ * 配合 transformOrigin: '0 0' 與 transform: translate3d(tx%, ty%, 0) scale(s)，
+ * 讓地圖縮放完全由瀏覽器合成執行緒（Compositor）處理，杜絕手機版逐幀改寫 viewBox 導致的閃爍、填色消失與畫面撕裂。
+ */
+export function computeSpotlightCssTransform(
+  targetViewBox: MapViewBox,
+  canvasWidth = MAP_WIDTH,
+  canvasHeight = MAP_HEIGHT
+): SpotlightCssTransform {
+  const safeW = Math.max(1, targetViewBox.width);
+  const safeH = Math.max(1, targetViewBox.height);
+  const scale = Math.round(Math.min(canvasWidth / safeW, canvasHeight / safeH) * 10000) / 10000;
+
+  if (
+    Math.abs(scale - 1) < 0.0005 &&
+    Math.abs(targetViewBox.x) < 0.05 &&
+    Math.abs(targetViewBox.y) < 0.05
+  ) {
+    return {
+      scale: 1,
+      translateXPct: 0,
+      translateYPct: 0,
+      cssTransform: 'translate3d(0%, 0%, 0) scale(1)',
+    };
+  }
+
+  // 以目標 viewBox 中心點精準對齊視窗中心 (50%, 50%)
+  const targetCenterX = targetViewBox.x + targetViewBox.width / 2;
+  const targetCenterY = targetViewBox.y + targetViewBox.height / 2;
+  const translateXPct = Math.round((50 - (targetCenterX / canvasWidth) * scale * 100) * 1000) / 1000;
+  const translateYPct = Math.round((50 - (targetCenterY / canvasHeight) * scale * 100) * 1000) / 1000;
+
+  return {
+    scale,
+    translateXPct,
+    translateYPct,
+    cssTransform: `translate3d(${translateXPct}%, ${translateYPct}%, 0) scale(${scale})`,
   };
 }
 

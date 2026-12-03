@@ -81,17 +81,21 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * 統一遠端 JSON 讀取封裝，失敗時回傳 null 由呼叫端安全降級至內建示範資料。
+ * 即時資料（index.json、daily/、power/live.json、power/daily/）一律啟用 cache: 'no-store' 防止瀏覽器舊快取。
  */
 async function fetchJsonSafely<T>(
   relativePath: string,
-  baseUrl: string = DATA_BASE_URL
+  baseUrl: string = DATA_BASE_URL,
+  options?: { noStore?: boolean }
 ): Promise<T | null> {
   if (typeof fetch !== 'function') return null;
   try {
     const url = resolveDataUrl(relativePath, baseUrl);
-    const res = await fetch(url, {
+    const init: RequestInit = {
       headers: { Accept: 'application/json' },
-    });
+      ...(options?.noStore ? { cache: 'no-store' as RequestCache } : {}),
+    };
+    const res = await fetch(url, init);
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
@@ -102,7 +106,7 @@ async function fetchJsonSafely<T>(
 export async function fetchDataIndex(
   baseUrl: string = DATA_BASE_URL
 ): Promise<DataIndexFile> {
-  const remote = await fetchJsonSafely<DataIndexFile>('index.json', baseUrl);
+  const remote = await fetchJsonSafely<DataIndexFile>('index.json', baseUrl, { noStore: true });
   if (remote && remote.availableDates && typeof remote.lastUpdated === 'string') {
     return remote;
   }
@@ -114,7 +118,9 @@ export async function fetchDailyDataset(
   baseUrl: string = DATA_BASE_URL
 ): Promise<DailyAirQualityFile | null> {
   if (!DATE_PATTERN.test(date)) return null;
-  const remote = await fetchJsonSafely<DailyAirQualityFile>(`daily/${date}.json`, baseUrl);
+  const remote = await fetchJsonSafely<DailyAirQualityFile>(`daily/${date}.json`, baseUrl, {
+    noStore: true,
+  });
   if (remote && remote.hours) {
     DAILY_MAP[date] = remote;
     return remote;
@@ -190,7 +196,9 @@ export async function fetchPowerPlantHistory(
 export async function fetchPowerLive(
   baseUrl: string = DATA_BASE_URL
 ): Promise<PowerLiveFile> {
-  const remote = await fetchJsonSafely<PowerLiveFile>('power/live.json', baseUrl);
+  const remote = await fetchJsonSafely<PowerLiveFile>('power/live.json', baseUrl, {
+    noStore: true,
+  });
   if (remote && Array.isArray(remote.energyMix) && Array.isArray(remote.facilities)) {
     return remote;
   }
@@ -204,7 +212,9 @@ export async function fetchPowerDaily(
   if (!DATE_PATTERN.test(date)) {
     return POWER_DAILY_20261201;
   }
-  const remote = await fetchJsonSafely<PowerDailyFile>(`power/daily/${date}.json`, baseUrl);
+  const remote = await fetchJsonSafely<PowerDailyFile>(`power/daily/${date}.json`, baseUrl, {
+    noStore: true,
+  });
   if (remote && Array.isArray(remote.hours) && remote.hours.length > 0) {
     return remote;
   }
@@ -219,6 +229,127 @@ export async function fetchPowerHistoryMix(
     return remote;
   }
   return POWER_HISTORY_MIX;
+}
+
+/**
+ * 取得臺灣時區（UTC+8）當日 ISO 日期字串（YYYY-MM-DD），不依賴使用者作業系統本地時區。
+ */
+export function getTaiwanTodayIsoDate(now: Date = new Date()): string {
+  const taiwanMs = now.getTime() + 8 * 60 * 60 * 1000;
+  const d = new Date(taiwanMs);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * 從 index.json 的 availableDates 自動鎖定「最新日期與最新有效小時」，避免寫死舊日期。
+ */
+export function getLatestAvailableSlot(
+  availableDates: Record<string, string[]>
+): TimeSlot | null {
+  const validEntries = Object.entries(availableDates)
+    .filter(([date, hours]) => DATE_PATTERN.test(date) && Array.isArray(hours) && hours.length > 0)
+    .sort(([a], [b]) => a.localeCompare(b));
+  if (validEntries.length === 0) return null;
+
+  const [latestDate, rawHours] = validEntries[validEntries.length - 1];
+  const sortedHours = [...rawHours]
+    .map((h) => String(h).padStart(2, '0'))
+    .sort((a, b) => Number(a) - Number(b));
+  const latestHour = sortedHours[sortedHours.length - 1];
+  if (!latestHour) return null;
+
+  return { date: latestDate, hour: latestHour };
+}
+
+/**
+ * 搭配最新觀測時段挑選合適的對比基準時段（優先同日約 6–12 小時前，或同日最早時段／前一日最新時段）。
+ */
+export function getPreviousAvailableSlot(
+  availableDates: Record<string, string[]>,
+  latestSlot: TimeSlot
+): TimeSlot {
+  const sameDayHours = [...(availableDates[latestSlot.date] ?? [])]
+    .map((h) => String(h).padStart(2, '0'))
+    .sort((a, b) => Number(a) - Number(b));
+
+  const latestNum = Number(latestSlot.hour);
+  if (sameDayHours.length >= 2) {
+    const preferredEarlier = [...sameDayHours]
+      .reverse()
+      .find((h) => latestNum - Number(h) >= 6 && latestNum - Number(h) <= 14);
+    if (preferredEarlier) {
+      return { date: latestSlot.date, hour: preferredEarlier };
+    }
+    const earliest = sameDayHours[0];
+    if (earliest && earliest !== latestSlot.hour) {
+      return { date: latestSlot.date, hour: earliest };
+    }
+  }
+
+  const dates = Object.keys(availableDates)
+    .filter((d) => DATE_PATTERN.test(d) && (availableDates[d]?.length ?? 0) > 0)
+    .sort((a, b) => a.localeCompare(b));
+  const idx = dates.indexOf(latestSlot.date);
+  if (idx > 0) {
+    const prevDate = dates[idx - 1];
+    const prevHours = [...(availableDates[prevDate] ?? [])]
+      .map((h) => String(h).padStart(2, '0'))
+      .sort((a, b) => Number(a) - Number(b));
+    if (prevHours.length > 0) {
+      return { date: prevDate, hour: prevHours[prevHours.length - 1] };
+    }
+  }
+
+  return latestSlot;
+}
+
+export interface ObservationStatusCopy {
+  isSeedMode: boolean;
+  isLiveToday: boolean;
+  badgeLabel: string;
+  benchmarkLabel: string;
+}
+
+/**
+ * 誠實區分示範資料與當日即時觀測狀態：
+ * - dataMode === 'seed'：誠實標示「擬真示範資料模式」與「示範觀測基準」
+ * - dataMode === 'live' 且觀測日期為臺灣當日：顯示「今日即時觀測」
+ * - dataMode === 'live' 但非當日：顯示「即時資料已同步」與「即時觀測基準」
+ */
+export function describeObservationStatus(params: {
+  dataMode?: 'seed' | 'live';
+  lastUpdated?: string;
+  selectedDate?: string;
+  now?: Date;
+}): ObservationStatusCopy {
+  const isSeedMode = (params.dataMode ?? 'seed') !== 'live';
+  if (isSeedMode) {
+    return {
+      isSeedMode: true,
+      isLiveToday: false,
+      badgeLabel: '擬真示範資料模式',
+      benchmarkLabel: '示範觀測基準',
+    };
+  }
+
+  const todayIso = getTaiwanTodayIsoDate(params.now);
+  const obsDate =
+    params.selectedDate && DATE_PATTERN.test(params.selectedDate)
+      ? params.selectedDate
+      : typeof params.lastUpdated === 'string' && DATE_PATTERN.test(params.lastUpdated.slice(0, 10))
+        ? params.lastUpdated.slice(0, 10)
+        : '';
+  const isLiveToday = obsDate === todayIso;
+
+  return {
+    isSeedMode: false,
+    isLiveToday,
+    badgeLabel: isLiveToday ? '今日即時觀測' : '即時資料已同步',
+    benchmarkLabel: isLiveToday ? '今日即時觀測' : '即時觀測基準',
+  };
 }
 
 export function getDailyDataset(date: string): DailyAirQualityFile | null {
