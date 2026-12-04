@@ -226,7 +226,7 @@ export default function BookFlipTransition({
                   }`}
                 />
 
-                <div className="relative z-10 flex items-center justify-between font-mono text-[10px] tracking-widest">
+                <div className="relative z-10 flex items-center justify-between font-mono text-[0.8125rem] tracking-widest">
                   <span
                     className={`inline-flex items-center gap-1.5 font-semibold ${
                       isCastle ? 'text-[#DFBE7B]' : 'text-[#8C5E22]'
@@ -255,7 +255,7 @@ export default function BookFlipTransition({
                     )}
                   </div>
                   <p
-                    className={`font-mono text-[10px] font-bold tracking-[0.22em] ${
+                    className={`font-mono text-[0.8125rem] font-bold tracking-[0.2em] ${
                       isCastle ? 'text-[#C9A66B]' : 'text-[#9A6826]'
                     }`}
                   >
@@ -286,7 +286,7 @@ export default function BookFlipTransition({
                 </div>
 
                 <div
-                  className={`relative z-10 flex items-center justify-center gap-1.5 text-[11px] font-medium ${
+                  className={`relative z-10 flex items-center justify-center gap-1.5 text-[0.8125rem] font-medium ${
                     isCastle ? 'text-[#B4A3CF]' : 'text-[#7C6853]'
                   }`}
                 >
@@ -403,7 +403,7 @@ export default function BookFlipTransition({
                   <div className="relative z-10 flex h-full flex-col justify-between p-4 sm:p-5">
                     <div className="flex items-center justify-between">
                       <span
-                        className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider ${
+                        className={`rounded-md border px-2.5 py-1 font-mono text-[0.8125rem] font-bold tracking-wider ${
                           isCastle
                             ? 'border-[#C9A66B]/80 bg-[#140E24]/88 text-[#F2D591]'
                             : 'border-[#E2B765]/75 bg-[#231810]/85 text-[#F8D68D]'
@@ -422,7 +422,7 @@ export default function BookFlipTransition({
                       <p className="font-serif text-base font-bold tracking-wide sm:text-lg">
                         {volume.titlePageHeading}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#DFCBB0] castle:text-[#C9BCDD]">
+                      <p className="mt-0.5 text-[0.8125rem] text-[#DFCBB0] castle:text-[#C9BCDD]">
                         {volume.editionNote}
                       </p>
                     </div>
@@ -503,7 +503,7 @@ export default function BookFlipTransition({
               </div>
 
               <p
-                className={`font-mono text-[11px] font-bold tracking-[0.26em] ${
+                className={`font-mono text-[0.8125rem] font-bold tracking-[0.22em] ${
                   isCastle ? 'text-[#C9A66B]' : 'text-[#9A6826]'
                 }`}
               >

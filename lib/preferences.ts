@@ -6,12 +6,44 @@ import type { MapLayerToggles, PaletteMode, WorldThemeId } from './types';
 export const USER_PREFERENCES_STORAGE_KEY = 'chronicle-tw-user-prefs-v1';
 export const AIR_SESSION_STATE_KEY = 'chronicle-tw-air-session-v1';
 export const POWER_SESSION_STATE_KEY = 'chronicle-tw-power-session-v1';
+export const FONT_SCALE_CHANGE_EVENT = 'chronicle-tw:font-scale-change';
+
+export type FontScaleId = 'normal' | 'large' | 'xlarge';
+
+export interface FontScaleOption {
+  id: FontScaleId;
+  label: string;
+  pct: number;
+}
+
+export const FONT_SCALE_OPTIONS: FontScaleOption[] = [
+  { id: 'normal', label: '標準', pct: 100 },
+  { id: 'large', label: '大字', pct: 112.5 },
+  { id: 'xlarge', label: '特大', pct: 125 },
+];
+
+export function resolveFontScale(raw: unknown): FontScaleId {
+  if (raw === 'large' || raw === 'xlarge' || raw === 'normal') return raw;
+  return 'normal';
+}
+
+export function getNextFontScale(current: FontScaleId): FontScaleId {
+  if (current === 'normal') return 'large';
+  if (current === 'large') return 'xlarge';
+  return 'normal';
+}
+
+export function applyFontScaleToDocument(scale: FontScaleId): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.fontScale = resolveFontScale(scale);
+}
 
 export interface UserVisualPreferences {
   theme: WorldThemeId;
   palette: PaletteMode;
   layers: MapLayerToggles;
   rpgSubtitle: boolean;
+  fontScale: FontScaleId;
 }
 
 export const DEFAULT_USER_PREFERENCES: UserVisualPreferences = {
@@ -25,6 +57,7 @@ export const DEFAULT_USER_PREFERENCES: UserVisualPreferences = {
     spirits: true,
   },
   rpgSubtitle: false,
+  fontScale: 'normal',
 };
 
 function getSafeStorage(kind: 'local' | 'session'): Storage | null {
@@ -109,6 +142,7 @@ export function readUserPreferences(storage?: Storage | null): UserVisualPrefere
         typeof parsed?.rpgSubtitle === 'boolean'
           ? parsed.rpgSubtitle
           : DEFAULT_USER_PREFERENCES.rpgSubtitle,
+      fontScale: resolveFontScale(parsed?.fontScale),
     };
   } catch {
     return {
@@ -137,17 +171,24 @@ export function writeUserPreferences(
       ...(patch.layers ?? {}),
     },
     rpgSubtitle: patch.rpgSubtitle ?? current.rpgSubtitle,
+    fontScale: patch.fontScale !== undefined ? resolveFontScale(patch.fontScale) : current.fontScale,
   };
 
   const store = storage === undefined ? getSafeStorage('local') : storage;
-  if (!store) return next;
-
-  try {
-    store.setItem(USER_PREFERENCES_STORAGE_KEY, JSON.stringify(next));
-    store.setItem(WORLD_THEME_STORAGE_KEY, next.theme);
-  } catch {
-    // 無痕視窗或儲存空間滿載時安全降級為記憶體狀態
+  if (store) {
+    try {
+      store.setItem(USER_PREFERENCES_STORAGE_KEY, JSON.stringify(next));
+      store.setItem(WORLD_THEME_STORAGE_KEY, next.theme);
+    } catch {
+      // 無痕視窗或儲存空間滿載時安全降級為記憶體狀態
+    }
   }
+
+  if (patch.fontScale !== undefined && typeof window !== 'undefined') {
+    applyFontScaleToDocument(next.fontScale);
+    window.dispatchEvent(new CustomEvent(FONT_SCALE_CHANGE_EVENT, { detail: next.fontScale }));
+  }
+
   return next;
 }
 

@@ -33,6 +33,7 @@ import {
   summarizePlantCoalReduction,
 } from '@/lib/powerPlantHistory';
 import type { HourSnapshot, PaletteMode, PollutantKey, TimeSlot, WorldThemeId } from '@/lib/types';
+import ExpandableNote from './ExpandableNote';
 
 interface PollutionSourceDetectiveProps {
   countyName: string;
@@ -456,19 +457,19 @@ export default function PollutionSourceDetective({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD1B8] pb-3 castle:border-[#3D3155]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md border border-[#B3833A]/50 bg-[#B3833A]/15 px-2 py-0.5 text-[11px] font-semibold text-[#5E3E12] castle:border-[#B89962]/55 castle:bg-[#2A203E] castle:text-[#E8C984]">
-              <Search className="h-3 w-3" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#B3833A]/50 bg-[#B3833A]/15 px-2 py-0.5 text-[0.8125rem] font-semibold text-[#5E3E12] castle:border-[#B89962]/55 castle:bg-[#2A203E] castle:text-[#E8C984]">
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
               污染成因偵探手札
             </span>
             <h2 className="font-serif text-lg font-bold text-[#332419] castle:text-[#F2D591]">
               {countyName}
             </h2>
-            <span className="text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
+            <span className="text-sm text-[#6D5C4B] castle:text-[#BEB2D1]">
               {zoneLabel}空品區 · {stations.length} 座測站 · {timeSlot.date.replace(/-/g, '/')}{' '}
               {timeSlot.hour}:00
             </span>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#5E4D3D] castle:text-[#C5BACF]">
+          <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-[#5E4D3D] castle:text-[#C5BACF]">
             <span className="inline-flex items-center gap-1">
               <Compass
                 className="h-3.5 w-3.5 text-[#3B6253] castle:text-[#5FD9A6]"
@@ -480,7 +481,7 @@ export default function PollutionSourceDetective({
               </span>
             </span>
             <span
-              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${VERDICT_STYLES[backgroundCheck.verdictCode]}`}
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[0.8125rem] font-semibold ${VERDICT_STYLES[backgroundCheck.verdictCode]}`}
             >
               判讀：{backgroundCheck.verdictLabel}
             </span>
@@ -548,7 +549,7 @@ export default function PollutionSourceDetective({
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[11px] font-medium text-[#6D5C4B] castle:text-[#BEB2D1]">
+                <span className="text-[0.8125rem] font-medium text-[#6D5C4B] castle:text-[#BEB2D1]">
                   {p.shortLabel}
                 </span>
                 <span
@@ -557,10 +558,10 @@ export default function PollutionSourceDetective({
                   aria-hidden="true"
                 />
               </div>
-              <div className="mt-0.5 font-mono text-sm font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+              <div className="mt-0.5 font-mono text-base font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
                 {formatPollutantValue(p.key, val)}
               </div>
-              <div className="text-[10px] text-[#8B7B68] castle:text-[#A99CBE]">{p.unit}</div>
+              <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE]">{p.unit}</div>
             </div>
           );
         })}
@@ -576,12 +577,12 @@ export default function PollutionSourceDetective({
                   className="h-4 w-4 text-[#9A3412] castle:text-[#E56B7A]"
                   aria-hidden="true"
                 />
-                <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
                   1. 官方排放清冊結構 (TEDS)
                 </h3>
               </div>
-              <span className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">
-                點・線・面污染源佔比
+              <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9]">
+                點・線・面佔比
               </span>
             </div>
 
@@ -593,7 +594,7 @@ export default function PollutionSourceDetective({
                 isCastle={isCastle}
               />
 
-              <div className="w-full flex-1 space-y-2.5 text-xs">
+              <div className="w-full flex-1 space-y-2.5 text-sm">
                 {[
                   {
                     label: '點源（電廠／大型工廠）',
@@ -630,8 +631,8 @@ export default function PollutionSourceDetective({
                 ))}
               </div>
             </div>
-            <div className="mt-2.5 text-right text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
-              出處：環境部空氣污染物排放清冊 TEDS 13.0
+            <div className="mt-2.5 text-right text-[0.8125rem] text-[#7A6855] castle:text-[#A99CBE]">
+              出處：環境部排放清冊 TEDS 13.0
             </div>
           </div>
 
@@ -643,18 +644,18 @@ export default function PollutionSourceDetective({
                   className="h-4 w-4 text-[#B4533C] castle:text-[#FF7A66]"
                   aria-hidden="true"
                 />
-                <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
                   2. 24 小時化學指紋曲線
                 </h3>
               </div>
-              <span className="font-mono text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">
-                目前標記 {timeSlot.hour}:00
+              <span className="font-mono text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9]">
+                目前 {timeSlot.hour}:00
               </span>
             </div>
 
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <div className="mb-1 flex items-center justify-between gap-1 text-[11px] whitespace-nowrap">
+                <div className="mb-1 flex items-center justify-between gap-1 text-[0.8125rem] whitespace-nowrap">
                   <span className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
                     交通特徵 (NO2 / CO)
                   </span>
@@ -668,13 +669,13 @@ export default function PollutionSourceDetective({
                   mode="traffic"
                   isCastle={isCastle}
                 />
-                <p className="mt-1 text-[11px] leading-snug text-[#6D5C4B] castle:text-[#C5BACF]">
+                <p className="mt-1 text-left text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#C5BACF]">
                   {trafficPeakInsight.summary}
                 </p>
               </div>
 
               <div>
-                <div className="mb-1 flex items-center justify-between gap-1 text-[11px] whitespace-nowrap">
+                <div className="mb-1 flex items-center justify-between gap-1 text-[0.8125rem] whitespace-nowrap">
                   <span className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
                     燃煤工業 (SO2)
                   </span>
@@ -688,7 +689,7 @@ export default function PollutionSourceDetective({
                   mode="industrial"
                   isCastle={isCastle}
                 />
-                <p className="mt-1 text-[11px] leading-snug text-[#6D5C4B] castle:text-[#C5BACF]">
+                <p className="mt-1 text-left text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#C5BACF]">
                   {industrialSo2Insight.summary}
                 </p>
               </div>
@@ -703,53 +704,53 @@ export default function PollutionSourceDetective({
                   className="h-4 w-4 text-[#3C6E91] castle:text-[#7CC8F8]"
                   aria-hidden="true"
                 />
-                <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
                   3. 測站屬性對照與境內外判讀
                 </h3>
               </div>
-              <span className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">
-                富貴角／馬祖迎風基準
+              <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9]">
+                富貴角／馬祖基準
               </span>
             </div>
 
             <div className="mt-3 rounded-lg border border-[#E5D8C2] bg-[#F7F0E2] p-3 castle:border-[#3D3155] castle:bg-[#141020]">
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#E5D8C2] castle:border-[#3D3155] castle:bg-[#1C162B]">
-                  <div className="text-[10px] text-[#6D5C4B] castle:text-[#BEB2D1]">富貴角背景站</div>
-                  <div className="font-mono text-sm font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8]">
+                  <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">富貴角站</div>
+                  <div className="font-mono text-base font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8]">
                     {backgroundCheck.fugueiPm25 !== null
                       ? `${backgroundCheck.fugueiPm25}`
                       : '—'}
                   </div>
-                  <div className="text-[10px] text-[#8B7B68] castle:text-[#A99CBE]">PM2.5 µg/m³</div>
+                  <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE]">µg/m³</div>
                 </div>
                 <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#E5D8C2] castle:border-[#3D3155] castle:bg-[#1C162B]">
-                  <div className="text-[10px] text-[#6D5C4B] castle:text-[#BEB2D1]">馬祖背景站</div>
-                  <div className="font-mono text-sm font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8]">
+                  <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">馬祖站</div>
+                  <div className="font-mono text-base font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8]">
                     {backgroundCheck.matsuPm25 !== null ? `${backgroundCheck.matsuPm25}` : '—'}
                   </div>
-                  <div className="text-[10px] text-[#8B7B68] castle:text-[#A99CBE]">PM2.5 µg/m³</div>
+                  <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE]">µg/m³</div>
                 </div>
                 <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#B3833A]/60 castle:border-[#C9A66B]/65 castle:bg-[#231B36]">
-                  <div className="text-[10px] font-medium text-[#332419] castle:text-[#F2D591]">
+                  <div className="text-[0.8125rem] font-medium text-[#332419] castle:text-[#F2D591]">
                     {countyName}
                   </div>
-                  <div className="font-mono text-sm font-bold text-[#9A3412] tabular-nums castle:text-[#FF8A96]">
+                  <div className="font-mono text-base font-bold text-[#9A3412] tabular-nums castle:text-[#FF8A96]">
                     {backgroundCheck.countyPm25}
                   </div>
-                  <div className="text-[10px] text-[#8B7B68] castle:text-[#B4A7C9]">
+                  <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#B4A7C9]">
                     差值 {backgroundCheck.localExcessPm25 >= 0 ? '+' : ''}
                     {backgroundCheck.localExcessPm25}
                   </div>
                 </div>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-[#524336] castle:text-[#D5C9E2]">
+              <p className="mt-2 text-left text-sm leading-relaxed text-[#524336] castle:text-[#D5C9E2]">
                 {backgroundCheck.rationale}
               </p>
             </div>
 
             <div className="mt-3 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">
                 <span className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
                   同縣市測站類型 PM2.5 均值對照
                 </span>
@@ -776,12 +777,12 @@ export default function PollutionSourceDetective({
                   : meta.color;
                 const widthPct = Math.min(100, Math.round((grp.pm25 / maxGroupPm25) * 100));
                 return (
-                  <div key={grp.type} className="space-y-0.5 text-xs">
+                  <div key={grp.type} className="space-y-0.5 text-sm">
                     <div className="flex items-center justify-between">
                       <span className="font-medium" style={{ color: barColor }}>
                         {meta.label}（{grp.count} 站）
                       </span>
-                      <span className="font-mono text-[#332419] tabular-nums castle:text-[#E8DFF2]">
+                      <span className="font-mono text-[0.8125rem] text-[#332419] tabular-nums castle:text-[#E8DFF2]">
                         PM2.5 <strong>{grp.pm25}</strong> · NO2 {grp.no2} · SO2 {grp.so2}
                       </span>
                     </div>
@@ -796,7 +797,7 @@ export default function PollutionSourceDetective({
               })}
 
               {trafficIncrementPm25 !== null || industrialIncrementPm25 !== null ? (
-                <div className="pt-1 text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                <div className="pt-1 text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#B4A7C9]">
                   {trafficIncrementPm25 !== null
                     ? `交通測站較一般站 PM2.5 ${trafficIncrementPm25 >= 0 ? `高出 +${trafficIncrementPm25}` : `低 ${trafficIncrementPm25}`} µg/m³；`
                     : ''}
@@ -816,13 +817,13 @@ export default function PollutionSourceDetective({
                   className="h-4 w-4 text-[#8C5E22] castle:text-[#D8B878]"
                   aria-hidden="true"
                 />
-                <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
                   4. {isCastle ? '煉金黑塔電廠負載與上下風關聯' : '火力電廠運轉率與上下風關聯'}
                 </h3>
               </div>
-              <span className="inline-flex items-center gap-1 text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">
-                <Wind className="h-3 w-3" aria-hidden="true" />
-                {formatWindCompass(currentReading.wd)}流向分析
+              <span className="inline-flex items-center gap-1 text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9]">
+                <Wind className="h-3.5 w-3.5" aria-hidden="true" />
+                {formatWindCompass(currentReading.wd)}流向
               </span>
             </div>
 
@@ -859,21 +860,21 @@ export default function PollutionSourceDetective({
                           }`}
                           aria-hidden="true"
                         />
-                        <span className="text-xs font-bold text-[#332419] castle:text-[#F0E8D8]">
+                        <span className="text-sm font-bold text-[#332419] castle:text-[#F0E8D8]">
                           {item.plant.name}
                         </span>
-                        <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
                           {item.plant.fuel} · {item.plant.capacityMW.toLocaleString()} MW
                         </span>
                       </div>
 
                       <div className="flex items-center gap-1.5">
                         {item.isUpwind ? (
-                          <span className="rounded-sm border border-[#B4533C]/40 bg-[#B4533C]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#8F3522] castle:border-[#FF7A66]/50 castle:bg-[#3A1622] castle:text-[#FF9EAA]">
-                            位於上風處 · {item.distanceKm} km
+                          <span className="rounded-sm border border-[#B4533C]/40 bg-[#B4533C]/12 px-2 py-0.5 text-[0.8125rem] font-semibold text-[#8F3522] castle:border-[#FF7A66]/50 castle:bg-[#3A1622] castle:text-[#FF9EAA]">
+                            上風處 · {item.distanceKm} km
                           </span>
                         ) : (
-                          <span className="font-mono text-[10px] text-[#7A6855] tabular-nums castle:text-[#A99CBE]">
+                          <span className="font-mono text-[0.8125rem] text-[#7A6855] tabular-nums castle:text-[#A99CBE]">
                             距離 {item.distanceKm} km
                           </span>
                         )}
@@ -887,9 +888,9 @@ export default function PollutionSourceDetective({
                           style={{ width: `${item.loadPct}%`, backgroundColor: barColor }}
                         />
                       </div>
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#332419] tabular-nums whitespace-nowrap castle:text-[#E8DFF2]">
+                      <span className="inline-flex items-center gap-1 font-mono text-[0.8125rem] font-semibold text-[#332419] tabular-nums whitespace-nowrap castle:text-[#E8DFF2]">
                         <Gauge
-                          className="h-3 w-3 text-[#8C5E22] castle:text-[#D8B878]"
+                          className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878]"
                           aria-hidden="true"
                         />
                         {item.loadPct}% · {item.statusLabel}
@@ -899,8 +900,8 @@ export default function PollutionSourceDetective({
                 );
               })}
             </div>
-            <div className="mt-2.5 text-right text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
-              出處：台灣電力公司各機組即時發電量（001.json）與測站風向
+            <div className="mt-2.5 text-right text-[0.8125rem] text-[#7A6855] castle:text-[#A99CBE]">
+              出處：台電各機組即時發電量（001.json）與測站風向
             </div>
           </div>
 
@@ -916,23 +917,23 @@ export default function PollutionSourceDetective({
                     className="h-4 w-4 text-[#B45309] castle:text-[#F59E0B]"
                     aria-hidden="true"
                   />
-                  <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
-                    鄰近火力電廠減煤與煤質改善手札卡 · {nearbyHistoryMatch.plant.name}
+                  <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
+                    鄰近火力電廠減煤與煤質改善 · {nearbyHistoryMatch.plant.name}
                   </h3>
-                  <span className="rounded-md border border-[#C9A66B]/60 bg-[#F5E8CE] px-2 py-0.5 text-[10px] font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#2A203E] castle:text-[#E8C984]">
+                  <span className="rounded-md border border-[#C9A66B]/60 bg-[#F5E8CE] px-2 py-0.5 text-[0.8125rem] font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#2A203E] castle:text-[#E8C984]">
                     {nearbyHistoryMatch.isLocalHost
                       ? `${countyName}境內主力電廠`
-                      : `鄰近影響圈（位於${nearbyHistoryMatch.plant.county}）`}
+                      : `鄰近影響圈（${nearbyHistoryMatch.plant.county}）`}
                   </span>
                 </div>
 
                 <Link
                   href={powerHref}
                   data-testid="detective-to-power-cta"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-3 py-1.5 text-xs font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] whitespace-nowrap shrink-0 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-3 py-1.5 text-sm font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] whitespace-nowrap shrink-0 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
                 >
                   <Zap className="h-3.5 w-3.5 text-[#F5C76B]" aria-hidden="true" />
-                  <span>前往《島嶼電流》探索全臺電力版圖</span>
+                  <span>前往《島嶼電流》</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
@@ -941,39 +942,39 @@ export default function PollutionSourceDetective({
                 {/* 累積減煤與減排 KPI */}
                 <div className="grid grid-cols-3 gap-2 lg:col-span-5">
                   <div className="rounded-lg border border-[#E5D8C2] bg-[#FAF3E4] p-2.5 castle:border-[#3A2F50] castle:bg-[#141020]">
-                    <div className="text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                    <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
                       用煤高峰（{nearbyCoalSummary.peakYear}）
                     </div>
-                    <div className="mt-1 font-mono text-base font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+                    <div className="mt-1 font-mono text-lg font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
                       {nearbyCoalSummary.peakCoalMt.toLocaleString()}
                     </div>
-                    <div className="text-[10px] text-[#7A6855] castle:text-[#A99CBE]">萬公噸／年</div>
+                    <div className="text-[0.8125rem] text-[#7A6855] castle:text-[#A99CBE]">萬公噸／年</div>
                   </div>
 
                   <div className="rounded-lg border border-[#BBD9C2] bg-[#EAF5ED] p-2.5 castle:border-[#245C4B] castle:bg-[#112A24]">
-                    <div className="flex items-center gap-1 text-[10px] font-semibold text-[#1F5C38] castle:text-[#6EE7B7]">
-                      <TrendingDown className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      <span>累積減煤幅度</span>
+                    <div className="flex items-center gap-1 text-[0.8125rem] font-semibold text-[#1F5C38] castle:text-[#6EE7B7]">
+                      <TrendingDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>累積減煤</span>
                     </div>
-                    <div className="mt-1 font-mono text-base font-bold text-[#1B4F30] tabular-nums castle:text-[#A7F3D0]">
+                    <div className="mt-1 font-mono text-lg font-bold text-[#1B4F30] tabular-nums castle:text-[#A7F3D0]">
                       -{nearbyCoalSummary.coalReductionPct}%
                     </div>
-                    <div className="font-mono text-[10px] text-[#2E6E47] tabular-nums castle:text-[#6EE7B7]">
+                    <div className="font-mono text-[0.8125rem] text-[#2E6E47] tabular-nums castle:text-[#6EE7B7]">
                       {nearbyCoalSummary.coalDeltaMt} 萬公噸
                     </div>
                   </div>
 
                   <div className="rounded-lg border border-[#D4E2EC] bg-[#EEF5FA] p-2.5 castle:border-[#2D4A6E] castle:bg-[#132236]">
-                    <div className="text-[10px] font-semibold text-[#1E4B6B] castle:text-[#93C5FD]">
-                      主要空污總量降幅
+                    <div className="text-[0.8125rem] font-semibold text-[#1E4B6B] castle:text-[#93C5FD]">
+                      空污總量降幅
                     </div>
-                    <div className="mt-1 font-mono text-base font-bold text-[#1E4B6B] tabular-nums castle:text-[#BFDBFE]">
+                    <div className="mt-1 font-mono text-lg font-bold text-[#1E4B6B] tabular-nums castle:text-[#BFDBFE]">
                       {nearbyCoalSummary.emissionReductionPct !== null
                         ? `-${nearbyCoalSummary.emissionReductionPct}%`
                         : '—'}
                     </div>
-                    <div className="text-[10px] text-[#4C6D85] castle:text-[#93C5FD]">
-                      含防制設備升級
+                    <div className="text-[0.8125rem] text-[#4C6D85] castle:text-[#93C5FD]">
+                      含防制升級
                     </div>
                   </div>
                 </div>
@@ -986,13 +987,13 @@ export default function PollutionSourceDetective({
                     return (
                       <div
                         key={`${ms.year}-${ms.title}`}
-                        className="flex items-start gap-2.5 rounded-lg border border-[#E6DAC5] bg-[#FAF5EA]/85 px-3 py-2 text-xs castle:border-[#3A2F50] castle:bg-[#141020]"
+                        className="flex items-start gap-2.5 rounded-lg border border-[#E6DAC5] bg-[#FAF5EA]/85 px-3 py-2 text-sm castle:border-[#3A2F50] castle:bg-[#141020]"
                       >
-                        <span className="mt-0.5 shrink-0 font-mono text-[11px] font-bold text-[#332419] tabular-nums castle:text-[#F2D591]">
+                        <span className="mt-0.5 shrink-0 font-mono text-[0.8125rem] font-bold text-[#332419] tabular-nums castle:text-[#F2D591]">
                           {ms.year}
                         </span>
                         <span
-                          className="mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
+                          className="mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[0.8125rem] font-bold text-white"
                           style={{ backgroundColor: accent }}
                         >
                           {meta.shortLabel}
@@ -1001,7 +1002,7 @@ export default function PollutionSourceDetective({
                           <div className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
                             {ms.title}
                           </div>
-                          <p className="mt-0.5 text-[11px] leading-snug text-[#6D5C4B] castle:text-[#BEB2D1]">
+                          <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#BEB2D1]">
                             {ms.detail}
                           </p>
                         </div>
@@ -1011,9 +1012,14 @@ export default function PollutionSourceDetective({
                 </div>
               </div>
 
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
-                <span>燃料轉型概況：{nearbyHistoryMatch.plant.fuelSummary}</span>
-                <span>出處：{POWER_PLANT_HISTORY_DATA.dataNotice}</span>
+              <div className="mt-2.5">
+                <ExpandableNote
+                  expandLabel="展開燃料轉型與資料出處"
+                  collapseLabel="收合燃料轉型與資料出處"
+                >
+                  <p>燃料轉型概況：{nearbyHistoryMatch.plant.fuelSummary}</p>
+                  <p className="mt-1">出處：{POWER_PLANT_HISTORY_DATA.dataNotice}</p>
+                </ExpandableNote>
               </div>
             </div>
           )}
@@ -1021,10 +1027,10 @@ export default function PollutionSourceDetective({
       ) : (
         <div className="mt-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
+            <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
               境內測站明細與屬性分類
             </h3>
-            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+            <div className="flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">
               <span>● 一般站</span>
               <span>▲ 交通站</span>
               <span>■ 工業站</span>

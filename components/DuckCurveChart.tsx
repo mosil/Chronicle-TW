@@ -135,7 +135,7 @@ export default function DuckCurveChart({
       {/* 頂部標題與 24h 播放控制 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+          <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
             24 小時日夜鴨子曲線（{daily.date}）
           </p>
           <h2 className="mt-0.5 font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
@@ -149,7 +149,7 @@ export default function DuckCurveChart({
             onClick={onTogglePlay}
             data-testid="duck-curve-play-btn"
             aria-label={isPlaying ? '暫停 24 小時電力演變' : '播放 24 小時電力演變'}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
               isPlaying
                 ? 'border-[#B86320] bg-[#D6822F] text-[#FFFDF8] castle:border-[#FACC15] castle:bg-[#7A5714] castle:text-[#FEF08A]'
                 : 'border-[#C5AF8E] bg-[#FFF8EB] text-[#45311F] hover:bg-[#F3E5CA] castle:border-[#5D4C7A] castle:bg-[#221B36] castle:text-[#E8DBFA] castle:hover:bg-[#2D2347]'
@@ -168,7 +168,7 @@ export default function DuckCurveChart({
             )}
           </button>
 
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {QUICK_HOURS.map(({ hour, label, sub, icon: Icon }) => {
               const active = selectedHour === hour;
               return (
@@ -177,15 +177,15 @@ export default function DuckCurveChart({
                   type="button"
                   onClick={() => onSelectHour(hour)}
                   data-testid={`duck-preset-${hour}`}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors ${
                     active
                       ? 'border-[#A66A24] bg-[#2D1F14] text-[#FCE6BA] castle:border-[#D8B878] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
                       : 'border-[#D5C3A5] bg-[#FAF2E2] text-[#5B4531] hover:bg-[#EFE2C8] castle:border-[#493A63] castle:bg-[#191426] castle:text-[#BDB0D4] castle:hover:text-[#F3E9D8]'
                   }`}
                 >
-                  <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="font-mono">{label}</span>
-                  <span className="hidden sm:inline text-[11px] opacity-85">{sub}</span>
+                  <span className="hidden sm:inline text-[0.8125rem] opacity-90">{sub}</span>
                 </button>
               );
             })}
@@ -194,34 +194,34 @@ export default function DuckCurveChart({
       </div>
 
       {/* 四項關鍵鴨子曲線指標條 */}
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2 castle:border-[#3D3157] castle:bg-[#171225]">
-          <p className="text-[11px] text-[#7A634C] castle:text-[#A99BC2]">目前檢視時段</p>
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
+          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">目前檢視時段</p>
           <p className="font-mono text-base font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
             {currentRec.hour}:00
-            <span className="ml-1.5 text-xs font-normal text-[#6F5740] castle:text-[#B8A9D1]">
+            <span className="ml-1.5 text-[0.875rem] font-normal text-[#6F5740] castle:text-[#B8A9D1]">
               {(currentRec.totalLoadMW / 1000).toFixed(1)} GW
             </span>
           </p>
         </div>
-        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2 castle:border-[#3D3157] castle:bg-[#171225]">
-          <p className="text-[11px] text-[#7A634C] castle:text-[#A99BC2]">午間光電最高峰</p>
+        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
+          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">午間光電最高峰</p>
           <p className="font-mono text-base font-bold text-[#B37812] castle:text-[#FACC15]">
             {metrics.peakSolarMW.toLocaleString()} MW
-            <span className="ml-1 text-[11px] font-normal opacity-80">
+            <span className="ml-1 text-[0.8125rem] font-normal opacity-85">
               ({metrics.peakSolarHour}:00)
             </span>
           </p>
         </div>
-        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2 castle:border-[#3D3157] castle:bg-[#171225]">
-          <p className="text-[11px] text-[#7A634C] castle:text-[#A99BC2]">傍晚淨負載爬坡</p>
+        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
+          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">傍晚淨負載爬坡</p>
           <p className="font-mono text-base font-bold text-[#B04922] castle:text-[#FB923C]">
             +{metrics.eveningRampMW.toLocaleString()} MW
           </p>
         </div>
-        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2 castle:border-[#3D3157] castle:bg-[#171225]">
-          <p className="text-[11px] text-[#7A634C] castle:text-[#A99BC2]">抽蓄水力狀態</p>
-          <p className="text-sm font-bold text-[#25638A] castle:text-[#60A5FA]">
+        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
+          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">抽蓄水力狀態</p>
+          <p className="text-[0.9375rem] font-bold text-[#25638A] castle:text-[#60A5FA]">
             {currentRec.pumpedMode === 'charging'
               ? '午間抽水蓄能'
               : currentRec.pumpedMode === 'discharging'
@@ -255,9 +255,9 @@ export default function DuckCurveChart({
                 />
                 <text
                   x={padL - 8}
-                  y={y + 3.5}
+                  y={y + 4}
                   textAnchor="end"
-                  fontSize="10"
+                  fontSize="11.5"
                   fontFamily="var(--font-mono)"
                   fill={isCastle ? '#9E8FBC' : '#7B6650'}
                 >
@@ -340,9 +340,9 @@ export default function DuckCurveChart({
                 {showTick ? (
                   <text
                     x={x}
-                    y={H - 12}
+                    y={H - 10}
                     textAnchor="middle"
-                    fontSize="10"
+                    fontSize="11.5"
                     fontFamily="var(--font-mono)"
                     fill={
                       pt.hour === selectedHour
@@ -378,7 +378,7 @@ export default function DuckCurveChart({
         <div className="flex flex-1 items-center gap-3">
           <label
             htmlFor="duck-hour-slider"
-            className="text-xs font-bold whitespace-nowrap text-[#4B3623] castle:text-[#E4D7F5]"
+            className="text-[0.875rem] font-bold whitespace-nowrap text-[#4B3623] castle:text-[#E4D7F5]"
           >
             拉動時段：
           </label>
@@ -397,12 +397,12 @@ export default function DuckCurveChart({
             }}
             className="h-2 flex-1 cursor-pointer accent-[#B87424] castle:accent-[#D8B878]"
           />
-          <span className="w-14 text-right font-mono text-xs font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+          <span className="w-16 text-right font-mono text-[0.875rem] font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
             {currentRec.hour}:00
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#66503B] castle:text-[#B9ABD1]">
+        <div className="flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#66503B] castle:text-[#B9ABD1]">
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#6A533E] castle:border-[#D8C9EC]" />
             總用電負載

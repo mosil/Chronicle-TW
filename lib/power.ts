@@ -307,18 +307,18 @@ export function generatePlainLanguageGridInsight(hourRec: PowerHourlyRecord): st
   const greenPct = totalGenerationMW > 0 ? Math.round((greenMW / totalGenerationMW) * 100) : 0;
 
   if (hourRec.solarMW >= 5000) {
-    return `${hourRec.hour}:00 午間太陽能火力全開（${hourRec.solarMW.toLocaleString()} MW），綠電與水力合計撐起約 ${greenPct}% 發電量，明潭與大觀抽蓄水力同步抽水把多餘陽光存起來備用！`;
+    return `午間光電主力：${hourRec.hour}:00 太陽能發電 ${hourRec.solarMW.toLocaleString()} MW，綠電與水力共占 ${greenPct}%，抽蓄同步蓄能。`;
   }
   if (h >= 16 && h <= 19) {
-    return `${hourRec.hour}:00 正值「日落鴨子曲線」關鍵爬坡段！太陽光電迅速歸零，燃氣機組拉升至 ${hourRec.gasMW.toLocaleString()} MW，並由抽蓄水力（${hourRec.hydroPumpedMW.toLocaleString()} MW）與儲能電池合力穩住晚間尖峰。`;
+    return `日落鴨子曲線爬坡：${hourRec.hour}:00 光電退場，燃氣拉升至 ${hourRec.gasMW.toLocaleString()} MW，抽蓄與儲能補位。`;
   }
   if (h >= 0 && h <= 5) {
-    return `${hourRec.hour}:00 清晨全臺進入用電低谷（約 ${(hourRec.totalLoadMW / 1000).toFixed(1)} GW），供電餘裕高達 ${hourRec.reserveMarginPct.toFixed(1)}%，西部離岸風電持續穩定吹送夜間綠電。`;
+    return `深夜用電低谷：${hourRec.hour}:00 負載約 ${(hourRec.totalLoadMW / 1000).toFixed(1)} GW，備轉達 ${hourRec.reserveMarginPct.toFixed(1)}%，海風穩定供電。`;
   }
   if (h >= 20) {
-    return `${hourRec.hour}:00 進入夜間用電緩降時段，燃氣與燃煤承擔夜間主力基載，彰化與苗栗外海風電維持 ${hourRec.windMW.toLocaleString()} MW 穩定出力。`;
+    return `夜間基載平穩：${hourRec.hour}:00 燃氣與燃煤主力供電，外海風電維持 ${hourRec.windMW.toLocaleString()} MW。`;
   }
-  return `${hourRec.hour}:00 上午工商用電爬升，太陽光電已貢獻 ${hourRec.solarMW.toLocaleString()} MW，搭配燃氣機組平順銜接日間負載。`;
+  return `日間用電爬升：${hourRec.hour}:00 太陽能已出力 ${hourRec.solarMW.toLocaleString()} MW，與燃氣平順銜接。`;
 }
 
 export interface DuckCurveSummary {

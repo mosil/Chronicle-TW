@@ -197,6 +197,63 @@ export function computeSpotlightCssTransform(
   };
 }
 
+/**
+ * 將 MapViewBox 格式化為 SVG viewBox 字串。
+ */
+export function formatViewBox(box: MapViewBox): string {
+  return `${box.x} ${box.y} ${box.width} ${box.height}`;
+}
+
+/**
+ * 比較兩個 MapViewBox 是否在視覺精度（0.05px）內等同。
+ */
+export function areViewBoxesEqual(a: MapViewBox, b: MapViewBox, eps = 0.05): boolean {
+  return (
+    Math.abs(a.x - b.x) <= eps &&
+    Math.abs(a.y - b.y) <= eps &&
+    Math.abs(a.width - b.width) <= eps &&
+    Math.abs(a.height - b.height) <= eps
+  );
+}
+
+/**
+ * 計算從任意目前 viewBox（fromBox）平順過渡到目標 viewBox（toBox）的相對 GPU CSS transform，
+ * 供動靜分離縮放（動畫中 GPU 硬體加速、靜止後寫入真實 SVG viewBox 並歸零 transform）驗證與計算使用。
+ */
+export function computeRelativeViewBoxTransform(
+  fromBox: MapViewBox,
+  toBox: MapViewBox
+): SpotlightCssTransform {
+  const safeFromW = Math.max(1, fromBox.width);
+  const safeFromH = Math.max(1, fromBox.height);
+  const safeToW = Math.max(1, toBox.width);
+  const safeToH = Math.max(1, toBox.height);
+
+  if (areViewBoxesEqual(fromBox, toBox)) {
+    return {
+      scale: 1,
+      translateXPct: 0,
+      translateYPct: 0,
+      cssTransform: 'translate3d(0%, 0%, 0) scale(1)',
+    };
+  }
+
+  const scale = Math.round(Math.min(safeFromW / safeToW, safeFromH / safeToH) * 10000) / 10000;
+  const toCenterX = toBox.x + toBox.width / 2;
+  const toCenterY = toBox.y + toBox.height / 2;
+  const relCx = (toCenterX - fromBox.x) / safeFromW;
+  const relCy = (toCenterY - fromBox.y) / safeFromH;
+  const translateXPct = Math.round((50 - relCx * scale * 100) * 1000) / 1000;
+  const translateYPct = Math.round((50 - relCy * scale * 100) * 1000) / 1000;
+
+  return {
+    scale,
+    translateXPct,
+    translateYPct,
+    cssTransform: `translate3d(${translateXPct}%, ${translateYPct}%, 0) scale(${scale})`,
+  };
+}
+
 const STAMP_CONFIGS: {
   countyId: 'Z' | 'W' | 'X';
   countyName: string;

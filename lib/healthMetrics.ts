@@ -25,6 +25,8 @@ export interface CitizenHealthSummary {
   scoreBand: '森林清新' | '舒適宜人' | '尚可留意' | '空污警戒';
   cigsPerDay: number; // Berkeley Earth equivalent cigarettes / 24h
   activities: Record<ActivityKey, ActivityAdvice>;
+  plainConclusion: string;
+  plainAction: string;
   plainSummary: string;
 }
 
@@ -46,25 +48,25 @@ export const CITIZEN_MODE_OPTIONS: {
     id: 'score',
     label: '好空氣分數',
     shortLabel: '好空氣分數',
-    subtitle: '0–100 分綜合體感分數，60 分為及格線、越高越清新',
+    subtitle: '0–100 分綜合分數，60 分及格、越高越清新。',
   },
   {
     id: 'aqhi',
     label: '健康風險 AQHI',
     shortLabel: '健康風險 AQHI',
-    subtitle: '加拿大官方 1–10+ 多污染物累積健康風險模型',
+    subtitle: '加拿大 1–10+ 多污染物健康風險模型。',
   },
   {
     id: 'cigs',
     label: '等效吸菸支數',
     shortLabel: '等效吸菸支數',
-    subtitle: 'Berkeley Earth 流行病學 24 小時群體暴露科普換算',
+    subtitle: '每 22 µg/m³ PM2.5 約當每日吸 1 支菸。',
   },
   {
     id: 'activity',
     label: '生活行動地圖',
     shortLabel: '生活行動地圖',
-    subtitle: '依戶外活動類別以綠／黃／紅三燈號直覺標示全臺適宜度',
+    subtitle: '以綠、黃、紅三燈號標示戶外適宜度。',
   },
 ];
 
@@ -78,25 +80,25 @@ export const ACTIVITY_META: {
     key: 'jogging',
     label: '戶外慢跑',
     shortLabel: '慢跑',
-    ruleHint: '綜合評估 AQHI 與午後臭氧濃度',
+    ruleHint: '綜合 AQHI 與臭氧',
   },
   {
     key: 'ventilation',
     label: '開窗通風',
     shortLabel: '開窗',
-    ruleHint: '綜合評估細懸浮微粒與 AQHI',
+    ruleHint: '綜合 PM2.5 與 AQHI',
   },
   {
     key: 'sensitive',
     label: '孩童與過敏族',
     shortLabel: '孩童／過敏',
-    ruleHint: '採較嚴格之 AQHI 健康風險門檻',
+    ruleHint: '採嚴格 AQHI 門檻',
   },
   {
     key: 'laundry',
     label: '戶外曬衣',
     shortLabel: '曬衣',
-    ruleHint: '綜合評估細懸浮微粒與懸浮微粒落塵',
+    ruleHint: '綜合 PM2.5 與落塵',
   },
 ];
 
@@ -185,7 +187,7 @@ export function evaluateActivities(
       title: '戶外慢跑',
       light: 'green',
       statusLabel: '適合',
-      reason: '空氣清新順暢，適合戶外有氧與長跑。',
+      reason: '適合戶外有氧',
     };
   } else if (aqhi <= 6.5 && o3 <= 85) {
     jogging = {
@@ -193,7 +195,7 @@ export function evaluateActivities(
       title: '戶外慢跑',
       light: 'yellow',
       statusLabel: '留意',
-      reason: o3 > 65 ? '午後臭氧略升，建議放慢配速或改為傍晚運動。' : '體感風險中等，建議縮短高強度運動時間。',
+      reason: o3 > 65 ? '放慢配速或傍晚跑' : '縮短高強度運動',
     };
   } else {
     jogging = {
@@ -201,7 +203,7 @@ export function evaluateActivities(
       title: '戶外慢跑',
       light: 'red',
       statusLabel: '不建議',
-      reason: o3 > 85 ? '光化臭氧偏高，劇烈喘氣易刺激呼吸道，建議改至室內。' : '空品風險偏高，建議改為室內伸展或健身。',
+      reason: o3 > 85 ? '臭氧偏高改室內' : '改室內運動',
     };
   }
 
@@ -213,7 +215,7 @@ export function evaluateActivities(
       title: '開窗通風',
       light: 'green',
       statusLabel: '適合',
-      reason: '室外微粒濃度低，適合開窗引進自然對流。',
+      reason: '適合開窗自然對流',
     };
   } else if (pm25 <= 35 && aqhi <= 6.5) {
     ventilation = {
@@ -221,7 +223,7 @@ export function evaluateActivities(
       title: '開窗通風',
       light: 'yellow',
       statusLabel: '留意',
-      reason: '可短時間開窗換氣，對向大馬路窗戶建議半開即可。',
+      reason: '短時開窗換氣',
     };
   } else {
     ventilation = {
@@ -229,7 +231,7 @@ export function evaluateActivities(
       title: '開窗通風',
       light: 'red',
       statusLabel: '不建議',
-      reason: '室外細微粒偏高，建議緊閉門窗並開啟空氣清淨機。',
+      reason: '關窗開清淨機',
     };
   }
 
@@ -241,7 +243,7 @@ export function evaluateActivities(
       title: '孩童與過敏族',
       light: 'green',
       statusLabel: '適合',
-      reason: '刺激性極低，孩童與敏感族群可安心戶外活動。',
+      reason: '安心戶外活動',
     };
   } else if (aqhi <= 5.5) {
     sensitive = {
@@ -249,7 +251,7 @@ export function evaluateActivities(
       title: '孩童與過敏族',
       light: 'yellow',
       statusLabel: '留意',
-      reason: '過敏或氣喘族群外出建議備妥口罩，留意喉鼻不適。',
+      reason: '外出備妥口罩',
     };
   } else {
     sensitive = {
@@ -257,7 +259,7 @@ export function evaluateActivities(
       title: '孩童與過敏族',
       light: 'red',
       statusLabel: '不建議',
-      reason: '易誘發咳嗽或過敏，建議減少外出並配戴防護口罩。',
+      reason: '減少外出戴口罩',
     };
   }
 
@@ -269,7 +271,7 @@ export function evaluateActivities(
       title: '戶外曬衣',
       light: 'green',
       statusLabel: '適合',
-      reason: '落塵與微粒少，衣物與被單曬後清爽無負擔。',
+      reason: '清爽適合曬衣',
     };
   } else if (pm25 <= 45 && pm10 <= 110) {
     laundry = {
@@ -277,7 +279,7 @@ export function evaluateActivities(
       title: '戶外曬衣',
       light: 'yellow',
       statusLabel: '留意',
-      reason: '空氣中略有懸浮微粒，曬衣後建議輕拍抖落灰塵。',
+      reason: '收衣輕拍落塵',
     };
   } else {
     laundry = {
@@ -285,7 +287,7 @@ export function evaluateActivities(
       title: '戶外曬衣',
       light: 'red',
       statusLabel: '不建議',
-      reason: '懸浮微粒偏多易附著纖維，建議改在室內除濕或烘衣。',
+      reason: '建議室內除濕',
     };
   }
 
@@ -293,43 +295,81 @@ export function evaluateActivities(
 }
 
 /**
- * Generates an accessible, natural Taiwanese Mandarin 1-sentence plain-language summary.
+ * 依 ADHD／閱讀障礙友善原則產出「結論先行：15 字內行動建議」。
+ */
+export function buildPlainLanguageParts(
+  reading: PollutantReading,
+  metrics?: { aqhi: number; score: number }
+): { plainConclusion: string; plainAction: string } {
+  const aqhi = metrics?.aqhi ?? calculateAQHI(reading);
+  const score = metrics?.score ?? calculateGoodAirScore(aqhi);
+
+  if (score >= 90) {
+    return {
+      plainConclusion: '森林清新',
+      plainAction: '微風舒爽，把握好天氣外出散步。',
+    };
+  }
+  if (score >= 70) {
+    if (reading.o3 >= 60) {
+      return {
+        plainConclusion: '舒適宜人',
+        plainAction: '午後臭氧略升，慢跑避開正午。',
+      };
+    }
+    return {
+      plainConclusion: '舒適宜人',
+      plainAction: '空氣平穩，開窗通勤皆合適。',
+    };
+  }
+  if (score >= 60) {
+    if (reading.o3 >= 68) {
+      return {
+        plainConclusion: '尚可留意',
+        plainAction: '午後臭氧偏高，劇烈運動放緩。',
+      };
+    }
+    if (reading.ws <= 2.2) {
+      return {
+        plainConclusion: '尚可留意',
+        plainAction: '擴散偏慢，敏感族外出帶口罩。',
+      };
+    }
+    return {
+      plainConclusion: '尚可留意',
+      plainAction: '日常無礙，過敏族請留意防護。',
+    };
+  }
+
+  // Score <= 59 (空污警戒)
+  if (reading.o3 >= 80 && reading.pm25 < 35) {
+    return {
+      plainConclusion: '空污警戒',
+      plainAction: '臭氧偏高，暫停慢跑改傍晚出門。',
+    };
+  }
+  if (reading.ws <= 2.2) {
+    return {
+      plainConclusion: '空污警戒',
+      plainAction: '污染累積，關窗開清淨機戴口罩。',
+    };
+  }
+  return {
+    plainConclusion: '空污警戒',
+    plainAction: '微粒偏高，外出戴口罩少久留。',
+  };
+}
+
+/**
+ * 產出單句精簡白話摘要（供螢幕報讀、氣泡卡與既有測試共用）。
  */
 export function generatePlainLanguageSummary(
   countyName: string,
   reading: PollutantReading,
   metrics?: { aqhi: number; score: number; cigsPerDay: number }
 ): string {
-  const aqhi = metrics?.aqhi ?? calculateAQHI(reading);
-  const score = metrics?.score ?? calculateGoodAirScore(aqhi);
-
-  if (score >= 90) {
-    return `${countyName}此刻空氣宛如森林般清爽，微風順暢帶走悶熱與雜質，把握好天氣出門散步或深呼吸吧。`;
-  }
-  if (score >= 70) {
-    if (reading.o3 >= 60) {
-      return `${countyName}整體體感舒適宜人，但日照使臭氧略微升溫，戶外慢跑可避開正午最強烈時段。`;
-    }
-    return `${countyName}空氣品質舒適平穩，日常通勤、開窗透氣與親子戶外活動都很合適。`;
-  }
-  if (score >= 60) {
-    if (reading.o3 >= 68) {
-      return `${countyName}目前午後陽光帶動臭氧偏高，一般日常外出尚可，但劇烈運動與過敏族群記得放緩步調。`;
-    }
-    if (reading.ws <= 2.2) {
-      return `${countyName}風勢偏弱使空氣擴散較慢，體感落在及格邊緣，敏感族群外出建議隨身帶著口罩。`;
-    }
-    return `${countyName}空氣略帶灰濛感，一般人活動無礙，但孩童、長輩與過敏族群外出建議留意防護。`;
-  }
-
-  // Score <= 59 (Air Pollution Alert)
-  if (reading.o3 >= 80 && reading.pm25 < 35) {
-    return `${countyName}受強烈日照影響午後臭氧明顯偏高，建議暫停戶外慢跑並於傍晚後再行外出活動。`;
-  }
-  if (reading.ws <= 2.2) {
-    return `${countyName}風勢微弱導致污染物明顯累積，建議緊閉門窗、開啟清淨機，外出務必配戴防護口罩。`;
-  }
-  return `${countyName}目前受強風挾帶污染物與微粒偏高影響，體感負擔較重，建議減少長時間戶外停留。`;
+  const { plainConclusion, plainAction } = buildPlainLanguageParts(reading, metrics);
+  return `${countyName}${plainConclusion}：${plainAction}`;
 }
 
 export function buildCitizenHealthSummary(
@@ -343,11 +383,8 @@ export function buildCitizenHealthSummary(
   const scoreBand = getGoodAirScoreBand(score);
   const cigsPerDay = calculateEquivalentCigarettes(reading.pm25);
   const activities = evaluateActivities(reading, aqhi);
-  const plainSummary = generatePlainLanguageSummary(countyName, reading, {
-    aqhi,
-    score,
-    cigsPerDay,
-  });
+  const { plainConclusion, plainAction } = buildPlainLanguageParts(reading, { aqhi, score });
+  const plainSummary = `${countyName}${plainConclusion}：${plainAction}`;
 
   return {
     aqhiRaw,
@@ -357,6 +394,8 @@ export function buildCitizenHealthSummary(
     scoreBand,
     cigsPerDay,
     activities,
+    plainConclusion,
+    plainAction,
     plainSummary,
   };
 }

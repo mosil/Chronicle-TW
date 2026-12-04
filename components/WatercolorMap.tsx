@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   ArrowDown,
@@ -37,10 +37,13 @@ import {
   type SpiritCandidate,
 } from '@/lib/themes';
 import {
+  areViewBoxesEqual,
   computeSpotlightCssTransform,
+  formatViewBox,
   getTaiwanMapGeometry,
   MAP_HEIGHT,
   MAP_WIDTH,
+  type MapViewBox,
   type MiniatureLandmark,
   type ProjectedCounty,
 } from '@/lib/map-geometry';
@@ -115,7 +118,15 @@ type MapDetailSelection =
       defaultLoadPct: number;
     };
 
-const FIXED_VIEWBOX = `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`;
+const FULL_VIEWBOX: MapViewBox = { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT };
+const ZOOM_TRANSITION_CSS = 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)';
+
+interface HybridZoomState {
+  committedViewBox: MapViewBox;
+  transform: string;
+  transition: string;
+  phase: 'settled' | 'animating';
+}
 
 function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
@@ -677,11 +688,120 @@ export default function WatercolorMap({
     [geometry, zone, normalizedFocus]
   );
 
-  // 全程固定 SVG viewBox="0 0 620 760"，改採純 GPU CSS transform 平滑縮放居中，徹底消除手機閃爍與色塊消失
+  // 動靜分離縮放：動畫期間由 GPU CSS transform 負責 60fps 滑順過渡，靜止後一次寫入真實 SVG viewBox 並歸零 transform，確保桌機與手機皆呈現 100% 銳利原生向量
   const spotlightTransform = useMemo(
     () => computeSpotlightCssTransform(targetViewBox, MAP_WIDTH, MAP_HEIGHT),
     [targetViewBox]
   );
+
+  const [zoomState, setZoomState] = useState<HybridZoomState>(() => ({
+    committedViewBox: targetViewBox,
+    transform: 'none',
+    transition: 'none',
+    phase: 'settled',
+  }));
+  const prevTargetRef = useRef<MapViewBox>(targetViewBox);
+  const pendingSettleBoxRef = useRef<MapViewBox | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
+
+  const targetViewBoxStr = formatViewBox(targetViewBox);
+
+  useEffect(() => {
+    const prevTarget = prevTargetRef.current;
+    if (areViewBoxesEqual(prevTarget, targetViewBox)) return;
+
+    prevTargetRef.current = targetViewBox;
+
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+
+    if (reducedMotion) {
+      pendingSettleBoxRef.current = null;
+      const raf = window.requestAnimationFrame(() => {
+        setZoomState({
+          committedViewBox: targetViewBox,
+          transform: 'none',
+          transition: 'none',
+          phase: 'settled',
+        });
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+
+    const fromTx = computeSpotlightCssTransform(prevTarget, MAP_WIDTH, MAP_HEIGHT).cssTransform;
+    const toTx = computeSpotlightCssTransform(targetViewBox, MAP_WIDTH, MAP_HEIGHT).cssTransform;
+    pendingSettleBoxRef.current = targetViewBox;
+
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      // 步驟 1（FLIP 對齊）：先將底圖切回全臺 viewBox 並立即以 GPU 矩陣對齊目前畫面，確保退回全臺與跨縣市切換零跳動、零裁切
+      setZoomState({
+        committedViewBox: FULL_VIEWBOX,
+        transform: fromTx,
+        transition: 'none',
+        phase: 'animating',
+      });
+
+      raf2 = window.requestAnimationFrame(() => {
+        // 步驟 2（GPU 合成 60fps 轉場）：啟動硬體加速 CSS transform 平順飛向目標縣市或全臺
+        setZoomState({
+          committedViewBox: FULL_VIEWBOX,
+          transform: toTx,
+          transition: ZOOM_TRANSITION_CSS,
+          phase: 'animating',
+        });
+
+        // 步驟 3（保底靜止結算）：若瀏覽器未觸發 transitionend，於 460ms 後安全寫入真實 viewBox 並解除 GPU 點陣圖層
+        settleTimerRef.current = window.setTimeout(() => {
+          settleTimerRef.current = null;
+          if (pendingSettleBoxRef.current) {
+            const settledBox = pendingSettleBoxRef.current;
+            pendingSettleBoxRef.current = null;
+            setZoomState({
+              committedViewBox: settledBox,
+              transform: 'none',
+              transition: 'none',
+              phase: 'settled',
+            });
+          }
+        }, 460);
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
+    };
+  }, [targetViewBox, targetViewBoxStr, reducedMotion]);
+
+  const handleStageTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || e.propertyName !== 'transform') return;
+    if (!pendingSettleBoxRef.current) return;
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+    const settledBox = pendingSettleBoxRef.current;
+    pendingSettleBoxRef.current = null;
+    setZoomState({
+      committedViewBox: settledBox,
+      transform: 'none',
+      transition: 'none',
+      phase: 'settled',
+    });
+  };
+
+  const activeViewBox = reducedMotion ? targetViewBox : zoomState.committedViewBox;
+  const activeViewBoxStr = formatViewBox(activeViewBox);
+  const activeTransform = reducedMotion ? 'none' : zoomState.transform;
+  const activeTransition = reducedMotion ? 'none' : zoomState.transition;
+  const activeZoomPhase = reducedMotion ? 'settled' : zoomState.phase;
 
   // 按下 Escape：若有詳情氣泡卡先關閉氣泡卡，否則退回全臺總覽
   useEffect(() => {
@@ -700,7 +820,6 @@ export default function WatercolorMap({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [interactive, activeDetail, normalizedFocus, onResetFocus]);
 
-  const targetViewBoxStr = `${targetViewBox.x} ${targetViewBox.y} ${targetViewBox.width} ${targetViewBox.height}`;
   const isZoomed = zone !== 'all' || Boolean(normalizedFocus);
   // 縮放比例（供小市區放大聚焦時等比微調圖標、風軌與測站標示尺寸，保持清晰不擁擠）
   const zoomRatio = Math.max(0.06, Math.min(1, targetViewBox.width / MAP_WIDTH));
@@ -998,7 +1117,8 @@ export default function WatercolorMap({
       data-testid={`watercolor-map-${mapId}`}
       data-focused-county={normalizedFocus ?? ''}
       data-target-viewbox={targetViewBoxStr}
-      data-viewbox={FIXED_VIEWBOX}
+      data-viewbox={activeViewBoxStr}
+      data-zoom-phase={activeZoomPhase}
       data-gpu-scale={spotlightTransform.scale}
       data-mobile-lightweight={isLightweightMobile ? 'true' : 'false'}
     >
@@ -1013,11 +1133,11 @@ export default function WatercolorMap({
                 onResetFocus?.();
               }}
               data-testid={`map-reset-zoom-btn-${mapId}`}
-              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2 py-1 text-[11px] font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] sm:px-2.5 sm:py-1.5 sm:text-xs castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042]"
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2.5 py-1.5 text-sm font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042]"
             >
-              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>返回全臺總覽</span>
-              <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[10px] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984]">
+              <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984]">
                 {normalizedFocus}
               </span>
             </button>
@@ -1026,32 +1146,32 @@ export default function WatercolorMap({
           )}
 
           {labelOverlay ? (
-            <div className="ml-auto rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/96 px-2 py-1 text-[11px] font-mono font-semibold text-[#3B2B1E] shadow-[0_2px_0_#CBB99B,0_4px_10px_rgba(24,14,6,0.22)] sm:px-2.5 sm:text-xs castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)]">
+            <div className="ml-auto rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/96 px-2.5 py-1 text-[0.8125rem] font-mono font-semibold text-[#3B2B1E] shadow-[0_2px_0_#CBB99B,0_4px_10px_rgba(24,14,6,0.22)] sm:text-sm castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)]">
               {labelOverlay}
             </div>
           ) : null}
         </div>
       ) : null}
 
-      {/* GPU 合成縮放舞台：固定 viewBox="0 0 620 760"，僅以 translate3d + scale 做 60fps 硬體加速轉場 */}
+      {/* 動靜分離縮放舞台：過渡期間啟用 GPU 硬體加速 CSS transform；靜止後立即寫入真實 SVG viewBox 並卸載 transform，維持 100% 原生銳利向量 */}
       <div
         data-testid={`map-transform-stage-${mapId}`}
         data-scale={spotlightTransform.scale}
-        data-transform={spotlightTransform.cssTransform}
+        data-transform={activeTransform}
+        data-zoom-phase={activeZoomPhase}
+        onTransitionEnd={handleStageTransitionEnd}
         className="relative w-full"
         style={{
           aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}`,
           transformOrigin: '0 0',
-          transform: spotlightTransform.cssTransform,
-          transition: reducedMotion
-            ? 'none'
-            : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
-          willChange: 'transform',
-          backfaceVisibility: 'hidden',
+          transform: activeTransform,
+          transition: activeTransition,
+          willChange: activeZoomPhase === 'animating' ? 'transform' : 'auto',
+          backfaceVisibility: activeZoomPhase === 'animating' ? 'hidden' : undefined,
         }}
       >
         <svg
-          viewBox={FIXED_VIEWBOX}
+          viewBox={activeViewBoxStr}
           className="block h-full w-full select-none"
           style={{ aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}`, overflow: 'visible' }}
           role="img"
@@ -3381,7 +3501,7 @@ export default function WatercolorMap({
         {/* ISOLATED GPU-FAST FX OVERLAY SVG: Golden Wind Trails (Papercraft) vs Spectral Soul Wind Flow (Castlevania) */}
         {layers.wind && snapshot ? (
           <svg
-            viewBox={FIXED_VIEWBOX}
+            viewBox={activeViewBoxStr}
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 block h-full w-full select-none"
             style={{ aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}`, overflow: 'visible' }}
@@ -3567,8 +3687,8 @@ export default function WatercolorMap({
           data-testid={`map-detail-popover-${mapId}`}
           data-detail-kind={activeDetail.kind}
           onClick={(e) => e.stopPropagation()}
-          className={`absolute right-2.5 left-2.5 z-30 max-h-[60%] overflow-y-auto rounded-xl border p-3.5 text-xs shadow-[0_12px_30px_rgba(20,12,5,0.34)] backdrop-blur-md sm:right-3 sm:left-auto sm:w-[316px] ${
-            normalizedFocus && !hideBottomHud ? 'bottom-[4.75rem] sm:bottom-16' : 'bottom-3'
+          className={`absolute right-2.5 left-2.5 z-30 max-h-[62%] overflow-y-auto rounded-xl border p-4 text-sm shadow-[0_12px_30px_rgba(20,12,5,0.34)] backdrop-blur-md sm:right-3 sm:left-auto sm:w-[348px] ${
+            normalizedFocus && !hideBottomHud ? 'bottom-[5.25rem] sm:bottom-18' : 'bottom-3'
           } border-[#C6A264] bg-[#FBF6EA]/98 text-[#2C2017] castle:border-[#B89962] castle:bg-[#171226]/98 castle:text-[#F0E8D8] castle:shadow-[0_14px_34px_rgba(0,0,0,0.78)]`}
         >
           {activeDetail.kind === 'character' ? (
@@ -3577,14 +3697,14 @@ export default function WatercolorMap({
               if (!reading) return null;
               const health = buildCitizenHealthSummary(activeDetail.countyName, reading);
               return (
-                <div className="space-y-2.5">
+                <div className="space-y-3 text-left">
                   <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155]">
                     <div className="min-w-0">
-                      <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#8A5A1E] castle:text-[#E5C17B]">
+                      <div className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-[#8A5A1E] castle:text-[#E5C17B]">
                         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{activeDetail.label}</span>
                       </div>
-                      <h3 className="mt-0.5 font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                      <h3 className="mt-0.5 font-serif text-base font-bold text-[#2C2017] castle:text-[#F6E2B3]">
                         {activeDetail.countyName}・即時空氣體感
                       </h3>
                     </div>
@@ -3596,54 +3716,57 @@ export default function WatercolorMap({
                       }}
                       data-testid="map-detail-popover-close"
                       aria-label="關閉詳情氣泡卡"
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D]"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D]"
                     >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 font-mono tabular-nums">
-                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
                         好空氣分數
                       </div>
-                      <div className="mt-0.5 text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
-                        {health.score} <span className="text-[10px] font-normal">/ 100 分</span>
+                      <div className="mt-0.5 text-base font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                        {health.score} <span className="text-[0.8125rem] font-normal">/ 100 分</span>
                       </div>
                     </div>
-                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
                         健康風險 AQHI
                       </div>
-                      <div className="mt-0.5 text-sm font-bold text-[#2C2017] castle:text-[#F0E8D8]">
+                      <div className="mt-0.5 text-base font-bold text-[#2C2017] castle:text-[#F0E8D8]">
                         {health.aqhi.toFixed(1)}{' '}
-                        <span className="font-sans text-[10px] font-medium text-[#7A634C] castle:text-[#C5B4D9]">
+                        <span className="font-sans text-[0.8125rem] font-medium text-[#7A634C] castle:text-[#C5B4D9]">
                           {health.aqhiBand}
                         </span>
                       </div>
                     </div>
-                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
                         細懸浮微粒 PM2.5
                       </div>
-                      <div className="mt-0.5 text-sm font-bold text-[#2C2017] castle:text-[#F0E8D8]">
+                      <div className="mt-0.5 text-base font-bold text-[#2C2017] castle:text-[#F0E8D8]">
                         {formatPollutantValue('pm25', reading.pm25)}{' '}
-                        <span className="text-[10px] font-normal">µg/m³</span>
+                        <span className="text-[0.8125rem] font-normal">µg/m³</span>
                       </div>
                     </div>
-                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
                         等效吸菸（24h）
                       </div>
-                      <div className="mt-0.5 text-sm font-bold text-[#9A3412] castle:text-[#FF9EAA]">
+                      <div className="mt-0.5 text-base font-bold text-[#9A3412] castle:text-[#FF9EAA]">
                         ≈ {health.cigsPerDay.toFixed(1)}{' '}
-                        <span className="font-sans text-[10px] font-normal">支/日</span>
+                        <span className="font-sans text-[0.8125rem] font-normal">支/日</span>
                       </div>
                     </div>
                   </div>
 
-                  <p className="rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-2.5 py-2 text-[11px] leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2]">
-                    {health.plainSummary}
+                  <p className="rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-3 py-2.5 text-[0.9375rem] leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2]">
+                    <strong className="font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                      {health.plainConclusion}
+                    </strong>
+                    ：{health.plainAction}
                   </p>
                 </div>
               );
@@ -3656,19 +3779,19 @@ export default function WatercolorMap({
               const typeMeta = STATION_TYPE_META[activeDetail.stationType];
               if (!stReading) return null;
               return (
-                <div className="space-y-2.5">
+                <div className="space-y-3 text-left">
                   <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155]">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded bg-[#EFE4CF] px-1.5 py-0.5 text-[10px] font-bold text-[#6E481A] castle:bg-[#2F234A] castle:text-[#E8C984]">
-                          <Radio className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 rounded bg-[#EFE4CF] px-2 py-0.5 text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#2F234A] castle:text-[#E8C984]">
+                          <Radio className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>{typeMeta.label}</span>
                         </span>
-                        <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
                           {activeDetail.countyName}
                         </span>
                       </div>
-                      <h3 className="mt-0.5 font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                      <h3 className="mt-0.5 font-serif text-base font-bold text-[#2C2017] castle:text-[#F6E2B3]">
                         {activeDetail.stationName}監測站
                       </h3>
                     </div>
@@ -3680,16 +3803,16 @@ export default function WatercolorMap({
                       }}
                       data-testid="map-detail-popover-close"
                       aria-label="關閉詳情氣泡卡"
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D]"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D]"
                     >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-2.5 py-1.5 text-[11px] castle:border-[#4A3C63] castle:bg-[#221A36]">
-                    <span className="inline-flex items-center gap-1 font-medium text-[#5A4634] castle:text-[#CFC3E2]">
-                      <Compass className="h-3.5 w-3.5 text-[#3B6253] castle:text-[#5FD9A6]" aria-hidden="true" />
-                      <span>測站風向與風速</span>
+                  <div className="flex items-center justify-between rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-2.5 py-2 text-sm castle:border-[#4A3C63] castle:bg-[#221A36]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#5A4634] castle:text-[#CFC3E2]">
+                      <Compass className="h-4 w-4 text-[#3B6253] castle:text-[#5FD9A6]" aria-hidden="true" />
+                      <span>測站風向風速</span>
                     </span>
                     <span className="font-mono font-bold text-[#2C2017] tabular-nums castle:text-[#F6E2B3]">
                       {formatWindCompass(stReading.wd)}・{stReading.ws} m/s
@@ -3703,20 +3826,20 @@ export default function WatercolorMap({
                       return (
                         <div
                           key={cfg.key}
-                          className="flex items-center justify-between rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2 py-1 castle:border-[#3E3257] castle:bg-[#1E1730]"
+                          className="flex items-center justify-between gap-1 rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]"
                         >
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4F3D2D] castle:text-[#D5C9E2]">
+                          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-[#4F3D2D] castle:text-[#D5C9E2]">
                             <span
-                              className="h-2 w-2 rounded-full shrink-0"
+                              className="h-2.5 w-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: swatch }}
                               aria-hidden="true"
                             />
                             {cfg.shortLabel}
                           </span>
-                          <span className="text-[11px] font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                          <span className="text-[0.8125rem] font-bold text-[#2C2017] castle:text-[#F6E2B3]">
                             {formatPollutantValue(cfg.key, val)}
                             {cfg.unit ? (
-                              <span className="ml-0.5 text-[9px] font-normal text-[#7A6855] castle:text-[#A99CBE]">
+                              <span className="ml-0.5 text-[0.75rem] font-normal text-[#7A6855] castle:text-[#A99CBE]">
                                 {cfg.unit}
                               </span>
                             ) : null}
@@ -3739,25 +3862,25 @@ export default function WatercolorMap({
                 : '—';
               const wsText = countyReading ? `${countyReading.ws} m/s` : '';
               return (
-                <div className="space-y-2.5">
+                <div className="space-y-3 text-left">
                   <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155]">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded bg-[#EFE4CF] px-1.5 py-0.5 text-[10px] font-bold text-[#8A3B17] castle:bg-[#3A2034] castle:text-[#FF9EAA]">
-                          <Factory className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 rounded bg-[#EFE4CF] px-2 py-0.5 text-[0.8125rem] font-bold text-[#8A3B17] castle:bg-[#3A2034] castle:text-[#FF9EAA]">
+                          <Factory className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>
                             {activeDetail.fuel === '燃煤'
                               ? '燃煤火力機組'
                               : activeDetail.fuel === '煤氣混燒'
-                                ? '煤氣混燒火力機組'
+                                ? '煤氣混燒機組'
                                 : '燃氣複循環機組'}
                           </span>
                         </span>
-                        <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
                           {activeDetail.countyName}
                         </span>
                       </div>
-                      <h3 className="mt-0.5 font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                      <h3 className="mt-0.5 font-serif text-base font-bold text-[#2C2017] castle:text-[#F6E2B3]">
                         {activeDetail.plantName}
                       </h3>
                     </div>
@@ -3769,48 +3892,48 @@ export default function WatercolorMap({
                       }}
                       data-testid="map-detail-popover-close"
                       aria-label="關閉詳情氣泡卡"
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D]"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D]"
                     >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 font-mono tabular-nums">
-                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
                         總裝置容量
                       </div>
-                      <div className="mt-0.5 text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                      <div className="mt-0.5 text-base font-bold text-[#2C2017] castle:text-[#F6E2B3]">
                         {activeDetail.capacityMW.toLocaleString()}{' '}
-                        <span className="text-[10px] font-normal">MW</span>
+                        <span className="text-[0.8125rem] font-normal">MW</span>
                       </div>
                     </div>
-                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
+                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
                         即時運轉負載
                       </div>
-                      <div className="mt-0.5 text-sm font-bold text-[#9A3412] castle:text-[#FF9EAA]">
+                      <div className="mt-0.5 text-base font-bold text-[#9A3412] castle:text-[#FF9EAA]">
                         {loadPct}%
                       </div>
                     </div>
                   </div>
 
-                  <p className="rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-2.5 py-2 text-[11px] leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2]">
-                    目前 {activeDetail.countyName} 盛行
+                  <p className="rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-3 py-2 text-sm leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2]">
+                    目前盛行
                     <strong>
                       {windFrom} {wsText}
                     </strong>
-                    ，煙流主要向<strong>{downwindTo}下風側</strong>擴散。
+                    ，煙流往<strong>{downwindTo}下風側</strong>擴散。
                   </p>
 
                   <Link
                     href="/power"
                     onClick={(e) => e.stopPropagation()}
                     data-testid="map-popover-power-link"
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#B07A33] bg-[#352418] px-3 py-2 text-xs font-semibold text-[#FCEAC6] transition-colors hover:bg-[#493221] castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4B3470]"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#B07A33] bg-[#352418] px-3 py-2.5 text-sm font-semibold text-[#FCEAC6] transition-colors hover:bg-[#493221] castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4B3470]"
                   >
-                    <span>前往 VOL. 02《島嶼電流》檢視電廠發電</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>前往《島嶼電流》檢視電廠發電</span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                   </Link>
                 </div>
               );
@@ -3824,10 +3947,10 @@ export default function WatercolorMap({
         <div
           data-testid={`map-bottom-hud-${mapId}`}
           onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-2.5 bottom-2.5 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/95 px-3 py-2 text-[11px] text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/95 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)]"
+          className="absolute inset-x-2.5 bottom-2.5 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/96 px-3 py-2.5 text-[0.8125rem] text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/96 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)]"
         >
-          <div className="min-w-0 flex-1 leading-snug">
-            <strong className="font-serif text-xs font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+          <div className="min-w-0 flex-1 leading-snug text-left">
+            <strong className="font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
               {normalizedFocus}
             </strong>
             <span className="mx-1 text-[#A48B68] castle:text-[#6D5B8A]">｜</span>
@@ -3844,21 +3967,21 @@ export default function WatercolorMap({
                 onScrollToDetails();
               }}
               data-testid={`map-hud-details-btn-${mapId}`}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-2.5 py-1 text-[11px] font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-3 py-1.5 text-[0.8125rem] font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270]"
             >
               <span>詳細建議</span>
-              <ArrowDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </button>
           ) : null}
         </div>
       ) : null}
 
       {!isZoomed && interactive && !compact ? (
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded border border-[#D4C4A8] bg-[#FBF6EA]/92 px-2.5 py-0.5 text-xs text-[#6B5742] castle:border-[#8C7046] castle:bg-[#161221]/92 castle:text-[#D5CBE4]">
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded border border-[#D4C4A8] bg-[#FBF6EA]/94 px-2.5 py-1 text-[0.8125rem] text-[#5B4938] castle:border-[#8C7046] castle:bg-[#161221]/94 castle:text-[#D5CBE4]">
           {hintText ??
             (isCastle
-              ? '點擊任一縣市或離島古墓石碑框可居中放大聚焦檢視'
-              : '點擊任一縣市或離島立體郵票卡可居中放大聚焦檢視')}
+              ? '點選縣市或離島可放大檢視'
+              : '點選縣市或離島可放大檢視')}
         </div>
       ) : null}
     </div>

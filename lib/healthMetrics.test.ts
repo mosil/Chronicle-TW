@@ -104,6 +104,17 @@ test('evaluateActivities applies exact v1.3 Section 4.1 green / yellow / red thr
   const summary = buildCitizenHealthSummary('高雄市', heavyPm);
   assert.ok(summary.plainSummary.includes('高雄市'));
   assert.ok(summary.score < 60);
+  assert.ok(summary.plainConclusion.length > 0 && summary.plainConclusion.length <= 12);
+  assert.ok(summary.plainAction.length > 0 && summary.plainAction.length <= 15);
+
+  for (const actSet of [cleanActs, o3Acts, pmActs]) {
+    for (const advice of Object.values(actSet)) {
+      assert.ok(
+        advice.reason.length > 0 && advice.reason.length <= 10,
+        `生活建議「${advice.reason}」應精簡於 10 字以內（實際 ${advice.reason.length} 字）`
+      );
+    }
+  }
 });
 
 test('getCitizenMapVisual resolves colors and short labels across all 4 citizen modes', () => {

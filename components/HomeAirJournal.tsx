@@ -226,13 +226,13 @@ export default function HomeAirJournal({
                   onClick={() => onChangeCitizenMode(opt.id)}
                   aria-pressed={active}
                   data-testid={`citizen-mode-${opt.id}`}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
                       : 'border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240]'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{opt.label}</span>
                 </button>
               );
@@ -251,13 +251,13 @@ export default function HomeAirJournal({
                 onClick={() => setCompareCurtain(false)}
                 aria-pressed={!compareCurtain}
                 data-testid="home-mode-single"
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                   !compareCurtain
                     ? 'border-transparent bg-[#FFFBF2] text-[#332419] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
                     : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
                 }`}
               >
-                <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <MapIcon className="h-4 w-4" aria-hidden="true" />
                 <span>單一時段</span>
               </button>
               <button
@@ -265,13 +265,13 @@ export default function HomeAirJournal({
                 onClick={() => setCompareCurtain(true)}
                 aria-pressed={compareCurtain}
                 data-testid="home-mode-curtain"
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                   compareCurtain
                     ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
                     : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
                 }`}
               >
-                <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Columns2 className="h-4 w-4" aria-hidden="true" />
                 <span>拉簾對比</span>
               </button>
             </div>
@@ -286,8 +286,8 @@ export default function HomeAirJournal({
             aria-label="選擇生活行動地圖類別"
           >
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-xs font-medium text-[#6D5C4B] castle:text-[#BEB2D1]">
-                選擇活動類別：
+              <span className="mr-1 text-sm font-medium text-[#5E4E3F] castle:text-[#BEB2D1]">
+                選擇活動：
               </span>
               {ACTIVITY_META.map((act) => {
                 const ActIcon = ACTIVITY_ICONS[act.key];
@@ -299,28 +299,28 @@ export default function HomeAirJournal({
                     onClick={() => onChangeActivityKey(act.key)}
                     aria-pressed={active}
                     data-testid={`activity-sub-${act.key}`}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-[#3B6253] text-[#FAF5E8] castle:border castle:border-[#5FD9A6]/70 castle:bg-[#193A31] castle:text-[#9AF0C9]'
                         : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240]'
                     }`}
                   >
-                    <ActIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <ActIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{act.label}</span>
                   </button>
                 );
               })}
             </div>
-            <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+            <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">
               {activeActivityMeta.ruleHint}
             </span>
           </div>
         ) : (
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5D9C4] pt-2 text-[11px] text-[#6D5C4B] castle:border-[#3D3155] castle:text-[#BEB2D1]">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5D9C4] pt-2.5 text-sm text-[#5E4E3F] castle:border-[#3D3155] castle:text-[#CFC3E2]">
             <span>{activeModeMeta.subtitle}</span>
             <span>
-              全臺平均好空氣分數：
-              <strong className="ml-1 font-mono text-xs font-bold text-[#332419] tabular-nums castle:text-[#F2D591]">
+              全臺平均：
+              <strong className="ml-1 font-mono text-sm font-bold text-[#332419] tabular-nums castle:text-[#F2D591]">
                 {islandCitizenRank.avgScore} 分
               </strong>
             </span>
@@ -356,8 +356,8 @@ export default function HomeAirJournal({
                   ))}
                 </>
               ) : (
-                <span className="text-xs font-medium text-[#D9C7AC] castle:text-[#C0B3D8]">
-                  點擊縣市放大聚焦，可再點擊測站、電廠或角色檢視即時詳情
+                <span className="text-sm font-medium text-[#E5D4BB] castle:text-[#D2C6E6]">
+                  點選縣市放大，再點測站或電廠看詳情
                 </span>
               )}
             </div>
@@ -369,7 +369,7 @@ export default function HomeAirJournal({
                   onClick={onToggleSpirits}
                   aria-pressed={layers.spirits ?? true}
                   data-testid="home-toggle-spirits-btn"
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     isCastle
                       ? (layers.spirits ?? true)
                         ? 'border-[#C9A66B]/80 bg-[#3A2857] text-[#F6E2B3]'
@@ -380,9 +380,9 @@ export default function HomeAirJournal({
                   }`}
                 >
                   {isCastle ? (
-                    <Ghost className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <Ghost className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   ) : (
-                    <Bird className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <Bird className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   )}
                   <span>{WORLD_THEMES[worldTheme].layerLabels.spirits}</span>
                 </button>
@@ -394,10 +394,10 @@ export default function HomeAirJournal({
           {compareCurtain && healthA && healthB && scoreDiff !== null && cigsDiff !== null ? (
             <div
               data-testid="home-curtain-delta-bar"
-              className="desk-cardstock flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs"
+              className="desk-cardstock flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <strong className="font-serif text-sm text-[#332419] castle:text-[#F2D591]">
+                <strong className="font-serif text-base text-[#332419] castle:text-[#F2D591]">
                   {activeCounty}
                 </strong>
                 <span className="font-mono text-[#5C4B3B] tabular-nums castle:text-[#D5C9E2]">
@@ -414,14 +414,14 @@ export default function HomeAirJournal({
                   }`}
                 >
                   {scoreDiff >= 0 ? (
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   ) : (
-                    <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
                   )}
                   {scoreDiff > 0 ? `+${scoreDiff}` : scoreDiff} 分
                 </span>
               </div>
-              <div className="font-mono text-[11px] text-[#6D5C4B] tabular-nums castle:text-[#BEB2D1]">
+              <div className="font-mono text-[0.8125rem] text-[#5C4B3B] tabular-nums castle:text-[#BEB2D1]">
                 等效吸菸：{healthA.cigsPerDay.toFixed(1)} ➔{' '}
                 <strong className="text-[#332419] castle:text-[#F5EFE2]">
                   {healthB.cigsPerDay.toFixed(1)} 支/日
@@ -524,14 +524,14 @@ export default function HomeAirJournal({
             aria-label="民眾體感地圖色階圖例"
             className="desk-cardstock rounded-xl px-4 py-3"
           >
-            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-serif text-xs font-bold text-[#332419] castle:text-[#F2D591]">
+            <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
                 {citizenMode === 'activity'
-                  ? `生活行動地圖圖例：${activeActivityMeta.label}`
-                  : `${activeModeMeta.label}色階對照`}
+                  ? `行動圖例：${activeActivityMeta.label}`
+                  : `${activeModeMeta.label}色階`}
               </span>
-              <span className="text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
-                資料來源：環境部監測站・台電發電機組
+              <span className="text-[0.8125rem] text-[#6B5947] castle:text-[#B8AAD1]">
+                來源：環境部・台電
               </span>
             </div>
 
@@ -539,9 +539,9 @@ export default function HomeAirJournal({
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
-                    { light: 'green', label: '綠燈 · 適合', desc: '可安心進行活動' },
-                    { light: 'yellow', label: '黃燈 · 留意', desc: '適度調整或縮短時間' },
-                    { light: 'red', label: '紅燈 · 不建議', desc: '建議改為室內替代' },
+                    { light: 'green', label: '適合', desc: '安心進行' },
+                    { light: 'yellow', label: '留意', desc: '適度調整' },
+                    { light: 'red', label: '不建議', desc: '改室內' },
                   ] as const
                 ).map((item) => {
                   const colors = TRAFFIC_LIGHT_COLORS[item.light];
@@ -556,11 +556,11 @@ export default function HomeAirJournal({
                         style={{ backgroundColor: swatch }}
                         aria-hidden="true"
                       />
-                      <div className="min-w-0 leading-tight">
-                        <div className="truncate text-xs font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                      <div className="min-w-0 leading-snug">
+                        <div className="truncate text-sm font-semibold text-[#332419] castle:text-[#F0E8D8]">
                           {item.label}
                         </div>
-                        <div className="truncate text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        <div className="truncate text-[0.8125rem] text-[#5E4E3F] castle:text-[#BEB2D1]">
                           {item.desc}
                         </div>
                       </div>
@@ -571,10 +571,10 @@ export default function HomeAirJournal({
             ) : citizenMode === 'score' ? (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
-                  { label: '森林清新', range: '90–100 分', score: 95 },
-                  { label: '舒適宜人', range: '70–89 分', score: 80 },
-                  { label: '尚可留意', range: '60–69 分', score: 64 },
-                  { label: '空污警戒', range: '59 分以下', score: 40 },
+                  { label: '森林清新', range: '90–100', score: 95 },
+                  { label: '舒適宜人', range: '70–89', score: 80 },
+                  { label: '尚可留意', range: '60–69', score: 64 },
+                  { label: '空污警戒', range: '≤ 59', score: 40 },
                 ].map((item) => {
                   const swatch = getGoodAirScoreColor(item.score, palette, worldTheme).fill;
                   return (
@@ -584,11 +584,11 @@ export default function HomeAirJournal({
                         style={{ backgroundColor: swatch }}
                         aria-hidden="true"
                       />
-                      <div className="min-w-0 leading-tight">
-                        <div className="truncate text-xs font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                      <div className="min-w-0 leading-snug">
+                        <div className="truncate text-sm font-semibold text-[#332419] castle:text-[#F0E8D8]">
                           {item.label}
                         </div>
-                        <div className="truncate font-mono text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        <div className="truncate font-mono text-[0.8125rem] text-[#5E4E3F] castle:text-[#BEB2D1]">
                           {item.range}
                         </div>
                       </div>
@@ -599,10 +599,10 @@ export default function HomeAirJournal({
             ) : citizenMode === 'aqhi' ? (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
-                  { label: '低風險', range: '1–3 分', levelIdx: 0 },
-                  { label: '中風險', range: '4–6 分', levelIdx: 1 },
-                  { label: '高風險', range: '7–9 分', levelIdx: 3 },
-                  { label: '極高風險', range: '10+ 分', levelIdx: 4 },
+                  { label: '低風險', range: '1–3', levelIdx: 0 },
+                  { label: '中風險', range: '4–6', levelIdx: 1 },
+                  { label: '高風險', range: '7–9', levelIdx: 3 },
+                  { label: '極高風險', range: '10+', levelIdx: 4 },
                 ].map((item) => (
                   <div key={item.label} className="flex items-center gap-2 min-w-0">
                     <span
@@ -612,11 +612,11 @@ export default function HomeAirJournal({
                       }}
                       aria-hidden="true"
                     />
-                    <div className="min-w-0 leading-tight">
-                      <div className="truncate text-xs font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                    <div className="min-w-0 leading-snug">
+                      <div className="truncate text-sm font-semibold text-[#332419] castle:text-[#F0E8D8]">
                         {item.label}
                       </div>
-                      <div className="truncate font-mono text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                      <div className="truncate font-mono text-[0.8125rem] text-[#5E4E3F] castle:text-[#BEB2D1]">
                         {item.range}
                       </div>
                     </div>
@@ -628,22 +628,22 @@ export default function HomeAirJournal({
                 {[
                   {
                     label: '極低負擔',
-                    range: '≤ 0.5 支/日',
+                    range: '≤ 0.5 支',
                     color: getGoodAirScoreColor(95, palette, worldTheme).fill,
                   },
                   {
                     label: '輕微暴露',
-                    range: '0.6–1.0 支/日',
+                    range: '0.6–1.0',
                     color: getGoodAirScoreColor(80, palette, worldTheme).fill,
                   },
                   {
                     label: '中度暴露',
-                    range: '1.1–2.0 支/日',
+                    range: '1.1–2.0',
                     color: getThemePollutantFill(1, palette, worldTheme),
                   },
                   {
-                    label: '高暴露警戒',
-                    range: '> 2.0 支/日',
+                    label: '高暴露',
+                    range: '> 2.0 支',
                     color: getThemePollutantFill(3, palette, worldTheme),
                   },
                 ].map((item) => (
@@ -653,11 +653,11 @@ export default function HomeAirJournal({
                       style={{ backgroundColor: item.color }}
                       aria-hidden="true"
                     />
-                    <div className="min-w-0 leading-tight">
-                      <div className="truncate text-xs font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                    <div className="min-w-0 leading-snug">
+                      <div className="truncate text-sm font-semibold text-[#332419] castle:text-[#F0E8D8]">
                         {item.label}
                       </div>
-                      <div className="truncate font-mono text-[10px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                      <div className="truncate font-mono text-[0.8125rem] text-[#5E4E3F] castle:text-[#BEB2D1]">
                         {item.range}
                       </div>
                     </div>
@@ -669,33 +669,33 @@ export default function HomeAirJournal({
             {isCastle ? (
               <div
                 data-testid="home-spirit-legend-strip"
-                className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[11px] text-[#E6DEC8]"
+                className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-3 py-1.5 text-[0.8125rem] text-[#E6DEC8]"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#6EE7B7] shadow-[0_0_6px_rgba(110,231,183,0.75)]" aria-hidden="true" />
-                  <strong className="font-medium text-[#9AF0CD]">可愛幽靈棲息</strong>
-                  <span className="text-[#BDB2CD]">（空氣清新）</span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#6EE7B7] shadow-[0_0_6px_rgba(110,231,183,0.75)]" aria-hidden="true" />
+                  <strong className="font-medium text-[#9AF0CD]">可愛幽靈</strong>
+                  <span className="text-[#C8BCD9]">空氣清新</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#E11D48] shadow-[0_0_6px_rgba(225,29,72,0.8)]" aria-hidden="true" />
-                  <strong className="font-medium text-[#FF9EAA]">惡靈盤踞警戒</strong>
-                  <span className="text-[#BDB2CD]">（空污嚴重）</span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E11D48] shadow-[0_0_6px_rgba(225,29,72,0.8)]" aria-hidden="true" />
+                  <strong className="font-medium text-[#FF9EAA]">惡靈警戒</strong>
+                  <span className="text-[#C8BCD9]">空污嚴重</span>
                 </span>
               </div>
             ) : (
               <div
                 data-testid="home-spirit-legend-strip"
-                className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[11px] text-[#4E3D2E]"
+                className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-3 py-1.5 text-[0.8125rem] text-[#4E3D2E]"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#5E9E6E] shadow-[0_0_5px_rgba(244,191,82,0.7)]" aria-hidden="true" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#5E9E6E] shadow-[0_0_5px_rgba(244,191,82,0.7)]" aria-hidden="true" />
                   <strong className="font-medium text-[#2E5E42]">紙鶴滑翔</strong>
-                  <span className="text-[#6D5C4B]">（空氣清新）</span>
+                  <span className="text-[#5E4E3F]">空氣清新</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#8D7B68] shadow-[0_0_5px_rgba(141,123,104,0.5)]" aria-hidden="true" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#8D7B68] shadow-[0_0_5px_rgba(141,123,104,0.5)]" aria-hidden="true" />
                   <strong className="font-medium text-[#8C3B28]">霧霾紙雲</strong>
-                  <span className="text-[#6D5C4B]">（空污警戒）</span>
+                  <span className="text-[#5E4E3F]">空污警戒</span>
                 </span>
               </div>
             )}
@@ -713,19 +713,19 @@ export default function HomeAirJournal({
               className="desk-cardstock max-w-full min-w-0 scroll-mt-24 overflow-hidden rounded-2xl p-4 sm:p-5"
             >
               {/* Card Header + County Switcher */}
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD1B8] pb-3.5 castle:border-[#3D3155]">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD1B8] pb-3.5 text-left castle:border-[#3D3155]">
                 <div>
                   <div className="flex items-baseline gap-2">
                     <h2 className="font-serif text-xl font-bold text-[#332419] castle:text-[#F2D591]">
                       {activeCounty}
                     </h2>
-                    <span className="text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
+                    <span className="text-sm text-[#5E4E3F] castle:text-[#BEB2D1]">
                       {zoneLabel}空品區
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center gap-2 text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
+                  <div className="mt-1 flex items-center gap-2 text-sm text-[#5E4E3F] castle:text-[#BEB2D1]">
                     <Compass
-                      className="h-3.5 w-3.5 text-[#3B6253] castle:text-[#5FD9A6]"
+                      className="h-4 w-4 text-[#3B6253] castle:text-[#5FD9A6]"
                       aria-hidden="true"
                     />
                     <span>
@@ -737,13 +737,13 @@ export default function HomeAirJournal({
                   </div>
                 </div>
 
-                <label className="inline-flex items-center gap-1.5 text-xs text-[#5C4B3B] castle:text-[#D5C9E2]">
+                <label className="inline-flex items-center gap-1.5 text-sm text-[#5C4B3B] castle:text-[#D5C9E2]">
                   <span className="sr-only">切換手札縣市</span>
                   <select
                     aria-label="切換縣市生活手札"
                     value={selectedCounty}
                     onChange={(e) => onPickCounty(e.target.value)}
-                    className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-serif text-xs font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
+                    className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-3 py-1.5 font-serif text-sm font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
                   >
                     {allCounties.map((name) => (
                       <option key={name} value={name}>
@@ -757,13 +757,13 @@ export default function HomeAirJournal({
               {/* Hero Primary Citizen Metric + Side-by-Side AQHI & Cigarettes Badges */}
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:grid-cols-1 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
                 {/* Primary Hero Score Block */}
-                <div className="min-w-0 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
+                <div className="min-w-0 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] p-4 text-left castle:border-[#4A3C63] castle:bg-[#191426]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#6D5C4B] castle:text-[#BEB2D1]">
+                    <span className="text-sm font-medium text-[#5E4E3F] castle:text-[#BEB2D1]">
                       今日好空氣分數
                     </span>
                     <span
-                      className="rounded-md px-2 py-0.5 text-[11px] font-bold whitespace-nowrap"
+                      className="rounded-md px-2.5 py-0.5 text-[0.8125rem] font-bold whitespace-nowrap"
                       style={{
                         backgroundColor: getGoodAirScoreColor(
                           healthA.score,
@@ -790,14 +790,14 @@ export default function HomeAirJournal({
                       >
                         {healthA.score}
                       </span>
-                      <span className="text-sm font-medium text-[#7A6855] castle:text-[#AEA1C4]">
+                      <span className="text-sm font-medium text-[#6B5947] castle:text-[#BEB2D1]">
                         / 100 分
                       </span>
                     </div>
                     {isCastle && showRpgSubtitles ? (
                       <span
                         data-testid="rpg-score-subtitle"
-                        className="rounded-sm border border-[#B89962]/45 bg-[#2A203E] px-2 py-0.5 font-serif text-[11px] font-semibold text-[#E8C984]"
+                        className="rounded-sm border border-[#B89962]/45 bg-[#2A203E] px-2 py-0.5 font-serif text-[0.8125rem] font-semibold text-[#E8C984]"
                       >
                         {getRpgScoreSubtitle(healthA.score)}
                       </span>
@@ -825,7 +825,7 @@ export default function HomeAirJournal({
                         style={{ left: '60%' }}
                       />
                     </div>
-                    <div className="mt-1 flex justify-between font-mono text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
+                    <div className="mt-1.5 flex justify-between font-mono text-[0.8125rem] text-[#6B5947] castle:text-[#B8AAD1]">
                       <span>0 警戒</span>
                       <span>60 及格</span>
                       <span>100 清新</span>
@@ -835,11 +835,11 @@ export default function HomeAirJournal({
 
                 {/* Side-by-Side AQHI & Equivalent Cigarettes Mini Cards */}
                 <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-1">
-                  <div className="min-w-0 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2.5 castle:border-[#4A3C63] castle:bg-[#191426]">
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+                  <div className="min-w-0 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-3 text-left castle:border-[#4A3C63] castle:bg-[#191426]">
+                    <div className="flex items-center justify-between gap-2 text-[0.8125rem] text-[#5E4E3F] castle:text-[#BEB2D1]">
                       <span className="truncate">健康風險 AQHI</span>
                       <HeartPulse
-                        className="h-3.5 w-3.5 shrink-0 text-[#9A3412] castle:text-[#E56B7A]"
+                        className="h-4 w-4 shrink-0 text-[#9A3412] castle:text-[#E56B7A]"
                         aria-hidden="true"
                       />
                     </div>
@@ -847,7 +847,7 @@ export default function HomeAirJournal({
                       <span className="font-mono text-xl font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
                         {healthA.aqhi.toFixed(1)}
                       </span>
-                      <span className="text-xs font-semibold text-[#5E4935] castle:text-[#D8B878]">
+                      <span className="text-sm font-semibold text-[#5E4935] castle:text-[#D8B878]">
                         {healthA.aqhiBand}
                         {isCastle && showRpgSubtitles
                           ? ` · ${getRpgAqhiSubtitle(healthA.aqhi)}`
@@ -856,11 +856,11 @@ export default function HomeAirJournal({
                     </div>
                   </div>
 
-                  <div className="min-w-0 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2.5 castle:border-[#4A3C63] castle:bg-[#191426]">
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+                  <div className="min-w-0 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-3 text-left castle:border-[#4A3C63] castle:bg-[#191426]">
+                    <div className="flex items-center justify-between gap-2 text-[0.8125rem] text-[#5E4E3F] castle:text-[#BEB2D1]">
                       <span className="truncate">等效吸菸支數</span>
                       <Cigarette
-                        className="h-3.5 w-3.5 shrink-0 text-[#8C5E22] castle:text-[#D8B878]"
+                        className="h-4 w-4 shrink-0 text-[#8C5E22] castle:text-[#D8B878]"
                         aria-hidden="true"
                       />
                     </div>
@@ -868,7 +868,7 @@ export default function HomeAirJournal({
                       <span className="font-mono text-xl font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
                         {healthA.cigsPerDay.toFixed(1)}
                       </span>
-                      <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                      <span className="text-[0.8125rem] text-[#5E4E3F] castle:text-[#BEB2D1]">
                         支／日（24h 估算）
                       </span>
                     </div>
@@ -876,24 +876,30 @@ export default function HomeAirJournal({
                 </div>
               </div>
 
-              {/* 1-Sentence Plain-Language Translation Inset Box */}
-              <div className="mt-3.5 rounded-xl border border-[#D8C5A3] bg-[#F8EFE0] px-4 py-3 castle:border-[#B89962]/45 castle:bg-[#211932]">
-                <div className="text-[11px] font-semibold text-[#8A5A1E] castle:text-[#E3C27A]">
+              {/* 結論先行：今日空氣白話翻譯（15 字內行動建議 + 粗體掃讀錨點） */}
+              <div
+                data-testid="plain-language-summary-box"
+                className="mt-3.5 rounded-xl border border-[#D8C5A3] bg-[#F8EFE0] px-4 py-3.5 text-left castle:border-[#B89962]/45 castle:bg-[#211932]"
+              >
+                <div className="text-[0.8125rem] font-semibold text-[#8A5A1E] castle:text-[#E3C27A]">
                   今日空氣白話翻譯
                 </div>
-                <p className="mt-1 text-sm leading-relaxed font-medium text-[#332419] castle:text-[#F0E8D8]">
-                  {healthA.plainSummary}
+                <p className="mt-1 text-base leading-relaxed tracking-[0.02em] font-medium text-[#332419] castle:text-[#F0E8D8]">
+                  <strong className="font-bold text-[#24160B] castle:text-[#F6E2B3]">
+                    {healthA.plainConclusion}
+                  </strong>
+                  ：{healthA.plainAction}
                 </p>
               </div>
 
-              {/* 4 Everyday Action Traffic-Light Cards */}
+              {/* 4 Everyday Action Traffic-Light Cards（大字紅綠燈 + 10 字內超短句） */}
               <div className="mt-4">
-                <div className="mb-2 flex items-center justify-between text-xs">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1 text-sm">
                   <span className="font-serif font-bold text-[#332419] castle:text-[#F2D591]">
                     四大生活行動建議
                   </span>
-                  <span className="text-[11px] text-[#7A6855] castle:text-[#A99CBE]">
-                    點擊卡片可切換全臺行動地圖
+                  <span className="text-[0.8125rem] text-[#6B5947] castle:text-[#BEB2D1]">
+                    點選卡片切換行動地圖
                   </span>
                 </div>
 
@@ -912,40 +918,41 @@ export default function HomeAirJournal({
                       <button
                         key={meta.key}
                         type="button"
+                        data-testid={`activity-card-${meta.key}`}
                         onClick={() => {
                           onChangeCitizenMode('activity');
                           onChangeActivityKey(meta.key);
                         }}
-                        className={`rounded-xl border p-3 text-left transition-colors ${
+                        className={`rounded-xl border p-3.5 text-left transition-colors ${
                           selectedOnMap
                             ? 'border-[#3B6253] bg-[#F2F7F3] castle:border-[#5FD9A6]/80 castle:bg-[#19332C]'
                             : 'border-[#DFD1B8] bg-[#FFFBF2] hover:border-[#B68438] hover:bg-[#FAF2E2] castle:border-[#4A3C63] castle:bg-[#191426] castle:hover:border-[#C9A66B] castle:hover:bg-[#231B36]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#332419] castle:text-[#F0E8D8]">
+                          <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-bold text-[#332419] castle:text-[#F0E8D8]">
                             <ActIcon
-                              className="h-3.5 w-3.5 text-[#6D5C4B] castle:text-[#C5B4D9]"
+                              className="h-4 w-4 text-[#6D5C4B] castle:text-[#C5B4D9]"
                               aria-hidden="true"
                             />
                             <span>{advice.title}</span>
                           </span>
                           <span
-                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold"
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-0.5 text-sm font-bold"
                             style={{
                               backgroundColor: badgeBg,
                               color: badgeText,
                             }}
                           >
                             <span
-                              className="h-2 w-2 rounded-full"
+                              className="h-2.5 w-2.5 rounded-full"
                               style={{ backgroundColor: dotColor }}
                               aria-hidden="true"
                             />
                             {advice.statusLabel}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-[11px] leading-snug text-[#5E4D3D] castle:text-[#C5BACF]">
+                        <p className="mt-2 text-[0.9375rem] leading-snug font-medium text-[#4E3E30] castle:text-[#D5CBE4]">
                           {advice.reason}
                         </p>
                       </button>
@@ -960,49 +967,49 @@ export default function HomeAirJournal({
                   type="button"
                   onClick={onOpenSourcesModal}
                   data-testid="open-formula-modal-btn"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-3 py-2 text-xs font-medium text-[#4E3E30] hover:border-[#9A3412] hover:text-[#332419] transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#D5C9E2] castle:hover:border-[#D8B878] castle:hover:text-[#F6E2B3]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-3.5 py-2 text-sm font-medium text-[#4E3E30] hover:border-[#9A3412] hover:text-[#332419] transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#D5C9E2] castle:hover:border-[#D8B878] castle:hover:text-[#F6E2B3]"
                 >
                   <HelpCircle
-                    className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878]"
+                    className="h-4 w-4 text-[#8C5E22] castle:text-[#D8B878]"
                     aria-hidden="true"
                   />
-                  <span>怎麼算出來的</span>
+                  <span>公式怎麼算</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onInspectExpert(activeCounty)}
                   data-testid="jump-to-expert-detective-btn"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#352418] px-4 py-2 text-xs font-semibold text-[#FCEAC6] shadow-xs hover:bg-[#4B3423] transition-colors whitespace-nowrap castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#49326B]"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#352418] px-4 py-2 text-sm font-semibold text-[#FCEAC6] shadow-xs hover:bg-[#4B3423] transition-colors whitespace-nowrap castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#49326B]"
                 >
                   <Microscope
-                    className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#F2D591]"
+                    className="h-4 w-4 text-[#F6C869] castle:text-[#F2D591]"
                     aria-hidden="true"
                   />
-                  <span>查看詳細化學參數與污染成因</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>查看詳細參數與成因</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
               {/* Tier 2 Corner Micro-Attribution */}
-              <div className="mt-3 text-[10px] leading-normal text-[#7A6855] castle:text-[#A99CBE]">
-                公式依據：加拿大環境部 AQHI 模型・Berkeley Earth 24 小時群體暴露科普換算（非個人醫療診斷）
+              <div className="mt-3 text-left text-[0.8125rem] leading-relaxed text-[#6B5947] castle:text-[#B8AAD1]">
+                依據：加拿大 AQHI 模型・Berkeley Earth 暴露換算（非醫療診斷）
               </div>
             </section>
           ) : null}
 
           {/* Quick Jump Archival Index Card: Freshest vs Watchlist Counties */}
-          <section className="desk-cardstock rounded-xl p-4">
-            <div className="mb-2.5 flex items-baseline justify-between gap-2">
-              <h3 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591]">
-                此刻全臺空氣最清新 vs 需留意縣市
+          <section className="desk-cardstock rounded-xl p-4 text-left">
+            <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-serif text-base font-bold text-[#332419] castle:text-[#F2D591]">
+                此刻全臺最清新 vs 需留意
               </h3>
-              <span className="text-[11px] text-[#6D5C4B] castle:text-[#B4A7C9]">點擊切換手札</span>
+              <span className="text-[0.8125rem] text-[#6B5947] castle:text-[#BEB2D1]">點選切換</span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <div className="mb-1.5 text-[11px] font-semibold text-[#2B6649] castle:text-[#5FD9A6]">
+                <div className="mb-1.5 text-sm font-semibold text-[#2B6649] castle:text-[#5FD9A6]">
                   空氣最清新
                 </div>
                 <div className="space-y-1">
@@ -1013,11 +1020,11 @@ export default function HomeAirJournal({
                       onMouseEnter={() => onHoverCounty(item.name)}
                       onMouseLeave={() => onHoverCounty(null)}
                       onClick={() => onSelectCounty(item.name)}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-[#ECE1CE] transition-colors castle:hover:bg-[#261D3A]"
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm hover:bg-[#ECE1CE] transition-colors castle:hover:bg-[#261D3A]"
                     >
                       <span className="flex items-center gap-2 font-medium text-[#332419] castle:text-[#F0E8D8]">
                         <span
-                          className="h-2.5 w-2.5 rounded-xs border border-[#332419]/25 castle:border-[#8E77A8]"
+                          className="h-3 w-3 rounded-xs border border-[#332419]/25 castle:border-[#8E77A8]"
                           style={{
                             backgroundColor: getGoodAirScoreColor(
                               item.score,
@@ -1038,7 +1045,7 @@ export default function HomeAirJournal({
               </div>
 
               <div>
-                <div className="mb-1.5 text-[11px] font-semibold text-[#9A3412] castle:text-[#FF8A96]">
+                <div className="mb-1.5 text-sm font-semibold text-[#9A3412] castle:text-[#FF8A96]">
                   建議多留意
                 </div>
                 <div className="space-y-1">
@@ -1049,11 +1056,11 @@ export default function HomeAirJournal({
                       onMouseEnter={() => onHoverCounty(item.name)}
                       onMouseLeave={() => onHoverCounty(null)}
                       onClick={() => onSelectCounty(item.name)}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-[#ECE1CE] transition-colors castle:hover:bg-[#261D3A]"
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm hover:bg-[#ECE1CE] transition-colors castle:hover:bg-[#261D3A]"
                     >
                       <span className="flex items-center gap-2 font-medium text-[#332419] castle:text-[#F0E8D8]">
                         <span
-                          className="h-2.5 w-2.5 rounded-xs border border-[#332419]/25 castle:border-[#8E77A8]"
+                          className="h-3 w-3 rounded-xs border border-[#332419]/25 castle:border-[#8E77A8]"
                           style={{
                             backgroundColor: getGoodAirScoreColor(
                               item.score,

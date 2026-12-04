@@ -116,7 +116,7 @@ export default function PowerTaiwanMap({
     >
       {badgeText ? (
         <div
-          className={`pointer-events-none absolute top-2.5 z-10 rounded-lg border px-2.5 py-1 text-xs font-bold tracking-wide shadow-sm ${
+          className={`pointer-events-none absolute top-2.5 z-10 rounded-lg border px-2.5 py-1 text-[0.8125rem] font-bold tracking-wide shadow-sm ${
             badgePosition === 'right' ? 'right-2.5' : 'left-2.5'
           } ${
             isCastle
@@ -130,7 +130,7 @@ export default function PowerTaiwanMap({
 
       {yearLabel ? (
         <div
-          className={`pointer-events-none absolute top-2.5 z-10 rounded-lg border px-2.5 py-1 font-mono text-xs font-bold shadow-sm ${
+          className={`pointer-events-none absolute top-2.5 z-10 rounded-lg border px-2.5 py-1 font-mono text-[0.8125rem] font-bold shadow-sm ${
             badgePosition === 'right' ? 'left-2.5' : 'right-2.5'
           } ${
             isCastle
@@ -260,9 +260,9 @@ export default function PowerTaiwanMap({
                 />
                 <text
                   x={stamp.x + 8}
-                  y={stamp.y + 15}
+                  y={stamp.y + 16}
                   fill={isCastle ? '#D9C9B0' : '#6A5640'}
-                  fontSize="10"
+                  fontSize="11.5"
                   fontWeight="600"
                   fontFamily="var(--font-serif)"
                 >
@@ -700,21 +700,21 @@ export default function PowerTaiwanMap({
 
                   {/* 選中或滑鼠移入時顯示精簡設施標籤 */}
                   {isSelected || isHovered ? (
-                    <g transform="translate(0 -16)" pointerEvents="none">
+                    <g transform="translate(0 -18)" pointerEvents="none">
                       <rect
-                        x="-42"
-                        y="-15"
-                        width="84"
-                        height="17"
-                        rx="4"
+                        x="-50"
+                        y="-17"
+                        width="100"
+                        height="20"
+                        rx="5"
                         fill={isCastle ? '#140F22' : '#291D13'}
                         stroke={isCastle ? '#C9A66B' : '#E5BC6E'}
-                        strokeWidth="0.9"
+                        strokeWidth="1"
                       />
                       <text
                         y="-3.5"
                         textAnchor="middle"
-                        fontSize="9.5"
+                        fontSize="11"
                         fontWeight="700"
                         fill={isCastle ? '#F8E6BE' : '#FCF1DC'}
                       >
@@ -730,17 +730,17 @@ export default function PowerTaiwanMap({
 
         {/* 8. 底部圖例浮水印 */}
         {!hideFooterNote ? (
-          <g transform={`translate(18 ${MAP_HEIGHT - 24})`} pointerEvents="none">
+          <g transform={`translate(18 ${MAP_HEIGHT - 22})`} pointerEvents="none">
             <text
-              fontSize="9.5"
-              fill={isCastle ? '#9E8EBF' : '#7B6750'}
+              fontSize="11"
+              fill={isCastle ? '#B0A0D0' : '#6A5640'}
               fontFamily="var(--font-serif)"
             >
               {mode === 'history' || showRenewableChoropleth
-                ? '底色：各縣市再生能源裝置容量（淺➔深 代表 0 ➔ 3,500+ MW）'
+                ? '底色：各縣市再生能源容量（淺➔深 代表 0 ➔ 3,500+ MW）'
                 : isCastle
-                  ? '圖騰：風靈魔導風車・日輪光陣・幽藍魔力塔・赤晶熔爐・深淵蓄能水晶'
-                  : '點擊地圖設施查看即時出力與負載率；滑動下方鴨子曲線可觀察日夜調度'}
+                  ? '點擊設施看即時出力・滑動下方鴨子曲線觀察日夜調度'
+                  : '點擊地圖設施看即時出力・滑動鴨子曲線觀察日夜調度'}
             </text>
           </g>
         ) : null}

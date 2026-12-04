@@ -57,20 +57,16 @@ export function ComparisonFloatingCard({
     return (
       <div
         data-testid="floating-comparison-card"
-        className="desk-cardstock flex min-h-[68px] items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs text-[#5E4D3D] castle:text-[#C5BACF]"
+        className="desk-cardstock flex min-h-[68px] items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left text-sm leading-relaxed text-[#5E4D3D] castle:text-[#C5BACF]"
       >
         <span>
           {mode === 'single'
-            ? isCastle
-              ? '滑鼠移至魔導古卷任一縣市即可觸發浮雕光暈與即時預覽，點擊任一縣市立即展開「污染成因偵探手札」與境內測站明細。'
-              : '滑鼠移至地圖任一縣市即可觸發立體書彈起與即時預覽，點擊任一縣市立即展開「污染成因偵探手札」與境內測站明細。'
+            ? '滑鼠移至縣市即時預覽；點擊縣市展開「污染成因偵探手札」。'
             : mode === 'split'
-              ? '滑鼠移至左圖或右圖任一縣市，雙圖同步立體彈起醒目顯示並計算增減幅度，點擊可檢視污染成因偵探手札。'
-              : isCastle
-                ? '左右拖曳古銀黑曜哥德權杖拉桿對比兩時段，或點擊任一縣市展開污染成因偵探手札。'
-                : '左右拖曳復古黃銅拉簾拉桿對比兩時段，或點擊任一縣市展開污染成因偵探手札。'}
+              ? '滑鼠移至任一縣市，雙圖同步對照增減幅度；點擊展開成因偵探。'
+              : '左右拖曳拉桿比對兩時段；點擊任一縣市展開成因偵探。'}
         </span>
-        <span className="hidden font-mono text-[11px] text-[#8A755E] castle:text-[#D8B878] sm:inline whitespace-nowrap shrink-0">
+        <span className="hidden font-mono text-[0.8125rem] text-[#8A755E] castle:text-[#D8B878] sm:inline whitespace-nowrap shrink-0">
           指標：{cfg.shortLabel} ({cfg.unit})
         </span>
       </div>
@@ -283,7 +279,7 @@ export function CountyStationInspector({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-medium text-[#6E655D]">{p.shortLabel}</span>
+                  <span className="text-[0.8125rem] font-medium text-[#6E655D]">{p.shortLabel}</span>
                   <span
                     className="h-2.5 w-2.5 rounded-xs border border-[#2C2825]/30"
                     style={{ backgroundColor: swatch }}
@@ -293,7 +289,7 @@ export function CountyStationInspector({
                 <div className="mt-1 font-mono text-base font-semibold text-[#2C2825] tabular-nums">
                   {formatPollutantValue(p.key, val)}
                 </div>
-                <div className="text-[10px] text-[#8B8175]">{p.unit}</div>
+                <div className="text-[0.8125rem] text-[#8B8175]">{p.unit}</div>
               </div>
             );
           })}
@@ -303,10 +299,10 @@ export function CountyStationInspector({
       {/* Individual Stations Table with Official Station Attribute Types */}
       <div className="mt-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-serif text-sm font-bold text-[#2C2825]">
+          <h3 className="font-serif text-[0.9375rem] font-bold text-[#2C2825]">
             境內測站明細與屬性分類
           </h3>
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#6E655D]">
+          <div className="flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#6E655D]">
             <span>● 一般站</span>
             <span>▲ 交通站</span>
             <span>■ 工業站</span>

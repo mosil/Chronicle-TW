@@ -47,6 +47,7 @@ import type {
   PreElectionFilterMode,
   WorldThemeId,
 } from '@/lib/types';
+import ExpandableNote from './ExpandableNote';
 
 interface AdvocacyChroniclePanelProps {
   selectedCounty: string;
@@ -447,12 +448,12 @@ export default function AdvocacyChroniclePanel({
                 />
                 <span>{selectedCounty} · 環團空污發聲與空品編年史（2014–2026）</span>
               </h2>
-              <span className="rounded-md border border-[#D4C4A8] bg-[#F5ECDB] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#5C4B3B] tabular-nums whitespace-nowrap castle:border-[#4E4068] castle:bg-[#231B36] castle:text-[#D9C8EE]">
+              <span className="rounded-md border border-[#D4C4A8] bg-[#F5ECDB] px-2 py-0.5 font-mono text-[0.8125rem] font-semibold text-[#5C4B3B] tabular-nums whitespace-nowrap castle:border-[#4E4068] castle:bg-[#231B36] castle:text-[#D9C8EE]">
                 符合篩選 {filteredEvents.length} 筆
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
-              將歷年實際空品曲線、法定任期區間與可查證之公民環團倡議並置對照；僅呈現客觀數據與原始新聞出處，不下主觀政治定論。
+            <p className="mt-1 text-left text-sm leading-relaxed text-[#6D5C4B] castle:text-[#BEB2D1]">
+              並置空品曲線、法定任期與公民環團發聲，只呈現公開數據與新聞出處。
             </p>
           </div>
 
@@ -498,7 +499,7 @@ export default function AdvocacyChroniclePanel({
                 <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>顯示執政政黨色帶</span>
                 <span
-                  className={`rounded px-1 py-0.5 font-mono text-[10px] leading-none ${
+                  className={`rounded px-1 py-0.5 font-mono text-[0.8125rem] leading-none ${
                     showPartyBands
                       ? 'bg-[#FCEAC6]/20 text-[#FCEAC6] castle:bg-[#F6E2B3]/20 castle:text-[#F6E2B3]'
                       : 'bg-[#E5D9C3] text-[#6D5C4B] castle:bg-[#2B2240] castle:text-[#A89BB8]'
@@ -1571,15 +1572,22 @@ export default function AdvocacyChroniclePanel({
 
         {/* Neutrality & Open-Source Attribution Disclaimer Footer */}
         <div
-          className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2.5 text-[11px] leading-relaxed text-[#7A6855] castle:border-[#3D3155] castle:text-[#A699BC]"
+          className="mt-3.5 border-t border-[#E6DAC4] pt-2.5 text-left text-[0.8125rem] leading-relaxed text-[#7A6855] castle:border-[#3D3155] castle:text-[#A699BC]"
           data-testid="chronicle-neutrality-disclaimer"
         >
-          <span>
-            中立與開源免責聲明：{ADVOCACY_EVENTS_DATA.dataNotice}
-          </span>
-          <span className="font-mono text-[10px] whitespace-nowrap">
-            Schema v{ADVOCACY_EVENTS_DATA.schemaVersion} · 檢視基準 {ADVOCACY_EVENTS_DATA.lastReviewed}
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>中立聲明：僅彙整公開新聞與官方空品數據，不代表任何政黨或團體立場。</span>
+            <span className="font-mono text-[0.8125rem] whitespace-nowrap">
+              Schema v{ADVOCACY_EVENTS_DATA.schemaVersion} · {ADVOCACY_EVENTS_DATA.lastReviewed}
+            </span>
+          </div>
+          <ExpandableNote
+            className="mt-1.5"
+            expandLabel="展開完整免責與查核說明"
+            collapseLabel="收合免責與查核說明"
+          >
+            {ADVOCACY_EVENTS_DATA.dataNotice}
+          </ExpandableNote>
         </div>
       </section>
     </div>

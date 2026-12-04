@@ -91,11 +91,11 @@ export default function LegendBar({
                   <div className="truncate text-xs font-medium text-[#2C2825] castle:text-[#F0E8D8]">
                     {band.label}
                   </div>
-                  <div className="truncate font-mono text-[11px] tabular-nums text-[#6E655D] castle:text-[#BDB2CD]">
+                  <div className="truncate font-mono text-[0.8125rem] tabular-nums text-[#6E655D] castle:text-[#BDB2CD]">
                     {band.range}
                   </div>
                   {isCastle && showRpgSubtitles ? (
-                    <div className="truncate text-[10px] font-medium text-[#D8B878]">
+                    <div className="truncate text-[0.8125rem] font-medium text-[#D8B878]">
                       {getRpgScoreSubtitle(band.sampleScore)}
                     </div>
                   ) : null}

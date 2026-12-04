@@ -114,50 +114,54 @@ export default function ChronicleHomeHub() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B120C]/75 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-[#F7EFE0]/25 castle:from-[#0E0A18]/85 castle:lg:to-[#191426]/40"
               />
-              <div className="absolute bottom-3 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#F9EBD2]">
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E2B765]/60 bg-[#231810]/85 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#F8D68D] backdrop-blur-xs castle:border-[#C9A66B]/65 castle:bg-[#171126]/85">
-                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="absolute bottom-3 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#F9EBD2]">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E2B765]/60 bg-[#231810]/85 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold tracking-wider text-[#F8D68D] backdrop-blur-xs castle:border-[#C9A66B]/65 castle:bg-[#171126]/85">
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
                   <span>CHRONICLE-TW · OPEN ATLAS</span>
                 </span>
-                <span className="rounded-md bg-[#1D140D]/75 px-2 py-0.5 text-[11px] text-[#E6D4BC] backdrop-blur-xs">
-                  MIT 開源 × 政府開放資料 OGDL 1.0
+                <span className="rounded-md bg-[#1D140D]/80 px-2.5 py-1 text-[0.8125rem] text-[#EFE1CC] backdrop-blur-xs">
+                  MIT 開源 × 政府開放資料
                 </span>
               </div>
             </div>
 
             {/* 右側：系列宣言與主行動按鈕 */}
-            <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
+            <div className="flex flex-col justify-between p-6 text-left sm:p-8 lg:col-span-5">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-md border border-[#C6A774]/60 bg-[#F2E5CC]/85 px-2.5 py-1 text-xs font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#241B38] castle:text-[#E8C984]">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>臺灣公共數據立體紙雕圖誌系列</span>
+                <div className="inline-flex items-center gap-1.5 rounded-md border border-[#C6A774]/60 bg-[#F2E5CC]/85 px-2.5 py-1 text-sm font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#241B38] castle:text-[#E8C984]">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <span>臺灣公共數據立體紙雕圖誌</span>
                 </div>
 
                 <h1 className="mt-4 font-serif text-2xl font-bold leading-snug tracking-tight text-[#2E2015] sm:text-3xl [text-wrap:balance] castle:text-[#F7ECD6]">
-                  島嶼編年史 — 以立體紙雕與公開數據，記錄臺灣的呼吸與脈動
+                  島嶼編年史 — 看見臺灣的呼吸與脈動
                 </h1>
 
-                <p className="mt-3 text-sm leading-relaxed text-[#574738] castle:text-[#CEC3DE]">
-                  將艱澀分散的環境與能源公開資料，轉化為桌面上可觸摸的立體書紙雕地圖。無論是三秒看懂今日出門建議的民眾、深入溯源污染與發電結構的研究者，都能在雙世界觀圖誌中以客觀時間軸檢視臺灣的長期軌跡。
+                <p className="mt-3 text-base leading-relaxed tracking-[0.02em] text-[#4E3E30] castle:text-[#DDD4EB]">
+                  將環境與能源公開數據化為
+                  <strong className="font-bold text-[#2E2015] castle:text-[#F6E2B3]">
+                    立體紙雕地圖
+                  </strong>
+                  ，3 秒掌握今日建議與長期軌跡。
                 </p>
 
                 <dl className="mt-5 grid grid-cols-3 gap-2.5 border-y border-[#DFD1B8] py-3.5 text-center castle:border-[#3D3152]">
                   <div>
-                    <dt className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">涵蓋行政區</dt>
+                    <dt className="text-[0.8125rem] text-[#6B5947] castle:text-[#BEB2D1]">涵蓋範圍</dt>
                     <dd className="mt-0.5 font-mono text-base font-bold text-[#332419] castle:text-[#F5EFE2]">
                       22 縣市
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">雙世界觀引擎</dt>
+                    <dt className="text-[0.8125rem] text-[#6B5947] castle:text-[#BEB2D1]">雙主題切換</dt>
                     <dd className="mt-0.5 font-serif text-base font-bold text-[#332419] castle:text-[#F5EFE2]">
                       紙雕 ⇄ 惡靈
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">資料透明原則</dt>
+                    <dt className="text-[0.8125rem] text-[#6B5947] castle:text-[#BEB2D1]">資料原則</dt>
                     <dd className="mt-0.5 font-mono text-base font-bold text-[#2E6B52] castle:text-[#6EE7B7]">
-                      100% 可查證
+                      100% 公開
                     </dd>
                   </div>
                 </dl>
@@ -170,10 +174,10 @@ export default function ChronicleHomeHub() {
                   onMouseEnter={() => prefetchVolume('air')}
                   onFocus={() => prefetchVolume('air')}
                   onClick={(e) => handleBookNavigate('air', e, 'hero')}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#C99B4E] bg-gradient-to-b from-[#493221] to-[#2E1E13] px-5 py-2.5 text-sm font-bold text-[#FCE9C3] shadow-[0_3px_12px_rgba(18,10,5,0.32)] transition-all hover:brightness-110 castle:border-[#C9A66B] castle:from-[#422D66] castle:to-[#281B40] castle:text-[#F8E4B6]"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#C99B4E] bg-gradient-to-b from-[#493221] to-[#2E1E13] px-5 py-3 text-[0.9375rem] font-bold text-[#FCE9C3] shadow-[0_3px_12px_rgba(18,10,5,0.32)] transition-all hover:brightness-110 castle:border-[#C9A66B] castle:from-[#422D66] castle:to-[#281B40] castle:text-[#F8E4B6]"
                 >
                   <Wind className="h-4 w-4 text-[#F5C76B]" aria-hidden="true" />
-                  <span>翻開 VOL. 01《島嶼氣息》</span>
+                  <span>翻開《島嶼氣息》</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
 
@@ -183,10 +187,10 @@ export default function ChronicleHomeHub() {
                   onMouseEnter={() => prefetchVolume('power')}
                   onFocus={() => prefetchVolume('power')}
                   onClick={(e) => handleBookNavigate('power', e, 'hero')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBBBA0] bg-[#FFFBF2] px-4 py-2.5 text-sm font-semibold text-[#332419] transition-colors hover:bg-[#EFE5D3] castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E8DFF2] castle:hover:bg-[#2B2240]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBBBA0] bg-[#FFFBF2] px-4 py-3 text-[0.9375rem] font-semibold text-[#332419] transition-colors hover:bg-[#EFE5D3] castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E8DFF2] castle:hover:bg-[#2B2240]"
                 >
                   <Zap className="h-4 w-4 text-[#B45309] castle:text-[#F5C76B]" aria-hidden="true" />
-                  <span>翻開 VOL. 02《島嶼電流》</span>
+                  <span>翻開《島嶼電流》</span>
                 </Link>
               </div>
             </div>
@@ -195,17 +199,17 @@ export default function ChronicleHomeHub() {
 
         {/* 立體精裝書架：兩冊主專題卡片 */}
         <section aria-label="立體精裝圖誌書架" className="mt-8">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2 text-left">
             <div>
               <h2 className="font-serif text-xl font-bold text-[#FAF0DD] drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] castle:text-[#F4E6CA]">
-                立體精裝書架 · 系列專冊總覽
+                立體精裝書架 · 系列專冊
               </h2>
-              <p className="mt-1 text-xs text-[#D5C3AA] castle:text-[#B5A8C9]">
-                點選任一冊立體圖誌即可翻開進入互動地圖，全系列共享「暖光紙雕 ⇄ 惡靈風」雙世界觀與離線向量紙雕工藝。
+              <p className="mt-1 text-sm leading-relaxed text-[#E3D3BC] castle:text-[#C8BCD9]">
+                點選任一冊即可翻開互動地圖，支援大字閱讀與雙主題切換。
               </p>
             </div>
-            <span className="font-mono text-xs text-[#C7B398] castle:text-[#A89BB8]">
-              chronicle.tw · VOL. 01 – VOL. 02
+            <span className="font-mono text-sm text-[#D6C4AB] castle:text-[#B5A8C9]">
+              chronicle.tw · VOL. 01 – 02
             </span>
           </div>
 
@@ -234,38 +238,40 @@ export default function ChronicleHomeHub() {
                   className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#18100A]/55 via-[#F6DC9F]/18 to-transparent castle:from-[#0A0614]/70 castle:via-[#C9A66B]/22"
                 />
                 <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
-                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-[#F8D68D]">
+                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8D68D]">
                     VOL. 01
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-xs font-semibold text-[#D1F5DC]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-sm font-semibold text-[#D1F5DC]">
+                    <span className="h-2 w-2 rounded-full bg-[#4ADE80]" aria-hidden="true" />
                     現正上線
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+              <div className="flex flex-1 flex-col justify-between p-5 text-left sm:p-6">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-serif text-xl font-bold text-[#2E2015] castle:text-[#F5E6C8]">
-                      《島嶼氣息》臺灣空品立體紙雕圖誌
+                      《島嶼氣息》臺灣空品圖誌
                     </h3>
-                    <span className="font-mono text-xs font-semibold text-[#8C5E22] castle:text-[#D8B878]">
+                    <span className="font-mono text-sm font-semibold text-[#8C5E22] castle:text-[#D8B878]">
                       /air
                     </span>
                   </div>
 
-                  <p className="mt-2 text-sm leading-relaxed text-[#574738] castle:text-[#CEC3DE]">
-                    整合環境部即時監測站、TEDS 13.0 排放清冊與台電主要火力電廠運轉與減煤歷程。從民眾三秒看懂的好空氣分數、加拿大 AQHI 與等效吸菸支數，到專業雙時空拉簾、污染成因偵探、首長任期對決與歷年趨勢圖一次完整呈現。
+                  <p
+                    data-testid="book-intro-air"
+                    className="mt-2.5 text-base leading-relaxed tracking-[0.02em] text-[#4B3D30] castle:text-[#DDD4EB]"
+                  >
+                    3 秒看懂全臺空品。含好空氣分數、雙時空拉簾與電廠減煤對照。
                   </p>
 
-                  <div className="mt-4 flex flex-wrap gap-2 text-xs">
+                  <div className="mt-4 flex flex-wrap gap-2 text-sm">
                     {[
-                      '今日空氣手札・AQHI',
-                      '雙時空拉簾對比',
-                      'TEDS 偵探與電廠減煤對照',
-                      '首長任期與歷年趨勢圖',
-                      '環團空污事件編年史',
+                      '好空氣分數・AQHI',
+                      '雙時空拉簾',
+                      '電廠減煤對照',
+                      '任期與事件編年史',
                     ].map((tag) => (
                       <span
                         key={tag}
@@ -277,9 +283,9 @@ export default function ChronicleHomeHub() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F]">
-                  <span className="text-xs text-[#7A6855] castle:text-[#A89BB8]">
-                    支援全臺 22 縣市與 50 座代表測站
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F]">
+                  <span className="text-sm text-[#6B5947] castle:text-[#BEB2D1]">
+                    22 縣市・50 座代表測站
                   </span>
                   <Link
                     href="/air"
@@ -287,11 +293,11 @@ export default function ChronicleHomeHub() {
                     aria-label="翻開 VOL. 01《島嶼氣息》"
                     onFocus={() => prefetchVolume('air')}
                     onClick={(e) => handleBookNavigate('air', e, 'card')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-xs font-bold text-[#FCEAC6] transition-colors after:absolute after:inset-0 after:content-[''] group-hover:bg-[#493222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:group-hover:bg-[#4A346E]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-[0.9375rem] font-bold text-[#FCEAC6] transition-colors after:absolute after:inset-0 after:content-[''] group-hover:bg-[#493222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:group-hover:bg-[#4A346E]"
                   >
                     <span>{BOOK_CARD_CTA_LABEL}</span>
                     <ArrowRight
-                      className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
+                      className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
                       aria-hidden="true"
                     />
                   </Link>
@@ -324,41 +330,43 @@ export default function ChronicleHomeHub() {
                   className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#18100A]/55 via-[#F6DC9F]/18 to-transparent castle:from-[#0A0614]/70 castle:via-[#C9A66B]/22"
                 />
                 <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
-                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-[#F8D68D]">
+                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8D68D]">
                     VOL. 02
                   </span>
                   <span
                     data-testid="volume-card-power-status"
-                    className="inline-flex items-center gap-1 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-xs font-semibold text-[#D1F5DC]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-sm font-semibold text-[#D1F5DC]"
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" aria-hidden="true" />
+                    <span className="h-2 w-2 rounded-full bg-[#4ADE80]" aria-hidden="true" />
                     現正上線
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+              <div className="flex flex-1 flex-col justify-between p-5 text-left sm:p-6">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-serif text-xl font-bold text-[#2E2015] castle:text-[#F5E6C8]">
-                      《島嶼電流》臺灣電力結構與能源轉型圖誌
+                      《島嶼電流》臺灣電力圖誌
                     </h3>
-                    <span className="font-mono text-xs font-semibold text-[#8C5E22] castle:text-[#D8B878]">
+                    <span className="font-mono text-sm font-semibold text-[#8C5E22] castle:text-[#D8B878]">
                       /power
                     </span>
                   </div>
 
-                  <p className="mt-2 text-sm leading-relaxed text-[#574738] castle:text-[#CEC3DE]">
-                    完整呈現臺灣即時發電配比、備轉容量燈號與 24 小時日夜鴨子曲線，並提供 2014–2026 能源轉型雙時空拉簾、電力排碳係數與機組除役商轉編年史，且可一鍵對照《島嶼氣息》各區空品變化。
+                  <p
+                    data-testid="book-intro-power"
+                    className="mt-2.5 text-base leading-relaxed tracking-[0.02em] text-[#4B3D30] castle:text-[#DDD4EB]"
+                  >
+                    即時掌握全臺發電。含備轉燈號、日夜鴨子曲線與 13 年轉型對比。
                   </p>
 
-                  <div className="mt-4 flex flex-wrap gap-2 text-xs">
+                  <div className="mt-4 flex flex-wrap gap-2 text-sm">
                     {[
-                      '即時電力手札・備轉燈號',
-                      '24 小時日夜鴨子曲線',
-                      '2014–2026 能源轉型拉簾',
-                      '22 縣市再生能源排行',
-                      '機組除役與新商轉編年史',
+                      '即時備轉燈號',
+                      '24h 鴨子曲線',
+                      '能源轉型拉簾',
+                      '22 縣市綠能排行',
                     ].map((tag) => (
                       <span
                         key={tag}
@@ -370,9 +378,9 @@ export default function ChronicleHomeHub() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F]">
-                  <span className="text-xs text-[#7A6855] castle:text-[#A89BB8]">
-                    涵蓋 8 大能源別、21 座代表設施與 13 年轉型資料
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F]">
+                  <span className="text-sm text-[#6B5947] castle:text-[#BEB2D1]">
+                    8 大能源別・13 年轉型軌跡
                   </span>
                   <Link
                     href="/power"
@@ -380,11 +388,11 @@ export default function ChronicleHomeHub() {
                     aria-label="翻開 VOL. 02《島嶼電流》"
                     onFocus={() => prefetchVolume('power')}
                     onClick={(e) => handleBookNavigate('power', e, 'card')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-xs font-bold text-[#FCEAC6] transition-colors after:absolute after:inset-0 after:content-[''] group-hover:bg-[#493222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:group-hover:bg-[#4A346E]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-[0.9375rem] font-bold text-[#FCEAC6] transition-colors after:absolute after:inset-0 after:content-[''] group-hover:bg-[#493222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:group-hover:bg-[#4A346E]"
                   >
                     <span>{BOOK_CARD_CTA_LABEL}</span>
                     <ArrowRight
-                      className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
+                      className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
                       aria-hidden="true"
                     />
                   </Link>
@@ -399,42 +407,42 @@ export default function ChronicleHomeHub() {
           aria-label="島嶼編年史資料與視覺原則"
           className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3"
         >
-          <div className="desk-cardstock rounded-xl p-4 sm:p-5">
-            <div className="flex items-center gap-2 font-serif text-sm font-bold text-[#2E2015] castle:text-[#F2D591]">
+          <div className="desk-cardstock rounded-xl p-5 text-left">
+            <div className="flex items-center gap-2 font-serif text-base font-bold text-[#2E2015] castle:text-[#F2D591]">
               <Layers className="h-4 w-4 text-[#9A3412] castle:text-[#E5C17A]" aria-hidden="true" />
-              <span>純本機離線向量立體紙雕</span>
+              <span>離線立體向量紙雕</span>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#5C4B3B] castle:text-[#C5BACF]">
-              採用離線 `taiwan-atlas` 行政區界向量與固定隨機種子手繪描邊，不依賴外部地圖圖磚，並支援暖光紙雕與惡靈風雙世界觀無縫切換。
+            <p className="mt-2 text-[0.9375rem] leading-relaxed text-[#4F4033] castle:text-[#D2C7E0]">
+              全向量離線繪製，支援暖光紙雕與惡靈風一鍵切換。
             </p>
           </div>
 
-          <div className="desk-cardstock rounded-xl p-4 sm:p-5">
-            <div className="flex items-center gap-2 font-serif text-sm font-bold text-[#2E2015] castle:text-[#F2D591]">
+          <div className="desk-cardstock rounded-xl p-5 text-left">
+            <div className="flex items-center gap-2 font-serif text-base font-bold text-[#2E2015] castle:text-[#F2D591]">
               <Factory className="h-4 w-4 text-[#8C5E22] castle:text-[#E5C17A]" aria-hidden="true" />
-              <span>空品與電力跨冊交叉對照</span>
+              <span>空品與電力跨冊對照</span>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#5C4B3B] castle:text-[#C5BACF]">
-              在《島嶼氣息》歷年趨勢與成因偵探中直接疊加大型火力電廠減煤與改燃氣里程碑，串聯《島嶼電流》的能源結構變遷脈絡。
+            <p className="mt-2 text-[0.9375rem] leading-relaxed text-[#4F4033] castle:text-[#D2C7E0]">
+              疊加電廠減煤與改氣歷程，串聯兩冊完整脈絡。
             </p>
           </div>
 
-          <div className="desk-cardstock rounded-xl p-4 sm:p-5">
-            <div className="flex items-center gap-2 font-serif text-sm font-bold text-[#2E2015] castle:text-[#F2D591]">
+          <div className="desk-cardstock rounded-xl p-5 text-left">
+            <div className="flex items-center gap-2 font-serif text-base font-bold text-[#2E2015] castle:text-[#F2D591]">
               <ShieldCheck className="h-4 w-4 text-[#2E6B52] castle:text-[#6EE7B7]" aria-hidden="true" />
-              <span>中立客觀與雙軌開源透明</span>
+              <span>中立客觀・開源透明</span>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#5C4B3B] castle:text-[#C5BACF]">
-              所有科學公式、政府公開資料出處（OGDL 1.0）與公民倡議編年史皆附原始查證來源，程式碼以 MIT License 開放社群檢視與共筆。
+            <p className="mt-2 text-[0.9375rem] leading-relaxed text-[#4F4033] castle:text-[#D2C7E0]">
+              政府公開資料與公式皆附出處，MIT 開源可自由查證。
             </p>
           </div>
         </section>
       </main>
 
       <footer className="mt-10 border-t border-[#4B3727]/80 bg-[#1E150F]/85 castle:border-[#493B61]/85 castle:bg-[#0D0A16]/92">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[#BBA78E] sm:px-6 castle:text-[#A89BB8]">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-[#D1BFA7] sm:px-6 castle:text-[#BEB2D1]">
           <span>
-            島嶼編年史（Chronicle-TW）· 臺灣公共數據立體書紙雕圖誌開源系列
+            島嶼編年史（Chronicle-TW）· 臺灣公共數據立體紙雕圖誌
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/air" className="hover:text-[#FAF0DD] hover:underline">
@@ -451,7 +459,7 @@ export default function ChronicleHomeHub() {
               rel="noopener noreferrer"
               className="text-[#F4CF82] hover:underline castle:text-[#E8C984]"
             >
-              GitHub 開源專案（MIT）
+              GitHub 開源（MIT）
             </a>
           </div>
         </div>

@@ -56,22 +56,22 @@ export default function TimeControlBar({
       >
         {/* 獨立上方標題列：左側卡片名稱 + 右側目前選取時段 */}
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <span className="min-w-0 truncate font-serif text-xs font-bold text-[#332419] castle:text-[#F0E8D8]">
+          <span className="min-w-0 truncate font-serif text-sm font-bold text-[#332419] castle:text-[#F0E8D8]">
             {label}
           </span>
-          <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-[#7A634A] castle:text-[#D5C4E8]">
+          <span className="shrink-0 font-mono text-[0.8125rem] font-semibold tabular-nums text-[#6B5744] castle:text-[#D5C4E8]">
             {slot.date.replace(/-/g, '/')} {slot.hour}:00
           </span>
         </div>
 
         {/* 第二列：日期與小時下拉選單（嚴格鎖定寬度不衝出卡片，完整顯示 YYYY/MM/DD） */}
-        <div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_76px] items-center gap-1.5">
+        <div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_88px] items-center gap-1.5">
           <select
             aria-label={`${label} 選擇日期`}
             title={fullScenarioTooltip}
             value={slot.date}
             onChange={(e) => handleDateChange(e.target.value)}
-            className="w-full min-w-0 max-w-full truncate rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-1.5 py-1 text-xs font-mono text-[#332419] focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
+            className="w-full min-w-0 max-w-full truncate rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2 py-1.5 text-[0.8125rem] font-mono text-[#332419] focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
           >
             {datesMeta.map((d) => (
               <option key={d.date} value={d.date} title={`${d.label}・${d.scenarioTitle}`}>
@@ -84,7 +84,7 @@ export default function TimeControlBar({
             aria-label={`${label} 選擇有效小時`}
             value={slot.hour}
             onChange={(e) => onChangeSlot({ date: slot.date, hour: e.target.value })}
-            className="w-full min-w-0 max-w-full truncate rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-1.5 py-1 text-xs font-mono font-semibold text-[#332419] tabular-nums focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
+            className="w-full min-w-0 max-w-full truncate rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2 py-1.5 text-[0.8125rem] font-mono font-semibold text-[#332419] tabular-nums focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
           >
             {ALL_24_HOURS.map((hh) => {
               const valid = validHourSet.has(hh);
@@ -101,7 +101,7 @@ export default function TimeControlBar({
         {activeDateMeta?.scenarioTitle ? (
           <p
             title={fullScenarioTooltip}
-            className="mt-1.5 truncate text-[11px] text-[#786552] castle:text-[#AFA2C4]"
+            className="mt-1.5 truncate text-left text-[0.8125rem] text-[#6B5947] castle:text-[#BEB2D1]"
           >
             {activeDateMeta.scenarioTitle}
           </p>
@@ -121,10 +121,10 @@ export default function TimeControlBar({
                 onClick={() => onChangeSlot({ date: slot.date, hour: hh })}
                 aria-label={`${label} 切換至 ${hh} 時`}
                 aria-pressed={active}
-                className={`rounded-md border px-2 py-0.5 font-mono text-[11px] tabular-nums transition-colors whitespace-nowrap shrink-0 ${
+                className={`rounded-md border px-2 py-1 font-mono text-[0.8125rem] tabular-nums transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'border-transparent bg-[#352418] text-[#FCEAC6] font-semibold shadow-2xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                    : 'border-[#DCCCB1] bg-[#EFE6D5] text-[#5C4B3B] hover:bg-[#E4D7BE] castle:border-[#4A3C63] castle:bg-[#221A34] castle:text-[#C5BACF] castle:hover:bg-[#302447]'
+                    : 'border-[#DCCCB1] bg-[#EFE6D5] text-[#4F4032] hover:bg-[#E4D7BE] castle:border-[#4A3C63] castle:bg-[#221A34] castle:text-[#CFC5DF] castle:hover:bg-[#302447]'
                 }`}
               >
                 {hh}
@@ -213,10 +213,10 @@ export default function TimeControlBar({
       </div>
 
       {/* Scenario note + active timestamp */}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E655D] castle:text-[#BDB2CD]">
-        <p className="leading-relaxed">{activeDateMeta?.scenarioNote}</p>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-[#5E5247] castle:text-[#C8BCD9]">
+        <p className="text-left leading-relaxed">{activeDateMeta?.scenarioNote}</p>
         <span className="font-mono font-semibold text-[#2C2825] castle:text-[#E6C687] tabular-nums whitespace-nowrap">
-          {slot.date.replace(/-/g, '/')} {slot.hour}:00 ({validHours.length} 個有效時段)
+          {slot.date.replace(/-/g, '/')} {slot.hour}:00 ({validHours.length} 時段)
         </span>
       </div>
 
@@ -238,7 +238,7 @@ export default function TimeControlBar({
       </div>
 
       {/* 24-hour foolproof grid: unavailable hours are visibly disabled */}
-      <div className="mt-2.5 grid grid-cols-8 gap-1 sm:grid-cols-12">
+      <div className="mt-2.5 grid grid-cols-6 gap-1.5 sm:grid-cols-12">
         {ALL_24_HOURS.map((hh) => {
           const available = validHourSet.has(hh);
           const active = hh === slot.hour;
@@ -251,7 +251,7 @@ export default function TimeControlBar({
               title={available ? `${slot.date} ${hh}:00` : `${hh}:00 無觀測資料`}
               aria-label={available ? `切換至 ${hh}:00` : `${hh}:00 無觀測資料`}
               aria-pressed={active}
-              className={`rounded-md py-1 font-mono text-[11px] tabular-nums transition-colors ${
+              className={`rounded-md py-1.5 font-mono text-[0.8125rem] tabular-nums transition-colors ${
                 active
                   ? 'bg-[#2C2825] font-semibold text-[#FAF6EE] castle:border castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
                   : available

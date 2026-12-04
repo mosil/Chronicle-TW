@@ -44,6 +44,7 @@ import type {
   YearlyMetricKey,
   YearlyRangeMode,
 } from '@/lib/types';
+import ExpandableNote from './ExpandableNote';
 
 interface YearlyTrendsPanelProps {
   selectedCounty: string;
@@ -368,8 +369,8 @@ export default function YearlyTrendsPanel({
                 {series.county}・{series.meta.label}歷年年度趨勢
               </span>
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#6D5C4B] castle:text-[#BEB2D1]">
-              {series.meta.description}；橫軸純以客觀年份呈現，不標註個人姓名，並支援資料動態往前擴充。
+            <p className="mt-1 text-left text-sm leading-relaxed text-[#6D5C4B] castle:text-[#BEB2D1]">
+              {series.meta.description}；橫軸僅標示客觀年份，支援疊加主力電廠用煤曲線。
             </p>
           </div>
 
@@ -575,7 +576,7 @@ export default function YearlyTrendsPanel({
                           setActiveMilestoneKey(null);
                         }}
                         aria-pressed={active}
-                        className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                        className={`rounded px-2 py-0.5 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap ${
                           active
                             ? 'bg-[#352418] text-[#FCEAC6] castle:bg-[#3A2857] castle:text-[#F6E2B3]'
                             : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4]'
@@ -635,7 +636,7 @@ export default function YearlyTrendsPanel({
                 最新年度（{series.latestValidPoint?.year ?? '—'} 年）
               </span>
               {series.latestValidPoint?.isPartialYear && (
-                <span className="rounded bg-[#EFE2C8] px-1.5 py-0.5 text-[10px] font-bold text-[#7A4913] castle:bg-[#3A2857] castle:text-[#F6E2B3]">
+                <span className="rounded bg-[#EFE2C8] px-1.5 py-0.5 text-[0.8125rem] font-bold text-[#7A4913] castle:bg-[#3A2857] castle:text-[#F6E2B3]">
                   累計至今
                 </span>
               )}
@@ -1486,21 +1487,35 @@ export default function YearlyTrendsPanel({
               </>
             )}
 
-            <div className="mt-2 text-[10px] text-[#7A6855] castle:text-[#A99CBE]">
-              資料說明：{POWER_PLANT_HISTORY_DATA.dataNotice}
+            <div className="mt-2">
+              <ExpandableNote
+                expandLabel="展開電廠資料說明"
+                collapseLabel="收合電廠資料說明"
+              >
+                {POWER_PLANT_HISTORY_DATA.dataNotice}
+              </ExpandableNote>
             </div>
           </div>
         )}
 
         {/* Footer Micro-Attribution & Brand Signature */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#DFD1B8] pt-2.5 text-[11px] text-[#6D5C4B] castle:border-[#3D3152] castle:text-[#AEA1C4]">
-          <p className="flex items-start gap-1.5 leading-relaxed">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A3412] castle:text-[#E5C17A]" aria-hidden="true" />
-            <span>{YEARLY_TRENDS_DATA.dataNotice}</span>
-          </p>
-          <span className="shrink-0 font-mono font-bold text-[#8A3B1E] castle:text-[#F2D591]">
-            air.chronicle.tw
-          </span>
+        <div className="mt-3 border-t border-[#DFD1B8] pt-2.5 text-left text-[0.8125rem] text-[#6D5C4B] castle:border-[#3D3152] castle:text-[#AEA1C4]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5">
+              <Info className="h-3.5 w-3.5 shrink-0 text-[#9A3412] castle:text-[#E5C17A]" aria-hidden="true" />
+              <span>資料依環境部歷年監測年報彙整，最新年份為累計至今。</span>
+            </span>
+            <span className="shrink-0 font-mono font-bold text-[#8A3B1E] castle:text-[#F2D591]">
+              air.chronicle.tw
+            </span>
+          </div>
+          <ExpandableNote
+            className="mt-1.5"
+            expandLabel="展開完整資料來源說明"
+            collapseLabel="收合完整資料來源說明"
+          >
+            {YEARLY_TRENDS_DATA.dataNotice}
+          </ExpandableNote>
         </div>
       </div>
     </section>

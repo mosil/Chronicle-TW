@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  areViewBoxesEqual,
   computeCountySpotlightViewBox,
+  computeRelativeViewBoxTransform,
   computeSpotlightCssTransform,
+  formatViewBox,
   getTaiwanMapGeometry,
   interpolateViewBox,
   MAP_HEIGHT,
@@ -118,4 +121,38 @@ test('computeCountySpotlightViewBox 與 interpolateViewBox 邊界條件與線性
   assert.deepEqual(start, full);
   assert.deepEqual(end, box);
   assert.equal(mid.width, Math.round(((full.width + box.width) / 2) * 100) / 100);
+});
+
+test('動靜分離相對縮放 computeRelativeViewBoxTransform 涵蓋全臺放大、退回全臺、跨縣市與相同區間', () => {
+  const geo = getTaiwanMapGeometry();
+  const full = geo.getZoneViewBox('all', null);
+  const taichung = geo.getZoneViewBox('all', '臺中市');
+  const kaohsiung = geo.getZoneViewBox('all', '高雄市');
+
+  // 1. 從全臺到臺中市應與 computeSpotlightCssTransform 完全一致
+  const direct = computeSpotlightCssTransform(taichung, MAP_WIDTH, MAP_HEIGHT);
+  const relIn = computeRelativeViewBoxTransform(full, taichung);
+  assert.equal(relIn.scale, direct.scale);
+  assert.equal(relIn.translateXPct, direct.translateXPct);
+  assert.equal(relIn.translateYPct, direct.translateYPct);
+
+  // 2. 從臺中市退回全臺時倍率應為倒數（< 1）
+  const relOut = computeRelativeViewBoxTransform(taichung, full);
+  assert.ok(relOut.scale < 1 && Math.abs(relOut.scale * relIn.scale - 1) < 0.002);
+
+  // 3. 臺中市直接切換至高雄市，應精準將高雄市中心投影至 (50%, 50%)
+  const relSwitch = computeRelativeViewBoxTransform(taichung, kaohsiung);
+  const khCx = kaohsiung.x + kaohsiung.width / 2;
+  const khCy = kaohsiung.y + kaohsiung.height / 2;
+  const projX = ((khCx - taichung.x) / taichung.width) * relSwitch.scale * 100 + relSwitch.translateXPct;
+  const projY = ((khCy - taichung.y) / taichung.height) * relSwitch.scale * 100 + relSwitch.translateYPct;
+  assert.ok(Math.abs(projX - 50) < 0.05);
+  assert.ok(Math.abs(projY - 50) < 0.05);
+
+  // 4. 相同 viewBox 應為單位矩陣並通過格式／等價工具檢查
+  const same = computeRelativeViewBoxTransform(taichung, taichung);
+  assert.equal(same.scale, 1);
+  assert.equal(same.cssTransform, 'translate3d(0%, 0%, 0) scale(1)');
+  assert.equal(areViewBoxesEqual(full, { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT }), true);
+  assert.equal(formatViewBox(full), `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`);
 });

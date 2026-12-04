@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {
   cleanBrowserUrlQuery,
   DEFAULT_USER_PREFERENCES,
+  getNextFontScale,
   hasPowerShareParams,
   parsePowerShareParams,
   readSessionState,
   readUserPreferences,
+  resolveFontScale,
   serializePowerShareParams,
   USER_PREFERENCES_STORAGE_KEY,
   writeSessionState,
@@ -15,6 +17,7 @@ import {
   type PowerShareState,
 } from './preferences';
 import { hasAirShareParams, serializeUrlState } from './air-quality';
+import { buildAirShareUrl, buildPowerShareUrl } from './shareCodec';
 import { WORLD_THEME_STORAGE_KEY } from './themes';
 
 function createMemoryStorage(initial: Record<string, string> = {}): Storage {
@@ -258,4 +261,43 @@ test('Air share URL serializer strictly omits personal visual preferences across
   }
 
   assert.equal(hasAirShareParams(new URLSearchParams('')), false);
+});
+
+test('fontScale persists in localStorage, cycles cleanly, falls back safely, and never enters share URLs', () => {
+  const storage = createMemoryStorage();
+  assert.equal(readUserPreferences(storage).fontScale, 'normal');
+  assert.equal(getNextFontScale('normal'), 'large');
+  assert.equal(getNextFontScale('large'), 'xlarge');
+  assert.equal(getNextFontScale('xlarge'), 'normal');
+  assert.equal(resolveFontScale('unknown'), 'normal');
+  assert.equal(resolveFontScale('xlarge'), 'xlarge');
+
+  const updated = writeUserPreferences({ fontScale: 'xlarge' }, storage);
+  assert.equal(updated.fontScale, 'xlarge');
+  assert.equal(readUserPreferences(storage).fontScale, 'xlarge');
+
+  const airShare = buildAirShareUrl('https://chronicle.tw/air', {
+    tab: 'home',
+    citizenMode: 'score',
+    activity: 'jogging',
+    termView: 'citizen',
+    mode: 'single',
+    metric: 'pm25',
+    timeA: { date: '2025-12-10', hour: '18' },
+    timeB: { date: '2025-12-10', hour: '06' },
+    zone: 'all',
+    county: '臺中市',
+    termA: '2018-2022',
+    termB: '2022-2026',
+    season: 'full',
+  });
+  const powerShare = buildPowerShareUrl('https://chronicle.tw/power', {
+    tab: 'live',
+    hour: '13',
+    yearA: 2014,
+    yearB: 2026,
+    county: '彰化縣',
+  });
+  assert.doesNotMatch(airShare, /fontScale|xlarge/i);
+  assert.doesNotMatch(powerShare, /fontScale|xlarge/i);
 });

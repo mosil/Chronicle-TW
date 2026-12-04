@@ -23,8 +23,27 @@
 
 @layer base {
   html {
+    font-size: 100%;
     background-color: #221811;
     color: #2C241D;
+  }
+
+  html[data-font-scale="normal"] {
+    font-size: 100%;
+  }
+
+  html[data-font-scale="large"] {
+    font-size: 112.5%;
+  }
+
+  html[data-font-scale="xlarge"] {
+    font-size: 125%;
+  }
+
+  body {
+    line-height: 1.68;
+    letter-spacing: 0.02em;
+    text-align: left;
   }
 
   /* Vintage Walnut Desk Surface + Warm Tungsten Desk Lamp Spotlight + Soft Vignette */

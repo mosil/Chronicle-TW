@@ -66,14 +66,14 @@ export default function VolumeSubTabs<T extends string>({
                   aria-selected={active}
                   data-testid={testId}
                   onClick={() => onSelectTab(id)}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#F2C66D] sm:px-4 sm:text-sm castle:focus-visible:outline-[#E5C17B] ${
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-bold whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#F2C66D] sm:px-4 sm:text-[0.9375rem] castle:focus-visible:outline-[#E5C17B] ${
                     active
                       ? 'border-[#D4A75A]/90 bg-[#F7F0E2] text-[#2B1F16] shadow-[0_2px_8px_rgba(0,0,0,0.36)] castle:border-[#E8C984] castle:bg-[#F3E5C8] castle:text-[#1B122B] castle:shadow-[0_2px_10px_rgba(0,0,0,0.55)]'
                       : 'border-transparent bg-transparent text-[#E6DAC6] hover:bg-[#2F2218]/85 hover:text-[#FFFDF8] castle:text-[#E2D9EE] castle:hover:bg-[#241B38]/90 castle:hover:text-[#FFF7E6]'
                   }`}
                 >
                   <Icon
-                    className={`h-3.5 w-3.5 shrink-0 ${
+                    className={`h-4 w-4 shrink-0 ${
                       active
                         ? 'text-[#8F6020] castle:text-[#5B3D1A]'
                         : 'text-[#DFC597] castle:text-[#D5B77B]'

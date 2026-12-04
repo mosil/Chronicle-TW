@@ -89,13 +89,16 @@ export const metadata: Metadata = {
   },
 };
 
+const FONT_SCALE_INIT_SCRIPT = `(function(){try{var raw=localStorage.getItem('chronicle-tw-user-prefs-v1');if(!raw)return;var p=JSON.parse(raw);var s=p&&p.fontScale;if(s==='large'||s==='xlarge'||s==='normal'){document.documentElement.dataset.fontScale=s;}}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-Hant">
+    <html lang="zh-Hant" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+        <script dangerouslySetInnerHTML={{ __html: FONT_SCALE_INIT_SCRIPT }} />
       </head>
       <body
         suppressHydrationWarning

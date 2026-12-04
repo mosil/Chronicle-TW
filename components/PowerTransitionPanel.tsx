@@ -3,6 +3,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Columns2, SlidersHorizontal, TrendingDown, Leaf, Flame, Award } from 'lucide-react';
 import PowerTaiwanMap from './PowerTaiwanMap';
+import ExpandableNote from './ExpandableNote';
 import {
   comparePowerYears,
   getCountyRenewableRankings,
@@ -180,17 +181,17 @@ export default function PowerTransitionPanel({
       <section className="desk-cardstock rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+            <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
               能源轉型雙時空對比（2014–2026）
             </p>
             <h2 className="mt-0.5 font-serif text-xl font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
-              {yearA} 年 vs {yearB} 年・全臺再生能源版圖與排碳轉型
+              {yearA} 年 vs {yearB} 年・綠電版圖與排碳轉型
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* 左時空年份 */}
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-2.5 py-1.5 text-xs font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5]">
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-3 py-1.5 text-[0.875rem] font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5]">
               <span>左側年份</span>
               <select
                 aria-label="選擇左側對比年份"
@@ -208,7 +209,7 @@ export default function PowerTransitionPanel({
             </label>
 
             {/* 右時空年份 */}
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-2.5 py-1.5 text-xs font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5]">
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-3 py-1.5 text-[0.875rem] font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5]">
               <span>右側年份</span>
               <select
                 aria-label="選擇右側對比年份"
@@ -236,7 +237,7 @@ export default function PowerTransitionPanel({
                 onClick={() => setCompareMode('swipe')}
                 aria-pressed={compareMode === 'swipe'}
                 data-testid="power-compare-mode-swipe"
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
                   compareMode === 'swipe'
                     ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
                     : 'text-[#614A34] hover:text-[#2B1F15] castle:text-[#B5A7CC]'
@@ -250,7 +251,7 @@ export default function PowerTransitionPanel({
                 onClick={() => setCompareMode('split')}
                 aria-pressed={compareMode === 'split'}
                 data-testid="power-compare-mode-split"
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
                   compareMode === 'split'
                     ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
                     : 'text-[#614A34] hover:text-[#2B1F15] castle:text-[#B5A7CC]'
@@ -265,58 +266,58 @@ export default function PowerTransitionPanel({
 
         {/* 關鍵轉型摘要 4 指標卡 */}
         {comparison ? (
-          <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225]">
-              <div className="flex items-center justify-between text-xs text-[#735B43] castle:text-[#B0A2C9]">
-                <span>燃煤發電占比變化</span>
-                <Flame className="h-3.5 w-3.5 text-[#8C4D36] castle:text-[#E07A5F]" />
+              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9]">
+                <span>燃煤發電占比</span>
+                <Flame className="h-4 w-4 text-[#8C4D36] castle:text-[#E07A5F]" />
               </div>
               <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
                 {comparison.yearA.coalPct}% ➔ {comparison.yearB.coalPct}%
               </p>
-              <p className="text-xs font-semibold text-[#1F6F54] castle:text-[#34D399]">
+              <p className="text-[0.875rem] font-semibold text-[#1F6F54] castle:text-[#34D399]">
                 {comparison.coalDeltaPct > 0 ? '+' : ''}
                 {comparison.coalDeltaPct} 個百分點
               </p>
             </div>
 
             <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225]">
-              <div className="flex items-center justify-between text-xs text-[#735B43] castle:text-[#B0A2C9]">
-                <span>再生能源發電占比</span>
-                <Leaf className="h-3.5 w-3.5 text-[#2E7D6B] castle:text-[#34D399]" />
+              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9]">
+                <span>再生能源占比</span>
+                <Leaf className="h-4 w-4 text-[#2E7D6B] castle:text-[#34D399]" />
               </div>
               <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
                 {comparison.yearA.renewablePct}% ➔ {comparison.yearB.renewablePct}%
               </p>
-              <p className="text-xs font-semibold text-[#1F6F54] castle:text-[#34D399]">
-                裝置容量成長 {comparison.renewableGrowthRatio} 倍
+              <p className="text-[0.875rem] font-semibold text-[#1F6F54] castle:text-[#34D399]">
+                容量成長 {comparison.renewableGrowthRatio} 倍
               </p>
             </div>
 
             <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225]">
-              <div className="flex items-center justify-between text-xs text-[#735B43] castle:text-[#B0A2C9]">
-                <span>燃氣發電占比變化</span>
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[#2B6E9E] castle:text-[#38BDF8]" />
+              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9]">
+                <span>燃氣發電占比</span>
+                <SlidersHorizontal className="h-4 w-4 text-[#2B6E9E] castle:text-[#38BDF8]" />
               </div>
               <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
                 {comparison.yearA.gasPct}% ➔ {comparison.yearB.gasPct}%
               </p>
-              <p className="text-xs font-semibold text-[#2B6E9E] castle:text-[#38BDF8]">
+              <p className="text-[0.875rem] font-semibold text-[#2B6E9E] castle:text-[#38BDF8]">
                 {comparison.gasDeltaPct > 0 ? '+' : ''}
                 {comparison.gasDeltaPct} 個百分點
               </p>
             </div>
 
             <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225]">
-              <div className="flex items-center justify-between text-xs text-[#735B43] castle:text-[#B0A2C9]">
+              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9]">
                 <span>電力排碳係數</span>
-                <TrendingDown className="h-3.5 w-3.5 text-[#2E7D6B] castle:text-[#34D399]" />
+                <TrendingDown className="h-4 w-4 text-[#2E7D6B] castle:text-[#34D399]" />
               </div>
               <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
                 {comparison.yearA.carbonFactorKgPerKwh} ➔ {comparison.yearB.carbonFactorKgPerKwh}
               </p>
-              <p className="text-xs font-semibold text-[#1F6F54] castle:text-[#34D399]">
-                每度電 {comparison.carbonDeltaPct}%（kg CO₂e/kWh）
+              <p className="text-[0.875rem] font-semibold text-[#1F6F54] castle:text-[#34D399]">
+                每度電 {comparison.carbonDeltaPct}%（kg CO₂e）
               </p>
             </div>
           </div>
@@ -408,8 +409,8 @@ export default function PowerTransitionPanel({
                   </div>
                 </div>
               </div>
-              <p className="mt-2.5 text-center text-xs text-[#6B543E] castle:text-[#B1A2C9]">
-                左右拖曳中央拉簾，直接對照 {yearA} 年（左）與 {yearB} 年（右）全臺 22 縣市再生能源成長版圖；點擊縣市可鎖定檢視細節。
+              <p className="mt-2.5 text-[0.875rem] leading-relaxed text-[#6B543E] castle:text-[#B1A2C9]">
+                左右拖曳拉簾對比 {yearA} 與 {yearB} 年綠電版圖，點擊縣市看細節。
               </p>
             </div>
           ) : (
@@ -455,7 +456,7 @@ export default function PowerTransitionPanel({
           >
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-[11px] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+                <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
                   鎖定縣市再生能源變遷
                 </p>
                 <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
@@ -463,7 +464,7 @@ export default function PowerTransitionPanel({
                 </h3>
               </div>
               {activeCountyB ? (
-                <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 text-xs font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7]">
+                <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 text-[0.8125rem] font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7]">
                   主力：{activeCountyB.dominantSource}
                 </span>
               ) : null}
@@ -472,28 +473,28 @@ export default function PowerTransitionPanel({
             {activeCountyA && activeCountyB ? (
               <div className="mt-3 space-y-2.5">
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2 castle:border-[#3D3157] castle:bg-[#171225]">
-                    <p className="text-[11px] text-[#7A634C] castle:text-[#A99BC2]">{yearA} 年</p>
-                    <p className="font-mono text-sm font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
+                    <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">{yearA} 年</p>
+                    <p className="font-mono text-[0.9375rem] font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
                       {activeCountyA.totalMW.toLocaleString()} MW
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2 castle:border-[#3D3157] castle:bg-[#171225]">
-                    <p className="text-[11px] text-[#7A634C] castle:text-[#A99BC2]">{yearB} 年</p>
-                    <p className="font-mono text-sm font-bold text-[#1F6F54] castle:text-[#34D399]">
+                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
+                    <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">{yearB} 年</p>
+                    <p className="font-mono text-[0.9375rem] font-bold text-[#1F6F54] castle:text-[#34D399]">
                       {activeCountyB.totalMW.toLocaleString()} MW
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2 castle:border-[#3D3157] castle:bg-[#171225]">
-                    <p className="text-[11px] text-[#7A634C] castle:text-[#A99BC2]">淨增減</p>
-                    <p className="font-mono text-sm font-bold text-[#B05C19] castle:text-[#FACC15]">
+                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
+                    <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">淨增減</p>
+                    <p className="font-mono text-[0.9375rem] font-bold text-[#B05C19] castle:text-[#FACC15]">
                       {activeCountyB.totalMW - activeCountyA.totalMW >= 0 ? '+' : ''}
                       {(activeCountyB.totalMW - activeCountyA.totalMW).toLocaleString()} MW
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-xs text-[#5E4732] castle:text-[#C4B7DC]">
+                <div className="grid grid-cols-3 gap-2 text-[0.875rem] text-[#5E4732] castle:text-[#C4B7DC]">
                   <div>☀️ 光電：{activeCountyB.solarMW.toLocaleString()} MW</div>
                   <div>🌬️ 風力：{activeCountyB.windMW.toLocaleString()} MW</div>
                   <div>💧 水力：{activeCountyB.hydroMW.toLocaleString()} MW</div>
@@ -514,11 +515,11 @@ export default function PowerTransitionPanel({
                   全臺 22 縣市綠電排行榜
                 </h3>
               </div>
-              <div className="inline-flex rounded-md border border-[#D4C2A4] bg-[#F3E7D2] p-0.5 text-[11px] castle:border-[#4D3D6B] castle:bg-[#151024]">
+              <div className="inline-flex rounded-md border border-[#D4C2A4] bg-[#F3E7D2] p-0.5 text-[0.8125rem] castle:border-[#4D3D6B] castle:bg-[#151024]">
                 <button
                   type="button"
                   onClick={() => setRankingYearChoice('A')}
-                  className={`rounded px-2 py-0.5 font-mono font-bold ${
+                  className={`rounded px-2.5 py-0.5 font-mono font-bold ${
                     rankingYearChoice === 'A'
                       ? 'bg-[#2B1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
                       : 'text-[#6A533C] castle:text-[#A99BC2]'
@@ -529,7 +530,7 @@ export default function PowerTransitionPanel({
                 <button
                   type="button"
                   onClick={() => setRankingYearChoice('B')}
-                  className={`rounded px-2 py-0.5 font-mono font-bold ${
+                  className={`rounded px-2.5 py-0.5 font-mono font-bold ${
                     rankingYearChoice === 'B'
                       ? 'bg-[#2B1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
                       : 'text-[#6A533C] castle:text-[#A99BC2]'
@@ -551,15 +552,15 @@ export default function PowerTransitionPanel({
                     key={item.county}
                     type="button"
                     onClick={() => setFocusedCounty(item.county)}
-                    className={`w-full rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                    className={`w-full rounded-xl border px-3 py-2 text-left transition-colors ${
                       isSelected
                         ? 'border-[#B47024] bg-[#F7E8CC] castle:border-[#D8B878] castle:bg-[#271F3D]'
                         : 'border-transparent bg-[#FAF4E7]/70 hover:border-[#D7C4A5] castle:bg-[#181326]/80 castle:hover:border-[#4B3C68]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-[0.875rem]">
                       <span className="font-bold text-[#2B1F15] castle:text-[#F4E7CA]">
-                        <span className="mr-1.5 inline-block w-5 font-mono text-[#8A6D4E] castle:text-[#9D8EC0]">
+                        <span className="mr-1.5 inline-block w-6 font-mono text-[#8A6D4E] castle:text-[#9D8EC0]">
                           #{idx + 1}
                         </span>
                         {item.county}
@@ -602,14 +603,14 @@ export default function PowerTransitionPanel({
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+              <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
                 歷年發電結構演變（2014–2026）
               </p>
               <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
                 核能退場・減煤增氣・綠電倍增堆疊圖
               </h3>
             </div>
-            <div className="rounded-lg border border-[#DBC9AA] bg-[#FAF2E2] px-2.5 py-1 font-mono text-[11px] text-[#3F2D1D] castle:border-[#4D3D6B] castle:bg-[#171225] castle:text-[#E7DAF8]">
+            <div className="rounded-lg border border-[#DBC9AA] bg-[#FAF2E2] px-2.5 py-1 font-mono text-[0.8125rem] text-[#3F2D1D] castle:border-[#4D3D6B] castle:bg-[#171225] castle:text-[#E7DAF8]">
               {inspectedYearRec.year}：煤{inspectedYearRec.coalPct}% / 氣{inspectedYearRec.gasPct}% / 綠{inspectedYearRec.renewablePct}% / 核{inspectedYearRec.nuclearPct}%
             </div>
           </div>
@@ -633,9 +634,9 @@ export default function PowerTransitionPanel({
                   />
                   <text
                     x={areaChart.padL - 6}
-                    y={areaChart.yOf(pct) + 3}
+                    y={areaChart.yOf(pct) + 4}
                     textAnchor="end"
-                    fontSize="9.5"
+                    fontSize="11"
                     fontFamily="var(--font-mono)"
                     fill={isCastle ? '#9E8FBC' : '#7B6650'}
                   >
@@ -658,9 +659,9 @@ export default function PowerTransitionPanel({
                     {i % 2 === 0 || yr.year === 2026 ? (
                       <text
                         x={x}
-                        y={areaChart.H - 10}
+                        y={areaChart.H - 8}
                         textAnchor="middle"
-                        fontSize="9.5"
+                        fontSize="11"
                         fontFamily="var(--font-mono)"
                         fontWeight={isSelectedPair ? '700' : '500'}
                         fill={
@@ -692,7 +693,7 @@ export default function PowerTransitionPanel({
             </svg>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-[#5F4A36] castle:text-[#B9ABD1]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#5F4A36] castle:text-[#B9ABD1]">
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-xs bg-[#7D5446] castle:bg-[#C45C4B]" /> 燃煤
             </span>
@@ -718,14 +719,14 @@ export default function PowerTransitionPanel({
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+              <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
                 每度電排碳量追蹤（kg CO₂e / kWh）
               </p>
               <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
                 電力排碳係數長期趨勢曲線
               </h3>
             </div>
-            <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 font-mono text-xs font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7]">
+            <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 font-mono text-[0.8125rem] font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7]">
               {history.years[history.years.length - 1]?.year ?? 2026} 預估{' '}
               {(history.years[history.years.length - 1]?.carbonFactorKgPerKwh ?? 0.432).toFixed(3)} kg
             </span>
@@ -750,9 +751,9 @@ export default function PowerTransitionPanel({
                   />
                   <text
                     x={carbonChart.padL - 8}
-                    y={carbonChart.yOf(val) + 3.5}
+                    y={carbonChart.yOf(val) + 4}
                     textAnchor="end"
-                    fontSize="9.5"
+                    fontSize="11"
                     fontFamily="var(--font-mono)"
                     fill={isCastle ? '#9E8FBC' : '#7B6650'}
                   >
@@ -792,9 +793,9 @@ export default function PowerTransitionPanel({
                     {i % 2 === 0 || yr.year === 2026 ? (
                       <text
                         x={cx}
-                        y={carbonChart.H - 10}
+                        y={carbonChart.H - 8}
                         textAnchor="middle"
-                        fontSize="9.5"
+                        fontSize="11"
                         fontFamily="var(--font-mono)"
                         fill={isCastle ? '#9E8FBC' : '#7B6650'}
                       >
@@ -806,12 +807,23 @@ export default function PowerTransitionPanel({
               })}
             </svg>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-[#6B543E] castle:text-[#B1A2C9]">
-            電力排碳係數衡量每發一度電平均排放的二氧化碳當量。隨著燃煤占比從{' '}
-            {history.years[0]?.year ?? 2014} 年 {history.years[0]?.coalPct ?? 46.9}% 下修至{' '}
-            {history.years[history.years.length - 1]?.year ?? 2026} 年約{' '}
-            {history.years[history.years.length - 1]?.coalPct ?? 31.8}%，加上風光綠電併網，整體電網碳排強度呈現明確下降趨勢。
+          <p className="mt-2.5 text-[0.875rem] leading-relaxed text-[#5F4A36] castle:text-[#C4B7DC]">
+            <strong className="text-[#2B1F15] castle:text-[#F6E8CC]">排碳走低：</strong>
+            減煤增氣與綠電併網，使每度電碳排逐年下降。
           </p>
+          <ExpandableNote
+            expandLabel="展開排碳係數詳細說明"
+            collapseLabel="收合排碳係數詳細說明"
+            testId="power-carbon-note"
+            className="mt-2"
+          >
+            <p className="text-[0.875rem] leading-relaxed text-[#574331] castle:text-[#CEC3DE]">
+              電力排碳係數衡量每發一度電平均排放的二氧化碳當量。隨著燃煤占比從{' '}
+              {history.years[0]?.year ?? 2014} 年 {history.years[0]?.coalPct ?? 46.9}% 下修至{' '}
+              {history.years[history.years.length - 1]?.year ?? 2026} 年約{' '}
+              {history.years[history.years.length - 1]?.coalPct ?? 31.8}%，加上風光綠電併網，整體電網碳排強度呈現明確下降趨勢。
+            </p>
+          </ExpandableNote>
         </section>
       </div>
     </div>

@@ -11,7 +11,7 @@
 《島嶼編年史（Chronicle-TW）》是一套結合**立體書紙雕工藝美學**、**暖光紙雕 ⇄ 惡靈風雙世界觀**與**嚴謹公共環境數據分析**的臺灣互動圖誌平台，目前已規劃並上線三大核心路由：
 
 - **系列入口（`/`，《島嶼編年史》）**：胡桃木桌立體書櫥窗，總覽全系列已上線之公共數據專冊；兩張書冊卡片皆採精簡 **`翻開 →`** 按鈕並支援點擊整卡觸發全域持久三段式精裝立體書 3D 翻書轉場（由掛載於 `app/layout.tsx` 之 `BookFlipProvider` 承接原位 FLIP 起飛居中 ➔ 書封立體翻開擴張全幅扉頁幕 ➔ 偵測目標路由就緒後柔和淡出，雙世界觀質感適配、零切片、保留原生新分頁點擊與 `prefers-reduced-motion` 無障礙防護）。
-- **VOL. 01《島嶼氣息》（`/air`）**：完整承載臺灣 22 縣市空氣品質視覺化與時空比對平台（移除多餘 2.5D 傾角切換，採用固定 SVG `viewBox="0 0 620 760"` ＋ GPU `translate3d/scale` 點擊縣市平滑居中放大聚焦與行動輕量化防閃爍、地圖底部浮動 HUD 摘要條、可點擊動態角色／測站／電廠詳情氣泡卡，以及 `{ cache: 'no-store' }` 防快取自動鎖定最新觀測基準與誠實示範／即時標示）：
+- **VOL. 01《島嶼氣息》（`/air`）**：完整承載臺灣 22 縣市空氣品質視覺化與時空比對平台（移除多餘 2.5D 傾角切換，採用「動靜分離」GPU `translate3d/scale` 420ms 過渡 ＋ 靜止寫入真實 `viewBox` 原生銳利向量重繪之點擊縣市平滑居中放大聚焦、行動輕量化防閃爍、地圖底部浮動 HUD 摘要條、可點擊動態角色／測站／電廠詳情氣泡卡，以及 `{ cache: 'no-store' }` 防快取自動鎖定最新觀測基準與誠實示範／即時標示）：
   - **生活有感（分頁一：今日空氣手札）**：加拿大官方 AQHI、好空氣 0–100 分、Berkeley Earth 等效吸菸支數與四大生活行動紅綠燈。
   - **專業溯源（分頁二：專業參數與成因偵探）**：7 項化學指標、單時／並排／拉簾雙時空對比、50 座測站屬性、TEDS 13.0、7 座火力電廠上風處關聯與 **Step 6 鄰近火力電廠減煤／煤質改善手札卡**。
   - **客觀檢視（分頁三：首長任期與事件編年史）**：整合「跨屆任期地圖對決」、「歷年年度趨勢（含 Step 6 火力電廠用煤量次 Y 軸與分類里程碑疊加）」與「環團發聲與空品編年史」。
@@ -40,8 +40,9 @@
 │   ├── air/page.tsx                  # /air：VOL. 01《島嶼氣息》空品主站（專屬 SEO 與 JSON-LD）
 │   └── power/page.tsx                # /power：VOL. 02《島嶼電流》正式上線主頁（WebApplication + Dataset JSON-LD）
 ├── components/                       # 瀏覽器端互動與視覺元件（皆具 'use client'）
-│   ├── ChronicleHeader.tsx           # 全站共用麵包屑書目導覽列（品牌縮圖、書目下拉切換器與雙主題切換）
+│   ├── ChronicleHeader.tsx           # 全站共用麵包屑書目導覽列（品牌縮圖、書目下拉切換器、長者友善字級切換與雙主題切換）
 │   ├── VolumeSubTabs.tsx             # /air 與 /power 共用高對比凹槽托盤子分頁列（WCAG AA+）
+│   ├── ExpandableNote.tsx            # 全站共用漸進式收合說明元件（雙世界觀適配，避免文字牆）
 │   ├── ChronicleHomeHub.tsx          # 首頁 /：《島嶼編年史》書冊櫥窗主介面（含精裝書架微互動與原位 FLIP 3D 翻書觸發）
 │   ├── BookFlipProvider.tsx          # 全域根版型翻書轉場狀態中樞（跨路由持久承接、路徑就緒偵測與逾時防呆）
 │   ├── BookFlipTransition.tsx        # 全域精裝立體書三段式 3D 翻書轉場覆蓋層（motion + CSS 3D，雙主題適配）
@@ -53,7 +54,7 @@
 │   ├── PowerGridPreview.tsx          # 相容轉接層（重新匯出 PowerAtlas）
 │   ├── AirQualityAtlas.tsx           # /air：《島嶼氣息》三主分頁狀態中樞、localStorage 個人偏好、sessionStorage 暫存與按需分享連結
 │   ├── HomeAirJournal.tsx            # 分頁一：今日空氣手札（4 合 1 體感地圖與縣市手札卡）
-│   ├── WatercolorMap.tsx             # 立體書紙雕臺灣 SVG 地圖引擎（含離島郵票與地標）
+│   ├── WatercolorMap.tsx             # 立體書紙雕臺灣 SVG 地圖引擎（動靜分離銳利向量縮放、離島郵票與可點擊氣泡卡）
 │   ├── SwipeComparisonStage.tsx      # 黃銅拉簾滑桿對比舞台
 │   ├── ComparisonHoverCard.tsx       # 零版面位移（Zero-CLS）同步差異對比卡
 │   ├── TimeControlBar.tsx            # 有效時間防呆選擇器與 24 小時播放控制列
@@ -65,6 +66,7 @@
 │   └── DataSourcesModal.tsx          # 第三層透明度：資料來源、官方網址與科學公式手札
 ├── hooks/
 │   ├── useWorldTheme.ts              # 跨頁共用暖光紙雕 ⇄ 惡靈風雙主題 localStorage 同步 Hook（零網址參數污染）
+│   ├── useFontScale.ts               # 跨頁共用長者友善三段字級（標準／大字／特大）localStorage 同步 Hook
 │   └── use-mobile.ts                 # 響應式裝置寬度判斷 Hook
 ├── lib/                              # 純 TypeScript 資料處理、幾何投影與科學換算模組
 │   ├── types.ts                      # 全站型別定義（空品、測站、任期、生活指標、主題、事件、年度趨勢、電廠減煤）
@@ -180,10 +182,11 @@
 | **Step 7** | [VOL. 02《島嶼電流》全臺電力結構與能源轉型立體圖譜](./steps/step-7-island-power.md) | **已完成** | `/power` 正式上線三主分頁：動態風光水火紙雕地圖、備轉燈號與 24h 鴨子曲線播放、2014–2026 雙時空拉簾與電力排碳係數、22 縣市綠電排行、16 筆機組除役商轉編年史（火力電廠一鍵連動 `/air`） |
 | **Step 8** | [《島嶼電流》即時電力與能源轉型自動化資料管線](./steps/step-8-power-etl.md) | **已完成** | 擴充既有 Cloudflare Worker 單次擷取台電開放資料並獨立錯誤隔離寫入 R2（`data/power/live.json` 與逐日 `daily/YYYY-MM-DD.json`），搭配 `scripts/import-power-history.mjs` 能源署歷年轉檔與完整單元測試 |
 
-### 5.2 資料規格、長期 SEO 與視覺主題設計
+### 5.2 資料規格、長期 SEO、無障礙與視覺主題設計
 
 - **資料結構與科學公式**：[靜態 JSON 規格與健康換算公式](./data-schema.md)
 - **長期 SEO 與多專頁規範**：[《島嶼編年史》長期 SEO 與搜尋能見度規範書](./seo.md)（每次新增頁面或專題須強制對照檢核）
+- **長期無障礙、長者友善與低認知負荷規範**：[《島嶼編年史》無障礙、長者大字與低負擔文案規範書](./accessibility.md)（與 `seo.md` 同等級，每次新增元件或改寫文案須強制對照檢核）
 - **主題 A（已上線預設）**：[復古木桌立體書紙雕 × 暖光桌燈 × 魔法寫實](./themes/01-papercraft.md)
 - **主題 B（已上線可切換）**：[惡靈風（暗黑古堡古墓 × 動態靈體異象）](./themes/02-castlevania.md)
 

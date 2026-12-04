@@ -43,6 +43,7 @@ import type {
   WorldThemeId,
 } from '@/lib/types';
 import WatercolorMap from './WatercolorMap';
+import ExpandableNote from './ExpandableNote';
 
 interface MayoralTermDuelProps {
   termA: TermId;
@@ -147,7 +148,7 @@ function MonthlySeasonalitySvg({
 
   return (
     <div>
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1]">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span
@@ -477,9 +478,16 @@ export default function MayoralTermDuel({
                 縣市首長任期客觀對決（2014/12/25 起跨屆實績校準）
               </h2>
             </div>
-            <p className="mt-0.5 text-xs text-[#6D5C4B] castle:text-[#BEB2D1]">
-              同步對照全國與同空品區大環境趨勢基準線，並提供空污季與同月份之季節同期對照，避免單純比較絕對值的統計盲點。
+            <p className="mt-1 text-left text-sm leading-relaxed text-[#6D5C4B] castle:text-[#BEB2D1]">
+              與全國及同空品區基準線同步對照，客觀看出跨屆進步幅度。
             </p>
+            <ExpandableNote
+              className="mt-1.5"
+              expandLabel="展開校正原理"
+              collapseLabel="收合校正原理"
+            >
+              支援「秋冬空污季」與「同月份對照」，並扣除全國與同空品區大環境趨勢，避免只看單一絕對值造成氣象或跨季偏差。
+            </ExpandableNote>
           </div>
 
           {/* Primary Perspective Switch — Locked Position, Unified Active Style */}
@@ -525,7 +533,7 @@ export default function MayoralTermDuel({
         {/* ROW 2: Fixed Left Sub-Metric Selector + Fixed Right Seasonal Comparison Controls */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DAC4] pb-3 castle:border-[#3D3155]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium text-[#6D5C4B] whitespace-nowrap castle:text-[#BEB2D1]">
+            <span className="text-[0.8125rem] font-medium text-[#6D5C4B] whitespace-nowrap castle:text-[#BEB2D1]">
               {isCitizenView ? '體感指標：' : '統計指標：'}
             </span>
             {isCitizenView ? (
@@ -543,7 +551,7 @@ export default function MayoralTermDuel({
                       onClick={() => onChangeTermCitizenMetric(opt.key)}
                       aria-pressed={active}
                       data-testid={`terms-citizen-metric-${opt.key}`}
-                      className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      className={`rounded-md px-2.5 py-1 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         active
                           ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
                           : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
@@ -569,7 +577,7 @@ export default function MayoralTermDuel({
                       onClick={() => onChangeTermMetric(opt.key)}
                       aria-pressed={active}
                       data-testid={`terms-pro-metric-${opt.key}`}
-                      className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      className={`rounded-md px-2.5 py-1 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         active
                           ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
                           : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
@@ -588,7 +596,7 @@ export default function MayoralTermDuel({
             role="group"
             aria-label="季節同期對照模式"
           >
-            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-medium text-[#6D5C4B] whitespace-nowrap castle:text-[#BEB2D1]">
+            <span className="mr-1 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-[#6D5C4B] whitespace-nowrap castle:text-[#BEB2D1]">
               <Snowflake
                 className="h-3.5 w-3.5 text-[#3C6E91] castle:text-[#7CC8F8]"
                 aria-hidden="true"
@@ -604,7 +612,7 @@ export default function MayoralTermDuel({
                   onClick={() => onChangeSeasonMode(opt.id)}
                   aria-pressed={active}
                   title={opt.desc}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`rounded-lg px-2.5 py-1.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
                       : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240]'
@@ -619,16 +627,16 @@ export default function MayoralTermDuel({
 
         {/* ROW 3: Term A / Term B Selectors */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             <label className="inline-flex items-center gap-1.5 font-medium text-[#332419] whitespace-nowrap castle:text-[#F0E8D8]">
-              <span className="rounded-sm bg-[#A85A3B]/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#8E3C1F] castle:bg-[#3D1D1E] castle:text-[#FF9E80]">
+              <span className="rounded-sm bg-[#A85A3B]/15 px-1.5 py-0.5 font-mono text-[0.8125rem] font-bold text-[#8E3C1F] castle:bg-[#3D1D1E] castle:text-[#FF9E80]">
                 任期 A
               </span>
               <select
                 aria-label="選擇比較任期 A"
                 value={termA}
                 onChange={(e) => onChangeTermA(e.target.value as TermId)}
-                className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-xs text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
+                className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-sm text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
               >
                 {TERMS_AGGREGATE.termsMeta.map((t) => (
                   <option key={t.termId} value={t.termId}>
@@ -644,14 +652,14 @@ export default function MayoralTermDuel({
             />
 
             <label className="inline-flex items-center gap-1.5 font-medium text-[#332419] whitespace-nowrap castle:text-[#F0E8D8]">
-              <span className="rounded-sm bg-[#2E6B52]/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#22533F] castle:bg-[#15342A] castle:text-[#6EE7B7]">
+              <span className="rounded-sm bg-[#2E6B52]/15 px-1.5 py-0.5 font-mono text-[0.8125rem] font-bold text-[#22533F] castle:bg-[#15342A] castle:text-[#6EE7B7]">
                 任期 B
               </span>
               <select
                 aria-label="選擇比較任期 B"
                 value={termB}
                 onChange={(e) => onChangeTermB(e.target.value as TermId)}
-                className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-xs text-[#332419] focus:border-[#2E6B52] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#5FD9A6]"
+                className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-sm text-[#332419] focus:border-[#2E6B52] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#5FD9A6]"
               >
                 {TERMS_AGGREGATE.termsMeta.map((t) => (
                   <option key={t.termId} value={t.termId}>
@@ -662,7 +670,7 @@ export default function MayoralTermDuel({
             </label>
           </div>
 
-          <span className="text-[11px] text-[#7A6855] castle:text-[#B4A7C9]">
+          <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9]">
             {isCitizenView
               ? termCitizenMetric === 'score'
                 ? '地圖依任期平均好空氣分數（0–100 分）著色'
@@ -674,7 +682,7 @@ export default function MayoralTermDuel({
         {/* Custom Same-Month Comparison Picker */}
         {seasonMode === 'months' ? (
           <div className="mt-3 rounded-lg border border-[#DFD1B8] bg-[#F7EFE0] px-3 py-2.5 castle:border-[#4A3C63] castle:bg-[#141020]">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="inline-flex items-center gap-1.5 font-medium text-[#332419] castle:text-[#F0E8D8]">
                 <CalendarRange
                   className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878]"
@@ -682,7 +690,7 @@ export default function MayoralTermDuel({
                 />
                 勾選同月份對照區間（已選 {selectedMonths.length} 個月）：
               </span>
-              <div className="flex flex-wrap gap-1.5 text-[11px]">
+              <div className="flex flex-wrap gap-1.5 text-[0.8125rem]">
                 <button
                   type="button"
                   onClick={() => onChangeSelectedMonths([10, 11, 12, 1, 2, 3])}
@@ -733,11 +741,11 @@ export default function MayoralTermDuel({
       {/* Dual Pop-up Term Maps (Side-by-Side Synced Highlight) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="terms-dual-maps">
         <div className="space-y-2">
-          <div className="desk-cardstock flex items-center justify-between rounded-lg px-3.5 py-2 text-xs">
+          <div className="desk-cardstock flex items-center justify-between rounded-lg px-3.5 py-2 text-sm">
             <span className="font-serif font-bold text-[#332419] castle:text-[#F2D591]">
               任期 A · {termAMeta?.label}
             </span>
-            <span className="font-mono text-[11px] text-[#6D5C4B] tabular-nums castle:text-[#BEB2D1]">
+            <span className="font-mono text-[0.8125rem] text-[#6D5C4B] tabular-nums castle:text-[#BEB2D1]">
               {isCitizenView ? (
                 termCitizenMetric === 'score' ? (
                   <>
@@ -782,11 +790,11 @@ export default function MayoralTermDuel({
         </div>
 
         <div className="space-y-2">
-          <div className="desk-cardstock flex items-center justify-between rounded-lg px-3.5 py-2 text-xs">
+          <div className="desk-cardstock flex items-center justify-between rounded-lg px-3.5 py-2 text-sm">
             <span className="font-serif font-bold text-[#332419] castle:text-[#F2D591]">
               任期 B · {termBMeta?.label}
             </span>
-            <span className="font-mono text-[11px] text-[#6D5C4B] tabular-nums castle:text-[#BEB2D1]">
+            <span className="font-mono text-[0.8125rem] text-[#6D5C4B] tabular-nums castle:text-[#BEB2D1]">
               {isCitizenView ? (
                 termCitizenMetric === 'score' ? (
                   <>
@@ -880,7 +888,7 @@ export default function MayoralTermDuel({
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {/* 1. Term Mean Good Air Score */}
               <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] p-3.5 castle:border-[#4A3C63] castle:bg-[#191426]">
-                <div className="text-[11px] font-medium text-[#6D5C4B] castle:text-[#A89BB8]">
+                <div className="text-[0.8125rem] font-medium text-[#6D5C4B] castle:text-[#A89BB8]">
                   1. 任期平均好空氣分數 (0–100)
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2 font-mono tabular-nums">
@@ -1199,7 +1207,7 @@ export default function MayoralTermDuel({
                     <span className="font-serif text-xs font-bold text-[#5E3E12] castle:text-[#F2D591]">
                       補選／代理實際執政區間對照（年化超標天數校正）
                     </span>
-                    <span className="text-[10px] text-[#7A5B2A] castle:text-[#C5B08A]">
+                    <span className="text-[0.8125rem] text-[#7A5B2A] castle:text-[#C5B08A]">
                       消除未滿四年任期誤差
                     </span>
                   </div>

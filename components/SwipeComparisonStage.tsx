@@ -184,11 +184,11 @@ export default function SwipeComparisonStage({
           type="button"
           onClick={onResetFocus}
           data-testid={`map-reset-zoom-btn-${mapIdPrefix}`}
-          className="absolute top-3 left-3 z-40 inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2.5 py-1.5 text-xs font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042]"
+          className="absolute top-3 left-3 z-40 inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2.5 py-1.5 text-sm font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042]"
         >
-          <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>返回全臺總覽</span>
-          <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[10px] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984]">
+          <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984]">
             {focusedCounty}
           </span>
         </button>
@@ -196,15 +196,15 @@ export default function SwipeComparisonStage({
 
       {/* Bottom Corner Timestamp Tags（聚焦放大時上移避開底部摘要條） */}
       <div
-        className={`pointer-events-none absolute left-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-xs font-semibold text-[#35261A] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)] ${
-          focusedHudSummary ? 'bottom-16' : 'bottom-3'
+        className={`pointer-events-none absolute left-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold text-[#35261A] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)] ${
+          focusedHudSummary ? 'bottom-18' : 'bottom-3'
         }`}
       >
         {labelA}
       </div>
       <div
-        className={`pointer-events-none absolute right-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-xs font-semibold text-[#9A3412] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#B8293D]/80 castle:bg-[#221224]/95 castle:text-[#FF9EAA] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)] ${
-          focusedHudSummary ? 'bottom-16' : 'bottom-3'
+        className={`pointer-events-none absolute right-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold text-[#9A3412] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#B8293D]/80 castle:bg-[#221224]/95 castle:text-[#FF9EAA] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)] ${
+          focusedHudSummary ? 'bottom-18' : 'bottom-3'
         }`}
       >
         {labelB}
@@ -215,10 +215,10 @@ export default function SwipeComparisonStage({
         <div
           data-testid={`map-bottom-hud-${mapIdPrefix}`}
           onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-2.5 bottom-2.5 z-40 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/95 px-3 py-2 text-[11px] text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/95 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)]"
+          className="absolute inset-x-2.5 bottom-2.5 z-40 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/96 px-3 py-2.5 text-[0.8125rem] text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/96 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)]"
         >
-          <div className="min-w-0 flex-1 leading-snug">
-            <strong className="font-serif text-xs font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+          <div className="min-w-0 flex-1 leading-snug text-left">
+            <strong className="font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
               {normalizedFocus}
             </strong>
             <span className="mx-1 text-[#A48B68] castle:text-[#6D5B8A]">｜</span>
@@ -235,10 +235,10 @@ export default function SwipeComparisonStage({
                 onScrollToDetails();
               }}
               data-testid={`map-hud-details-btn-${mapIdPrefix}`}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-2.5 py-1 text-[11px] font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-3 py-1.5 text-[0.8125rem] font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270]"
             >
               <span>詳細建議</span>
-              <ArrowDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </button>
           ) : null}
         </div>
