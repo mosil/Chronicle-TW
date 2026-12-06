@@ -34,19 +34,21 @@
   - 於「特大（`125%`）」模式下，桌面版（`1440px`）與手機版（`390px`）皆須維持 `scrollWidth <= innerWidth`（零水平捲軸）。
   - 卡片與控制列一律搭配 `min-w-0`、`flex-wrap` 與響應式欄位（如 `grid-cols-1 sm:grid-cols-2`），按鈕文字不得被截斷或溢出外框。
 
-### 1.3 地圖 SVG 內部標籤三段字級連動、動態膠囊與防重疊規範
+### 1.3 地圖 SVG 內部標籤三段字級連動、動態膠囊與氣泡卡放大規範
 
-由於 SVG `viewBox` 內部 `<text>` 的像素屬性不會自動繼承 `html` 根元素的 `rem` 縮放，`/air`（`WatercolorMap.tsx`）與 `/power`（`PowerTaiwanMap.tsx`）之地圖內部標籤必須直接訂閱 `useFontScale()` 並呼叫 `lib/map-label-layout.ts` 統一換算：
+由於 SVG `viewBox` 內部 `<text>` 的像素屬性不會自動繼承 `html` 根元素的 `rem` 縮放，且手機窄螢幕（`390px`）縮放 `viewBox` 後視覺尺寸會再縮小，`/air`（`WatercolorMap.tsx`）與 `/power`（`PowerTaiwanMap.tsx`）之地圖內部標籤必須直接訂閱 `useFontScale()` 並呼叫 `lib/map-label-layout.ts` 統一換算：
 
-- **三段縮放倍率連動**：
-  - `normal`：`1.0×`、`large`：`1.125×`、`xlarge`：`1.25×`（由 `getFontScaleMultiplier()` 提供）。
-  - 涵蓋範圍：測站名稱標籤、火力電廠標籤、動態角色狀態膠囊（如「紙鶴滑翔・空氣清新」、「可愛幽靈」、「惡靈警戒」），以及 `/power` 全臺電力設施名稱標籤。
-  - 必須完整維持「動靜分離」GPU 420ms 轉場 ➔ 靜止寫入真實 `viewBox` 原生銳利向量重繪架構。
+- **三段顯著縮放倍率連動（無過嚴上限截斷）**：
+  - `normal`：`1.0×`、`large`：`1.22×`、`xlarge`：`1.45×`（由 `FONT_SCALE_MULTIPLIERS` / `getFontScaleMultiplier()` 提供，並於 `app/globals.css` 同步暴露 `--font-scale` 與 `--map-popover-scale` CSS 變數）。
+  - **涵蓋全部地圖內部文字**：測站名稱與數值標籤、火力電廠標籤、動態角色狀態膠囊（如「紙鶴滑翔・空氣清新」、「可愛幽靈棲息」、「惡靈盤踞警戒」）、離島郵票框（縣市名／數值／風向）、海域／山脈／北回歸線／羅盤標註，以及 `/power` 電力設施名稱標籤、縣市再生能源圓點數值與底部說明文字。
+  - 確保任何縣市聚焦縮放倍率下，`normal < large < xlarge` 皆維持嚴格遞增且肉眼可明確辨識差異，同時完整保留「動靜分離」GPU 420ms 轉場 ➔ 靜止寫入真實 `viewBox` 原生銳利向量重繪架構。
 - **動態膠囊寬高計算（`estimateSvgPillMetrics`）**：
   - 依全形中文字元（約 `1.0em`）與半形英數（約 `0.64em`）精算字寬並加上動態內距（`padX` / `padY`），嚴禁寫死固定 `width`，確保切換至「特大」字級時文字絕不爆框或遭裁切。
 - **密集測站 2D 防重疊避讓（`layoutMapLabels`）**：
   - 依優先級（例如高 AQI 或重點測站優先）進行確定性多方位偏移避讓（上／下／左／右及斜向共 8 方位兩圈搜尋）。
   - 於臺中（忠明、西屯、大里、沙鹿）或雙北等高密度測站區，若「大字／特大」字級下空間飽和，次要測站自動折疊為精簡點狀標記（`compact: true`），**仍完整保留點擊開啟詳情氣泡卡之互動熱區**。
+- **地圖內 HTML 彈出氣泡卡與底部 HUD 顯著放大**：
+  - 測站詳情卡（如「忠明監測站」7 項污染物格）、電廠詳情卡、動態角色雙頁體感視窗（`CharacterSensoryPopover`）、底部 HUD 與 `LegendBar` 全面採用純 `rem` 隨 `fontScale` 動態放大（零寫死 `px`），在窄螢幕手機「特大」字級下自動以 `grid-cols-1 sm:grid-cols-2` 換欄，確保數字、單位與紅綠燈狀態皆清楚不裁切。
 - **地圖頂部狀態與返回控制條**：
   - 「返回全臺總覽」與「生活行動地圖・時間」等控制膠囊一律收斂為清爽的響應式 Flex 頂部列，在窄螢幕手機版與「特大（125%）」字級下自然換行且不與地圖本體或彼此重疊。
 
@@ -95,4 +97,4 @@
 - [ ] 地圖頂部控制條在窄螢幕與「特大」字級下自然排版、不與地圖內容互撞。
 - [ ] 字級切換存入 `localStorage` 且重新整理後維持生效，網址列與 `#v=` 分享碼絕不含字級參數。
 - [ ] 超過 2 行的背景說明與免責文字已收納於 `ExpandableNote` 或彈出視窗。
-- [ ] 單元測試（`lib/preferences.test.ts`、`lib/healthMetrics.test.ts`、`lib/map-label-layout.test.ts`、`lib/freshness.test.ts`）全數通過。
+- [ ] 單元測試（`lib/preferences.test.ts`、`lib/healthMetrics.test.ts`、`lib/map-label-layout.test.ts`、`lib/popover-pager.test.ts`、`lib/freshness.test.ts`）全數通過。

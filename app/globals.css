@@ -24,20 +24,28 @@
 @layer base {
   html {
     font-size: 100%;
+    --font-scale: 1;
+    --map-popover-scale: 1;
     background-color: #221811;
     color: #2C241D;
   }
 
   html[data-font-scale="normal"] {
     font-size: 100%;
+    --font-scale: 1;
+    --map-popover-scale: 1;
   }
 
   html[data-font-scale="large"] {
     font-size: 112.5%;
+    --font-scale: 1.125;
+    --map-popover-scale: 1.16;
   }
 
   html[data-font-scale="xlarge"] {
     font-size: 125%;
+    --font-scale: 1.25;
+    --map-popover-scale: 1.32;
   }
 
   body {

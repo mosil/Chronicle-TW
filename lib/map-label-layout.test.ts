@@ -8,18 +8,59 @@ import {
   layoutMapLabels,
 } from './map-label-layout';
 
-test('getFontScaleMultiplier and computeEffectiveSvgFontSize scale proportionally across 3 tiers', () => {
+test('getFontScaleMultiplier and computeEffectiveSvgFontSize scale visibly across 3 tiers', () => {
   assert.equal(getFontScaleMultiplier('normal'), 1);
-  assert.equal(getFontScaleMultiplier('large'), 1.125);
-  assert.equal(getFontScaleMultiplier('xlarge'), 1.25);
+  assert.equal(getFontScaleMultiplier('large'), 1.22);
+  assert.equal(getFontScaleMultiplier('xlarge'), 1.45);
 
   const normalSize = computeEffectiveSvgFontSize(10, 'normal', { detailScale: 0.8 });
   const largeSize = computeEffectiveSvgFontSize(10, 'large', { detailScale: 0.8 });
   const xlargeSize = computeEffectiveSvgFontSize(10, 'xlarge', { detailScale: 0.8 });
 
   assert.equal(normalSize, 8);
-  assert.equal(largeSize, 9);
-  assert.equal(xlargeSize, 10);
+  assert.equal(largeSize, 9.76);
+  assert.equal(xlargeSize, 11.6);
+  assert.ok(normalSize < largeSize && largeSize < xlargeSize);
+});
+
+test('effectiveFontSize and SVG pill dimensions strictly grow from normal -> large -> xlarge', () => {
+  const samples = [
+    { label: '沙鹿 88', baseSize: 9.4, detailScale: 0.62, maxSize: 20 },
+    { label: '通霄 78%', baseSize: 11.5, detailScale: 1, maxSize: 20 },
+    { label: '紙鶴滑翔・空氣清新', baseSize: 8.6, detailScale: 0.9, maxSize: 18 },
+  ];
+
+  for (const sample of samples) {
+    const fNormal = computeEffectiveSvgFontSize(sample.baseSize, 'normal', {
+      detailScale: sample.detailScale,
+      maxSize: sample.maxSize,
+    });
+    const fLarge = computeEffectiveSvgFontSize(sample.baseSize, 'large', {
+      detailScale: sample.detailScale,
+      maxSize: sample.maxSize,
+    });
+    const fXlarge = computeEffectiveSvgFontSize(sample.baseSize, 'xlarge', {
+      detailScale: sample.detailScale,
+      maxSize: sample.maxSize,
+    });
+
+    assert.ok(
+      fNormal < fLarge && fLarge < fXlarge,
+      `${sample.label} 字級應嚴格遞增 (${fNormal} < ${fLarge} < ${fXlarge})`
+    );
+    assert.ok(
+      fXlarge / fNormal >= 1.4,
+      `${sample.label} 特大字級應明顯放大（至少 1.4 倍，實際 ${(fXlarge / fNormal).toFixed(2)}）`
+    );
+
+    const pNormal = estimateSvgPillMetrics(sample.label, fNormal);
+    const pLarge = estimateSvgPillMetrics(sample.label, fLarge);
+    const pXlarge = estimateSvgPillMetrics(sample.label, fXlarge);
+
+    assert.ok(pNormal.width < pLarge.width && pLarge.width < pXlarge.width);
+    assert.ok(pNormal.height < pLarge.height && pLarge.height < pXlarge.height);
+    assert.ok(pXlarge.width >= pXlarge.textWidth + pXlarge.padX * 2 - 0.2);
+  }
 });
 
 test('estimateSvgPillMetrics expands cleanly for CJK text and larger font scales', () => {
@@ -28,35 +69,33 @@ test('estimateSvgPillMetrics expands cleanly for CJK text and larger font scales
   assert.ok(unitsCjk > unitsAscii);
 
   const pillNormal = estimateSvgPillMetrics('紙鶴滑翔・空氣清新', 10);
-  const pillXlarge = estimateSvgPillMetrics('紙鶴滑翔・空氣清新', 12.5);
+  const pillXlarge = estimateSvgPillMetrics('紙鶴滑翔・空氣清新', 14.5);
 
   assert.ok(pillXlarge.width > pillNormal.width);
   assert.ok(pillXlarge.height > pillNormal.height);
   assert.ok(pillXlarge.width >= pillXlarge.textWidth + pillXlarge.padX * 2 - 0.2);
 });
 
-test('layoutMapLabels prevents bounding box overlap on dense Taichung stations', () => {
-  // 模擬臺中密集測站（忠明、西屯、大里、沙鹿）於特大字級下的緊密錨點
+test('layoutMapLabels prevents bounding box overlap on dense Taichung stations at xlarge', () => {
+  const xlargeFont = computeEffectiveSvgFontSize(9.4, 'xlarge', { detailScale: 0.88 });
   const items = [
-    { id: 'zhongming', anchorX: 100, anchorY: 100, text: '忠明', fontSize: 12, priority: 95 },
-    { id: 'xitun', anchorX: 104, anchorY: 102, text: '西屯', fontSize: 12, priority: 90 },
-    { id: 'dali', anchorX: 102, anchorY: 106, text: '大里', fontSize: 12, priority: 85 },
-    { id: 'shalu', anchorX: 98, anchorY: 103, text: '沙鹿', fontSize: 12, priority: 70 },
-    { id: 'fengyuan', anchorX: 103, anchorY: 99, text: '豐原', fontSize: 12, priority: 60 },
+    { id: 'zhongming', anchorX: 100, anchorY: 100, text: '忠明 82', fontSize: xlargeFont, priority: 95 },
+    { id: 'xitun', anchorX: 104, anchorY: 102, text: '西屯 79', fontSize: xlargeFont, priority: 90 },
+    { id: 'dali', anchorX: 102, anchorY: 106, text: '大里 76', fontSize: xlargeFont, priority: 85 },
+    { id: 'shalu', anchorX: 98, anchorY: 103, text: '沙鹿 88', fontSize: xlargeFont, priority: 70 },
+    { id: 'fengyuan', anchorX: 103, anchorY: 99, text: '豐原 84', fontSize: xlargeFont, priority: 60 },
   ];
 
   const placed = layoutMapLabels(items, {
     anchorGap: 6,
     collisionPadding: 2,
-    bounds: { minX: 40, maxX: 160, minY: 40, maxY: 160 },
+    bounds: { minX: 40, maxX: 165, minY: 40, maxY: 165 },
   });
 
   assert.equal(placed.length, 5);
-  // 最高優先級（忠明）必須保留完整膠囊
   const zhongming = placed.find((p) => p.id === 'zhongming');
   assert.ok(zhongming && !zhongming.compact);
 
-  // 所有非 compact 標籤彼此之間不可重疊
   const fullLabels = placed.filter((p) => !p.compact);
   assert.ok(fullLabels.length >= 2);
   for (let i = 0; i < fullLabels.length; i++) {

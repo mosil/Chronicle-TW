@@ -115,14 +115,20 @@ export default function PowerTaiwanMap({
   const borderInk = isCastle ? '#8F7A9E' : '#8C7559';
   const baseLandFill = isCastle ? '#26203B' : '#EFE5D1';
 
-  const renewableDotFontSize = computeEffectiveSvgFontSize(8.5, fontScale, {
-    maxSize: 11,
+  const renewableDotFontSize = computeEffectiveSvgFontSize(9, fontScale, {
+    maxSize: 16,
   });
-  const facilityPillFontSize = computeEffectiveSvgFontSize(11, fontScale, {
-    maxSize: 14,
+  const facilityPillFontSize = computeEffectiveSvgFontSize(11.5, fontScale, {
+    maxSize: 20,
   });
   const footerNoteFontSize = computeEffectiveSvgFontSize(11, fontScale, {
-    maxSize: 13.5,
+    maxSize: 17,
+  });
+  const seaLabelFontSize = computeEffectiveSvgFontSize(11, fontScale, {
+    maxSize: 17,
+  });
+  const stampLabelFontSize = computeEffectiveSvgFontSize(11.5, fontScale, {
+    maxSize: 16.5,
   });
 
   return (
@@ -276,7 +282,7 @@ export default function PowerTaiwanMap({
             x="106"
             y="314"
             fill={isCastle ? '#9685B8' : '#7D684E'}
-            fontSize="11"
+            fontSize={seaLabelFontSize}
             fontFamily="var(--font-serif)"
             letterSpacing="4"
           >
@@ -286,7 +292,7 @@ export default function PowerTaiwanMap({
             x="484"
             y="436"
             fill={isCastle ? '#9685B8' : '#7D684E'}
-            fontSize="11"
+            fontSize={seaLabelFontSize}
             fontFamily="var(--font-serif)"
             letterSpacing="4"
           >
@@ -319,7 +325,7 @@ export default function PowerTaiwanMap({
                   x={stamp.x + 8}
                   y={stamp.y + 16}
                   fill={isCastle ? '#D9C9B0' : '#6A5640'}
-                  fontSize="11.5"
+                  fontSize={stampLabelFontSize}
                   fontWeight="600"
                   fontFamily="var(--font-serif)"
                 >
@@ -777,6 +783,8 @@ export default function PowerTaiwanMap({
                         transform={`translate(${Number(clampedDx.toFixed(1))} -18)`}
                         pointerEvents="none"
                         data-testid={`power-facility-label-${facility.id}`}
+                        data-label-font-size={facilityPillFontSize}
+                        data-pill-width={pill.width}
                       >
                         <rect
                           x={Number((-pill.width / 2).toFixed(1))}

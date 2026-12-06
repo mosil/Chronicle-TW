@@ -18,6 +18,10 @@
 - **地圖底部浮動摘要條（Map Bottom HUD）與地圖內全面可點擊氣泡卡**：
   - 放大任一縣市（含離島）時，於地圖底部內側浮出不擋主角之精簡摘要條（顯示 `縣市名｜好空氣 XX 分・AQHI X.X・≈ X.X 支菸/日` ＋ **`詳細建議 ↓`** 平滑捲動按鈕），手機免捲動即可掌握關鍵健康指標。
   - 地圖內 **動態角色**（微笑小幽靈／兇惡惡靈／白紙鶴／戴口罩霧霾紙雲）、**測站點位**（一般／交通／工業／背景，顯示完整 7 項污染物與風向風速）與 **火力電廠**（顯示電廠全名、燃料別、裝置容量 MW、即時負載率、風向擴散關係與直達 `/power` 連結）皆支援點擊（全程 `e.stopPropagation()` 防誤觸退回全臺），彈出雙主題適配詳情氣泡卡並附 `✕` 關閉鈕（按 `Escape` 優先關閉氣泡卡，再按一次才退回全臺）。
+  - **動態角色雙頁左右切換縣市體感小視窗（`components/CharacterSensoryPopover.tsx`、`lib/popover-pager.ts`）**：
+    - 預設直接呈現 **第 1 頁「生活行動建議」**（2×2 呈現與首頁同源之「四大生活行動建議」：戶外慢跑、開窗通風、孩童與過敏族、戶外曬衣，含紅綠燈狀態與短理由；點擊任一建議卡片即時同步聯動 `HomeAirJournal` 切換生活燈號地圖模式且不關閉視窗）。
+    - **第 2 頁「即時空氣體感」**保留原有 4 項核心指標（好空氣分數、健康風險 AQHI、細懸浮微粒 PM2.5、等效吸菸 24h）與底部白話翻譯建議框。
+    - 支援三種直覺切換方式：頂部 Segmented Tabs（`生活建議` / `體感指標`，完整 `role="tablist"`/`role="tab"`/`aria-selected`/`role="tabpanel"`）、觸控左右滑動手勢（水平位移 `> 40px` 且 `|dx| > |dy|` 防誤觸垂直捲動，搭配滑順橫移過場並尊重 `prefers-reduced-motion`）、底部頁碼點點 ＋ 左右箭頭按鈕與鍵盤 `ArrowLeft` / `ArrowRight`。切換不同縣市角色時自動重設回第 1 頁「生活行動建議」。
 
 ### 1.2 可開關裝飾與環境資訊圖層
 - **層疊折紙中央山脈**：三層向光／背光剪紙群峰。
@@ -43,6 +47,6 @@
 ---
 
 ## 2. 對應核心檔案與測試
-- 核心模組：`lib/map-geometry.ts`、`lib/air-quality.ts`、`lib/dataset.ts`
-- 主要元件：`components/WatercolorMap.tsx`、`components/SwipeComparisonStage.tsx`、`components/ComparisonHoverCard.tsx`、`components/TimeControlBar.tsx`、`components/LegendBar.tsx`
-- 單元測試：`lib/air-quality.test.ts`、`lib/map-geometry.test.ts`
+- 核心模組：`lib/map-geometry.ts`、`lib/map-label-layout.ts`、`lib/popover-pager.ts`、`lib/air-quality.ts`、`lib/dataset.ts`
+- 主要元件：`components/WatercolorMap.tsx`、`components/CharacterSensoryPopover.tsx`、`components/SwipeComparisonStage.tsx`、`components/ComparisonHoverCard.tsx`、`components/TimeControlBar.tsx`、`components/LegendBar.tsx`
+- 單元測試：`lib/air-quality.test.ts`、`lib/map-geometry.test.ts`、`lib/map-label-layout.test.ts`、`lib/popover-pager.test.ts`

@@ -455,6 +455,11 @@ export default function HomeAirJournal({
                 onSelectCounty={(name) => onSelectCounty(normalizeCountyName(name))}
                 onResetFocus={onResetFocus}
                 onScrollToDetails={handleScrollToDetails}
+                activeActivityKey={citizenMode === 'activity' ? activityKey : null}
+                onSelectActivity={(key) => {
+                  onChangeCitizenMode('activity');
+                  onChangeActivityKey(key);
+                }}
                 labelOverlay={`${activeModeMeta.shortLabel} · ${timeA.date.replace(/-/g, '/')} ${timeA.hour}:00`}
                 customCountyVisual={citizenVisualResolver}
                 hintText={

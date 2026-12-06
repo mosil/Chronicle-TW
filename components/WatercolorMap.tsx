@@ -9,7 +9,6 @@ import {
   Compass,
   Factory,
   Radio,
-  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -28,6 +27,7 @@ import {
   calculateAQHI,
   calculateGoodAirScore,
 } from '@/lib/healthMetrics';
+import CharacterSensoryPopover from './CharacterSensoryPopover';
 import {
   classifyAirSpirit,
   computePlantSmokeDynamics,
@@ -56,6 +56,7 @@ import {
 } from '@/lib/map-label-layout';
 import { useFontScale } from '@/hooks/useFontScale';
 import type {
+  ActivityKey,
   AirQualityZoneId,
   HourSnapshot,
   MapLayerToggles,
@@ -99,6 +100,8 @@ export interface WatercolorMapProps {
   hintText?: string;
   mapAriaLabel?: string;
   worldTheme?: WorldThemeId;
+  activeActivityKey?: ActivityKey | null;
+  onSelectActivity?: (key: ActivityKey) => void;
 }
 
 type MapDetailSelection =
@@ -658,6 +661,8 @@ export default function WatercolorMap({
   hintText,
   mapAriaLabel,
   worldTheme = 'papercraft',
+  activeActivityKey = null,
+  onSelectActivity,
 }: WatercolorMapProps) {
   const isCastle = worldTheme === 'castlevania';
   const { fontScale } = useFontScale();
@@ -856,6 +861,50 @@ export default function WatercolorMap({
   const strokeZoomScale = normalizedFocus
     ? Math.max(0.22, Math.min(1, Math.pow(zoomRatio, 0.65)))
     : 1;
+
+  // 所有地圖 SVG 裝飾與離島郵票文字同步綁定三段字級倍率（1.0 / 1.22 / 1.45）
+  const tropicFontSize = computeEffectiveSvgFontSize(9.5, fontScale, { maxSize: 16 });
+  const seaLabelFontSize = computeEffectiveSvgFontSize(11.5, fontScale, { maxSize: 18 });
+  const compassNorthFontSize = computeEffectiveSvgFontSize(10.5, fontScale, { maxSize: 16 });
+  const compassSouthFontSize = computeEffectiveSvgFontSize(8.5, fontScale, { maxSize: 14 });
+  const mountainLabelFontSize = computeEffectiveSvgFontSize(9.5, fontScale, { maxSize: 16 });
+  const stampCountyFontSize = computeEffectiveSvgFontSize(10.5, fontScale, { maxSize: 15.5 });
+  const stampValueFontSize = computeEffectiveSvgFontSize(10, fontScale, { maxSize: 14.8 });
+  const stampSubtitleFontSize = computeEffectiveSvgFontSize(8.2, fontScale, { maxSize: 12.6 });
+
+  // 地圖內 HTML 氣泡卡（測站／電廠）與底部 HUD 隨字級顯著放大之純 rem 字級
+  const popoverBadgeTextClass =
+    fontScale === 'xlarge'
+      ? 'text-[0.9375rem]'
+      : fontScale === 'large'
+        ? 'text-sm'
+        : 'text-[0.8125rem]';
+  const popoverTitleTextClass =
+    fontScale === 'xlarge'
+      ? 'text-[1.1875rem]'
+      : fontScale === 'large'
+        ? 'text-[1.125rem]'
+        : 'text-[1.0625rem]';
+  const popoverLabelTextClass =
+    fontScale === 'xlarge'
+      ? 'text-[0.9375rem]'
+      : fontScale === 'large'
+        ? 'text-sm'
+        : 'text-[0.8125rem]';
+  const popoverValueTextClass =
+    fontScale === 'xlarge'
+      ? 'text-[1.125rem]'
+      : fontScale === 'large'
+        ? 'text-base'
+        : 'text-[0.9375rem]';
+  const popoverUnitTextClass =
+    fontScale === 'xlarge'
+      ? 'text-sm'
+      : fontScale === 'large'
+        ? 'text-[0.8125rem]'
+        : 'text-[0.75rem]';
+  const popoverGridColsClass =
+    fontScale === 'xlarge' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2';
 
   // 放大聚焦單一縣市時之底部 HUD 精簡健康摘要
   const focusedHudSummary = useMemo(() => {
@@ -1157,7 +1206,7 @@ export default function WatercolorMap({
       {showTopHeaderBar ? (
         <div
           data-testid={`map-top-bar-${mapId}`}
-          className={`flex min-h-[2.75rem] flex-wrap items-center justify-between gap-2 border-b px-3 py-2 ${
+          className={`relative z-20 flex min-h-[2.75rem] flex-wrap items-center justify-between gap-2 border-b px-3 py-2 ${
             isCastle
               ? 'border-[#3E3159] bg-[#140F22]/96'
               : 'border-[#D9C8AA] bg-[#F4EAD6]/96'
@@ -1190,6 +1239,8 @@ export default function WatercolorMap({
         </div>
       ) : null}
 
+      {/* 動靜分離縮放舞台外層裁切框：將超大背景矩形與縮放過渡嚴格裁切於畫布內，避免遮擋頂部工具列 */}
+      <div className="relative w-full overflow-hidden">
       {/* 動靜分離縮放舞台：過渡期間啟用 GPU 硬體加速 CSS transform；靜止後立即寫入真實 SVG viewBox 並卸載 transform，維持 100% 原生銳利向量 */}
       <div
         data-testid={`map-transform-stage-${mapId}`}
@@ -1533,7 +1584,7 @@ export default function WatercolorMap({
                 y="399"
                 textAnchor="end"
                 fill={isCastle ? '#A799BE' : '#7D684E'}
-                fontSize="9.5"
+                fontSize={tropicFontSize}
                 fontWeight="600"
                 className="font-serif"
               >
@@ -1565,7 +1616,7 @@ export default function WatercolorMap({
                 x="96"
                 y="505"
                 fill={isCastle ? '#8F82AA' : '#8C775D'}
-                fontSize="11.5"
+                fontSize={seaLabelFontSize}
                 letterSpacing="5"
                 className="font-serif"
                 opacity="0.78"
@@ -1576,7 +1627,7 @@ export default function WatercolorMap({
                 x="546"
                 y="462"
                 fill={isCastle ? '#8F82AA' : '#8C775D'}
-                fontSize="11.5"
+                fontSize={seaLabelFontSize}
                 letterSpacing="5"
                 className="font-serif"
                 opacity="0.78"
@@ -1644,7 +1695,7 @@ export default function WatercolorMap({
                     x="0"
                     y="-35"
                     textAnchor="middle"
-                    fontSize="10.5"
+                    fontSize={compassNorthFontSize}
                     fontWeight="700"
                     fill="#E6C687"
                     className="font-serif"
@@ -1655,7 +1706,7 @@ export default function WatercolorMap({
                     x="0"
                     y="43"
                     textAnchor="middle"
-                    fontSize="8.5"
+                    fontSize={compassSouthFontSize}
                     fill="#B8AECB"
                     className="font-serif"
                   >
@@ -1709,7 +1760,7 @@ export default function WatercolorMap({
                     x="0"
                     y="-34"
                     textAnchor="middle"
-                    fontSize="10"
+                    fontSize={compassNorthFontSize}
                     fontWeight="700"
                     fill="#8C6223"
                     className="font-serif"
@@ -1720,7 +1771,7 @@ export default function WatercolorMap({
                     x="0"
                     y="42"
                     textAnchor="middle"
-                    fontSize="8.5"
+                    fontSize={compassSouthFontSize}
                     fill="#8A7459"
                     className="font-serif"
                   >
@@ -2239,7 +2290,7 @@ export default function WatercolorMap({
                   x="412"
                   y="436"
                   fill={isCastle ? '#C8C0DC' : '#5A4837'}
-                  fontSize="9.5"
+                  fontSize={mountainLabelFontSize}
                   fontWeight="700"
                   letterSpacing="3.5"
                   className="font-serif"
@@ -2508,11 +2559,15 @@ export default function WatercolorMap({
 
                     {/* Label Tag */}
                     {!compact || normalizedFocus ? (() => {
-                      const plantLabelSize = computeEffectiveSvgFontSize(9.5, fontScale, {
-                        maxSize: 12.2,
+                      const plantLabelSize = computeEffectiveSvgFontSize(10.2, fontScale, {
+                        maxSize: 20,
                       });
                       return (
-                        <g transform={`translate(${labelCfg.dx}, ${labelCfg.dy})`}>
+                        <g
+                          transform={`translate(${labelCfg.dx}, ${labelCfg.dy})`}
+                          data-testid={`map-plant-label-${plant.id}`}
+                          data-label-font-size={plantLabelSize}
+                        >
                           <text
                             textAnchor={labelCfg.anchor}
                             fontSize={plantLabelSize}
@@ -2552,11 +2607,11 @@ export default function WatercolorMap({
           {normalizedFocus && focusedStations.length > 0 ? (
             <g>
               {(() => {
-                const stScale = round2(Math.max(0.22, detailScale * 0.78));
-                const worldFontSize = computeEffectiveSvgFontSize(8.8, fontScale, {
+                const stScale = round2(Math.max(0.28, detailScale * 0.88));
+                const worldFontSize = computeEffectiveSvgFontSize(9.8, fontScale, {
                   detailScale: stScale,
-                  minSize: 2.2,
-                  maxSize: 12.5,
+                  minSize: 2.6,
+                  maxSize: 22,
                 });
                 const labelItems: MapLabelItem[] = focusedStations.map((st) => {
                   const [sx, sy] = st.point;
@@ -3018,7 +3073,7 @@ export default function WatercolorMap({
                     <text
                       x={stamp.x + 10}
                       y={stamp.y + 16.8}
-                      fontSize="10.5"
+                      fontSize={stampCountyFontSize}
                       fontWeight="700"
                       fill={isCastle ? '#F0E8D8' : '#35261A'}
                       className="font-serif"
@@ -3029,7 +3084,7 @@ export default function WatercolorMap({
                       x={stamp.x + stamp.width - 10}
                       y={stamp.y + 16.8}
                       textAnchor="end"
-                      fontSize="10"
+                      fontSize={stampValueFontSize}
                       fontWeight="600"
                       fill={isCastle ? '#E6C687' : '#8A4B1E'}
                       className="font-mono"
@@ -3041,7 +3096,7 @@ export default function WatercolorMap({
                     <text
                       x={wx + 4.5}
                       y={wy + wh - 4.2}
-                      fontSize="7.8"
+                      fontSize={stampSubtitleFontSize}
                       fontWeight="500"
                       fill={isCastle ? '#C8BFD9' : '#5A4938'}
                       stroke={isCastle ? '#100C1A' : '#F6EFE1'}
@@ -3253,17 +3308,22 @@ export default function WatercolorMap({
 
                       {/* Crisp micro badge when user hovers or focuses this county */}
                       {isActive && (!compact || normalizedFocus === spirit.countyName) ? (() => {
-                        const badgeFontSize = computeEffectiveSvgFontSize(7.8, fontScale, {
-                          maxSize: 10.2,
+                        const badgeFontSize = computeEffectiveSvgFontSize(8.8, fontScale, {
+                          maxSize: 18,
                         });
                         const pill = estimateSvgPillMetrics(spirit.status.label, badgeFontSize, {
-                          padX: badgeFontSize * 0.65,
-                          padY: badgeFontSize * 0.34,
-                          minWidth: 56,
-                          minHeight: 13.5,
+                          padX: badgeFontSize * 0.68,
+                          padY: badgeFontSize * 0.36,
+                          minWidth: 60,
+                          minHeight: 15,
                         });
                         return (
-                          <g transform="translate(0, -15)">
+                          <g
+                            transform="translate(0, -15)"
+                            data-testid="map-character-badge"
+                            data-badge-font-size={badgeFontSize}
+                            data-pill-width={pill.width}
+                          >
                             <rect
                               x={round2(-pill.width / 2)}
                               y={round2(-pill.height)}
@@ -3566,17 +3626,22 @@ export default function WatercolorMap({
 
                       {/* Crisp archival cardstock micro badge when user hovers or focuses this county */}
                       {isActive && (!compact || normalizedFocus === spirit.countyName) ? (() => {
-                        const badgeFontSize = computeEffectiveSvgFontSize(7.6, fontScale, {
-                          maxSize: 10,
+                        const badgeFontSize = computeEffectiveSvgFontSize(8.6, fontScale, {
+                          maxSize: 18,
                         });
                         const pill = estimateSvgPillMetrics(ecoLabel, badgeFontSize, {
-                          padX: badgeFontSize * 0.65,
-                          padY: badgeFontSize * 0.34,
-                          minWidth: 68,
-                          minHeight: 14,
+                          padX: badgeFontSize * 0.68,
+                          padY: badgeFontSize * 0.36,
+                          minWidth: 72,
+                          minHeight: 15,
                         });
                         return (
-                          <g transform="translate(0, -15)">
+                          <g
+                            transform="translate(0, -15)"
+                            data-testid="map-character-badge"
+                            data-badge-font-size={badgeFontSize}
+                            data-pill-width={pill.width}
+                          >
                             <rect
                               x={round2(-pill.width / 2)}
                               y={round2(-pill.height)}
@@ -3804,17 +3869,19 @@ export default function WatercolorMap({
           </svg>
         ) : null}
       </div>
+      </div>
 
-      {/* 地圖內可點擊元素雙主題詳情氣泡卡（動態角色／測站點位／火力電廠） */}
+      {/* 地圖內可點擊元素雙主題詳情氣泡卡（動態角色雙頁體感／測站點位／火力電廠） */}
       {interactive && activeDetail && snapshot ? (
         <div
           role="dialog"
           aria-label="地圖點位詳情氣泡卡"
           data-testid={`map-detail-popover-${mapId}`}
           data-detail-kind={activeDetail.kind}
+          data-font-scale={fontScale}
           onClick={(e) => e.stopPropagation()}
-          className={`absolute right-2.5 left-2.5 z-30 max-h-[62%] overflow-y-auto rounded-xl border p-4 text-sm shadow-[0_12px_30px_rgba(20,12,5,0.34)] backdrop-blur-md sm:right-3 sm:left-auto sm:w-[348px] ${
-            normalizedFocus && !hideBottomHud ? 'bottom-[5.25rem] sm:bottom-18' : 'bottom-3'
+          className={`absolute right-2.5 left-2.5 z-30 max-h-[76%] overflow-y-auto rounded-xl border p-3.5 sm:p-4 text-sm shadow-[0_12px_30px_rgba(20,12,5,0.34)] backdrop-blur-md sm:right-3 sm:left-auto sm:w-[min(26rem,calc(100%-1.5rem))] ${
+            normalizedFocus && !hideBottomHud ? 'bottom-[5.5rem] sm:bottom-18' : 'bottom-3'
           } border-[#C6A264] bg-[#FBF6EA]/98 text-[#2C2017] castle:border-[#B89962] castle:bg-[#171226]/98 castle:text-[#F0E8D8] castle:shadow-[0_14px_34px_rgba(0,0,0,0.78)]`}
         >
           {activeDetail.kind === 'character' ? (
@@ -3823,78 +3890,18 @@ export default function WatercolorMap({
               if (!reading) return null;
               const health = buildCitizenHealthSummary(activeDetail.countyName, reading);
               return (
-                <div className="space-y-3 text-left">
-                  <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155]">
-                    <div className="min-w-0">
-                      <div className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-[#8A5A1E] castle:text-[#E5C17B]">
-                        <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>{activeDetail.label}</span>
-                      </div>
-                      <h3 className="mt-0.5 font-serif text-base font-bold text-[#2C2017] castle:text-[#F6E2B3]">
-                        {activeDetail.countyName}・即時空氣體感
-                      </h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDetailState(null);
-                      }}
-                      data-testid="map-detail-popover-close"
-                      aria-label="關閉詳情氣泡卡"
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D]"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 font-mono tabular-nums">
-                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
-                        好空氣分數
-                      </div>
-                      <div className="mt-0.5 text-base font-bold text-[#2C2017] castle:text-[#F6E2B3]">
-                        {health.score} <span className="text-[0.8125rem] font-normal">/ 100 分</span>
-                      </div>
-                    </div>
-                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
-                        健康風險 AQHI
-                      </div>
-                      <div className="mt-0.5 text-base font-bold text-[#2C2017] castle:text-[#F0E8D8]">
-                        {health.aqhi.toFixed(1)}{' '}
-                        <span className="font-sans text-[0.8125rem] font-medium text-[#7A634C] castle:text-[#C5B4D9]">
-                          {health.aqhiBand}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
-                        細懸浮微粒 PM2.5
-                      </div>
-                      <div className="mt-0.5 text-base font-bold text-[#2C2017] castle:text-[#F0E8D8]">
-                        {formatPollutantValue('pm25', reading.pm25)}{' '}
-                        <span className="text-[0.8125rem] font-normal">µg/m³</span>
-                      </div>
-                    </div>
-                    <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
-                        等效吸菸（24h）
-                      </div>
-                      <div className="mt-0.5 text-base font-bold text-[#9A3412] castle:text-[#FF9EAA]">
-                        ≈ {health.cigsPerDay.toFixed(1)}{' '}
-                        <span className="font-sans text-[0.8125rem] font-normal">支/日</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <p className="rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-3 py-2.5 text-[0.9375rem] leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2]">
-                    <strong className="font-bold text-[#2C2017] castle:text-[#F6E2B3]">
-                      {health.plainConclusion}
-                    </strong>
-                    ：{health.plainAction}
-                  </p>
-                </div>
+                <CharacterSensoryPopover
+                  key={activeDetail.countyName}
+                  countyName={activeDetail.countyName}
+                  characterLabel={activeDetail.label}
+                  health={health}
+                  pm25={reading.pm25}
+                  worldTheme={worldTheme}
+                  fontScale={fontScale}
+                  activeActivityKey={activeActivityKey}
+                  onSelectActivity={onSelectActivity}
+                  onClose={() => setDetailState(null)}
+                />
               );
             })()
           ) : activeDetail.kind === 'station' ? (
@@ -3905,19 +3912,25 @@ export default function WatercolorMap({
               const typeMeta = STATION_TYPE_META[activeDetail.stationType];
               if (!stReading) return null;
               return (
-                <div className="space-y-3 text-left">
+                <div className="space-y-3 text-left" data-testid="station-detail-popover">
                   <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155]">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded bg-[#EFE4CF] px-2 py-0.5 text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#2F234A] castle:text-[#E8C984]">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded bg-[#EFE4CF] px-2 py-0.5 font-bold text-[#6E481A] castle:bg-[#2F234A] castle:text-[#E8C984] ${popoverBadgeTextClass}`}
+                        >
                           <Radio className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>{typeMeta.label}</span>
                         </span>
-                        <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        <span
+                          className={`text-[#6D5C4B] castle:text-[#B4A7C9] ${popoverLabelTextClass}`}
+                        >
                           {activeDetail.countyName}
                         </span>
                       </div>
-                      <h3 className="mt-0.5 font-serif text-base font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                      <h3
+                        className={`mt-0.5 font-serif font-bold text-[#2C2017] castle:text-[#F6E2B3] ${popoverTitleTextClass}`}
+                      >
                         {activeDetail.stationName}監測站
                       </h3>
                     </div>
@@ -3935,26 +3948,32 @@ export default function WatercolorMap({
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-2.5 py-2 text-sm castle:border-[#4A3C63] castle:bg-[#221A36]">
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-2.5 py-2 castle:border-[#4A3C63] castle:bg-[#221A36] ${popoverLabelTextClass}`}
+                  >
                     <span className="inline-flex items-center gap-1.5 font-medium text-[#5A4634] castle:text-[#CFC3E2]">
                       <Compass className="h-4 w-4 text-[#3B6253] castle:text-[#5FD9A6]" aria-hidden="true" />
                       <span>測站風向風速</span>
                     </span>
-                    <span className="font-mono font-bold text-[#2C2017] tabular-nums castle:text-[#F6E2B3]">
+                    <span
+                      className={`font-mono font-bold text-[#2C2017] tabular-nums castle:text-[#F6E2B3] ${popoverValueTextClass}`}
+                    >
                       {formatWindCompass(stReading.wd)}・{stReading.ws} m/s
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5 font-mono tabular-nums">
+                  <div className={`grid gap-2 font-mono tabular-nums ${popoverGridColsClass}`}>
                     {POLLUTANT_LIST.map((cfg) => {
                       const val = stReading[cfg.key];
                       const swatch = getPollutantColor(cfg.key, val, palette, worldTheme);
                       return (
                         <div
                           key={cfg.key}
-                          className="flex items-center justify-between gap-1 rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2 py-1.5 castle:border-[#3E3257] castle:bg-[#1E1730]"
+                          className="flex items-center justify-between gap-1.5 rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]"
                         >
-                          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-[#4F3D2D] castle:text-[#D5C9E2]">
+                          <span
+                            className={`inline-flex items-center gap-1.5 font-semibold text-[#4F3D2D] castle:text-[#D5C9E2] ${popoverLabelTextClass}`}
+                          >
                             <span
                               className="h-2.5 w-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: swatch }}
@@ -3962,10 +3981,15 @@ export default function WatercolorMap({
                             />
                             {cfg.shortLabel}
                           </span>
-                          <span className="text-[0.8125rem] font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                          <span
+                            data-testid={`station-metric-${cfg.key}`}
+                            className={`font-bold text-[#2C2017] castle:text-[#F6E2B3] ${popoverValueTextClass}`}
+                          >
                             {formatPollutantValue(cfg.key, val)}
                             {cfg.unit ? (
-                              <span className="ml-0.5 text-[0.75rem] font-normal text-[#7A6855] castle:text-[#A99CBE]">
+                              <span
+                                className={`ml-0.5 font-normal text-[#7A6855] castle:text-[#A99CBE] ${popoverUnitTextClass}`}
+                              >
                                 {cfg.unit}
                               </span>
                             ) : null}
@@ -3988,11 +4012,13 @@ export default function WatercolorMap({
                 : '—';
               const wsText = countyReading ? `${countyReading.ws} m/s` : '';
               return (
-                <div className="space-y-3 text-left">
+                <div className="space-y-3 text-left" data-testid="plant-detail-popover">
                   <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155]">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded bg-[#EFE4CF] px-2 py-0.5 text-[0.8125rem] font-bold text-[#8A3B17] castle:bg-[#3A2034] castle:text-[#FF9EAA]">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded bg-[#EFE4CF] px-2 py-0.5 font-bold text-[#8A3B17] castle:bg-[#3A2034] castle:text-[#FF9EAA] ${popoverBadgeTextClass}`}
+                        >
                           <Factory className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>
                             {activeDetail.fuel === '燃煤'
@@ -4002,11 +4028,15 @@ export default function WatercolorMap({
                                 : '燃氣複循環機組'}
                           </span>
                         </span>
-                        <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        <span
+                          className={`text-[#6D5C4B] castle:text-[#B4A7C9] ${popoverLabelTextClass}`}
+                        >
                           {activeDetail.countyName}
                         </span>
                       </div>
-                      <h3 className="mt-0.5 font-serif text-base font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                      <h3
+                        className={`mt-0.5 font-serif font-bold text-[#2C2017] castle:text-[#F6E2B3] ${popoverTitleTextClass}`}
+                      >
                         {activeDetail.plantName}
                       </h3>
                     </div>
@@ -4024,27 +4054,37 @@ export default function WatercolorMap({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 font-mono tabular-nums">
+                  <div className={`grid gap-2 font-mono tabular-nums ${popoverGridColsClass}`}>
                     <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                      <div
+                        className={`font-sans text-[#6D5C4B] castle:text-[#B4A7C9] ${popoverLabelTextClass}`}
+                      >
                         總裝置容量
                       </div>
-                      <div className="mt-0.5 text-base font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+                      <div
+                        className={`mt-0.5 font-bold text-[#2C2017] castle:text-[#F6E2B3] ${popoverValueTextClass}`}
+                      >
                         {activeDetail.capacityMW.toLocaleString()}{' '}
-                        <span className="text-[0.8125rem] font-normal">MW</span>
+                        <span className={`font-normal ${popoverUnitTextClass}`}>MW</span>
                       </div>
                     </div>
                     <div className="rounded-lg border border-[#E2D4BC] bg-[#FFFBF2] px-2.5 py-2 castle:border-[#3E3257] castle:bg-[#1E1730]">
-                      <div className="font-sans text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                      <div
+                        className={`font-sans text-[#6D5C4B] castle:text-[#B4A7C9] ${popoverLabelTextClass}`}
+                      >
                         即時運轉負載
                       </div>
-                      <div className="mt-0.5 text-base font-bold text-[#9A3412] castle:text-[#FF9EAA]">
+                      <div
+                        className={`mt-0.5 font-bold text-[#9A3412] castle:text-[#FF9EAA] ${popoverValueTextClass}`}
+                      >
                         {loadPct}%
                       </div>
                     </div>
                   </div>
 
-                  <p className="rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-3 py-2 text-sm leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2]">
+                  <p
+                    className={`rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-3 py-2 leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2] ${popoverLabelTextClass}`}
+                  >
                     目前盛行
                     <strong>
                       {windFrom} {wsText}
@@ -4056,7 +4096,7 @@ export default function WatercolorMap({
                     href="/power"
                     onClick={(e) => e.stopPropagation()}
                     data-testid="map-popover-power-link"
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#B07A33] bg-[#352418] px-3 py-2.5 text-sm font-semibold text-[#FCEAC6] transition-colors hover:bg-[#493221] castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4B3470]"
+                    className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#B07A33] bg-[#352418] px-3 py-2.5 font-semibold text-[#FCEAC6] transition-colors hover:bg-[#493221] castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4B3470] ${popoverLabelTextClass}`}
                   >
                     <span>前往《島嶼電流》檢視電廠發電</span>
                     <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -4073,10 +4113,12 @@ export default function WatercolorMap({
         <div
           data-testid={`map-bottom-hud-${mapId}`}
           onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-2.5 bottom-2.5 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/96 px-3 py-2.5 text-[0.8125rem] text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/96 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)]"
+          className={`absolute inset-x-2.5 bottom-2.5 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/96 px-3 py-2.5 text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/96 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)] ${popoverLabelTextClass}`}
         >
           <div className="min-w-0 flex-1 leading-snug text-left">
-            <strong className="font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3]">
+            <strong
+              className={`font-serif font-bold text-[#2C2017] castle:text-[#F6E2B3] ${popoverValueTextClass}`}
+            >
               {normalizedFocus}
             </strong>
             <span className="mx-1 text-[#A48B68] castle:text-[#6D5B8A]">｜</span>
@@ -4093,7 +4135,7 @@ export default function WatercolorMap({
                 onScrollToDetails();
               }}
               data-testid={`map-hud-details-btn-${mapId}`}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-3 py-1.5 text-[0.8125rem] font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270]"
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-3 py-1.5 font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270] ${popoverBadgeTextClass}`}
             >
               <span>詳細建議</span>
               <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -4103,7 +4145,9 @@ export default function WatercolorMap({
       ) : null}
 
       {!isZoomed && interactive && !compact ? (
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded border border-[#D4C4A8] bg-[#FBF6EA]/94 px-2.5 py-1 text-[0.8125rem] text-[#5B4938] castle:border-[#8C7046] castle:bg-[#161221]/94 castle:text-[#D5CBE4]">
+        <div
+          className={`pointer-events-none absolute bottom-3 left-3 rounded border border-[#D4C4A8] bg-[#FBF6EA]/94 px-2.5 py-1 text-[#5B4938] castle:border-[#8C7046] castle:bg-[#161221]/94 castle:text-[#D5CBE4] ${popoverLabelTextClass}`}
+        >
           {hintText ??
             (isCastle
               ? '點選縣市或離島可放大檢視'

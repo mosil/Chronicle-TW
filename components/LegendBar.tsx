@@ -105,7 +105,7 @@ export default function LegendBar({
           })}
         </div>
         {isCastle ? (
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[11px] text-[#E6DEC8]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[0.8125rem] text-[#E6DEC8]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-[#6EE7B7] shadow-[0_0_6px_rgba(110,231,183,0.75)]" aria-hidden="true" />
               <strong className="font-medium text-[#9AF0CD]">可愛幽靈棲息</strong>
@@ -118,7 +118,7 @@ export default function LegendBar({
             </span>
           </div>
         ) : (
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[11px] text-[#4E3D2E]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[0.8125rem] text-[#4E3D2E]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-[#5E9E6E] shadow-[0_0_5px_rgba(244,191,82,0.7)]" aria-hidden="true" />
               <strong className="font-medium text-[#2E5E42]">紙鶴滑翔</strong>
@@ -131,7 +131,7 @@ export default function LegendBar({
             </span>
           </div>
         )}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[10px] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
           <span>好空氣分數依加拿大 AQHI 多污染物健康模型換算</span>
           <span>資料來源：環境部歷年監測資料・加拿大 AQHI 模型</span>
         </div>
@@ -171,11 +171,11 @@ export default function LegendBar({
                   <div className="truncate text-xs font-medium text-[#2C2825] castle:text-[#F0E8D8]">
                     {band.label}
                   </div>
-                  <div className="truncate font-mono text-[11px] tabular-nums text-[#6E655D] castle:text-[#BDB2CD]">
+                  <div className="truncate font-mono text-[0.8125rem] tabular-nums text-[#6E655D] castle:text-[#BDB2CD]">
                     {band.range}
                   </div>
                   {isCastle && showRpgSubtitles ? (
-                    <div className="truncate text-[10px] font-medium text-[#D8B878]">
+                    <div className="truncate text-[0.8125rem] font-medium text-[#D8B878]">
                       {getRpgLevelSubtitle(band.levelIndex)}
                     </div>
                   ) : null}
@@ -185,7 +185,7 @@ export default function LegendBar({
           })}
         </div>
         {isCastle ? (
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[11px] text-[#E6DEC8]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[0.8125rem] text-[#E6DEC8]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-[#6EE7B7] shadow-[0_0_6px_rgba(110,231,183,0.75)]" aria-hidden="true" />
               <strong className="font-medium text-[#9AF0CD]">可愛幽靈棲息</strong>
@@ -198,7 +198,7 @@ export default function LegendBar({
             </span>
           </div>
         ) : (
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[11px] text-[#4E3D2E]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[0.8125rem] text-[#4E3D2E]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-[#5E9E6E] shadow-[0_0_5px_rgba(244,191,82,0.7)]" aria-hidden="true" />
               <strong className="font-medium text-[#2E5E42]">紙鶴滑翔</strong>
@@ -211,7 +211,7 @@ export default function LegendBar({
             </span>
           </div>
         )}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[10px] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
           <span>等效吸菸支數屬 24 小時群體暴露科普換算，非個人醫療診斷</span>
           <span>資料來源：環境部歷年監測資料・Berkeley Earth 換算係數</span>
         </div>
@@ -250,11 +250,11 @@ export default function LegendBar({
                 <div className="truncate text-xs font-medium text-[#2C2825] castle:text-[#F0E8D8]">
                   {level.shortName}
                 </div>
-                <div className="truncate font-mono text-[11px] tabular-nums text-[#6E655D] castle:text-[#BDB2CD]">
+                <div className="truncate font-mono text-[0.8125rem] tabular-nums text-[#6E655D] castle:text-[#BDB2CD]">
                   {ranges[idx]}
                 </div>
                 {isCastle && showRpgSubtitles ? (
-                  <div className="truncate text-[10px] font-medium text-[#D8B878]">
+                  <div className="truncate text-[0.8125rem] font-medium text-[#D8B878]">
                     {getRpgLevelSubtitle(level.index)}
                   </div>
                 ) : null}
@@ -264,7 +264,7 @@ export default function LegendBar({
         })}
       </div>
       {isCastle ? (
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[11px] text-[#E6DEC8]">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#4D3F68] bg-[#130E20]/80 px-2.5 py-1.5 text-[0.8125rem] text-[#E6DEC8]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#6EE7B7] shadow-[0_0_6px_rgba(110,231,183,0.75)]" aria-hidden="true" />
             <strong className="font-medium text-[#9AF0CD]">可愛幽靈棲息</strong>
@@ -279,7 +279,7 @@ export default function LegendBar({
       ) : (
         <div
           data-testid="legend-papercraft-eco-strip"
-          className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[11px] text-[#4E3D2E]"
+          className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[0.8125rem] text-[#4E3D2E]"
         >
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#5E9E6E] shadow-[0_0_5px_rgba(244,191,82,0.7)]" aria-hidden="true" />
@@ -293,7 +293,7 @@ export default function LegendBar({
           </span>
         </div>
       )}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[10px] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
         <span>色階基準依環境部空氣品質分級標準設定</span>
         <span>資料來源：環境部監測站・台電發電機組</span>
       </div>

@@ -2,9 +2,11 @@ import type { FontScaleId } from './preferences';
 
 export const FONT_SCALE_MULTIPLIERS: Record<FontScaleId, number> = {
   normal: 1,
-  large: 1.125,
-  xlarge: 1.25,
+  large: 1.22,
+  xlarge: 1.45,
 };
+
+export const SVG_FONT_SCALE_MULTIPLIERS = FONT_SCALE_MULTIPLIERS;
 
 export function getFontScaleMultiplier(scale: FontScaleId): number {
   return FONT_SCALE_MULTIPLIERS[scale] ?? 1;
@@ -12,8 +14,9 @@ export function getFontScaleMultiplier(scale: FontScaleId): number {
 
 /**
  * 計算 SVG 內部標籤之有效字級：
- * - 依據使用者的三段字級設定（標準 1.0 / 大字 1.125 / 特大 1.25）同步縮放
- * - 若有提供地圖細節縮放係數（detailScale），亦一併乘入並套用安全上下限，避免極端爆框
+ * - 依據使用者的三段字級設定（標準 1.0 / 大字 1.22 / 特大 1.45）同步放大，
+ *   補償手機窄螢幕 SVG viewBox 縮放後的肉眼縮小效果
+ * - 若有提供地圖細節縮放係數（detailScale），亦一併乘入並套用安全上下限
  */
 export function computeEffectiveSvgFontSize(
   baseSize: number,
