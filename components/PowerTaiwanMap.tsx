@@ -114,31 +114,71 @@ export default function PowerTaiwanMap({
       className="relative w-full overflow-hidden rounded-2xl desk-map-sheet select-none"
       data-testid={`power-map-container-${mapId}`}
     >
-      {badgeText ? (
+      {badgeText || yearLabel ? (
         <div
-          className={`pointer-events-none absolute top-2.5 z-10 rounded-lg border px-2.5 py-1 text-[0.8125rem] font-bold tracking-wide shadow-sm ${
-            badgePosition === 'right' ? 'right-2.5' : 'left-2.5'
+          className={`flex min-h-[2.625rem] flex-wrap items-center gap-2 border-b px-3 py-1.5 ${
+            badgeText && yearLabel
+              ? 'justify-between'
+              : badgePosition === 'right'
+                ? 'justify-end'
+                : 'justify-start'
           } ${
             isCastle
-              ? 'border-[#C9A66B]/65 bg-[#151024]/92 text-[#F5E1B0]'
-              : 'border-[#B89763]/70 bg-[#FAF2E1]/95 text-[#3B2A1A]'
+              ? 'border-[#3E3159] bg-[#140F22]/96'
+              : 'border-[#D9C8AA] bg-[#F4EAD6]/96'
           }`}
         >
-          {badgeText}
-        </div>
-      ) : null}
-
-      {yearLabel ? (
-        <div
-          className={`pointer-events-none absolute top-2.5 z-10 rounded-lg border px-2.5 py-1 font-mono text-[0.8125rem] font-bold shadow-sm ${
-            badgePosition === 'right' ? 'left-2.5' : 'right-2.5'
-          } ${
-            isCastle
-              ? 'border-[#5D4C7A] bg-[#171227]/92 text-[#84E6BD]'
-              : 'border-[#C5B191] bg-[#FDF7EA]/95 text-[#2C5E49]'
-          }`}
-        >
-          {yearLabel}
+          {badgePosition === 'right' ? (
+            <>
+              {yearLabel ? (
+                <div
+                  className={`rounded-md border px-2.5 py-0.5 font-mono text-[0.8125rem] font-bold whitespace-nowrap ${
+                    isCastle
+                      ? 'border-[#5D4C7A] bg-[#1D1631] text-[#84E6BD]'
+                      : 'border-[#C5B191] bg-[#FFFBF2] text-[#2C5E49]'
+                  }`}
+                >
+                  {yearLabel}
+                </div>
+              ) : null}
+              {badgeText ? (
+                <div
+                  className={`rounded-md border px-2.5 py-0.5 text-[0.8125rem] font-bold tracking-wide whitespace-nowrap ${
+                    isCastle
+                      ? 'border-[#C9A66B]/65 bg-[#1B142E] text-[#F5E1B0]'
+                      : 'border-[#B89763]/70 bg-[#FFFBF2] text-[#3B2A1A]'
+                  }`}
+                >
+                  {badgeText}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {badgeText ? (
+                <div
+                  className={`rounded-md border px-2.5 py-0.5 text-[0.8125rem] font-bold tracking-wide whitespace-nowrap ${
+                    isCastle
+                      ? 'border-[#C9A66B]/65 bg-[#1B142E] text-[#F5E1B0]'
+                      : 'border-[#B89763]/70 bg-[#FFFBF2] text-[#3B2A1A]'
+                  }`}
+                >
+                  {badgeText}
+                </div>
+              ) : null}
+              {yearLabel ? (
+                <div
+                  className={`rounded-md border px-2.5 py-0.5 font-mono text-[0.8125rem] font-bold whitespace-nowrap ${
+                    isCastle
+                      ? 'border-[#5D4C7A] bg-[#1D1631] text-[#84E6BD]'
+                      : 'border-[#C5B191] bg-[#FFFBF2] text-[#2C5E49]'
+                  }`}
+                >
+                  {yearLabel}
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
 

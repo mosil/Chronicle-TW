@@ -283,6 +283,7 @@ test('fontScale persists in localStorage, cycles cleanly, falls back safely, and
     termView: 'citizen',
     mode: 'single',
     metric: 'pm25',
+    palette: 'watercolor',
     timeA: { date: '2025-12-10', hour: '18' },
     timeB: { date: '2025-12-10', hour: '06' },
     zone: 'all',

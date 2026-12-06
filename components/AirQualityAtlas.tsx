@@ -695,7 +695,8 @@ export default function AirQualityAtlas() {
             onClick={handleCopyShareUrl}
             data-testid="copy-share-url-btn"
             data-last-share-url={lastShareUrl}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-3 py-1.5 text-sm font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984]"
+            aria-label={copiedUrl ? '已複製分享連結' : '複製分享連結'}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 sm:px-3 sm:text-sm castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984]"
           >
             {copiedUrl ? (
               <>
@@ -703,7 +704,8 @@ export default function AirQualityAtlas() {
                   className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6]"
                   aria-hidden="true"
                 />
-                <span>已複製分享連結</span>
+                <span className="hidden sm:inline">已複製分享連結</span>
+                <span className="sm:hidden">已複製</span>
               </>
             ) : (
               <>
@@ -711,7 +713,8 @@ export default function AirQualityAtlas() {
                   className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
                   aria-hidden="true"
                 />
-                <span>複製分享連結</span>
+                <span className="hidden sm:inline">複製分享連結</span>
+                <span className="sm:hidden">分享</span>
               </>
             )}
           </button>

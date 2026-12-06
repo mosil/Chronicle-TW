@@ -308,7 +308,7 @@ export default function ChronicleHeader({
         </nav>
 
         {/* 右側長者友善字級切換鈕 + 雙世界觀切換鈕 + 選配專頁按鈕（清爽零擁擠、無垂直捲軸） */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-2 shrink-0">
+        <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-2 sm:shrink-0">
           {/* 字級切換：桌機顯示三段（標準 / 大字 / 特大），行動裝置顯示精巧循環鈕 */}
           <div
             data-testid="font-scale-switcher"
@@ -338,8 +338,12 @@ export default function ChronicleHeader({
                     data-testid={`font-scale-btn-${opt.id}`}
                     className={`rounded-md border px-2 py-1 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       isSelected
-                        ? 'border-transparent bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#24160B] shadow-xs castle:border-[#C9A66B]/80 castle:from-[#3A2857] castle:to-[#3A2857] castle:text-[#F6E2B3]'
-                        : 'border-transparent text-[#D9C7AE] hover:text-[#FFFDF8] castle:text-[#C7B9DD] castle:hover:text-[#FFF7E6]'
+                        ? isCastle
+                          ? 'border-[#C9A66B]/80 bg-[#3A2857] text-[#F6E2B3] shadow-xs'
+                          : 'border-transparent bg-[#D9A74E] bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#24160B] shadow-xs'
+                        : isCastle
+                          ? 'border-transparent text-[#C7B9DD] hover:text-[#FFF7E6]'
+                          : 'border-transparent text-[#D9C7AE] hover:text-[#FFFDF8]'
                     }`}
                   >
                     {opt.label}

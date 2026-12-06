@@ -700,43 +700,56 @@ export default function WatercolorMap({
     transition: 'none',
     phase: 'settled',
   }));
-  const prevTargetRef = useRef<MapViewBox>(targetViewBox);
+  const targetViewBoxRef = useRef<MapViewBox>(targetViewBox);
+  useEffect(() => {
+    targetViewBoxRef.current = targetViewBox;
+  });
+
+  const committedViewBoxRef = useRef<MapViewBox>(targetViewBox);
   const pendingSettleBoxRef = useRef<MapViewBox | null>(null);
   const settleTimerRef = useRef<number | null>(null);
 
   const targetViewBoxStr = formatViewBox(targetViewBox);
 
   useEffect(() => {
-    const prevTarget = prevTargetRef.current;
-    if (areViewBoxesEqual(prevTarget, targetViewBox)) return;
-
-    prevTargetRef.current = targetViewBox;
+    const nextTarget = targetViewBoxRef.current;
+    const currentFrom = pendingSettleBoxRef.current ?? committedViewBoxRef.current;
+    if (areViewBoxesEqual(currentFrom, nextTarget)) {
+      return;
+    }
 
     if (settleTimerRef.current !== null) {
       window.clearTimeout(settleTimerRef.current);
       settleTimerRef.current = null;
     }
 
-    if (reducedMotion) {
+    const commitSettled = (box: MapViewBox) => {
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
       pendingSettleBoxRef.current = null;
-      const raf = window.requestAnimationFrame(() => {
-        setZoomState({
-          committedViewBox: targetViewBox,
-          transform: 'none',
-          transition: 'none',
-          phase: 'settled',
-        });
+      committedViewBoxRef.current = box;
+      setZoomState({
+        committedViewBox: box,
+        transform: 'none',
+        transition: 'none',
+        phase: 'settled',
       });
+    };
+
+    if (reducedMotion) {
+      const raf = window.requestAnimationFrame(() => commitSettled(nextTarget));
       return () => window.cancelAnimationFrame(raf);
     }
 
-    const fromTx = computeSpotlightCssTransform(prevTarget, MAP_WIDTH, MAP_HEIGHT).cssTransform;
-    const toTx = computeSpotlightCssTransform(targetViewBox, MAP_WIDTH, MAP_HEIGHT).cssTransform;
-    pendingSettleBoxRef.current = targetViewBox;
+    const fromTx = computeSpotlightCssTransform(currentFrom, MAP_WIDTH, MAP_HEIGHT).cssTransform;
+    const toTx = computeSpotlightCssTransform(nextTarget, MAP_WIDTH, MAP_HEIGHT).cssTransform;
+    pendingSettleBoxRef.current = nextTarget;
 
+    // 步驟 1（FLIP 對齊）：先將底圖切回全臺 viewBox 並以 GPU 矩陣對齊目前畫面，確保放大、退回全臺與跨縣市切換零跳動
     let raf2 = 0;
     const raf1 = window.requestAnimationFrame(() => {
-      // 步驟 1（FLIP 對齊）：先將底圖切回全臺 viewBox 並立即以 GPU 矩陣對齊目前畫面，確保退回全臺與跨縣市切換零跳動、零裁切
       setZoomState({
         committedViewBox: FULL_VIEWBOX,
         transform: fromTx,
@@ -754,21 +767,23 @@ export default function WatercolorMap({
         });
 
         // 步驟 3（保底靜止結算）：若瀏覽器未觸發 transitionend，於 460ms 後安全寫入真實 viewBox 並解除 GPU 點陣圖層
+        if (settleTimerRef.current !== null) {
+          window.clearTimeout(settleTimerRef.current);
+        }
         settleTimerRef.current = window.setTimeout(() => {
-          settleTimerRef.current = null;
           if (pendingSettleBoxRef.current) {
-            const settledBox = pendingSettleBoxRef.current;
-            pendingSettleBoxRef.current = null;
-            setZoomState({
-              committedViewBox: settledBox,
-              transform: 'none',
-              transition: 'none',
-              phase: 'settled',
-            });
+            commitSettled(pendingSettleBoxRef.current);
           }
         }, 460);
       });
     });
+
+    // 全程防卡死保底：即便 rAF 在背景分頁被節流，最遲 650ms 內也保證安全結算為銳利原生向量
+    settleTimerRef.current = window.setTimeout(() => {
+      if (pendingSettleBoxRef.current) {
+        commitSettled(pendingSettleBoxRef.current);
+      }
+    }, 650);
 
     return () => {
       window.cancelAnimationFrame(raf1);
@@ -777,8 +792,10 @@ export default function WatercolorMap({
         window.clearTimeout(settleTimerRef.current);
         settleTimerRef.current = null;
       }
+      // 若 StrictMode 或快速切換導致 effect 中斷，保留真實起點供下次啟動，絕不遺失目標結算
+      pendingSettleBoxRef.current = null;
     };
-  }, [targetViewBox, targetViewBoxStr, reducedMotion]);
+  }, [targetViewBoxStr, reducedMotion]);
 
   const handleStageTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget || e.propertyName !== 'transform') return;
@@ -789,6 +806,7 @@ export default function WatercolorMap({
     }
     const settledBox = pendingSettleBoxRef.current;
     pendingSettleBoxRef.current = null;
+    committedViewBoxRef.current = settledBox;
     setZoomState({
       committedViewBox: settledBox,
       transform: 'none',
