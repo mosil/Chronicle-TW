@@ -75,6 +75,11 @@ export interface MayorTermMeta {
 }
 
 export interface DataIndexFile {
+  schemaVersion?: number;
+  hotWindowDays?: number;
+  availableYears?: number[];
+  fetchedAt?: string | null;
+  sourceUpdatedAt?: string | null;
   dataMode?: 'seed' | 'live';
   lastUpdated: string;
   availableDates: Record<string, string[]>;

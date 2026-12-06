@@ -1,0 +1,242 @@
+name: Data Freshness Monitor（空品與電力新鮮度巡檢）
+
+on:
+  schedule:
+    # 每 4 小時的第 30 分鐘執行（錯開整點與 Workers 排程寫入尖峰）
+    - cron: '30 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      simulate_stale:
+        description: '模擬過期演練（驗證自動開單與歸因，正式巡檢請維持 false）'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: freshness-monitor
+  cancel-in-progress: false
+
+jobs:
+  freshness-check:
+    name: 檢查空品與電力公開資料新鮮度
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 簽出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 執行資料新鮮度巡檢（產出 JSON 報告）
+        id: check
+        run: |
+          ARGS="--output /tmp/freshness-report.json --no-fail-exit"
+          if [ "${{ inputs.simulate_stale }}" = "true" ]; then
+            ARGS="$ARGS --simulate-stale"
+          fi
+          npx --yes tsx scripts/check-freshness.ts $ARGS
+
+      - name: 同步 GitHub Issues 零洗版狀態機（分源追蹤 air / power）
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const report = JSON.parse(fs.readFileSync('/tmp/freshness-report.json', 'utf8'));
+            const { owner, repo } = context.repo;
+
+            // 1. 確保告警與分源標籤存在
+            const requiredLabels = [
+              { name: 'ops:freshness', color: 'D93F0B', description: '公開資料新鮮度自動巡檢告警' },
+              { name: 'source:air', color: '0E8A16', description: 'VOL. 01《島嶼氣息》環境部空品管線' },
+              { name: 'source:power', color: '1D76DB', description: 'VOL. 02《島嶼電流》台電即時電力管線' },
+            ];
+            for (const lbl of requiredLabels) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name: lbl.name });
+              } catch (err) {
+                if (err.status === 404) {
+                  await github.rest.issues.createLabel({
+                    owner,
+                    repo,
+                    name: lbl.name,
+                    color: lbl.color,
+                    description: lbl.description,
+                  });
+                } else {
+                  throw err;
+                }
+              }
+            }
+
+            const MILESTONES = [12, 24, 48];
+            const formatCause = (cause) => {
+              switch (cause) {
+                case 'official_source':
+                  return '官方來源端暫時延遲（Workers 排程正常）';
+                case 'worker_pipeline':
+                  return '排程管線未如期更新（Cloudflare Workers 疑似異常）';
+                case 'network_fallback':
+                  return '目前降級為內建離線示範資料基準';
+                case 'http_error':
+                  return '端點連線或 HTTP 狀態異常';
+                case 'invalid_json':
+                  return '端點回傳 JSON 格式異常';
+                default:
+                  return '正常';
+              }
+            };
+
+            // 2. 分別處理 air 與 power 兩條獨立管線
+            for (const sourceKey of ['air', 'power']) {
+              const src = report.sources[sourceKey];
+              const sourceLabel = `source:${sourceKey}`;
+              const { data: openIssues } = await github.rest.issues.listForRepo({
+                owner,
+                repo,
+                state: 'open',
+                labels: `ops:freshness,${sourceLabel}`,
+                sort: 'created',
+                direction: 'asc',
+                per_page: 5,
+              });
+              const existing = openIssues[0] ?? null;
+
+              if (src.ok) {
+                if (!existing) {
+                  core.info(`[${sourceKey}] 健康且無開啟中告警，略過。`);
+                  continue;
+                }
+                const outageHours = Math.max(
+                  0,
+                  (Date.parse(report.checkedAt) - Date.parse(existing.created_at)) / 3600000
+                );
+                const durationLabel =
+                  outageHours < 1
+                    ? `${Math.max(1, Math.round(outageHours * 60))} 分鐘`
+                    : `${outageHours.toFixed(1)} 小時`;
+                const recoveryBody = [
+                  '### 自動巡檢確認已恢復正常，系統自動結案',
+                  '',
+                  `- **恢復確認時間（臺北）**：${report.checkedAtTaipei}`,
+                  `- **本次異常總持續時間**：約 ${durationLabel}`,
+                  `- **最新 \`fetchedAt\`**：\`${src.fetchedAt ?? '無'}\``,
+                  `- **最新 \`sourceUpdatedAt\`**：\`${src.sourceUpdatedAt ?? '無'}\``,
+                  `- **距今延遲**：${src.ageMinutes !== null ? `${src.ageMinutes} 分鐘` : '0 分鐘'}`,
+                ].join('\n');
+
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  body: recoveryBody,
+                });
+                await github.rest.issues.update({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  state: 'closed',
+                });
+                core.info(`[${sourceKey}] 已自動結案 Issue #${existing.number}。`);
+                continue;
+              }
+
+              if (!existing) {
+                const prefix = report.simulateStale ? '[演練] ' : '';
+                const name = sourceKey === 'air' ? '環境部空品管線' : '台電即時電力管線';
+                const title = `${prefix}[資料新鮮度告警] ${name}：${src.summary}`;
+                const actionsList = (src.suggestedActions || [])
+                  .map((step, idx) => `${idx + 1}. ${step}`)
+                  .join('\n');
+                const body = [
+                  `## 自動巡檢偵測到資料新鮮度異常${report.simulateStale ? '（手動模擬演練）' : ''}`,
+                  '',
+                  `- **受影響管線**：${src.label}`,
+                  `- **巡檢時間（臺北）**：${report.checkedAtTaipei}`,
+                  `- **摘要結論**：${src.summary}`,
+                  `- **詳細說明**：${src.detail}`,
+                  '',
+                  '### 診斷欄位明細',
+                  '',
+                  '| 檢核項目 | 數值 |',
+                  '| :--- | :--- |',
+                  `| 端點網址 | ${src.url} |`,
+                  `| HTTP 狀態 | ${src.httpStatus ?? '無回應'} |`,
+                  `| 判定狀態 (\`status\`) | \`${src.status}\` |`,
+                  `| 責任歸因 (\`cause\`) | ${formatCause(src.cause)} (\`${src.cause}\`) |`,
+                  `| 排程最新抓取時間 (\`fetchedAt\`) | \`${src.fetchedAt ?? '無'}\` |`,
+                  `| 官方來源發布時間 (\`sourceUpdatedAt\`) | \`${src.sourceUpdatedAt ?? '無'}\` |`,
+                  `| 舊版相容欄位 (\`lastUpdated\` / \`updatedAt\`) | \`${src.legacyUpdatedAt ?? '無'}\` |`,
+                  `| 資料距今延遲 (\`ageMinutes\`) | ${src.ageMinutes !== null ? `${src.ageMinutes} 分鐘（SLA：${report.slaMinutes} 分鐘）` : '無法計算'} |`,
+                  src.errorMessage ? `| 錯誤訊息 | \`${src.errorMessage}\` |` : null,
+                  '',
+                  '### 建議排查步驟（Cloudflare Observability）',
+                  '',
+                  actionsList,
+                  '',
+                  '> 此單由 `.github/workflows/freshness-monitor.yml` 每 4 小時自動維護；異常期間採零洗版策略（僅於跨過 12h／24h／48h 門檻時補發進度留言），待管線恢復新鮮後將自動留言並結案。',
+                ]
+                  .filter(Boolean)
+                  .join('\n');
+
+                const created = await github.rest.issues.create({
+                  owner,
+                  repo,
+                  title,
+                  body,
+                  labels: ['ops:freshness', sourceLabel],
+                });
+                core.warning(`[${sourceKey}] 已建立告警 Issue #${created.data.number}。`);
+                continue;
+              }
+
+              // 已有開啟中 Issue：檢查 12h / 24h / 48h 門檻且避免重複留言
+              const elapsedHours = Math.max(
+                0,
+                (Date.parse(report.checkedAt) - Date.parse(existing.created_at)) / 3600000
+              );
+              const { data: comments } = await github.rest.issues.listComments({
+                owner,
+                repo,
+                issue_number: existing.number,
+                per_page: 50,
+              });
+              let pendingMilestone = null;
+              for (const h of MILESTONES) {
+                const marker = `<!-- milestone:${h}h -->`;
+                const alreadyPosted = comments.some((c) => (c.body || '').includes(marker));
+                if (elapsedHours >= h && !alreadyPosted) {
+                  pendingMilestone = h;
+                }
+              }
+
+              if (pendingMilestone !== null) {
+                const milestoneBody = [
+                  `<!-- milestone:${pendingMilestone}h -->`,
+                  `### 持續異常提醒（已持續超過 ${pendingMilestone} 小時）`,
+                  '',
+                  `- **巡檢時間（臺北）**：${report.checkedAtTaipei}`,
+                  `- **目前狀態**：\`${src.status}\`（歸因：${formatCause(src.cause)}）`,
+                  `- **最新 \`fetchedAt\`**：\`${src.fetchedAt ?? '無'}\``,
+                  `- **最新 \`sourceUpdatedAt\`**：\`${src.sourceUpdatedAt ?? '無'}\``,
+                  `- **距今延遲**：${src.ageMinutes !== null ? `${src.ageMinutes} 分鐘` : '無法計算'}`,
+                ].join('\n');
+
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  body: milestoneBody,
+                });
+                core.info(`[${sourceKey}] Issue #${existing.number} 已補發 ${pendingMilestone}h 進度留言。`);
+              } else {
+                core.info(`[${sourceKey}] Issue #${existing.number} 持續追蹤中，未達新門檻故不洗版。`);
+              }
+            }

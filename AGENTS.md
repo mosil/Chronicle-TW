@@ -63,6 +63,7 @@
 | 新增路由、專冊、縣市頁或檢查 Metadata／JSON-LD／Canonical | `docs/spec/seo.md` |
 | 長者友善大字級系統、ADHD／閱讀障礙精簡文案與無障礙檢核 | `docs/spec/accessibility.md` |
 | 查閱 JSON 資料格式（含 Step 6 電廠減煤與 Step 7 電力資料）與健康換算公式 | `docs/spec/data-schema.md` |
+| 維運熱／冷索引分層、雙時間戳記新鮮度監控與自動巡檢排程 | `docs/spec/data-freshness-and-tiering.md` |
 | 維護預設主題 A（復古木桌立體書紙雕） | `docs/spec/themes/01-papercraft.md` |
 | 維護主題 B（惡靈風・暗黑古堡古墓） | `docs/spec/themes/02-castlevania.md` |
 | 檢視已完成之 Step 1 / Step 2 / Step 2.5 規格 | `docs/spec/steps/step-1-core-map.md`、`step-2-terms-detective.md`、`step-2.5-home-ux.md` |

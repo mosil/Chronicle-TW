@@ -47,6 +47,14 @@ import {
   type MiniatureLandmark,
   type ProjectedCounty,
 } from '@/lib/map-geometry';
+import {
+  computeEffectiveSvgFontSize,
+  estimateSvgPillMetrics,
+  layoutMapLabels,
+  type MapLabelItem,
+  type PlacedMapLabel,
+} from '@/lib/map-label-layout';
+import { useFontScale } from '@/hooks/useFontScale';
 import type {
   AirQualityZoneId,
   HourSnapshot,
@@ -652,6 +660,7 @@ export default function WatercolorMap({
   worldTheme = 'papercraft',
 }: WatercolorMapProps) {
   const isCastle = worldTheme === 'castlevania';
+  const { fontScale } = useFontScale();
   const geometry = useMemo(() => getTaiwanMapGeometry(), []);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const isLightweightMobile = useMediaQuery('(max-width: 768px), (pointer: coarse)');
@@ -1129,6 +1138,10 @@ export default function WatercolorMap({
     ];
   }, [normalizedFocus, snapshot, geometry.countyByName]);
 
+  const showTopHeaderBar = Boolean(
+    (interactive && normalizedFocus && !hideResetButton) || labelOverlay
+  );
+
   return (
     <div
       className="relative w-full overflow-hidden rounded-xl border border-[#D8C9AE] bg-[#F7F0E2] castle:border-[#8F7448] castle:bg-[#1B1626] desk-map-sheet"
@@ -1139,9 +1152,17 @@ export default function WatercolorMap({
       data-zoom-phase={activeZoomPhase}
       data-gpu-scale={spotlightTransform.scale}
       data-mobile-lightweight={isLightweightMobile ? 'true' : 'false'}
+      data-font-scale={fontScale}
     >
-      {(interactive && normalizedFocus && !hideResetButton) || labelOverlay ? (
-        <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-20 flex flex-wrap items-start justify-between gap-1.5 sm:inset-x-3 sm:top-3">
+      {showTopHeaderBar ? (
+        <div
+          data-testid={`map-top-bar-${mapId}`}
+          className={`flex min-h-[2.75rem] flex-wrap items-center justify-between gap-2 border-b px-3 py-2 ${
+            isCastle
+              ? 'border-[#3E3159] bg-[#140F22]/96'
+              : 'border-[#D9C8AA] bg-[#F4EAD6]/96'
+          }`}
+        >
           {interactive && normalizedFocus && !hideResetButton ? (
             <button
               type="button"
@@ -1151,20 +1172,18 @@ export default function WatercolorMap({
                 onResetFocus?.();
               }}
               data-testid={`map-reset-zoom-btn-${mapId}`}
-              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2.5 py-1.5 text-sm font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042]"
+              className="inline-flex min-h-[2.25rem] max-w-full items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA] px-2.5 py-1 text-sm font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B] castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F] castle:hover:bg-[#2A2042]"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>返回全臺總覽</span>
+              <span className="whitespace-nowrap">返回全臺總覽</span>
               <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984]">
                 {normalizedFocus}
               </span>
             </button>
-          ) : (
-            <span aria-hidden="true" />
-          )}
+          ) : null}
 
           {labelOverlay ? (
-            <div className="ml-auto rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/96 px-2.5 py-1 text-[0.8125rem] font-mono font-semibold text-[#3B2B1E] shadow-[0_2px_0_#CBB99B,0_4px_10px_rgba(24,14,6,0.22)] sm:text-sm castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)]">
+            <div className="ml-auto max-w-full rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2.5 py-1 text-[0.8125rem] font-mono font-semibold leading-snug text-[#3B2B1E] shadow-[0_1px_0_#D8C9AE] sm:text-sm castle:border-[#9A7C4C] castle:bg-[#1B142E] castle:text-[#F0E2C4] castle:shadow-[0_1px_0_#09070F]">
               {labelOverlay}
             </div>
           ) : null}
@@ -2488,36 +2507,41 @@ export default function WatercolorMap({
                     )}
 
                     {/* Label Tag */}
-                    {!compact || normalizedFocus ? (
-                      <g transform={`translate(${labelCfg.dx}, ${labelCfg.dy})`}>
-                        <text
-                          textAnchor={labelCfg.anchor}
-                          fontSize="9.5"
-                          fontWeight="600"
-                          fill={isCastle ? '#F0E8D8' : '#35261A'}
-                          stroke={isCastle ? '#120E1B' : '#F9F3E6'}
-                          strokeWidth="3.2"
-                          paintOrder="stroke"
-                          className="font-sans"
-                        >
-                          {plant.shortName}{' '}
-                          <tspan
-                            className="font-mono"
-                            fill={
-                              isCastle
-                                ? isHighLoad
-                                  ? '#FF8095'
-                                  : '#E6C687'
-                                : isHighLoad
-                                  ? '#B44318'
-                                  : '#7C5427'
-                            }
+                    {!compact || normalizedFocus ? (() => {
+                      const plantLabelSize = computeEffectiveSvgFontSize(9.5, fontScale, {
+                        maxSize: 12.2,
+                      });
+                      return (
+                        <g transform={`translate(${labelCfg.dx}, ${labelCfg.dy})`}>
+                          <text
+                            textAnchor={labelCfg.anchor}
+                            fontSize={plantLabelSize}
+                            fontWeight="600"
+                            fill={isCastle ? '#F0E8D8' : '#35261A'}
+                            stroke={isCastle ? '#120E1B' : '#F9F3E6'}
+                            strokeWidth={round2(plantLabelSize * 0.34)}
+                            paintOrder="stroke"
+                            className="font-sans"
                           >
-                            {loadPct}%
-                          </tspan>
-                        </text>
-                      </g>
-                    ) : null}
+                            {plant.shortName}{' '}
+                            <tspan
+                              className="font-mono"
+                              fill={
+                                isCastle
+                                  ? isHighLoad
+                                    ? '#FF8095'
+                                    : '#E6C687'
+                                  : isHighLoad
+                                    ? '#B44318'
+                                    : '#7C5427'
+                              }
+                            >
+                              {loadPct}%
+                            </tspan>
+                          </text>
+                        </g>
+                      );
+                    })() : null}
                   </g>
                 );
               })}
@@ -2528,41 +2552,67 @@ export default function WatercolorMap({
           {normalizedFocus && focusedStations.length > 0 ? (
             <g>
               {(() => {
-                const stScale = round2(Math.max(0.2, detailScale * 0.78));
-                // 輕量垂直防重疊錯位（避免臺北等密集都會區測站標籤互相覆蓋）
-                const placedLabels: { x: number; y: number }[] = [];
-                const minDy = 11 * stScale;
-                const minDx = 34 * stScale;
+                const stScale = round2(Math.max(0.22, detailScale * 0.78));
+                const worldFontSize = computeEffectiveSvgFontSize(8.8, fontScale, {
+                  detailScale: stScale,
+                  minSize: 2.2,
+                  maxSize: 12.5,
+                });
+                const labelItems: MapLabelItem[] = focusedStations.map((st) => {
+                  const [sx, sy] = st.point;
+                  const reading = snapshot?.stations[st.name];
+                  const val = reading ? reading[metric] : undefined;
+                  const formatted = formatPollutantValue(metric, val);
+                  const numericVal = typeof val === 'number' && Number.isFinite(val) ? val : 0;
+                  const typeBonus = st.type === 'general' ? 0.5 : st.type === 'industrial' ? 0.35 : 0.1;
+                  return {
+                    id: st.id,
+                    anchorX: sx,
+                    anchorY: sy,
+                    text: `${st.name} ${formatted}`,
+                    fontSize: worldFontSize,
+                    priority: numericVal + typeBonus,
+                    padX: worldFontSize * 0.45,
+                    padY: worldFontSize * 0.24,
+                    preferredDirection: 'right',
+                  };
+                });
+
+                const placedList = layoutMapLabels(labelItems, {
+                  anchorGap: Math.max(2.4, 6.2 * stScale),
+                  collisionPadding: Math.max(1.2, 2.2 * stScale),
+                  bounds: {
+                    minX: targetViewBox.x + 3,
+                    maxX: targetViewBox.x + targetViewBox.width - 3,
+                    minY: targetViewBox.y + 3,
+                    maxY: targetViewBox.y + targetViewBox.height - 3,
+                  },
+                  allowCompactFallback: true,
+                });
+                const placedById = new Map<string, PlacedMapLabel>(
+                  placedList.map((item) => [item.id, item])
+                );
+
                 return focusedStations.map((st) => {
                   const [sx, sy] = st.point;
-                  let labelYOffset = 3.2;
-                  let labelAnchor: 'start' | 'end' = 'start';
-                  let labelXOffset = 8.5;
-                  for (const prev of placedLabels) {
-                    if (Math.abs(sx - prev.x) < minDx && Math.abs(sy - prev.y) < minDy) {
-                      labelAnchor = 'end';
-                      labelXOffset = -8.5;
-                      labelYOffset = sy >= prev.y ? 6.5 : -2.5;
-                      break;
-                    }
-                  }
-                  placedLabels.push({ x: sx, y: sy + labelYOffset * stScale });
-
                   const reading = snapshot?.stations[st.name];
                   const val = reading ? reading[metric] : undefined;
                   const stColor = getPollutantColor(metric, val, palette, worldTheme);
                   const meta = STATION_TYPE_META[st.type];
                   const formatted = formatPollutantValue(metric, val);
+                  const placed = placedById.get(st.id);
+                  const isCompact = placed?.compact ?? false;
 
                   return (
                     <g
                       key={st.id}
                       data-testid={`map-station-pin-${st.id}`}
                       data-station-name={st.name}
-                      transform={`translate(${sx}, ${sy}) scale(${stScale})`}
+                      data-label-compact={isCompact ? 'true' : 'false'}
+                      data-label-font-size={worldFontSize}
                       role={interactive ? 'button' : undefined}
                       tabIndex={interactive ? 0 : undefined}
-                      aria-label={`${st.name}測站（${meta.label}），點擊檢視 7 項污染物與風速風向`}
+                      aria-label={`${st.name}測站（${meta.label}），目前數值 ${formatted}，點擊檢視 7 項污染物與風速風向`}
                       onClick={
                         interactive
                           ? (e) => {
@@ -2596,68 +2646,102 @@ export default function WatercolorMap({
                       }
                       className={interactive ? 'cursor-pointer outline-none' : 'pointer-events-none'}
                     >
-                      {/* 加大手機觸控熱區 */}
-                      {interactive ? <circle cx="0" cy="0" r="13" fill="transparent" /> : null}
-                      <circle
-                        cx="2"
-                        cy="2.8"
-                        r="5.6"
-                        fill={isCastle ? '#050308' : '#2A1B0E'}
-                        opacity={isCastle ? '0.45' : '0.24'}
-                      />
-                      {meta.shape === 'circle' ? (
+                      <title>{`${st.name}測站（${meta.label}）· ${formatted}`}</title>
+
+                      {/* 若標籤避讓偏移，以細微引線連回真實測站點位 */}
+                      {placed && !placed.compact && placed.displaced ? (
+                        <line
+                          x1={sx}
+                          y1={sy}
+                          x2={placed.textX}
+                          y2={placed.textY}
+                          stroke={isCastle ? '#C9A66B' : '#8A6B46'}
+                          strokeWidth={round2(Math.max(0.45, 0.9 * stScale))}
+                          strokeOpacity="0.6"
+                          pointerEvents="none"
+                        />
+                      ) : null}
+
+                      {/* 測站點位圖騰 */}
+                      <g transform={`translate(${sx}, ${sy}) scale(${stScale})`}>
+                        {/* 加大手機觸控熱區 */}
+                        {interactive ? <circle cx="0" cy="0" r="13" fill="transparent" /> : null}
                         <circle
-                          cx="0"
-                          cy="0"
-                          r="5.2"
-                          fill={stColor}
-                          stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
-                          strokeWidth="1.7"
+                          cx="2"
+                          cy="2.8"
+                          r="5.6"
+                          fill={isCastle ? '#050308' : '#2A1B0E'}
+                          opacity={isCastle ? '0.45' : '0.24'}
                         />
-                      ) : meta.shape === 'triangle' ? (
-                        <polygon
-                          points="0,-6.2 5.8,4.8 -5.8,4.8"
-                          fill={stColor}
-                          stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
-                          strokeWidth="1.5"
-                          strokeLinejoin="round"
-                        />
-                      ) : meta.shape === 'square' ? (
-                        <rect
-                          x="-4.8"
-                          y="-4.8"
-                          width="9.6"
-                          height="9.6"
-                          fill={stColor}
-                          stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
-                          strokeWidth="1.5"
-                        />
-                      ) : (
-                        <polygon
-                          points="0,-6.2 6.2,0 0,6.2 -6.2,0"
-                          fill={stColor}
-                          stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
-                          strokeWidth="1.5"
-                          strokeLinejoin="round"
-                        />
-                      )}
-                      <text
-                        x={labelXOffset}
-                        y={labelYOffset}
-                        textAnchor={labelAnchor}
-                        fontSize="8.4"
-                        fontWeight="600"
-                        fill={isCastle ? '#F0E8D8' : '#2C2017'}
-                        stroke={isCastle ? '#120E1B' : '#FBF6EA'}
-                        strokeWidth="3"
-                        paintOrder="stroke"
-                        className="font-sans"
-                      >
-                        {st.name}{' '}
-                        <tspan className="font-mono" fontWeight="700">
-                          {formatted}
-                        </tspan>
-                      </text>
+                        {meta.shape === 'circle' ? (
+                          <circle
+                            cx="0"
+                            cy="0"
+                            r="5.2"
+                            fill={stColor}
+                            stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
+                            strokeWidth="1.7"
+                          />
+                        ) : meta.shape === 'triangle' ? (
+                          <polygon
+                            points="0,-6.2 5.8,4.8 -5.8,4.8"
+                            fill={stColor}
+                            stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
+                            strokeWidth="1.5"
+                            strokeLinejoin="round"
+                          />
+                        ) : meta.shape === 'square' ? (
+                          <rect
+                            x="-4.8"
+                            y="-4.8"
+                            width="9.6"
+                            height="9.6"
+                            fill={stColor}
+                            stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
+                            strokeWidth="1.5"
+                          />
+                        ) : (
+                          <polygon
+                            points="0,-6.2 6.2,0 0,6.2 -6.2,0"
+                            fill={stColor}
+                            stroke={isCastle ? '#F0E8D8' : '#FFFBF2'}
+                            strokeWidth="1.5"
+                            strokeLinejoin="round"
+                          />
+                        )}
+                      </g>
+
+                      {/* 動態防重疊膠囊標籤（密集區若空間不足則自動切換為 compact 點位，仍保留點擊詳情） */}
+                      {placed && !placed.compact ? (
+                        <g data-testid={`map-station-label-${st.id}`}>
+                          <rect
+                            x={placed.boxX}
+                            y={placed.boxY}
+                            width={placed.width}
+                            height={placed.height}
+                            rx={round2(placed.height * 0.34)}
+                            fill={isCastle ? '#151024' : '#FBF6EA'}
+                            fillOpacity={isCastle ? '0.92' : '0.94'}
+                            stroke={isCastle ? '#9A7C4C' : '#C8B28E'}
+                            strokeWidth={round2(Math.max(0.45, 0.85 * stScale))}
+                          />
+                          <text
+                            x={placed.textX}
+                            y={placed.textY}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={placed.fontSize}
+                            fontWeight="600"
+                            fill={isCastle ? '#F4EBD8' : '#2C2017'}
+                            className="font-sans"
+                          >
+                            {st.name}{' '}
+                            <tspan className="font-mono" fontWeight="700">
+                              {formatted}
+                            </tspan>
+                          </text>
+                        </g>
+                      ) : null}
                     </g>
                   );
                 });
@@ -3168,32 +3252,44 @@ export default function WatercolorMap({
                       </g>
 
                       {/* Crisp micro badge when user hovers or focuses this county */}
-                      {isActive && (!compact || normalizedFocus === spirit.countyName) ? (
-                        <g transform="translate(0, -18.5)">
-                          <rect
-                            x="-30"
-                            y="-9.5"
-                            width="60"
-                            height="13"
-                            rx="4"
-                            fill="#120D1E"
-                            fillOpacity="0.92"
-                            stroke={isCute ? '#6EE7B7' : '#F43F5E'}
-                            strokeWidth="0.75"
-                          />
-                          <text
-                            x="0"
-                            y="-0.5"
-                            textAnchor="middle"
-                            fontSize="7.6"
-                            fontWeight="700"
-                            fill={isCute ? '#A7F3D0' : '#FF9EAA'}
-                            className="font-sans"
-                          >
-                            {spirit.status.label}
-                          </text>
-                        </g>
-                      ) : null}
+                      {isActive && (!compact || normalizedFocus === spirit.countyName) ? (() => {
+                        const badgeFontSize = computeEffectiveSvgFontSize(7.8, fontScale, {
+                          maxSize: 10.2,
+                        });
+                        const pill = estimateSvgPillMetrics(spirit.status.label, badgeFontSize, {
+                          padX: badgeFontSize * 0.65,
+                          padY: badgeFontSize * 0.34,
+                          minWidth: 56,
+                          minHeight: 13.5,
+                        });
+                        return (
+                          <g transform="translate(0, -15)">
+                            <rect
+                              x={round2(-pill.width / 2)}
+                              y={round2(-pill.height)}
+                              width={pill.width}
+                              height={pill.height}
+                              rx={round2(pill.height * 0.3)}
+                              fill="#120D1E"
+                              fillOpacity="0.92"
+                              stroke={isCute ? '#6EE7B7' : '#F43F5E'}
+                              strokeWidth="0.75"
+                            />
+                            <text
+                              x="0"
+                              y={round2(-pill.height / 2 + badgeFontSize * 0.04)}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fontSize={badgeFontSize}
+                              fontWeight="700"
+                              fill={isCute ? '#A7F3D0' : '#FF9EAA'}
+                              className="font-sans"
+                            >
+                              {spirit.status.label}
+                            </text>
+                          </g>
+                        );
+                      })() : null}
                     </g>
                   </g>
                 );
@@ -3469,32 +3565,44 @@ export default function WatercolorMap({
                       )}
 
                       {/* Crisp archival cardstock micro badge when user hovers or focuses this county */}
-                      {isActive && (!compact || normalizedFocus === spirit.countyName) ? (
-                        <g transform="translate(0, -18.5)">
-                          <rect
-                            x="-37"
-                            y="-9.5"
-                            width="74"
-                            height="13.5"
-                            rx="4"
-                            fill="#FBF5E8"
-                            fillOpacity="0.96"
-                            stroke={isClean ? '#5E9E6E' : '#B44318'}
-                            strokeWidth="0.8"
-                          />
-                          <text
-                            x="0"
-                            y="-0.2"
-                            textAnchor="middle"
-                            fontSize="7.4"
-                            fontWeight="700"
-                            fill={isClean ? '#2B5B3F' : '#8F2D18'}
-                            className="font-sans"
-                          >
-                            {ecoLabel}
-                          </text>
-                        </g>
-                      ) : null}
+                      {isActive && (!compact || normalizedFocus === spirit.countyName) ? (() => {
+                        const badgeFontSize = computeEffectiveSvgFontSize(7.6, fontScale, {
+                          maxSize: 10,
+                        });
+                        const pill = estimateSvgPillMetrics(ecoLabel, badgeFontSize, {
+                          padX: badgeFontSize * 0.65,
+                          padY: badgeFontSize * 0.34,
+                          minWidth: 68,
+                          minHeight: 14,
+                        });
+                        return (
+                          <g transform="translate(0, -15)">
+                            <rect
+                              x={round2(-pill.width / 2)}
+                              y={round2(-pill.height)}
+                              width={pill.width}
+                              height={pill.height}
+                              rx={round2(pill.height * 0.3)}
+                              fill="#FBF5E8"
+                              fillOpacity="0.96"
+                              stroke={isClean ? '#5E9E6E' : '#B44318'}
+                              strokeWidth="0.8"
+                            />
+                            <text
+                              x="0"
+                              y={round2(-pill.height / 2 + badgeFontSize * 0.04)}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fontSize={badgeFontSize}
+                              fontWeight="700"
+                              fill={isClean ? '#2B5B3F' : '#8F2D18'}
+                              className="font-sans"
+                            >
+                              {ecoLabel}
+                            </text>
+                          </g>
+                        );
+                      })() : null}
                     </g>
                   </g>
                 );

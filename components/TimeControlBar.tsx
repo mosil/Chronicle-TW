@@ -11,6 +11,9 @@ interface TimeControlBarProps {
   label: string;
   slot: TimeSlot;
   availableDates: Record<string, string[]>;
+  availableYears?: number[];
+  loadingYear?: number | null;
+  onLoadYear?: (year: number) => void;
   onChangeSlot: (next: TimeSlot) => void;
   isPlaying?: boolean;
   onTogglePlay?: () => void;
@@ -22,17 +25,29 @@ export default function TimeControlBar({
   label,
   slot,
   availableDates,
+  availableYears,
+  loadingYear = null,
+  onLoadYear,
   onChangeSlot,
   isPlaying = false,
   onTogglePlay,
   onStep,
   compact = false,
 }: TimeControlBarProps) {
-  const datesMeta = getAvailableDateMeta();
+  const datesMeta = getAvailableDateMeta(availableDates);
   const validHours = availableDates[slot.date] ?? [];
   const validHourSet = new Set(validHours);
   const currentHourIndex = Math.max(0, validHours.indexOf(slot.hour));
   const activeDateMeta = datesMeta.find((d) => d.date === slot.date);
+  const currentYear = Number(slot.date.slice(0, 4));
+  const sortedYears = React.useMemo(() => {
+    const years = new Set<number>(availableYears ?? []);
+    for (const d of datesMeta) {
+      const y = Number(d.date.slice(0, 4));
+      if (Number.isInteger(y)) years.add(y);
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [availableYears, datesMeta]);
 
   const handleDateChange = (nextDate: string) => {
     const nextHours = availableDates[nextDate] ?? [];
@@ -42,6 +57,17 @@ export default function TimeControlBar({
       ? slot.hour
       : nextHours[Math.min(currentHourIndex, nextHours.length - 1)];
     onChangeSlot({ date: nextDate, hour: nextHour });
+  };
+
+  const handleYearSwitch = (targetYear: number) => {
+    onLoadYear?.(targetYear);
+    const sameYearDates = datesMeta.filter((d) => d.date.startsWith(`${targetYear}-`));
+    if (sameYearDates.length > 0) {
+      const latestInYear = sameYearDates[sameYearDates.length - 1];
+      if (latestInYear && latestInYear.date !== slot.date) {
+        handleDateChange(latestInYear.date);
+      }
+    }
   };
 
   if (compact) {
@@ -55,7 +81,7 @@ export default function TimeControlBar({
         className="desk-cardstock min-w-0 max-w-full overflow-hidden rounded-xl px-3 py-2.5"
       >
         {/* 獨立上方標題列：左側卡片名稱 + 右側目前選取時段 */}
-        <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <span className="min-w-0 truncate font-serif text-sm font-bold text-[#332419] castle:text-[#F0E8D8]">
             {label}
           </span>
@@ -64,8 +90,34 @@ export default function TimeControlBar({
           </span>
         </div>
 
-        {/* 第二列：日期與小時下拉選單（嚴格鎖定寬度不衝出卡片，完整顯示 YYYY/MM/DD） */}
-        <div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_88px] items-center gap-1.5">
+        {/* 若有多年份歷史冷索引，提供精簡年份切換按鈕列（純記憶體懶載入，絕不寫入網址列） */}
+        {sortedYears.length > 1 ? (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={`${label} 年份選擇`}>
+            {sortedYears.map((yr) => {
+              const active = yr === currentYear;
+              const isLoadingThis = loadingYear === yr;
+              return (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => handleYearSwitch(yr)}
+                  aria-pressed={active}
+                  data-testid={`time-year-btn-${yr}`}
+                  className={`rounded-md border px-2 py-0.5 font-mono text-[0.8125rem] font-semibold tabular-nums transition-colors ${
+                    active
+                      ? 'border-transparent bg-[#352418] text-[#FCEAC6] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                      : 'border-[#DCCCB1] bg-[#F7EFE0] text-[#5B4837] hover:bg-[#EBDFCA] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#CFC5DF] castle:hover:bg-[#2C2144]'
+                  }`}
+                >
+                  {yr}年{isLoadingThis ? '…' : ''}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* 第二列：日期與小時下拉選單（採 rem 寬度隨長者字級同步縮放，完整顯示 YYYY/MM/DD 與 HH:00） */}
+        <div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-1.5">
           <select
             aria-label={`${label} 選擇日期`}
             title={fullScenarioTooltip}
@@ -141,14 +193,28 @@ export default function TimeControlBar({
       aria-label="有效時間軸與 24 小時播放控制"
       className="desk-cardstock rounded-xl p-4"
     >
-      {/* Top Row: Date selector + Current timestamp + Playback controls */}
+      {/* Top Row: Year & Date selector + Current timestamp + Playback controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-serif text-sm font-bold text-[#2C2825] castle:text-[#F0E8D8] whitespace-nowrap">
             {label}
           </span>
+          {sortedYears.length > 1 ? (
+            <select
+              aria-label="切換觀測年份"
+              value={currentYear}
+              onChange={(e) => handleYearSwitch(Number(e.target.value))}
+              className="rounded-lg border border-[#CEBC9D] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-[0.8125rem] font-semibold text-[#332419] focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8]"
+            >
+              {sortedYears.map((yr) => (
+                <option key={yr} value={yr}>
+                  {yr} 年{loadingYear === yr ? '（載入中…）' : ''}
+                </option>
+              ))}
+            </select>
+          ) : null}
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="有效觀測日期">
-            {datesMeta.map((d) => {
+            {datesMeta.slice(-12).map((d) => {
               const active = d.date === slot.date;
               return (
                 <button
@@ -156,7 +222,7 @@ export default function TimeControlBar({
                   type="button"
                   onClick={() => handleDateChange(d.date)}
                   aria-pressed={active}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`rounded-lg px-2.5 py-1.5 text-[0.8125rem] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#2C2825] text-[#FAF6EE] castle:border castle:border-[#C9A66B]/80 castle:bg-[#372552] castle:text-[#F6E2B3]'
                       : 'border border-[#D4CAB8] bg-[#FAF6EE] text-[#4E463E] hover:bg-[#EFE9DC] castle:border-[#55466E] castle:bg-[#1E172E] castle:text-[#D1C6DF] castle:hover:bg-[#2B2240]'

@@ -28,6 +28,9 @@ import type {
   PowerLiveFile,
 } from './power';
 import { normalizeCountyName } from './air-quality';
+import type { YearlyIndexFile } from './index-tiering';
+
+export type { YearlyIndexFile };
 
 /**
  * 靜態資料基底網址設定：
@@ -103,14 +106,70 @@ async function fetchJsonSafely<T>(
   }
 }
 
+const YEARLY_INDEX_CACHE = new Map<string, YearlyIndexFile | null>();
+const YEARLY_INDEX_INFLIGHT = new Map<string, Promise<YearlyIndexFile | null>>();
+
+export function clearYearlyIndexCache(): void {
+  YEARLY_INDEX_CACHE.clear();
+  YEARLY_INDEX_INFLIGHT.clear();
+}
+
+export async function fetchDataIndexWithStatus(
+  baseUrl: string = DATA_BASE_URL
+): Promise<{ data: DataIndexFile; isFallback: boolean }> {
+  const remote = await fetchJsonSafely<DataIndexFile>('index.json', baseUrl, { noStore: true });
+  if (remote && remote.availableDates && typeof remote.lastUpdated === 'string') {
+    return { data: remote, isFallback: false };
+  }
+  return {
+    data: DATA_INDEX,
+    isFallback: isRemoteDataSourceConfigured(baseUrl),
+  };
+}
+
 export async function fetchDataIndex(
   baseUrl: string = DATA_BASE_URL
 ): Promise<DataIndexFile> {
-  const remote = await fetchJsonSafely<DataIndexFile>('index.json', baseUrl, { noStore: true });
-  if (remote && remote.availableDates && typeof remote.lastUpdated === 'string') {
-    return remote;
+  const { data } = await fetchDataIndexWithStatus(baseUrl);
+  return data;
+}
+
+/**
+ * 按需懶載入指定年度之冷索引（data/index/YYYY.json）：
+ * - 內建記憶體快取與併發請求 Promise 去重（同一年份不會重複發送請求）
+ * - 遇到 404 或網路異常時安全回傳 null，不中斷介面
+ */
+export async function fetchYearlyIndex(
+  year: number,
+  baseUrl: string = DATA_BASE_URL
+): Promise<YearlyIndexFile | null> {
+  if (!Number.isInteger(year) || year < 1970 || year > 2100) return null;
+  const cacheKey = `${baseUrl}::${year}`;
+  if (YEARLY_INDEX_CACHE.has(cacheKey)) {
+    return YEARLY_INDEX_CACHE.get(cacheKey) ?? null;
   }
-  return DATA_INDEX;
+
+  const inflight = YEARLY_INDEX_INFLIGHT.get(cacheKey);
+  if (inflight) return inflight;
+
+  const task = fetchJsonSafely<YearlyIndexFile>(`index/${year}.json`, baseUrl)
+    .then((parsed) => {
+      const valid =
+        parsed &&
+        typeof parsed.year === 'number' &&
+        parsed.availableDates &&
+        typeof parsed.availableDates === 'object'
+          ? parsed
+          : null;
+      YEARLY_INDEX_CACHE.set(cacheKey, valid);
+      return valid;
+    })
+    .finally(() => {
+      YEARLY_INDEX_INFLIGHT.delete(cacheKey);
+    });
+
+  YEARLY_INDEX_INFLIGHT.set(cacheKey, task);
+  return task;
 }
 
 export async function fetchDailyDataset(
@@ -193,16 +252,26 @@ export async function fetchPowerPlantHistory(
   return POWER_PLANT_HISTORY_DATA;
 }
 
-export async function fetchPowerLive(
+export async function fetchPowerLiveWithStatus(
   baseUrl: string = DATA_BASE_URL
-): Promise<PowerLiveFile> {
+): Promise<{ data: PowerLiveFile; isFallback: boolean }> {
   const remote = await fetchJsonSafely<PowerLiveFile>('power/live.json', baseUrl, {
     noStore: true,
   });
   if (remote && Array.isArray(remote.energyMix) && Array.isArray(remote.facilities)) {
-    return remote;
+    return { data: remote, isFallback: false };
   }
-  return POWER_LIVE_DATA;
+  return {
+    data: POWER_LIVE_DATA,
+    isFallback: isRemoteDataSourceConfigured(baseUrl),
+  };
+}
+
+export async function fetchPowerLive(
+  baseUrl: string = DATA_BASE_URL
+): Promise<PowerLiveFile> {
+  const { data } = await fetchPowerLiveWithStatus(baseUrl);
+  return data;
 }
 
 export async function fetchPowerDaily(
@@ -394,21 +463,29 @@ export function getCountyHourlySeries(date: string, countyName: string): CountyH
     .filter((entry): entry is CountyHourlyPoint => Boolean(entry.reading));
 }
 
-export function getAvailableDateMeta(index: DataIndexFile = DATA_INDEX): {
+export function getAvailableDateMeta(
+  source: DataIndexFile | Record<string, string[]> = DATA_INDEX
+): {
   date: string;
   label: string;
   scenarioTitle: string;
   scenarioNote: string;
   hours: string[];
 }[] {
-  return Object.entries(index.availableDates)
+  const availableDates =
+    source && typeof source === 'object' && 'availableDates' in source
+      ? (source as DataIndexFile).availableDates
+      : (source as Record<string, string[]>);
+
+  return Object.entries(availableDates ?? {})
+    .filter(([date, hours]) => DATE_PATTERN.test(date) && Array.isArray(hours) && hours.length > 0)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, hours]) => {
       const daily = DAILY_MAP[date];
       return {
         date,
         label: date.replace(/-/g, '/'),
-        scenarioTitle: daily?.scenarioTitle ?? date,
+        scenarioTitle: daily?.scenarioTitle ?? `${date.replace(/-/g, '/')} 觀測紀錄`,
         scenarioNote: daily?.scenarioNote ?? '',
         hours,
       };

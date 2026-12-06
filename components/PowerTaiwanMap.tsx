@@ -3,6 +3,11 @@
 import React, { useMemo } from 'react';
 import { getTaiwanMapGeometry, MAP_HEIGHT, MAP_WIDTH } from '@/lib/map-geometry';
 import {
+  computeEffectiveSvgFontSize,
+  estimateSvgPillMetrics,
+} from '@/lib/map-label-layout';
+import { useFontScale } from '@/hooks/useFontScale';
+import {
   getCountyRenewableColor,
   getFacilityDynamicState,
   POWER_ENERGY_META,
@@ -72,6 +77,7 @@ export default function PowerTaiwanMap({
   mapAriaLabel = '臺灣電力結構與能源設施立體紙雕地圖',
 }: PowerTaiwanMapProps) {
   const isCastle = worldTheme === 'castlevania';
+  const { fontScale } = useFontScale();
   const geometry = useMemo(() => getTaiwanMapGeometry(), []);
 
   const visibleFacilities = useMemo(() => {
@@ -109,10 +115,21 @@ export default function PowerTaiwanMap({
   const borderInk = isCastle ? '#8F7A9E' : '#8C7559';
   const baseLandFill = isCastle ? '#26203B' : '#EFE5D1';
 
+  const renewableDotFontSize = computeEffectiveSvgFontSize(8.5, fontScale, {
+    maxSize: 11,
+  });
+  const facilityPillFontSize = computeEffectiveSvgFontSize(11, fontScale, {
+    maxSize: 14,
+  });
+  const footerNoteFontSize = computeEffectiveSvgFontSize(11, fontScale, {
+    maxSize: 13.5,
+  });
+
   return (
     <div
       className="relative w-full overflow-hidden rounded-2xl desk-map-sheet select-none"
       data-testid={`power-map-container-${mapId}`}
+      data-font-scale={fontScale}
     >
       {badgeText || yearLabel ? (
         <div
@@ -448,7 +465,7 @@ export default function PowerTaiwanMap({
                     <text
                       y="3"
                       textAnchor="middle"
-                      fontSize="8.5"
+                      fontSize={renewableDotFontSize}
                       fontWeight="700"
                       fontFamily="var(--font-mono)"
                       fill={isCastle ? '#120C1F' : '#23170D'}
@@ -738,30 +755,52 @@ export default function PowerTaiwanMap({
                     </g>
                   ) : null}
 
-                  {/* 選中或滑鼠移入時顯示精簡設施標籤 */}
-                  {isSelected || isHovered ? (
-                    <g transform="translate(0 -18)" pointerEvents="none">
-                      <rect
-                        x="-50"
-                        y="-17"
-                        width="100"
-                        height="20"
-                        rx="5"
-                        fill={isCastle ? '#140F22' : '#291D13'}
-                        stroke={isCastle ? '#C9A66B' : '#E5BC6E'}
-                        strokeWidth="1"
-                      />
-                      <text
-                        y="-3.5"
-                        textAnchor="middle"
-                        fontSize="11"
-                        fontWeight="700"
-                        fill={isCastle ? '#F8E6BE' : '#FCF1DC'}
+                  {/* 選中或滑鼠移入時顯示動態寬度精簡設施標籤（含左右視窗邊界防裁切） */}
+                  {isSelected || isHovered ? (() => {
+                    const labelText = `${facility.shortName} ${dynamic.currentMW}MW`;
+                    const pill = estimateSvgPillMetrics(labelText, facilityPillFontSize, {
+                      padX: facilityPillFontSize * 0.72,
+                      padY: facilityPillFontSize * 0.36,
+                      minWidth: 96,
+                      minHeight: 20,
+                    });
+                    // 轉換至父層縮放後的本地位移修正，避免沿海電廠標籤超出地圖邊界
+                    const halfScaledW = (pill.width * scale) / 2;
+                    let clampedDx = 0;
+                    if (x - halfScaledW < 10) {
+                      clampedDx = (10 - (x - halfScaledW)) / scale;
+                    } else if (x + halfScaledW > MAP_WIDTH - 10) {
+                      clampedDx = (MAP_WIDTH - 10 - (x + halfScaledW)) / scale;
+                    }
+                    return (
+                      <g
+                        transform={`translate(${Number(clampedDx.toFixed(1))} -18)`}
+                        pointerEvents="none"
+                        data-testid={`power-facility-label-${facility.id}`}
                       >
-                        {facility.shortName} {dynamic.currentMW}MW
-                      </text>
-                    </g>
-                  ) : null}
+                        <rect
+                          x={Number((-pill.width / 2).toFixed(1))}
+                          y={Number((-pill.height).toFixed(1))}
+                          width={pill.width}
+                          height={pill.height}
+                          rx={Number((pill.height * 0.28).toFixed(1))}
+                          fill={isCastle ? '#140F22' : '#291D13'}
+                          stroke={isCastle ? '#C9A66B' : '#E5BC6E'}
+                          strokeWidth="1"
+                        />
+                        <text
+                          y={Number((-pill.height / 2 + facilityPillFontSize * 0.05).toFixed(1))}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize={facilityPillFontSize}
+                          fontWeight="700"
+                          fill={isCastle ? '#F8E6BE' : '#FCF1DC'}
+                        >
+                          {labelText}
+                        </text>
+                      </g>
+                    );
+                  })() : null}
                 </g>
               );
             })}
@@ -772,7 +811,7 @@ export default function PowerTaiwanMap({
         {!hideFooterNote ? (
           <g transform={`translate(18 ${MAP_HEIGHT - 22})`} pointerEvents="none">
             <text
-              fontSize="11"
+              fontSize={footerNoteFontSize}
               fill={isCastle ? '#B0A0D0' : '#6A5640'}
               fontFamily="var(--font-serif)"
             >

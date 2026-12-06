@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  Activity,
   ArrowUpRight,
   Check,
   GitCompareArrows,
@@ -21,6 +20,7 @@ import DuckCurveChart from '@/components/DuckCurveChart';
 import PowerTransitionPanel from '@/components/PowerTransitionPanel';
 import PowerChroniclePanel from '@/components/PowerChroniclePanel';
 import ExpandableNote from '@/components/ExpandableNote';
+import DataFreshnessBadge from '@/components/DataFreshnessBadge';
 import { useWorldTheme } from '@/hooks/useWorldTheme';
 import {
   cleanBrowserUrlQuery,
@@ -40,7 +40,7 @@ import {
   describeObservationStatus,
   fetchPowerDaily,
   fetchPowerHistoryMix,
-  fetchPowerLive,
+  fetchPowerLiveWithStatus,
   POWER_DAILY_20261201,
   POWER_HISTORY_MIX,
   POWER_LIVE_DATA,
@@ -124,6 +124,7 @@ export default function PowerAtlas() {
 
   // 靜態預聚合資料（預設先呈現內建示範資料，並自動嘗試從 NEXT_PUBLIC_DATA_BASE_URL 同步）
   const [liveData, setLiveData] = useState<PowerLiveFile>(POWER_LIVE_DATA);
+  const [isPowerFallback, setIsPowerFallback] = useState<boolean>(false);
   const [dailyData, setDailyData] = useState<PowerDailyFile>(POWER_DAILY_20261201);
   const [historyData, setHistoryData] = useState<PowerHistoryMixFile>(POWER_HISTORY_MIX);
 
@@ -210,22 +211,27 @@ export default function PowerAtlas() {
   // 掛載時以 { cache: 'no-store' } 重新抓取最新電力資料，避免瀏覽器舊快取
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchPowerLive(), fetchPowerHistoryMix()]).then(async ([live, history]) => {
-      if (cancelled) return;
-      setLiveData(live);
-      setHistoryData(history);
-      const targetDate =
-        /^\d{4}-\d{2}-\d{2}/.test(live.lastUpdated)
+    Promise.all([fetchPowerLiveWithStatus(), fetchPowerHistoryMix()])
+      .then(async ([liveRes, history]) => {
+        if (cancelled) return;
+        const { data: live, isFallback } = liveRes;
+        setIsPowerFallback(isFallback);
+        setLiveData(live);
+        setHistoryData(history);
+        const targetDate = /^\d{4}-\d{2}-\d{2}/.test(live.lastUpdated)
           ? live.lastUpdated.slice(0, 10)
           : '2026-12-01';
-      const daily = await fetchPowerDaily(targetDate);
-      if (cancelled) return;
-      setDailyData(daily);
-      if (live.dataMode === 'live' && daily.hours.length > 0 && !hasInitialHourParamRef.current) {
-        const latestHour = daily.hours[daily.hours.length - 1]?.hour;
-        if (latestHour) setSelectedHour(latestHour);
-      }
-    });
+        const daily = await fetchPowerDaily(targetDate);
+        if (cancelled) return;
+        setDailyData(daily);
+        if (live.dataMode === 'live' && daily.hours.length > 0 && !hasInitialHourParamRef.current) {
+          const latestHour = daily.hours[daily.hours.length - 1]?.hour;
+          if (latestHour) setSelectedHour(latestHour);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setIsPowerFallback(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -412,23 +418,32 @@ export default function PowerAtlas() {
           </div>
         }
         rightMeta={
-          <div
-            data-testid="power-observation-status"
-            className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-[#DED0BC] castle:text-[#C8BBE0]"
-          >
-            <Activity
-              className={`h-3.5 w-3.5 ${
-                powerObservationStatus.isSeedMode ? 'text-[#E8B85A]' : 'text-[#52C48A]'
-              }`}
-              aria-hidden="true"
-            />
-            <span>{powerObservationStatus.badgeLabel}</span>
-          </div>
+          <DataFreshnessBadge
+            source="power"
+            dataMode={liveData.dataMode}
+            fetchedAt={liveData.fetchedAt}
+            sourceUpdatedAt={liveData.sourceUpdatedAt}
+            legacyUpdatedAt={liveData.lastUpdated}
+            isFallback={isPowerFallback}
+            testId="power-observation-status"
+          />
         }
       />
 
       {/* 主工作區 */}
       <main className="book-page-arrive mx-auto max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6">
+        <div className="mb-4 empty:hidden">
+          <DataFreshnessBadge
+            source="power"
+            dataMode={liveData.dataMode}
+            fetchedAt={liveData.fetchedAt}
+            sourceUpdatedAt={liveData.sourceUpdatedAt}
+            legacyUpdatedAt={liveData.lastUpdated}
+            isFallback={isPowerFallback}
+            variant="banner"
+            testId="power-freshness-alert-banner"
+          />
+        </div>
         {/* 子分頁 1：即時電力手札與鴨子曲線 */}
         {activeTab === 'live' ? (
           <div className="space-y-5" data-testid="power-live-panel">

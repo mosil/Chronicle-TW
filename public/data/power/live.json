@@ -2,6 +2,8 @@
   "schemaVersion": "1.0",
   "dataMode": "seed",
   "lastUpdated": "2026-12-01T13:00:00+08:00",
+  "fetchedAt": "2026-12-01T05:00:00.000Z",
+  "sourceUpdatedAt": "2026-12-01T05:00:00.000Z",
   "sourceAttribution": "依據台灣電力公司即時發電量開放資料結構與經濟部能源署統計分類建置之擬真示範基準",
   "dataNotice": "目前為擬真示範資料模式（seed），正式環境對接 Cloudflare R2 data/power/live.json 後將自動切換為即時同步狀態。",
   "totalGenerationMW": 34860,

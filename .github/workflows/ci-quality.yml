@@ -46,8 +46,8 @@ jobs:
       - name: 安裝相依套件（鎖定版本）
         run: bun install --frozen-lockfile
 
-      - name: 執行全部單元測試（前端純邏輯與 Worker 解析防呆）
-        run: npx --yes tsx --test lib/*.test.ts workers/air-cron/src/index.test.ts
+      - name: 執行全部單元測試（前端純邏輯、Worker 解析與新鮮度巡檢）
+        run: npx --yes tsx --test lib/*.test.ts workers/air-cron/src/index.test.ts scripts/check-freshness.test.ts
 
       - name: 執行 TypeScript 型別檢查
         run: npx tsc --noEmit

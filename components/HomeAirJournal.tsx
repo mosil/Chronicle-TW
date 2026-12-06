@@ -75,6 +75,9 @@ interface HomeAirJournalProps {
   timeA: TimeSlot;
   timeB: TimeSlot;
   availableDates?: Record<string, string[]>;
+  availableYears?: number[];
+  loadingYear?: number | null;
+  onLoadYear?: (year: number) => void;
   bookmarks?: BookmarkPreset[];
   snapshotA: HourSnapshot | null;
   snapshotB: HourSnapshot | null;
@@ -119,6 +122,9 @@ export default function HomeAirJournal({
   timeA,
   timeB,
   availableDates = DATA_INDEX.availableDates,
+  availableYears,
+  loadingYear = null,
+  onLoadYear,
   bookmarks = DATA_INDEX.bookmarks,
   snapshotA,
   snapshotB,
@@ -469,6 +475,9 @@ export default function HomeAirJournal({
                   label="左側拉簾 A"
                   slot={timeA}
                   availableDates={availableDates}
+                  availableYears={availableYears}
+                  loadingYear={loadingYear}
+                  onLoadYear={onLoadYear}
                   onChangeSlot={onChangeTimeA}
                   compact
                 />
@@ -476,6 +485,9 @@ export default function HomeAirJournal({
                   label="右側拉簾 B"
                   slot={timeB}
                   availableDates={availableDates}
+                  availableYears={availableYears}
+                  loadingYear={loadingYear}
+                  onLoadYear={onLoadYear}
                   onChangeSlot={onChangeTimeB}
                   compact
                 />
@@ -514,6 +526,9 @@ export default function HomeAirJournal({
               label="觀測時段選擇"
               slot={timeA}
               availableDates={availableDates}
+              availableYears={availableYears}
+              loadingYear={loadingYear}
+              onLoadYear={onLoadYear}
               onChangeSlot={onChangeTimeA}
               compact
             />

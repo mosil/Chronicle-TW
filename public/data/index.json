@@ -1,4 +1,9 @@
 {
+  "schemaVersion": 2,
+  "hotWindowDays": 90,
+  "availableYears": [2026, 2025],
+  "fetchedAt": "2026-11-30T13:00:00.000Z",
+  "sourceUpdatedAt": "2026-11-30T13:00:00.000Z",
   "dataMode": "seed",
   "lastUpdated": "2026-11-30T21:00:00+08:00",
   "availableDates": {

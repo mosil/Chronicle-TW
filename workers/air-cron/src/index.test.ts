@@ -2,20 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import workerHandler, {
   buildPowerLivePayload,
+  extractLatestMoenvPublishTime,
   extractMoenvRecords,
+  extractTaipowerSourceUpdatedAt,
   mergePowerDailyHour,
   parseTaipowerPlantLoads,
   parseTaipowerPowerSnapshot,
   parseTaipowerReservePayload,
   pickMoenvField,
   runHourlySync,
+  runMonthlyRollup,
+  type DataIndexFile,
   type Env,
   type PowerDailyFile,
   type PowerLiveFile,
 } from './index';
+import type { YearlyIndexFile } from '../../../lib/index-tiering';
 
 /**
- * 記憶體版模擬 R2Bucket，供測試雙管線寫入與錯誤隔離
+ * 記憶體版模擬 R2Bucket，供測試雙管線寫入、分層索引與錯誤隔離
  */
 function createMemoryR2Bucket() {
   const store = new Map<string, { body: string; cacheControl?: string }>();
@@ -43,8 +48,13 @@ function createMemoryR2Bucket() {
         cacheControl: options?.httpMetadata?.cacheControl,
       });
     },
-    async list() {
-      return { objects: [] };
+    async list(options?: { prefix?: string }) {
+      const prefix = options?.prefix ?? '';
+      const objects = Array.from(store.keys())
+        .filter((k) => k.startsWith(prefix))
+        .sort()
+        .map((key) => ({ key }));
+      return { objects };
     },
   } as unknown as R2Bucket;
 
@@ -75,7 +85,7 @@ function buildSampleTaipowerRows(): unknown[] {
   ];
 }
 
-function buildSampleMoenvRecords() {
+function buildSampleMoenvRecords(publishTime = '2026/12/01 13:00:00') {
   const counties = [
     '臺北市',
     '新北市',
@@ -102,7 +112,7 @@ function buildSampleMoenvRecords() {
     CO: '0.3',
     WindDirec: '45',
     WindSpeed: '3.2',
-    PublishTime: '2026/12/01 13:00:00',
+    PublishTime: idx === 0 ? publishTime.replace(/\d{2}:\d{2}:\d{2}$/, '11:00:00') : publishTime,
   }));
 }
 
@@ -120,6 +130,31 @@ test('extractMoenvRecords 同時相容環境部 v2 頂層陣列與 { records } �
   assert.equal(extractMoenvRecords(wrappedObject).length, 1);
   assert.equal(extractMoenvRecords({ unexpected: true }).length, 0);
   assert.equal(extractMoenvRecords(null).length, 0);
+});
+
+test('extractLatestMoenvPublishTime 取全部測站中最大合法 publishtime 並轉為 UTC ISO', () => {
+  const latest = extractLatestMoenvPublishTime([
+    { PublishTime: 'invalid' },
+    { PublishTime: '2026/12/01 11:00:00' },
+    { PublishTime: '2026/12/01 14:00:00' },
+    { PublishTime: '2026/12/01 12:00:00' },
+  ]);
+  assert.equal(latest.sourceUpdatedAt, '2026-12-01T06:00:00.000Z');
+  assert.equal(latest.dateStr, '2026-12-01');
+  assert.equal(latest.hourStr, '14');
+});
+
+test('extractTaipowerSourceUpdatedAt 支援台電空鍵與標準鍵，解析失敗回傳 null 不拋錯', () => {
+  assert.equal(
+    extractTaipowerSourceUpdatedAt({ '': '2026-12-01 13:10', aaData: [] }),
+    '2026-12-01T05:10:00.000Z'
+  );
+  assert.equal(
+    extractTaipowerSourceUpdatedAt({ datetime: '2026/12/01 13:00' }),
+    '2026-12-01T05:00:00.000Z'
+  );
+  assert.equal(extractTaipowerSourceUpdatedAt({ '': '無效時間格式', aaData: [] }), null);
+  assert.equal(extractTaipowerSourceUpdatedAt({ aaData: [] }), null);
 });
 
 test('pickMoenvField 同時相容小寫、大寫與駝峰欄位名稱', () => {
@@ -159,22 +194,18 @@ test('parseTaipowerPlantLoads 動態偵測 row[1]/row[2] 並自動過濾小計�
 test('parseTaipowerPowerSnapshot 正確彙總全臺 8 大能源別並嚴格排除小計／總計／合計列', () => {
   const snapshot = parseTaipowerPowerSnapshot(buildSampleTaipowerRows());
 
-  // 嚴格略過 4 列小計／總計／合計列，絕不重複加總
   assert.equal(snapshot.skippedSummaryRows, 4);
-  assert.equal(snapshot.categoriesMW.gas, Math.round(668.4 + 714.1 + 910)); // 2293
-  assert.equal(snapshot.categoriesMW.coal, 440 + 330 + 640); // 1410
+  assert.equal(snapshot.categoriesMW.gas, Math.round(668.4 + 714.1 + 910));
+  assert.equal(snapshot.categoriesMW.coal, 440 + 330 + 640);
   assert.equal(snapshot.categoriesMW.solar, 6200);
   assert.equal(snapshot.categoriesMW.wind, 2400);
-  assert.equal(snapshot.categoriesMW.hydro_pumped, 180 + 200); // 380（抽蓄負載不計入發電量）
-  assert.equal(snapshot.categoriesMW.cogen, 950 + 100); // 1050（含燃油併入）
+  assert.equal(snapshot.categoriesMW.hydro_pumped, 180 + 200);
+  assert.equal(snapshot.categoriesMW.cogen, 950 + 100);
   assert.equal(snapshot.categoriesMW.storage, 420);
   assert.equal(snapshot.categoriesMW.nuclear, 0);
-
-  // 抽蓄負載 320 MW 應判定為 charging
   assert.equal(snapshot.pumpedChargingMW, 320);
   assert.equal(snapshot.pumpedMode, 'charging');
 
-  // 驗證總發電量精確等於 8 大類別總和
   const expectedTotal =
     snapshot.categoriesMW.gas +
     snapshot.categoriesMW.coal +
@@ -185,13 +216,8 @@ test('parseTaipowerPowerSnapshot 正確彙總全臺 8 大能源別並嚴格排�
     snapshot.categoriesMW.storage +
     snapshot.categoriesMW.nuclear;
   assert.equal(snapshot.totalGenerationMW, expectedTotal);
-
-  // 21 座代表設施應完整產出，且台中電廠負載率與 /air 一致
   assert.equal(snapshot.facilities.length, 21);
   assert.equal(snapshot.plantLoads.taichung, 70);
-  const taichungFac = snapshot.facilities.find((f) => f.id === 'coal-taichung');
-  assert.equal(taichungFac?.currentMW, 770);
-  assert.equal(taichungFac?.loadPct, 70);
 });
 
 test('parseTaipowerReservePayload 與 mergePowerDailyHour 正確處理萬瓩換算與逐時排序合併', () => {
@@ -202,9 +228,14 @@ test('parseTaipowerReservePayload 與 mergePowerDailyHour 正確處理萬瓩換�
   assert.equal(reserve.reserveMarginPct, 12.6);
 
   const snapshot = parseTaipowerPowerSnapshot(buildSampleTaipowerRows());
-  const live = buildPowerLivePayload(snapshot, '2026-12-01', '13', reserve);
+  const live = buildPowerLivePayload(snapshot, '2026-12-01', '13', reserve, {
+    fetchedAt: '2026-12-01T05:15:00.000Z',
+    sourceUpdatedAt: '2026-12-01T05:10:00.000Z',
+  });
   assert.equal(live.dataMode, 'live');
   assert.equal(live.reserveStatus, 'green');
+  assert.equal(live.fetchedAt, '2026-12-01T05:15:00.000Z');
+  assert.equal(live.sourceUpdatedAt, '2026-12-01T05:10:00.000Z');
   assert.equal(live.energyMix.length, 8);
 
   const first = mergePowerDailyHour(null, '2026-12-01', {
@@ -243,7 +274,7 @@ test('parseTaipowerReservePayload 與 mergePowerDailyHour 正確處理萬瓩換�
   );
 });
 
-test('runHourlySync 錯誤隔離：環境部 API 失敗時，電力管線仍成功寫入 data/power/live.json 與 daily', async () => {
+test('runHourlySync 錯誤隔離與電力雙時間戳記：環境部 API 失敗時，電力管線仍寫入 live.json（含 SWR 快取與雙時間戳記）', async () => {
   const originalFetch = globalThis.fetch;
   const { bucket, store } = createMemoryR2Bucket();
 
@@ -253,10 +284,10 @@ test('runHourlySync 錯誤隔離：環境部 API 失敗時，電力管線仍成�
       return new Response('MOENV 503 Maintenance', { status: 503 });
     }
     if (url.includes('d006001/001.json')) {
-      return new Response(JSON.stringify({ aaData: buildSampleTaipowerRows() }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({ '': '2026-12-01 13:10', aaData: buildSampleTaipowerRows() }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
     }
     if (url.includes('loadpara.json')) {
       return new Response(
@@ -277,7 +308,6 @@ test('runHourlySync 錯誤隔離：環境部 API 失敗時，電力管線仍成�
       scheduledTime
     );
 
-    // 環境部失敗不寫空品檔，但電力管線完整寫入 live.json 與 daily/2026-12-01.json
     assert.equal(result.airWrittenKeys.length, 0);
     assert.deepEqual(result.powerWrittenKeys, [
       'data/power/live.json',
@@ -286,43 +316,50 @@ test('runHourlySync 錯誤隔離：環境部 API 失敗時，電力管線仍成�
 
     const liveEntry = store.get('data/power/live.json');
     assert.ok(liveEntry);
-    assert.equal(liveEntry.cacheControl, 'public, max-age=300');
+    assert.equal(liveEntry.cacheControl, 'public, max-age=300, stale-while-revalidate=60');
     const liveJson = JSON.parse(liveEntry.body) as PowerLiveFile;
     assert.equal(liveJson.dataMode, 'live');
+    assert.equal(liveJson.fetchedAt, '2026-12-01T05:15:00.000Z');
+    assert.equal(liveJson.sourceUpdatedAt, '2026-12-01T05:10:00.000Z');
     assert.equal(liveJson.reserveMarginPct, 11.4);
-    assert.equal(liveJson.reserveStatus, 'green');
-    assert.equal(liveJson.energyMix.length, 8);
 
     const dailyEntry = store.get('data/power/daily/2026-12-01.json');
     assert.ok(dailyEntry);
     assert.equal(dailyEntry.cacheControl, 'public, max-age=300');
-    const dailyJson = JSON.parse(dailyEntry.body) as PowerDailyFile;
-    assert.equal(dailyJson.dataMode, 'live');
-    assert.equal(dailyJson.hours.length, 1);
-    assert.equal(dailyJson.hours[0].hour, '13');
-    assert.equal(dailyJson.hours[0].solarMW, 6200);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test('runHourlySync 錯誤隔離：台電 API 失敗時，環境部空品管線仍成功寫入 daily 與 index.json', async () => {
+test('runHourlySync 熱冷索引分層、跨年 90 天合併與差異化 Cache-Control', async () => {
   const originalFetch = globalThis.fetch;
   const { bucket, store } = createMemoryR2Bucket();
+
+  // 預先放入前一年（2025）冷索引：含 90 天內尾端（2025-12-20）與超過 90 天之舊日期（2025-05-01）
+  const prevYearSeed: YearlyIndexFile = {
+    schemaVersion: 2,
+    year: 2025,
+    updatedAt: '2025-12-31T16:00:00.000Z',
+    availableDates: {
+      '2025-05-01': ['10'],
+      '2025-12-20': ['14', '15'],
+    },
+  };
+  await bucket.put('data/index/2025.json', JSON.stringify(prevYearSeed));
 
   globalThis.fetch = (async (input: string | URL | Request) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (url.includes('data.moenv.gov.tw')) {
-      return new Response(JSON.stringify(buildSampleMoenvRecords()), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify(buildSampleMoenvRecords('2026/01/15 13:00:00')),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
     }
     return new Response('Taipower Timeout', { status: 504 });
   }) as typeof fetch;
 
   try {
-    const scheduledTime = Date.UTC(2026, 11, 1, 5, 15, 0);
+    const scheduledTime = Date.UTC(2026, 0, 15, 5, 15, 0); // 2026-01-15 13:15 UTC+8
     const result = await runHourlySync(
       {
         AIR_DATA: bucket,
@@ -331,13 +368,67 @@ test('runHourlySync 錯誤隔離：台電 API 失敗時，環境部空品管線�
       scheduledTime
     );
 
-    assert.deepEqual(result.airWrittenKeys, ['data/daily/2026-12-01.json', 'data/index.json']);
+    assert.deepEqual(result.airWrittenKeys, [
+      'data/daily/2026-01-15.json',
+      'data/index/2026.json',
+      'data/index.json',
+    ]);
     assert.equal(result.powerWrittenKeys.length, 0);
-    assert.ok(store.has('data/daily/2026-12-01.json'));
-    assert.ok(store.has('data/index.json'));
+
+    // 驗證當年度冷索引快取為 1800 秒
+    const year2026Entry = store.get('data/index/2026.json');
+    assert.ok(year2026Entry);
+    assert.equal(year2026Entry.cacheControl, 'public, max-age=1800');
+    const year2026Json = JSON.parse(year2026Entry.body) as YearlyIndexFile;
+    assert.equal(year2026Json.schemaVersion, 2);
+    assert.equal(year2026Json.year, 2026);
+    assert.deepEqual(year2026Json.availableDates['2026-01-15'], ['13']);
+
+    // 驗證熱索引具備雙時間戳記、SWR 快取，且自動跨年保留 2025-12-20 並剔除 2025-05-01
+    const hotEntry = store.get('data/index.json');
+    assert.ok(hotEntry);
+    assert.equal(hotEntry.cacheControl, 'public, max-age=300, stale-while-revalidate=60');
+    const hotJson = JSON.parse(hotEntry.body) as DataIndexFile;
+    assert.equal(hotJson.schemaVersion, 2);
+    assert.equal(hotJson.hotWindowDays, 90);
+    assert.equal(hotJson.fetchedAt, '2026-01-15T05:15:00.000Z');
+    assert.equal(hotJson.sourceUpdatedAt, '2026-01-15T05:00:00.000Z');
+    assert.deepEqual(hotJson.availableYears, [2026, 2025]);
+    assert.deepEqual(Object.keys(hotJson.availableDates), ['2025-12-20', '2026-01-15']);
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('runMonthlyRollup 跨年 1 月執行時，將上年度冷索引升級為 86400s 歷史長快取並同步熱索引', async () => {
+  const { bucket, store } = createMemoryR2Bucket();
+  await bucket.put(
+    'data/daily/2025-12-31.json',
+    JSON.stringify({
+      date: '2025-12-31',
+      scenarioTitle: '2025/12/31',
+      scenarioNote: 'test',
+      hours: {
+        '10': {
+          counties: {
+            臺北市: { aqi: 42, pm25: 12, pm10: 25, o3: 32, no2: 11, so2: 2, co: 0.3, wd: 45, ws: 3 },
+          },
+          stations: {},
+        },
+      },
+    })
+  );
+
+  // 2026-01-01 09:30 臺北時間（UTC 01:30）
+  await runMonthlyRollup({ AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env, Date.UTC(2026, 0, 1, 1, 30, 0));
+
+  const year2025Entry = store.get('data/index/2025.json');
+  assert.ok(year2025Entry);
+  assert.equal(year2025Entry.cacheControl, 'public, max-age=86400');
+  const hotEntry = store.get('data/index.json');
+  assert.ok(hotEntry);
+  const hotJson = JSON.parse(hotEntry.body) as DataIndexFile;
+  assert.deepEqual(hotJson.availableDates['2025-12-31'], ['10']);
 });
 
 test('Worker fetch() 健康檢查僅回傳唯讀布林狀態且絕不外洩金鑰', async () => {

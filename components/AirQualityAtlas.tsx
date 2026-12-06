@@ -7,11 +7,9 @@ import {
   Bookmark,
   BookOpen,
   Check,
-  CheckCircle2,
   Columns2,
   Compass,
   Factory,
-  FlaskConical,
   Ghost,
   History,
   Landmark,
@@ -46,11 +44,13 @@ import {
   DATA_INDEX,
   describeObservationStatus,
   fetchDailyDataset,
-  fetchDataIndex,
+  fetchDataIndexWithStatus,
+  fetchYearlyIndex,
   getHourSnapshot,
   getLatestAvailableSlot,
   getPreviousAvailableSlot,
 } from '@/lib/dataset';
+import { mergeAvailableDates } from '@/lib/index-tiering';
 import { prefersReducedMotion } from '@/lib/bookFlip';
 import {
   AIR_SESSION_STATE_KEY,
@@ -100,6 +100,7 @@ import DataSourcesModal from './DataSourcesModal';
 import ChronicleHeader from './ChronicleHeader';
 import VolumeSubTabs from './VolumeSubTabs';
 import ExpandableNote from './ExpandableNote';
+import DataFreshnessBadge from './DataFreshnessBadge';
 
 interface AirSessionState {
   tab: MainTab;
@@ -196,6 +197,9 @@ export default function AirQualityAtlas() {
 
   const [dataVersion, setDataVersion] = useState<number>(0);
   const [indexSynced, setIndexSynced] = useState<boolean>(false);
+  const [isAirFallback, setIsAirFallback] = useState<boolean>(false);
+  const [loadingYear, setLoadingYear] = useState<number | null>(null);
+  const loadedYearsRef = useRef<Set<number>>(new Set());
 
   const [layers, setLayers] = useState<MapLayerToggles>(() => ({
     ...DEFAULT_USER_PREFERENCES.layers,
@@ -357,9 +361,10 @@ export default function AirQualityAtlas() {
   // 掛載時以 { cache: 'no-store' } 重新抓取最新 index.json，防瀏覽器舊快取並自動鎖定最新觀測日期與小時
   useEffect(() => {
     let active = true;
-    fetchDataIndex()
-      .then((freshIndex) => {
+    fetchDataIndexWithStatus()
+      .then(({ data: freshIndex, isFallback }) => {
         if (!active || !freshIndex) return;
+        setIsAirFallback(isFallback);
         setActiveDataIndex(freshIndex);
         if (!hasIncomingShareRef.current && !userChangedTimeRef.current) {
           const latestSlot = getLatestAvailableSlot(freshIndex.availableDates);
@@ -371,7 +376,7 @@ export default function AirQualityAtlas() {
         }
       })
       .catch(() => {
-        // 遠端連線異常時保留內建基準資料，不中斷介面
+        if (active) setIsAirFallback(true);
       })
       .finally(() => {
         if (active) {
@@ -381,6 +386,24 @@ export default function AirQualityAtlas() {
     return () => {
       active = false;
     };
+  }, []);
+
+  // 按需懶載入歷史年度冷索引（data/index/YYYY.json），純記憶體合併絕不污染網址列
+  const handleLoadYear = useCallback(async (year: number) => {
+    if (!Number.isInteger(year) || loadedYearsRef.current.has(year)) return;
+    setLoadingYear(year);
+    try {
+      const yearly = await fetchYearlyIndex(year);
+      loadedYearsRef.current.add(year);
+      if (yearly && Object.keys(yearly.availableDates).length > 0) {
+        setActiveDataIndex((prev) => ({
+          ...prev,
+          availableDates: mergeAvailableDates(prev.availableDates, yearly.availableDates),
+        }));
+      }
+    } finally {
+      setLoadingYear((curr) => (curr === year ? null : curr));
+    }
   }, []);
 
   // 切換日期時同步以 { cache: 'no-store' } 抓取對應當日 daily JSON，確保即時資料不落後且不對不存在日期發出 404 請求
@@ -757,29 +780,15 @@ export default function AirQualityAtlas() {
           className="mb-4 flex w-full max-w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-[#5B4330]/75 bg-[#241A13]/85 px-3.5 py-2 text-sm text-[#DFCBB0] castle:border-[#4A3B63] castle:bg-[#161124]/90 castle:text-[#CFC4DF]"
         >
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-            {isSeedMode ? (
-              <span
-                data-testid="observation-status-badge"
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#C79A4B]/55 bg-[#463119]/75 px-2.5 py-0.5 font-medium text-[#FBE1A8] castle:border-[#B89962]/60 castle:bg-[#2B2040] castle:text-[#F2D591]"
-              >
-                <FlaskConical
-                  className="h-3.5 w-3.5 text-[#F4C462] castle:text-[#E3C27A]"
-                  aria-hidden="true"
-                />
-                <span>{observationStatus.badgeLabel}</span>
-              </span>
-            ) : (
-              <span
-                data-testid="observation-status-badge"
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/55 bg-[#1F3A26]/75 px-2.5 py-0.5 font-medium text-[#CBEBD1] castle:border-[#49B58C]/60 castle:bg-[#143329] castle:text-[#84E6BD]"
-              >
-                <CheckCircle2
-                  className="h-3.5 w-3.5 text-[#7FB685] castle:text-[#5FD9A6]"
-                  aria-hidden="true"
-                />
-                <span>{observationStatus.badgeLabel}</span>
-              </span>
-            )}
+            <DataFreshnessBadge
+              source="air"
+              dataMode={activeDataIndex.dataMode}
+              fetchedAt={activeDataIndex.fetchedAt}
+              sourceUpdatedAt={activeDataIndex.sourceUpdatedAt}
+              legacyUpdatedAt={activeDataIndex.lastUpdated}
+              isFallback={isAirFallback}
+              testId="observation-status-badge"
+            />
             <span className="text-[#CBB79C] castle:text-[#B4A7C9]">
               {observationStatus.benchmarkLabel}：
               <strong
@@ -819,6 +828,20 @@ export default function AirQualityAtlas() {
               <span>資料來源與公式手札</span>
             </button>
           </div>
+        </div>
+
+        {/* 若空品資料延遲、逾時或降級，顯示高齡友善一句話提醒橫幅 */}
+        <div className="mb-3 empty:hidden">
+          <DataFreshnessBadge
+            source="air"
+            dataMode={activeDataIndex.dataMode}
+            fetchedAt={activeDataIndex.fetchedAt}
+            sourceUpdatedAt={activeDataIndex.sourceUpdatedAt}
+            legacyUpdatedAt={activeDataIndex.lastUpdated}
+            isFallback={isAirFallback}
+            variant="banner"
+            testId="air-freshness-alert-banner"
+          />
         </div>
 
         {/* Lamp-Lit / Moonlight Desk Heading Band (adapts cleanly to active main tab & world theme) */}
@@ -909,6 +932,9 @@ export default function AirQualityAtlas() {
             timeA={timeA}
             timeB={timeB}
             availableDates={activeDataIndex.availableDates}
+            availableYears={activeDataIndex.availableYears}
+            loadingYear={loadingYear}
+            onLoadYear={handleLoadYear}
             bookmarks={activeDataIndex.bookmarks}
             snapshotA={snapshotA}
             snapshotB={snapshotB}
@@ -1531,6 +1557,9 @@ export default function AirQualityAtlas() {
                         label="單時探索時間軸"
                         slot={timeA}
                         availableDates={activeDataIndex.availableDates}
+                        availableYears={activeDataIndex.availableYears}
+                        loadingYear={loadingYear}
+                        onLoadYear={handleLoadYear}
                         onChangeSlot={(next) => {
                           setIsPlaying(false);
                           handleUserChangeTimeA(next);
@@ -1550,6 +1579,9 @@ export default function AirQualityAtlas() {
                           label="地圖 A"
                           slot={timeA}
                           availableDates={activeDataIndex.availableDates}
+                          availableYears={activeDataIndex.availableYears}
+                          loadingYear={loadingYear}
+                          onLoadYear={handleLoadYear}
                           onChangeSlot={handleUserChangeTimeA}
                           compact
                         />
@@ -1577,6 +1609,9 @@ export default function AirQualityAtlas() {
                           label="地圖 B"
                           slot={timeB}
                           availableDates={activeDataIndex.availableDates}
+                          availableYears={activeDataIndex.availableYears}
+                          loadingYear={loadingYear}
+                          onLoadYear={handleLoadYear}
                           onChangeSlot={handleUserChangeTimeB}
                           compact
                         />
@@ -1609,6 +1644,9 @@ export default function AirQualityAtlas() {
                           label="左側拉簾 A"
                           slot={timeA}
                           availableDates={activeDataIndex.availableDates}
+                          availableYears={activeDataIndex.availableYears}
+                          loadingYear={loadingYear}
+                          onLoadYear={handleLoadYear}
                           onChangeSlot={handleUserChangeTimeA}
                           compact
                         />
@@ -1616,6 +1654,9 @@ export default function AirQualityAtlas() {
                           label="右側拉簾 B"
                           slot={timeB}
                           availableDates={activeDataIndex.availableDates}
+                          availableYears={activeDataIndex.availableYears}
+                          loadingYear={loadingYear}
+                          onLoadYear={handleLoadYear}
                           onChangeSlot={handleUserChangeTimeB}
                           compact
                         />

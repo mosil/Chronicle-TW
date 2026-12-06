@@ -44,6 +44,8 @@ export interface PowerLiveFile {
   schemaVersion: string;
   dataMode: 'seed' | 'live';
   lastUpdated: string;
+  fetchedAt?: string | null;
+  sourceUpdatedAt?: string | null;
   sourceAttribution: string;
   dataNotice: string;
   totalGenerationMW: number;

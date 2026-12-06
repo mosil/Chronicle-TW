@@ -19,8 +19,20 @@
  * - `30 1 1 * *`（每月 1 日 UTC 01:30 ＝ 臺灣時間 09:30）：
  *   1. 掃描上個月所有 `data/daily/YYYY-MM-*.json`
  *   2. 逐月累加更新 `data/aggregates/terms_monthly.json` 與 `data/aggregates/yearly_trends.json`
- *   3. 將已定案之上月歷史日檔升級為長快取（Cache-Control: public, max-age=604800）
+ *   3. 同步該年度冷索引 `data/index/YYYY.json` 與熱索引 `data/index.json`
+ *   4. 將已定案之上月歷史日檔升級為長快取（Cache-Control: public, max-age=604800）
  */
+
+import { parseTaipeiTimeToIso } from '../../../lib/freshness';
+import {
+  extractAvailableYears,
+  getPreviousYearNeededForHotWindow,
+  HOT_WINDOW_DAYS_DEFAULT,
+  INDEX_SCHEMA_VERSION,
+  mergeAvailableDates,
+  sliceHotAvailableDates,
+  type YearlyIndexFile,
+} from '../../../lib/index-tiering';
 
 export interface Env {
   AIR_DATA: R2Bucket;
@@ -57,7 +69,12 @@ interface DailyAirQualityFile {
   hours: Record<string, HourSnapshot>;
 }
 
-interface DataIndexFile {
+export interface DataIndexFile {
+  schemaVersion?: number;
+  hotWindowDays?: number;
+  availableYears?: number[];
+  fetchedAt?: string | null;
+  sourceUpdatedAt?: string | null;
   dataMode: 'seed' | 'live';
   lastUpdated: string;
   availableDates: Record<string, string[]>;
@@ -180,6 +197,8 @@ export interface PowerLiveFile {
   schemaVersion: string;
   dataMode: 'seed' | 'live';
   lastUpdated: string;
+  fetchedAt?: string | null;
+  sourceUpdatedAt?: string | null;
   sourceAttribution: string;
   dataNotice: string;
   totalGenerationMW: number;
@@ -226,6 +245,9 @@ export interface ParsedTaipowerPowerSnapshot {
   skippedSummaryRows: number;
 }
 
+const HOT_INDEX_CACHE = 'public, max-age=300, stale-while-revalidate=60';
+const CURRENT_YEAR_INDEX_CACHE = 'public, max-age=1800';
+const HISTORICAL_YEAR_INDEX_CACHE = 'public, max-age=86400';
 const SHORT_CACHE = 'public, max-age=300';
 const AGGREGATE_CACHE = 'public, max-age=3600';
 const ARCHIVE_CACHE = 'public, max-age=604800';
@@ -961,7 +983,8 @@ export function buildPowerLivePayload(
   snapshot: ParsedTaipowerPowerSnapshot,
   dateStr: string,
   hourStr: string,
-  reserveOverride?: { reserveMarginPct: number | null; totalLoadMW: number | null }
+  reserveOverride?: { reserveMarginPct: number | null; totalLoadMW: number | null },
+  timestamps?: { fetchedAt?: string | null; sourceUpdatedAt?: string | null }
 ): PowerLiveFile {
   const totalGen = Math.max(1, snapshot.totalGenerationMW);
   const totalLoadMW =
@@ -998,6 +1021,10 @@ export function buildPowerLivePayload(
     schemaVersion: '1.0',
     dataMode: 'live',
     lastUpdated: `${dateStr}T${hourStr}:00:00+08:00`,
+    ...(timestamps?.fetchedAt !== undefined ? { fetchedAt: timestamps.fetchedAt } : {}),
+    ...(timestamps?.sourceUpdatedAt !== undefined
+      ? { sourceUpdatedAt: timestamps.sourceUpdatedAt }
+      : {}),
     sourceAttribution:
       '台灣電力公司「今日電力資訊／各機組發電量開放資料」（依政府資料開放授權條款 OGDL 1.0）',
     dataNotice:
@@ -1135,28 +1162,196 @@ async function writeR2Json(
 }
 
 /**
+ * 掃描環境部全部測站紀錄，取最新一筆合法 publishtime 並嚴格以臺北時區（+08:00）轉為 UTC ISO。
+ */
+export function extractLatestMoenvPublishTime(records: Record<string, unknown>[]): {
+  sourceUpdatedAt: string | null;
+  dateStr: string | null;
+  hourStr: string | null;
+} {
+  let maxMs = Number.NEGATIVE_INFINITY;
+  let maxIso: string | null = null;
+
+  for (const r of records) {
+    const rawPub = pickMoenvField(r, ['publishtime', 'PublishTime', 'publish_time']);
+    if (typeof rawPub !== 'string' && typeof rawPub !== 'number') continue;
+    const iso = parseTaipeiTimeToIso(String(rawPub));
+    if (!iso) continue;
+    const ms = Date.parse(iso);
+    if (Number.isFinite(ms) && ms > maxMs) {
+      maxMs = ms;
+      maxIso = iso;
+    }
+  }
+
+  if (!maxIso || !Number.isFinite(maxMs)) {
+    return { sourceUpdatedAt: null, dateStr: null, hourStr: null };
+  }
+
+  const tw = getTaipeiDateParts(new Date(maxMs));
+  return {
+    sourceUpdatedAt: maxIso,
+    dateStr: tw.dateStr,
+    hourStr: tw.hourStr,
+  };
+}
+
+/**
+ * 擷取台電 001.json 頂層官方更新時間（相容 ""、datetime、UpdateTime、updateTime、time），
+ * 解析失敗安全回傳 null，絕不中斷電力管線寫入。
+ */
+export function extractTaipowerSourceUpdatedAt(raw: unknown): string | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const candidateKeys = ['', 'datetime', 'Datetime', 'DateTime', 'UpdateTime', 'updateTime', 'time', 'updatedAt'];
+  for (const key of candidateKeys) {
+    const val = obj[key];
+    if (typeof val !== 'string' || !val.trim()) continue;
+    const iso = parseTaipeiTimeToIso(val);
+    if (iso) return iso;
+  }
+  return null;
+}
+
+const DEFAULT_MAYOR_TERMS: DataIndexFile['mayorTerms'] = [
+  { termId: '2014-2018', label: '2014–2018 任期', start: '2014-12-25', end: '2018-12-24' },
+  { termId: '2018-2022', label: '2018–2022 任期', start: '2018-12-25', end: '2022-12-24' },
+  { termId: '2022-2026', label: '2022–2026 任期', start: '2022-12-25', end: '2026-12-24' },
+];
+
+/**
+ * 同步寫入年度冷索引（data/index/YYYY.json）與近 90 天熱索引（data/index.json），
+ * 支援跨年自動讀取前一年冷索引補齊 90 天滾動視窗。
+ */
+async function syncTieredAirIndex(
+  bucket: R2Bucket,
+  prefix: string,
+  params: {
+    targetYear: number;
+    currentTaipeiYear: number;
+    referenceDate: string;
+    addedDates: Record<string, string[]>;
+    lastUpdated: string;
+    fetchedAt: string;
+    sourceUpdatedAt: string | null;
+  }
+): Promise<string[]> {
+  const written: string[] = [];
+  const indexKey = `${prefix}/index.json`;
+  const yearlyKey = `${prefix}/index/${params.targetYear}.json`;
+
+  const [existingIndex, existingYearly] = await Promise.all([
+    readR2Json<DataIndexFile>(bucket, indexKey),
+    readR2Json<YearlyIndexFile>(bucket, yearlyKey),
+  ]);
+
+  // 向下相容：若 R2 尚未執行遷移腳本，先從既有 index.json 篩出該年度日期避免遺失
+  const legacySameYearDates: Record<string, string[]> = {};
+  for (const [date, hours] of Object.entries(existingIndex?.availableDates ?? {})) {
+    if (date.startsWith(`${params.targetYear}-`)) {
+      legacySameYearDates[date] = hours;
+    }
+  }
+
+  const mergedYearDates = mergeAvailableDates(
+    legacySameYearDates,
+    existingYearly?.availableDates,
+    params.addedDates
+  );
+
+  const yearlyPayload: YearlyIndexFile = {
+    schemaVersion: INDEX_SCHEMA_VERSION,
+    year: params.targetYear,
+    updatedAt: params.fetchedAt,
+    availableDates: mergedYearDates,
+  };
+
+  const yearlyCache =
+    params.targetYear < params.currentTaipeiYear
+      ? HISTORICAL_YEAR_INDEX_CACHE
+      : CURRENT_YEAR_INDEX_CACHE;
+
+  await writeR2Json(bucket, yearlyKey, yearlyPayload, yearlyCache);
+  written.push(yearlyKey);
+
+  // 若 90 天視窗跨越年界（每年 1–3 月），讀取前一年冷索引合併後再裁剪
+  const prevYearNeeded = getPreviousYearNeededForHotWindow(
+    params.referenceDate,
+    HOT_WINDOW_DAYS_DEFAULT
+  );
+  let prevYearDates: Record<string, string[]> | null = null;
+  if (prevYearNeeded !== null && prevYearNeeded !== params.targetYear) {
+    const prevYearFile = await readR2Json<YearlyIndexFile>(
+      bucket,
+      `${prefix}/index/${prevYearNeeded}.json`
+    );
+    prevYearDates = prevYearFile?.availableDates ?? null;
+  }
+
+  const combinedForHot = mergeAvailableDates(
+    existingIndex?.availableDates,
+    prevYearDates,
+    mergedYearDates
+  );
+  const { hotAvailableDates } = sliceHotAvailableDates(combinedForHot, {
+    referenceDate: params.referenceDate,
+    windowDays: HOT_WINDOW_DAYS_DEFAULT,
+  });
+
+  const extraYears: number[] = [
+    ...(existingIndex?.availableYears ?? []),
+    params.targetYear,
+    ...(prevYearNeeded !== null && prevYearDates && Object.keys(prevYearDates).length > 0
+      ? [prevYearNeeded]
+      : []),
+  ];
+  const availableYears = extractAvailableYears(combinedForHot, extraYears);
+
+  const updatedIndex: DataIndexFile = {
+    schemaVersion: INDEX_SCHEMA_VERSION,
+    hotWindowDays: HOT_WINDOW_DAYS_DEFAULT,
+    availableYears,
+    fetchedAt: params.fetchedAt,
+    sourceUpdatedAt: params.sourceUpdatedAt,
+    dataMode: 'live',
+    lastUpdated: params.lastUpdated,
+    availableDates: hotAvailableDates,
+    bookmarks: existingIndex?.bookmarks ?? [],
+    mayorTerms: existingIndex?.mayorTerms ?? DEFAULT_MAYOR_TERMS,
+  };
+
+  await writeR2Json(bucket, indexKey, updatedIndex, HOT_INDEX_CACHE);
+  written.push(indexKey);
+  return written;
+}
+
+/**
  * 單次擷取台電 001.json，同時產出 /air 電廠負載率與 /power 全臺 8 大能源別結構
  * 採獨立 try / catch，即使台電逾時或維護亦絕不影響環境部空品管線
  */
 async function fetchTaipowerSnapshot(url: string): Promise<{
   snapshot: ParsedTaipowerPowerSnapshot | null;
+  sourceUpdatedAt: string | null;
   httpStatus: number | null;
   rawRowCount: number;
 }> {
   try {
-    const { data: raw, status } = await fetchJsonWithRetry<{ aaData?: unknown[] }>(url, 2, 12000);
+    const { data: raw, status } = await fetchJsonWithRetry<
+      Record<string, unknown> & { aaData?: unknown[] }
+    >(url, 2, 12000);
     const rows = Array.isArray(raw?.aaData) ? raw.aaData : [];
     const snapshot = parseTaipowerPowerSnapshot(rows);
+    const sourceUpdatedAt = extractTaipowerSourceUpdatedAt(raw);
 
     console.log(
-      `[air-cron][taipower] HTTP ${status}，原始列數=${rows.length}，有效機組列=${snapshot.validUnitRows}，略過小計列=${snapshot.skippedSummaryRows}，全臺總發電=${snapshot.totalGenerationMW} MW，配對火力電廠數=${Object.keys(snapshot.plantLoads).length}`
+      `[air-cron][taipower] HTTP ${status}，原始列數=${rows.length}，有效機組列=${snapshot.validUnitRows}，略過小計列=${snapshot.skippedSummaryRows}，全臺總發電=${snapshot.totalGenerationMW} MW，官方時間=${sourceUpdatedAt ?? 'null'}，配對火力電廠數=${Object.keys(snapshot.plantLoads).length}`
     );
-    return { snapshot, httpStatus: status, rawRowCount: rows.length };
+    return { snapshot, sourceUpdatedAt, httpStatus: status, rawRowCount: rows.length };
   } catch (err) {
     console.error(
       `[air-cron][taipower] 擷取台電 001.json 失敗（不影響環境部空品管線）：${String(err)}`
     );
-    return { snapshot: null, httpStatus: null, rawRowCount: 0 };
+    return { snapshot: null, sourceUpdatedAt: null, httpStatus: null, rawRowCount: 0 };
   }
 }
 
@@ -1201,9 +1396,11 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
   const taipowerUrl = env.TAIPOWER_GENARY_URL || DEFAULT_TAIPOWER_GENARY_URL;
   const taipowerReserveUrl = env.TAIPOWER_RESERVE_URL || DEFAULT_TAIPOWER_RESERVE_URL;
   const fallbackTw = getTaipeiDateParts(new Date(scheduledTime));
+  const fetchedAt = new Date(scheduledTime).toISOString();
 
   // 單次擷取台電 001.json（內部自帶 try / catch，供空品與電力共用）
-  const { snapshot: taipowerSnapshot } = await fetchTaipowerSnapshot(taipowerUrl);
+  const { snapshot: taipowerSnapshot, sourceUpdatedAt: taipowerSourceUpdatedAt } =
+    await fetchTaipowerSnapshot(taipowerUrl);
   const plantLoads = taipowerSnapshot?.plantLoads ?? {};
 
   // ==========================================================================
@@ -1234,19 +1431,10 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
           `[air-cron][moenv] HTTP ${moenvHttpStatus} 回傳 0 筆測站資料，安全跳過不寫入空品空時段。`
         );
       } else {
-        let dateStr = fallbackTw.dateStr;
-        let hourStr = fallbackTw.hourStr;
-
-        for (const r of records) {
-          const rawPub = pickMoenvField(r, ['publishtime', 'PublishTime', 'publish_time']);
-          const pub = String(rawPub ?? '').trim().replace(/\//g, '-');
-          const match = pub.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2})/);
-          if (match) {
-            dateStr = `${match[1]}-${match[2]}-${match[3]}`;
-            hourStr = match[4];
-            break;
-          }
-        }
+        const latestPub = extractLatestMoenvPublishTime(records);
+        const dateStr = latestPub.dateStr ?? fallbackTw.dateStr;
+        const hourStr = latestPub.hourStr ?? fallbackTw.hourStr;
+        const airSourceUpdatedAt = latestPub.sourceUpdatedAt;
 
         const stations: Record<string, PollutantReading> = {};
         const countyBuckets = new Map<
@@ -1378,29 +1566,21 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
           airWrittenKeys.push(dailyKey);
           console.log(`[air-cron][r2] 已寫入 ${dailyKey}（時段=${hourStr}:00）`);
 
-          // A-2. 更新 data/index.json
-          const indexKey = `${prefix}/index.json`;
-          const existingIndex = await readR2Json<DataIndexFile>(env.AIR_DATA, indexKey);
-          const availableDates: Record<string, string[]> = { ...(existingIndex?.availableDates ?? {}) };
-          const hoursSet = new Set(availableDates[dateStr] ?? []);
-          hoursSet.add(hourStr);
-          availableDates[dateStr] = [...hoursSet].sort();
-
-          const updatedIndex: DataIndexFile = {
-            dataMode: 'live',
+          // A-2. 更新年度冷索引 data/index/YYYY.json 與近 90 天熱索引 data/index.json
+          const targetYear = Number(dateStr.slice(0, 4));
+          const syncedIndexKeys = await syncTieredAirIndex(env.AIR_DATA, prefix, {
+            targetYear,
+            currentTaipeiYear: fallbackTw.year,
+            referenceDate: dateStr,
+            addedDates: { [dateStr]: [hourStr] },
             lastUpdated: `${dateStr}T${hourStr}:00:00+08:00`,
-            availableDates,
-            bookmarks: existingIndex?.bookmarks ?? [],
-            mayorTerms: existingIndex?.mayorTerms ?? [
-              { termId: '2014-2018', label: '2014–2018 任期', start: '2014-12-25', end: '2018-12-24' },
-              { termId: '2018-2022', label: '2018–2022 任期', start: '2018-12-25', end: '2022-12-24' },
-              { termId: '2022-2026', label: '2022–2026 任期', start: '2022-12-25', end: '2026-12-24' },
-            ],
-          };
-
-          await writeR2Json(env.AIR_DATA, indexKey, updatedIndex, SHORT_CACHE);
-          airWrittenKeys.push(indexKey);
-          console.log(`[air-cron][r2] 已寫入 ${indexKey}（dataMode=live）`);
+            fetchedAt,
+            sourceUpdatedAt: airSourceUpdatedAt,
+          });
+          airWrittenKeys.push(...syncedIndexKeys);
+          console.log(
+            `[air-cron][r2] 已寫入分層索引 [${syncedIndexKeys.join(', ')}]（dataMode=live，sourceUpdatedAt=${airSourceUpdatedAt ?? 'null'}）`
+          );
 
           // A-3. 若有台電火力電廠負載率，同步更新 factors/sources_and_plants.json
           if (Object.keys(plantLoads).length > 0) {
@@ -1450,18 +1630,22 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
       const powerDateStr = fallbackTw.dateStr;
       const powerHourStr = fallbackTw.hourStr;
 
-      // B-1. 寫入 data/power/live.json（dataMode: "live"）
+      // B-1. 寫入 data/power/live.json（dataMode: "live"，附雙時間戳記與 SWR 快取）
       const liveKey = `${prefix}/power/live.json`;
       const livePayload = buildPowerLivePayload(
         taipowerSnapshot,
         powerDateStr,
         powerHourStr,
-        reserveInfo
+        reserveInfo,
+        {
+          fetchedAt,
+          sourceUpdatedAt: taipowerSourceUpdatedAt,
+        }
       );
-      await writeR2Json(env.AIR_DATA, liveKey, livePayload, SHORT_CACHE);
+      await writeR2Json(env.AIR_DATA, liveKey, livePayload, HOT_INDEX_CACHE);
       powerWrittenKeys.push(liveKey);
       console.log(
-        `[air-cron][r2] 已寫入 ${liveKey}（dataMode=live，總發電=${livePayload.totalGenerationMW} MW，備轉=${livePayload.reserveMarginPct}%）`
+        `[air-cron][r2] 已寫入 ${liveKey}（dataMode=live，總發電=${livePayload.totalGenerationMW} MW，備轉=${livePayload.reserveMarginPct}%，sourceUpdatedAt=${taipowerSourceUpdatedAt ?? 'null'}）`
       );
 
       // B-2. 讀取並逐時合併寫入 data/power/daily/YYYY-MM-DD.json
@@ -1507,9 +1691,10 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
  * 讀取上個月所有 daily/*.json，更新 terms_monthly.json 與 yearly_trends.json，
  * 並將已定案歷史日檔套用長快取（max-age=604800）。
  */
-async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> {
+export async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> {
   const prefix = (env.DATA_PREFIX || 'data').replace(/\/+$/, '');
   const nowTw = getTaipeiDateParts(new Date(scheduledTime));
+  const fetchedAt = new Date(scheduledTime).toISOString();
 
   const prevYear = nowTw.month === 1 ? nowTw.year - 1 : nowTw.year;
   const prevMonth = nowTw.month === 1 ? 12 : nowTw.month - 1;
@@ -1522,6 +1707,7 @@ async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> 
     return;
   }
 
+  const rolledUpDates: Record<string, string[]> = {};
   const countyMonthAcc = new Map<
     string,
     {
@@ -1537,6 +1723,9 @@ async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> 
   for (const obj of listed.objects) {
     const daily = await readR2Json<DailyAirQualityFile>(env.AIR_DATA, obj.key);
     if (!daily || !daily.hours) continue;
+    if (daily.date) {
+      rolledUpDates[daily.date] = Object.keys(daily.hours);
+    }
 
     await writeR2Json(env.AIR_DATA, obj.key, daily, ARCHIVE_CACHE);
 
@@ -1664,8 +1853,22 @@ async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> 
     await writeR2Json(env.AIR_DATA, trendsKey, existingTrends, AGGREGATE_CACHE);
   }
 
+  // 同步上月所屬年度冷索引與熱索引（確保跨年 1 月 1 日將前一年完整收斂為 86400s 長快取）
+  if (Object.keys(rolledUpDates).length > 0) {
+    const existingIndex = await readR2Json<DataIndexFile>(env.AIR_DATA, `${prefix}/index.json`);
+    await syncTieredAirIndex(env.AIR_DATA, prefix, {
+      targetYear: prevYear,
+      currentTaipeiYear: nowTw.year,
+      referenceDate: nowTw.dateStr,
+      addedDates: rolledUpDates,
+      lastUpdated: existingIndex?.lastUpdated ?? `${nowTw.dateStr}T${nowTw.hourStr}:00:00+08:00`,
+      fetchedAt,
+      sourceUpdatedAt: existingIndex?.sourceUpdatedAt ?? null,
+    });
+  }
+
   console.log(
-    `[air-cron] 已完成 ${prevMonthPrefix} 月度彙整（${listed.objects.length} 個日檔升級長快取）。`
+    `[air-cron] 已完成 ${prevMonthPrefix} 月度彙整（${listed.objects.length} 個日檔升級長快取並同步年度冷索引）。`
   );
 }
 
