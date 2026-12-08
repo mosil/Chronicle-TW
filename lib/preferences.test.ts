@@ -116,6 +116,18 @@ test('readUserPreferences migrates legacy island-breath-world-theme and handles 
   assert.deepEqual(readUserPreferences(createThrowingStorage()), DEFAULT_USER_PREFERENCES);
   const memoryFallback = writeUserPreferences({ theme: 'castlevania' }, createThrowingStorage());
   assert.equal(memoryFallback.theme, 'castlevania');
+
+  // Storybook third world theme persists & unknown strings safely fall back to papercraft
+  const storybookStore = createMemoryStorage();
+  const savedStorybook = writeUserPreferences({ theme: 'storybook' }, storybookStore);
+  assert.equal(savedStorybook.theme, 'storybook');
+  assert.equal(readUserPreferences(storybookStore).theme, 'storybook');
+  assert.equal(storybookStore.getItem(WORLD_THEME_STORAGE_KEY), 'storybook');
+
+  const invalidThemeStore = createMemoryStorage({
+    [USER_PREFERENCES_STORAGE_KEY]: JSON.stringify({ theme: 'neon_invalid' }),
+  });
+  assert.equal(readUserPreferences(invalidThemeStore).theme, 'papercraft');
 });
 
 test('readSessionState & writeSessionState handle roundtrip, corrupt JSON, and throwing storage safely', () => {

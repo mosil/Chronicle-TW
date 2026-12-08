@@ -57,7 +57,7 @@ export function ComparisonFloatingCard({
     return (
       <div
         data-testid="floating-comparison-card"
-        className="desk-cardstock flex min-h-[68px] items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left text-sm leading-relaxed text-[#5E4D3D] castle:text-[#C5BACF]"
+        className="desk-cardstock flex min-h-[68px] items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left text-sm leading-relaxed text-[#5E4D3D] castle:text-[#C5BACF] storybook:text-[#5B483D]"
       >
         <span>
           {mode === 'single'
@@ -66,7 +66,7 @@ export function ComparisonFloatingCard({
               ? '滑鼠移至任一縣市，雙圖同步對照增減幅度；點擊展開成因偵探。'
               : '左右拖曳拉桿比對兩時段；點擊任一縣市展開成因偵探。'}
         </span>
-        <span className="hidden font-mono text-[0.8125rem] text-[#8A755E] castle:text-[#D8B878] sm:inline whitespace-nowrap shrink-0">
+        <span className="hidden font-mono text-[0.8125rem] text-[#8A755E] castle:text-[#D8B878] storybook:text-[#4E6B58] sm:inline whitespace-nowrap shrink-0">
           指標：{cfg.shortLabel} ({cfg.unit})
         </span>
       </div>
@@ -125,10 +125,10 @@ export function ComparisonFloatingCard({
 
   const deltaColor =
     delta.direction === 'improved'
-      ? 'text-[#2B6649] castle:text-[#6EE7B7]'
+      ? 'text-[#2B6649] castle:text-[#6EE7B7] storybook:text-[#355A44]'
       : delta.direction === 'worsened'
-        ? 'text-[#A83828] castle:text-[#FF8599]'
-        : 'text-[#6E655D] castle:text-[#BDB2CD]';
+        ? 'text-[#A83828] castle:text-[#FF8599] storybook:text-[#C8533C]'
+        : 'text-[#6E655D] castle:text-[#BDB2CD] storybook:text-[#635044]';
 
   const DeltaIcon =
     delta.direction === 'improved'
@@ -221,6 +221,7 @@ export function CountyStationInspector({
   snapshot,
   timeSlot,
   onClose,
+  worldTheme = 'papercraft',
 }: CountyStationDrawerProps) {
   const reading = snapshot?.counties[countyName];
   const stations = getStationsForCounty(countyName);
@@ -268,7 +269,7 @@ export function CountyStationInspector({
           {POLLUTANT_LIST.map((p) => {
             const val = reading[p.key];
             const active = p.key === metric;
-            const swatch = getPollutantColor(p.key, val, palette);
+            const swatch = getPollutantColor(p.key, val, palette, worldTheme);
             return (
               <div
                 key={p.key}

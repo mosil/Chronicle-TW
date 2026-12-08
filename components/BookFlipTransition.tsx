@@ -39,6 +39,7 @@ export default function BookFlipTransition({
   const [coverFailedId, setCoverFailedId] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
 
   if (shouldReduceMotion || !volume || phase === 'idle') {
     return null;
@@ -82,7 +83,9 @@ export default function BookFlipTransition({
           className={`absolute inset-0 backdrop-blur-xs ${
             isCastle
               ? 'bg-[radial-gradient(circle_at_50%_45%,rgba(34,21,58,0.82)_0%,rgba(10,7,18,0.92)_64%,rgba(5,3,10,0.96)_100%)]'
-              : 'bg-[radial-gradient(circle_at_50%_45%,rgba(66,46,28,0.78)_0%,rgba(26,17,11,0.9)_64%,rgba(14,9,5,0.95)_100%)]'
+              : isStorybook
+                ? 'bg-[radial-gradient(circle_at_50%_45%,rgba(220,232,238,0.86)_0%,rgba(191,211,220,0.92)_64%,rgba(162,188,200,0.96)_100%)]'
+                : 'bg-[radial-gradient(circle_at_50%_45%,rgba(66,46,28,0.78)_0%,rgba(26,17,11,0.9)_64%,rgba(14,9,5,0.95)_100%)]'
           }`}
         />
 
@@ -144,7 +147,9 @@ export default function BookFlipTransition({
                 className={`absolute inset-0 z-0 flex flex-col justify-between overflow-hidden rounded-r-xl rounded-l-xs border p-6 sm:p-7 ${
                   isCastle
                     ? 'border-[#B89962]/80 bg-gradient-to-br from-[#231A38] via-[#171126] to-[#110C1D] text-[#F4E6C8] shadow-[0_24px_56px_rgba(3,2,10,0.88)]'
-                    : 'border-[#D1BE9D] bg-gradient-to-br from-[#FFFDF7] via-[#FAF2E1] to-[#EFE2C8] text-[#2E2015] shadow-[0_24px_56px_rgba(16,10,5,0.62)]'
+                    : isStorybook
+                      ? 'border-[#8FA996] bg-gradient-to-br from-[#FDF9F0] via-[#FAF5EB] to-[#F2E9D8] text-[#3D2E25] shadow-[0_20px_48px_rgba(78,62,50,0.22)]'
+                      : 'border-[#D1BE9D] bg-gradient-to-br from-[#FFFDF7] via-[#FAF2E1] to-[#EFE2C8] text-[#2E2015] shadow-[0_24px_56px_rgba(16,10,5,0.62)]'
                 }`}
               >
                 <div
@@ -152,7 +157,9 @@ export default function BookFlipTransition({
                   className={`pointer-events-none absolute inset-0 ${
                     isCastle
                       ? 'bg-[radial-gradient(circle_at_68%_32%,rgba(201,166,107,0.18)_0%,rgba(139,92,246,0.12)_42%,transparent_72%)]'
-                      : 'bg-[radial-gradient(circle_at_30%_22%,rgba(255,232,184,0.46)_0%,transparent_64%)]'
+                      : isStorybook
+                        ? 'bg-[radial-gradient(circle_at_30%_22%,rgba(220,232,238,0.5)_0%,transparent_64%)]'
+                        : 'bg-[radial-gradient(circle_at_30%_22%,rgba(255,232,184,0.46)_0%,transparent_64%)]'
                   }`}
                 />
                 <div
@@ -160,7 +167,9 @@ export default function BookFlipTransition({
                   className={`pointer-events-none absolute inset-3 rounded-lg border ${
                     isCastle
                       ? 'border-[#C9A66B]/48 shadow-[inset_0_0_24px_rgba(201,166,107,0.12)]'
-                      : 'border-[#C7AE82]/55'
+                      : isStorybook
+                        ? 'border-[#8FA996]/65'
+                        : 'border-[#C7AE82]/55'
                   }`}
                 />
 
@@ -229,13 +238,13 @@ export default function BookFlipTransition({
                 <div className="relative z-10 flex items-center justify-between font-mono text-[0.8125rem] tracking-widest">
                   <span
                     className={`inline-flex items-center gap-1.5 font-semibold ${
-                      isCastle ? 'text-[#DFBE7B]' : 'text-[#8C5E22]'
+                      isCastle ? 'text-[#DFBE7B]' : isStorybook ? 'text-[#4E6B58]' : 'text-[#8C5E22]'
                     }`}
                   >
                     <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>CHRONICLE-TW</span>
                   </span>
-                  <span className={isCastle ? 'text-[#9F91B8]' : 'text-[#8B755E]'}>
+                  <span className={isCastle ? 'text-[#9F91B8]' : isStorybook ? 'text-[#635044]' : 'text-[#8B755E]'}>
                     {volume.spineCode}
                   </span>
                 </div>
@@ -245,7 +254,9 @@ export default function BookFlipTransition({
                     className={`mx-auto mb-3 inline-flex h-11 w-11 items-center justify-center rounded-full border ${
                       isCastle
                         ? 'border-[#C9A66B]/65 bg-[#2A1E44] text-[#F1D18A] shadow-[0_0_18px_rgba(201,166,107,0.28)]'
-                        : 'border-[#D4B684] bg-[#F5E8CE] text-[#7D4F18]'
+                        : isStorybook
+                          ? 'border-[#8FA996] bg-[#E8F1EB] text-[#4E6B58]'
+                          : 'border-[#D4B684] bg-[#F5E8CE] text-[#7D4F18]'
                     }`}
                   >
                     {volume.id === 'air' ? (
@@ -256,14 +267,14 @@ export default function BookFlipTransition({
                   </div>
                   <p
                     className={`font-mono text-[0.8125rem] font-bold tracking-[0.2em] ${
-                      isCastle ? 'text-[#C9A66B]' : 'text-[#9A6826]'
+                      isCastle ? 'text-[#C9A66B]' : isStorybook ? 'text-[#4E6B58]' : 'text-[#9A6826]'
                     }`}
                   >
                     {volume.editionNote}
                   </p>
                   <h2
                     className={`mt-2 font-serif text-2xl font-bold tracking-wide sm:text-[26px] ${
-                      isCastle ? 'text-[#FAF0D7]' : 'text-[#2B1D12]'
+                      isCastle ? 'text-[#FAF0D7]' : isStorybook ? 'text-[#3D2E25]' : 'text-[#2B1D12]'
                     }`}
                   >
                     {volume.titlePageHeading}
@@ -273,12 +284,14 @@ export default function BookFlipTransition({
                     className={`mx-auto my-3 h-px w-20 ${
                       isCastle
                         ? 'bg-gradient-to-r from-transparent via-[#C9A66B] to-transparent'
-                        : 'bg-gradient-to-r from-transparent via-[#B8935B] to-transparent'
+                        : isStorybook
+                          ? 'bg-gradient-to-r from-transparent via-[#8FA996] to-transparent'
+                          : 'bg-gradient-to-r from-transparent via-[#B8935B] to-transparent'
                     }`}
                   />
                   <p
                     className={`mx-auto max-w-[240px] text-xs leading-relaxed ${
-                      isCastle ? 'text-[#C8BCDC]' : 'text-[#5E4C3B]'
+                      isCastle ? 'text-[#C8BCDC]' : isStorybook ? 'text-[#635044]' : 'text-[#5E4C3B]'
                     }`}
                   >
                     {volume.subtitle}
@@ -287,7 +300,7 @@ export default function BookFlipTransition({
 
                 <div
                   className={`relative z-10 flex items-center justify-center gap-1.5 text-[0.8125rem] font-medium ${
-                    isCastle ? 'text-[#B4A3CF]' : 'text-[#7C6853]'
+                    isCastle ? 'text-[#B4A3CF]' : isStorybook ? 'text-[#4E6B58]' : 'text-[#7C6853]'
                   }`}
                 >
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -475,14 +488,20 @@ export default function BookFlipTransition({
             className={`absolute inset-0 flex items-center justify-center p-6 will-change-transform ${
               isCastle
                 ? 'bg-[radial-gradient(circle_at_50%_42%,#241B3B_0%,#151024_52%,#0D0917_100%)] text-[#F5E8CC]'
-                : 'bg-[radial-gradient(circle_at_50%_38%,#FFFDF7_0%,#F8EFE0_54%,#ECE0C8_100%)] text-[#2E2015]'
+                : isStorybook
+                  ? 'bg-[radial-gradient(circle_at_50%_38%,#FDF9F0_0%,#FAF5EB_52%,#DCE8EE_100%)] text-[#3D2E25]'
+                  : 'bg-[radial-gradient(circle_at_50%_38%,#FFFDF7_0%,#F8EFE0_54%,#ECE0C8_100%)] text-[#2E2015]'
             }`}
           >
             {/* 滿版典雅內框線 */}
             <div
               aria-hidden="true"
               className={`pointer-events-none absolute inset-5 rounded-2xl border sm:inset-8 ${
-                isCastle ? 'border-[#C9A66B]/32' : 'border-[#C9B38C]/55'
+                isCastle
+                  ? 'border-[#C9A66B]/32'
+                  : isStorybook
+                    ? 'border-[#8FA996]/60'
+                    : 'border-[#C9B38C]/55'
               }`}
             />
 
@@ -492,7 +511,9 @@ export default function BookFlipTransition({
                 className={`mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full border ${
                   isCastle
                     ? 'border-[#C9A66B]/70 bg-[#271C40] text-[#F2D591] shadow-[0_0_28px_rgba(201,166,107,0.24)]'
-                    : 'border-[#D4B684] bg-[#F5E8CE] text-[#7D4F18] shadow-[0_4px_16px_rgba(110,74,28,0.12)]'
+                    : isStorybook
+                      ? 'border-[#8FA996] bg-[#E8F1EB] text-[#4E6B58] shadow-[0_4px_14px_rgba(78,62,50,0.12)]'
+                      : 'border-[#D4B684] bg-[#F5E8CE] text-[#7D4F18] shadow-[0_4px_16px_rgba(110,74,28,0.12)]'
                 }`}
               >
                 {volume.id === 'air' ? (
@@ -504,7 +525,7 @@ export default function BookFlipTransition({
 
               <p
                 className={`font-mono text-[0.8125rem] font-bold tracking-[0.22em] ${
-                  isCastle ? 'text-[#C9A66B]' : 'text-[#9A6826]'
+                  isCastle ? 'text-[#C9A66B]' : isStorybook ? 'text-[#4E6B58]' : 'text-[#9A6826]'
                 }`}
               >
                 CHRONICLE-TW · {volume.spineCode}
@@ -512,7 +533,7 @@ export default function BookFlipTransition({
 
               <h2
                 className={`mt-2.5 font-serif text-3xl font-bold tracking-wide sm:text-4xl ${
-                  isCastle ? 'text-[#FAF0D7]' : 'text-[#2B1D12]'
+                  isCastle ? 'text-[#FAF0D7]' : isStorybook ? 'text-[#3D2E25]' : 'text-[#2B1D12]'
                 }`}
               >
                 {volume.titlePageHeading}
@@ -523,13 +544,15 @@ export default function BookFlipTransition({
                 className={`my-4 h-px w-24 ${
                   isCastle
                     ? 'bg-gradient-to-r from-transparent via-[#C9A66B] to-transparent'
-                    : 'bg-gradient-to-r from-transparent via-[#B8935B] to-transparent'
+                    : isStorybook
+                      ? 'bg-gradient-to-r from-transparent via-[#8FA996] to-transparent'
+                      : 'bg-gradient-to-r from-transparent via-[#B8935B] to-transparent'
                 }`}
               />
 
               <p
                 className={`text-sm leading-relaxed ${
-                  isCastle ? 'text-[#C8BCDC]' : 'text-[#5E4C3B]'
+                  isCastle ? 'text-[#C8BCDC]' : isStorybook ? 'text-[#635044]' : 'text-[#5E4C3B]'
                 }`}
               >
                 {volume.subtitle}
@@ -539,7 +562,7 @@ export default function BookFlipTransition({
                 animate={{ opacity: [0.45, 0.95, 0.45] }}
                 transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
                 className={`mt-6 inline-flex items-center gap-1.5 text-xs font-medium tracking-wider ${
-                  isCastle ? 'text-[#D9BD82]' : 'text-[#8C6126]'
+                  isCastle ? 'text-[#D9BD82]' : isStorybook ? 'text-[#4E6B58]' : 'text-[#8C6126]'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />

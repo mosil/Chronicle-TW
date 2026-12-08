@@ -30,6 +30,7 @@ export default function PowerTransitionPanel({
   worldTheme,
 }: PowerTransitionPanelProps) {
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
   const [compareMode, setCompareMode] = useState<'swipe' | 'split'>('swipe');
   const [splitPct, setSplitPct] = useState<number>(50);
   const [isDragging, setIsDragging] = useState(false);
@@ -181,17 +182,17 @@ export default function PowerTransitionPanel({
       <section className="desk-cardstock rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+            <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58]">
               能源轉型雙時空對比（2014–2026）
             </p>
-            <h2 className="mt-0.5 font-serif text-xl font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+            <h2 className="mt-0.5 font-serif text-xl font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
               {yearA} 年 vs {yearB} 年・綠電版圖與排碳轉型
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* 左時空年份 */}
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-3 py-1.5 text-[0.875rem] font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5]">
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-3 py-1.5 text-[0.875rem] font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5] storybook:border-[#D3C4AE] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25]">
               <span>左側年份</span>
               <select
                 aria-label="選擇左側對比年份"
@@ -209,7 +210,7 @@ export default function PowerTransitionPanel({
             </label>
 
             {/* 右時空年份 */}
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-3 py-1.5 text-[0.875rem] font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5]">
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-3 py-1.5 text-[0.875rem] font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5] storybook:border-[#D3C4AE] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25]">
               <span>右側年份</span>
               <select
                 aria-label="選擇右側對比年份"
@@ -230,7 +231,7 @@ export default function PowerTransitionPanel({
             <div
               role="group"
               aria-label="切換對比模式"
-              className="inline-flex rounded-lg border border-[#CDBB9B] bg-[#EFE3CC] p-0.5 castle:border-[#534370] castle:bg-[#151024]"
+              className="inline-flex rounded-lg border border-[#CDBB9B] bg-[#EFE3CC] p-0.5 castle:border-[#534370] castle:bg-[#151024] storybook:border-[#D3C4AE] storybook:bg-[#EFE6D4]"
             >
               <button
                 type="button"
@@ -239,8 +240,8 @@ export default function PowerTransitionPanel({
                 data-testid="power-compare-mode-swipe"
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
                   compareMode === 'swipe'
-                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
-                    : 'text-[#614A34] hover:text-[#2B1F15] castle:text-[#B5A7CC]'
+                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                    : 'text-[#614A34] hover:text-[#2B1F15] castle:text-[#B5A7CC] storybook:text-[#5B483D] storybook:hover:text-[#3D2E25]'
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -253,8 +254,8 @@ export default function PowerTransitionPanel({
                 data-testid="power-compare-mode-split"
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
                   compareMode === 'split'
-                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
-                    : 'text-[#614A34] hover:text-[#2B1F15] castle:text-[#B5A7CC]'
+                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                    : 'text-[#614A34] hover:text-[#2B1F15] castle:text-[#B5A7CC] storybook:text-[#5B483D] storybook:hover:text-[#3D2E25]'
                 }`}
               >
                 <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -395,21 +396,25 @@ export default function PowerTransitionPanel({
                     className={`h-full w-0.5 shadow-md ${
                       isCastle
                         ? 'bg-gradient-to-b from-[#D8B878] via-[#FACC15] to-[#D8B878]'
-                        : 'bg-gradient-to-b from-[#8C5B24] via-[#F0C878] to-[#8C5B24]'
+                        : isStorybook
+                          ? 'bg-gradient-to-b from-[#7A5C48] via-[#F4B956] to-[#7A5C48]'
+                          : 'bg-gradient-to-b from-[#8C5B24] via-[#F0C878] to-[#8C5B24]'
                     }`}
                   />
                   <div
                     className={`absolute flex h-10 w-10 items-center justify-center rounded-full border-2 font-mono text-xs font-bold shadow-lg ${
                       isCastle
                         ? 'border-[#E6C885] bg-[#1C142D] text-[#F8E2B0]'
-                        : 'border-[#F7DFAA] bg-[#3B2615] text-[#FCE6BA]'
+                        : isStorybook
+                          ? 'border-[#FDF9F0] bg-[#4E6B58] text-[#FDF9F0]'
+                          : 'border-[#F7DFAA] bg-[#3B2615] text-[#FCE6BA]'
                     }`}
                   >
                     ⇄
                   </div>
                 </div>
               </div>
-              <p className="mt-2.5 text-[0.875rem] leading-relaxed text-[#6B543E] castle:text-[#B1A2C9]">
+              <p className="mt-2.5 text-[0.875rem] leading-relaxed text-[#6B543E] castle:text-[#B1A2C9] storybook:text-[#5B483D]">
                 左右拖曳拉簾對比 {yearA} 與 {yearB} 年綠電版圖，點擊縣市看細節。
               </p>
             </div>
@@ -515,14 +520,14 @@ export default function PowerTransitionPanel({
                   全臺 22 縣市綠電排行榜
                 </h3>
               </div>
-              <div className="inline-flex rounded-md border border-[#D4C2A4] bg-[#F3E7D2] p-0.5 text-[0.8125rem] castle:border-[#4D3D6B] castle:bg-[#151024]">
+              <div className="inline-flex rounded-md border border-[#D4C2A4] bg-[#F3E7D2] p-0.5 text-[0.8125rem] castle:border-[#4D3D6B] castle:bg-[#151024] storybook:border-[#D3C4AE] storybook:bg-[#EFE6D4]">
                 <button
                   type="button"
                   onClick={() => setRankingYearChoice('A')}
                   className={`rounded px-2.5 py-0.5 font-mono font-bold ${
                     rankingYearChoice === 'A'
-                      ? 'bg-[#2B1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
-                      : 'text-[#6A533C] castle:text-[#A99BC2]'
+                      ? 'bg-[#2B1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                      : 'text-[#6A533C] castle:text-[#A99BC2] storybook:text-[#5B483D]'
                   }`}
                 >
                   {yearA}
@@ -532,8 +537,8 @@ export default function PowerTransitionPanel({
                   onClick={() => setRankingYearChoice('B')}
                   className={`rounded px-2.5 py-0.5 font-mono font-bold ${
                     rankingYearChoice === 'B'
-                      ? 'bg-[#2B1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0]'
-                      : 'text-[#6A533C] castle:text-[#A99BC2]'
+                      ? 'bg-[#2B1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                      : 'text-[#6A533C] castle:text-[#A99BC2] storybook:text-[#5B483D]'
                   }`}
                 >
                   {yearB}
@@ -554,35 +559,35 @@ export default function PowerTransitionPanel({
                     onClick={() => setFocusedCounty(item.county)}
                     className={`w-full rounded-xl border px-3 py-2 text-left transition-colors ${
                       isSelected
-                        ? 'border-[#B47024] bg-[#F7E8CC] castle:border-[#D8B878] castle:bg-[#271F3D]'
-                        : 'border-transparent bg-[#FAF4E7]/70 hover:border-[#D7C4A5] castle:bg-[#181326]/80 castle:hover:border-[#4B3C68]'
+                        ? 'border-[#B47024] bg-[#F7E8CC] castle:border-[#D8B878] castle:bg-[#271F3D] storybook:border-[#4E6B58] storybook:bg-[#EDF3EE]'
+                        : 'border-transparent bg-[#FAF4E7]/70 hover:border-[#D7C4A5] castle:bg-[#181326]/80 castle:hover:border-[#4B3C68] storybook:bg-[#FAF5EB] storybook:hover:border-[#C5B49C]'
                     }`}
                   >
                     <div className="flex items-center justify-between text-[0.875rem]">
-                      <span className="font-bold text-[#2B1F15] castle:text-[#F4E7CA]">
-                        <span className="mr-1.5 inline-block w-6 font-mono text-[#8A6D4E] castle:text-[#9D8EC0]">
+                      <span className="font-bold text-[#2B1F15] castle:text-[#F4E7CA] storybook:text-[#3D2E25]">
+                        <span className="mr-1.5 inline-block w-6 font-mono text-[#8A6D4E] castle:text-[#9D8EC0] storybook:text-[#635044]">
                           #{idx + 1}
                         </span>
                         {item.county}
                       </span>
-                      <span className="font-mono font-bold text-[#1F6F54] castle:text-[#6EE7B7]">
+                      <span className="font-mono font-bold text-[#1F6F54] castle:text-[#6EE7B7] storybook:text-[#355A44]">
                         {item.totalMW.toLocaleString()} MW
                       </span>
                     </div>
-                    <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-[#E6DAC2] castle:bg-[#2A223E]">
+                    <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-[#E6DAC2] castle:bg-[#2A223E] storybook:bg-[#E7DEC9]">
                       <div
                         style={{ width: `${solarW}%` }}
-                        className="bg-[#D69E2E] castle:bg-[#FACC15]"
+                        className="bg-[#D69E2E] castle:bg-[#FACC15] storybook:bg-[#E8B349]"
                         title={`太陽能 ${item.solarMW} MW`}
                       />
                       <div
                         style={{ width: `${windW}%` }}
-                        className="bg-[#2E7D6B] castle:bg-[#34D399]"
+                        className="bg-[#2E7D6B] castle:bg-[#34D399] storybook:bg-[#5B9880]"
                         title={`風力 ${item.windMW} MW`}
                       />
                       <div
                         style={{ width: `${hydroW}%` }}
-                        className="bg-[#4B86B4] castle:bg-[#60A5FA]"
+                        className="bg-[#4B86B4] castle:bg-[#60A5FA] storybook:bg-[#6B9FC0]"
                         title={`水力 ${item.hydroMW} MW`}
                       />
                     </div>
@@ -629,7 +634,7 @@ export default function PowerTransitionPanel({
                     y1={areaChart.yOf(pct)}
                     x2={areaChart.W - areaChart.padR}
                     y2={areaChart.yOf(pct)}
-                    stroke={isCastle ? '#33284A' : '#E2D3B8'}
+                    stroke={isCastle ? '#33284A' : isStorybook ? '#DDD0BC' : '#E2D3B8'}
                     strokeDasharray="3 3"
                   />
                   <text
@@ -638,18 +643,38 @@ export default function PowerTransitionPanel({
                     textAnchor="end"
                     fontSize="11"
                     fontFamily="var(--font-mono)"
-                    fill={isCastle ? '#9E8FBC' : '#7B6650'}
+                    fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : '#7B6650'}
                   >
                     {pct}%
                   </text>
                 </g>
               ))}
 
-              <path d={areaChart.coalPath} fill={isCastle ? '#C45C4B' : '#7D5446'} opacity="0.86" />
-              <path d={areaChart.gasPath} fill={isCastle ? '#2589BD' : '#3574A3'} opacity="0.86" />
-              <path d={areaChart.nuclearPath} fill={isCastle ? '#9B63CF' : '#85588A'} opacity="0.84" />
-              <path d={areaChart.renewablePath} fill={isCastle ? '#26A67B' : '#32896B'} opacity="0.9" />
-              <path d={areaChart.otherPath} fill={isCastle ? '#B08938' : '#C7A05D'} opacity="0.72" />
+              <path
+                d={areaChart.coalPath}
+                fill={isCastle ? '#C45C4B' : isStorybook ? '#9C6D58' : '#7D5446'}
+                opacity="0.86"
+              />
+              <path
+                d={areaChart.gasPath}
+                fill={isCastle ? '#2589BD' : isStorybook ? '#5B8EA8' : '#3574A3'}
+                opacity="0.86"
+              />
+              <path
+                d={areaChart.nuclearPath}
+                fill={isCastle ? '#9B63CF' : isStorybook ? '#967B9B' : '#85588A'}
+                opacity="0.84"
+              />
+              <path
+                d={areaChart.renewablePath}
+                fill={isCastle ? '#26A67B' : isStorybook ? '#5B9880' : '#32896B'}
+                opacity="0.9"
+              />
+              <path
+                d={areaChart.otherPath}
+                fill={isCastle ? '#B08938' : isStorybook ? '#C48A5A' : '#C7A05D'}
+                opacity="0.72"
+              />
 
               {history.years.map((yr, i) => {
                 const x = areaChart.xOf(i);
@@ -668,10 +693,14 @@ export default function PowerTransitionPanel({
                           isSelectedPair
                             ? isCastle
                               ? '#FACC15'
-                              : '#9B4812'
+                              : isStorybook
+                                ? '#C8533C'
+                                : '#9B4812'
                             : isCastle
                               ? '#9E8FBC'
-                              : '#7B6650'
+                              : isStorybook
+                                ? '#635044'
+                                : '#7B6650'
                         }
                       >
                         {yr.year}
@@ -693,21 +722,21 @@ export default function PowerTransitionPanel({
             </svg>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#5F4A36] castle:text-[#B9ABD1]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#5F4A36] castle:text-[#B9ABD1] storybook:text-[#5B483D]">
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#7D5446] castle:bg-[#C45C4B]" /> 燃煤
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#7D5446] castle:bg-[#C45C4B] storybook:bg-[#9C6D58]" /> 燃煤
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#3574A3] castle:bg-[#2589BD]" /> 燃氣
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#3574A3] castle:bg-[#2589BD] storybook:bg-[#5B8EA8]" /> 燃氣
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#85588A] castle:bg-[#9B63CF]" /> 核能
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#85588A] castle:bg-[#9B63CF] storybook:bg-[#967B9B]" /> 核能
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#32896B] castle:bg-[#26A67B]" /> 再生能源
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#32896B] castle:bg-[#26A67B] storybook:bg-[#5B9880]" /> 再生能源
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#C7A05D] castle:bg-[#B08938]" /> 汽電／抽蓄其他
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#C7A05D] castle:bg-[#B08938] storybook:bg-[#C48A5A]" /> 汽電／抽蓄其他
             </span>
           </div>
         </section>
@@ -719,14 +748,14 @@ export default function PowerTransitionPanel({
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+              <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58]">
                 每度電排碳量追蹤（kg CO₂e / kWh）
               </p>
-              <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+              <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
                 電力排碳係數長期趨勢曲線
               </h3>
             </div>
-            <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 font-mono text-[0.8125rem] font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7]">
+            <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 font-mono text-[0.8125rem] font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38]">
               {history.years[history.years.length - 1]?.year ?? 2026} 預估{' '}
               {(history.years[history.years.length - 1]?.carbonFactorKgPerKwh ?? 0.432).toFixed(3)} kg
             </span>
@@ -746,7 +775,7 @@ export default function PowerTransitionPanel({
                     y1={carbonChart.yOf(val)}
                     x2={carbonChart.W - carbonChart.padR}
                     y2={carbonChart.yOf(val)}
-                    stroke={isCastle ? '#33284A' : '#E2D3B8'}
+                    stroke={isCastle ? '#33284A' : isStorybook ? '#DDD0BC' : '#E2D3B8'}
                     strokeDasharray="3 3"
                   />
                   <text
@@ -755,7 +784,7 @@ export default function PowerTransitionPanel({
                     textAnchor="end"
                     fontSize="11"
                     fontFamily="var(--font-mono)"
-                    fill={isCastle ? '#9E8FBC' : '#7B6650'}
+                    fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : '#7B6650'}
                   >
                     {val.toFixed(2)}
                   </text>
@@ -764,13 +793,13 @@ export default function PowerTransitionPanel({
 
               <path
                 d={carbonChart.area}
-                fill={isCastle ? '#34D399' : '#2E7D6B'}
-                opacity={isCastle ? '0.16' : '0.18'}
+                fill={isCastle ? '#34D399' : isStorybook ? '#6F8E78' : '#2E7D6B'}
+                opacity={isCastle ? '0.16' : '0.2'}
               />
               <path
                 d={carbonChart.line}
                 fill="none"
-                stroke={isCastle ? '#34D399' : '#1F6F54'}
+                stroke={isCastle ? '#34D399' : isStorybook ? '#4E6B58' : '#1F6F54'}
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -786,8 +815,20 @@ export default function PowerTransitionPanel({
                       cx={cx}
                       cy={cy}
                       r={isEdge ? 5 : 3.2}
-                      fill={isEdge ? (isCastle ? '#FACC15' : '#C25E1A') : isCastle ? '#6EE7B7' : '#1F6F54'}
-                      stroke={isCastle ? '#151024' : '#FFFDF8'}
+                      fill={
+                        isEdge
+                          ? isCastle
+                            ? '#FACC15'
+                            : isStorybook
+                              ? '#E06B53'
+                              : '#C25E1A'
+                          : isCastle
+                            ? '#6EE7B7'
+                            : isStorybook
+                              ? '#4E6B58'
+                              : '#1F6F54'
+                      }
+                      stroke={isCastle ? '#151024' : '#FDF9F0'}
                       strokeWidth="1.5"
                     />
                     {i % 2 === 0 || yr.year === 2026 ? (
@@ -797,7 +838,7 @@ export default function PowerTransitionPanel({
                         textAnchor="middle"
                         fontSize="11"
                         fontFamily="var(--font-mono)"
-                        fill={isCastle ? '#9E8FBC' : '#7B6650'}
+                        fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : '#7B6650'}
                       >
                         {yr.year}
                       </text>
@@ -807,8 +848,10 @@ export default function PowerTransitionPanel({
               })}
             </svg>
           </div>
-          <p className="mt-2.5 text-[0.875rem] leading-relaxed text-[#5F4A36] castle:text-[#C4B7DC]">
-            <strong className="text-[#2B1F15] castle:text-[#F6E8CC]">排碳走低：</strong>
+          <p className="mt-2.5 text-[0.875rem] leading-relaxed text-[#5F4A36] castle:text-[#C4B7DC] storybook:text-[#5B483D]">
+            <strong className="text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
+              排碳走低：
+            </strong>
             減煤增氣與綠電併網，使每度電碳排逐年下降。
           </p>
           <ExpandableNote

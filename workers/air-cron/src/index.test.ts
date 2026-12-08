@@ -453,3 +453,175 @@ test('Worker fetch() 健康檢查僅回傳唯讀布林狀態且絕不外洩金�
     crons: ['15 * * * *', '30 1 1 * *'],
   });
 });
+
+test('runHourlySync 產出 data/air/forecast.json 與 data/air/cems-summary.json（含分頁上限與正確 Cache-Control）', async () => {
+  const originalFetch = globalThis.fetch;
+  const { bucket, store } = createMemoryR2Bucket();
+  const cemsOffsetsSeen: string[] = [];
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const u = new URL(urlStr);
+
+    if (urlStr.includes('/aqx_p_432')) {
+      return new Response(JSON.stringify(buildSampleMoenvRecords('2026/12/06 13:00:00')), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (urlStr.includes('/aqf_p_01')) {
+      return new Response(
+        JSON.stringify({
+          records: [
+            {
+              Area: '中部',
+              ForecastDate: '2026-12-06',
+              TimePeriod: '下午',
+              AQI: '108',
+              MajorPollutant: '細懸浮微粒',
+              PublishTime: '2026-12-06 10:30',
+              Content: '今日偏東風背風側擴散條件較差，午後受光化作用影響臭氧濃度易上升。',
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    if (urlStr.includes('/sandst_p_01')) {
+      return new Response(
+        JSON.stringify([
+          {
+            Title: '境外沙塵南下',
+            Content: '東北季風挾帶沙塵影響北部及離島。',
+            Area: '北部、馬祖',
+            PublishTime: '2026-12-06 08:00:00',
+          },
+        ]),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    if (urlStr.includes('/aqx_p_187')) {
+      const offset = u.searchParams.get('offset') ?? '0';
+      cemsOffsetsSeen.push(offset);
+      // 模擬回傳 1000 筆滿頁觸發分頁上限驗證（最多只抓 5 頁：0, 1000, 2000, 3000, 4000）
+      const rows = Array.from({ length: 1000 }, (_, i) => ({
+        epb: i % 2 === 0 ? '臺中市' : '高雄市',
+        cno: i === 0 && offset === '0' ? 'L0200476' : `E5600${(i % 5) + 1}`,
+        abbr: i === 0 && offset === '0' ? '台灣電力股份有限公司台中發電廠' : '中國鋼鐵股份有限公司',
+        polno: `P00${(i % 3) + 1}`,
+        itemdesc: '二氧化硫(SO2)',
+        m_val: i === 0 && offset === '0' ? '52' : '25',
+        std: '60',
+        unit: 'ppm',
+        code2: '10',
+        code2desc: '正常',
+        m_time: '2026-12-06 13:00:00',
+      }));
+      return new Response(JSON.stringify(rows), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (urlStr.includes('/aqx_p_493')) {
+      return new Response(
+        JSON.stringify([
+          {
+            epb: '高雄市',
+            cno: 'E5600222',
+            abbr: '台灣中油林園石化廠',
+            polno: 'F001',
+            flow: '180',
+            code2desc: '啟用排放',
+            m_time: '2026-12-06 13:00:00',
+          },
+        ]),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    if (urlStr.includes('d006001/001.json')) {
+      return new Response(
+        JSON.stringify({ '': '2026-12-06 13:10', aaData: buildSampleTaipowerRows() }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    return new Response('Not Found', { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const scheduledTime = Date.UTC(2026, 11, 6, 5, 15, 0); // 2026-12-06 13:15 UTC+8
+    const result = await runHourlySync(
+      { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+      scheduledTime
+    );
+
+    assert.deepEqual(cemsOffsetsSeen, ['0', '1000', '2000', '3000', '4000']);
+    assert.deepEqual(result.supplementalAirWrittenKeys, [
+      'data/air/forecast.json',
+      'data/air/cems-summary.json',
+    ]);
+
+    const forecastEntry = store.get('data/air/forecast.json');
+    assert.ok(forecastEntry);
+    assert.equal(forecastEntry.cacheControl, 'public, max-age=1800, stale-while-revalidate=120');
+    const forecastJson = JSON.parse(forecastEntry.body);
+    assert.equal(forecastJson.sandstorm.active, true);
+    assert.equal(forecastJson.areas['中部'][0].timePeriod, '下午');
+    assert.ok(forecastJson.driverTags.length >= 2);
+
+    const cemsEntry = store.get('data/air/cems-summary.json');
+    assert.ok(cemsEntry);
+    assert.equal(cemsEntry.cacheControl, 'public, max-age=600, stale-while-revalidate=60');
+    assert.ok(Buffer.byteLength(cemsEntry.body, 'utf8') < 30 * 1024, 'cems-summary.json 應小於 30 KB');
+    const cemsJson = JSON.parse(cemsEntry.body);
+    assert.equal(cemsJson.byPlant.taichung.status, 'near_limit');
+    assert.equal(cemsJson.byCounty['高雄市'].flareActiveCount, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('runHourlySync 故障隔離：四支新環境部 API 全部失敗時，主空品 aqx_p_432 與電力管線仍完整寫入', async () => {
+  const originalFetch = globalThis.fetch;
+  const { bucket } = createMemoryR2Bucket();
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (
+      urlStr.includes('/aqf_p_01') ||
+      urlStr.includes('/sandst_p_01') ||
+      urlStr.includes('/aqx_p_187') ||
+      urlStr.includes('/aqx_p_493')
+    ) {
+      return new Response('Upstream Error', { status: 503 });
+    }
+    if (urlStr.includes('/aqx_p_432')) {
+      return new Response(JSON.stringify(buildSampleMoenvRecords('2026/12/06 13:00:00')), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (urlStr.includes('d006001/001.json')) {
+      return new Response(
+        JSON.stringify({ '': '2026-12-06 13:10', aaData: buildSampleTaipowerRows() }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    return new Response('Not Found', { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const scheduledTime = Date.UTC(2026, 11, 6, 5, 15, 0);
+    const result = await runHourlySync(
+      { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+      scheduledTime
+    );
+
+    assert.equal(result.airWrittenKeys.includes('data/daily/2026-12-06.json'), true);
+    assert.equal(result.airWrittenKeys.includes('data/index.json'), true);
+    assert.equal(result.powerWrittenKeys.includes('data/power/live.json'), true);
+    assert.deepEqual(result.supplementalAirWrittenKeys, []);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+

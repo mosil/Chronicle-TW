@@ -100,6 +100,7 @@ function MonthlySeasonalitySvg({
   selectedMonths,
   decimals = 0,
   isCastle = false,
+  isStorybook = false,
 }: {
   monthlyA: number[];
   monthlyB: number[];
@@ -110,6 +111,7 @@ function MonthlySeasonalitySvg({
   selectedMonths: number[];
   decimals?: number;
   isCastle?: boolean;
+  isStorybook?: boolean;
 }) {
   const width = 460;
   const height = 166;
@@ -143,12 +145,12 @@ function MonthlySeasonalitySvg({
         : ALL_MONTHS
   );
 
-  const strokeA = isCastle ? '#FF8566' : '#A85A3B';
-  const strokeB = isCastle ? '#4ADEA8' : '#2E6B52';
+  const strokeA = isCastle ? '#FF8566' : isStorybook ? '#E06B53' : '#A85A3B';
+  const strokeB = isCastle ? '#4ADEA8' : isStorybook ? '#4E6B58' : '#2E6B52';
 
   return (
     <div>
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] storybook:text-[#635044]">
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span
@@ -177,8 +179,8 @@ function MonthlySeasonalitySvg({
           width={plotW}
           height={plotH}
           rx="4"
-          fill={isCastle ? '#120E1D' : '#FBF7EE'}
-          stroke={isCastle ? '#4D3F68' : '#DFD1B8'}
+          fill={isCastle ? '#120E1D' : isStorybook ? '#FAF5EB' : '#FBF7EE'}
+          stroke={isCastle ? '#4D3F68' : isStorybook ? '#C9B9A6' : '#DFD1B8'}
           strokeWidth="1"
         />
 
@@ -188,23 +190,23 @@ function MonthlySeasonalitySvg({
           y={padT}
           width={xForMonth(2.4) - padL}
           height={plotH}
-          fill={isCastle ? '#9D6BFF' : '#B3833A'}
-          opacity={isCastle ? '0.14' : '0.11'}
+          fill={isCastle ? '#9D6BFF' : isStorybook ? '#E8C973' : '#B3833A'}
+          opacity={isCastle ? '0.14' : isStorybook ? '0.2' : '0.11'}
         />
         <rect
           x={xForMonth(8.6)}
           y={padT}
           width={padL + plotW - xForMonth(8.6)}
           height={plotH}
-          fill={isCastle ? '#9D6BFF' : '#B3833A'}
-          opacity={isCastle ? '0.14' : '0.11'}
+          fill={isCastle ? '#9D6BFF' : isStorybook ? '#E8C973' : '#B3833A'}
+          opacity={isCastle ? '0.14' : isStorybook ? '0.2' : '0.11'}
         />
         <text
           x={xForMonth(1)}
           y={padT + 11}
           textAnchor="middle"
           fontSize="8.5"
-          fill={isCastle ? '#D8B878' : '#8A6128'}
+          fill={isCastle ? '#D8B878' : isStorybook ? '#6B4812' : '#8A6128'}
         >
           冬春空污季
         </text>
@@ -213,7 +215,7 @@ function MonthlySeasonalitySvg({
           y={padT + 11}
           textAnchor="middle"
           fontSize="8.5"
-          fill={isCastle ? '#D8B878' : '#8A6128'}
+          fill={isCastle ? '#D8B878' : isStorybook ? '#6B4812' : '#8A6128'}
         >
           秋冬空污季
         </text>
@@ -225,7 +227,7 @@ function MonthlySeasonalitySvg({
             y1={padT + plotH * r}
             x2={padL + plotW}
             y2={padT + plotH * r}
-            stroke={isCastle ? '#302647' : '#E7DCC7'}
+            stroke={isCastle ? '#302647' : isStorybook ? '#E2D6C3' : '#E7DCC7'}
             strokeDasharray="3 3"
             strokeWidth="0.8"
           />
@@ -353,6 +355,7 @@ export default function MayoralTermDuel({
   >({});
 
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
   const isCitizenView = termPerspective === 'citizen';
 
   const citizenVisualResolver = useMemo(() => {
@@ -493,7 +496,7 @@ export default function MayoralTermDuel({
           {/* Primary Perspective Switch — Locked Position, Unified Active Style */}
           <div className="shrink-0 self-start">
             <div
-              className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
+              className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] storybook:border-[#C9B9A6] storybook:bg-[#EFE7D8]"
               role="group"
               aria-label="切換任期對決視角"
               data-testid="terms-perspective-switch"
@@ -505,8 +508,8 @@ export default function MayoralTermDuel({
                 data-testid="terms-perspective-citizen"
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   isCitizenView
-                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                    : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                    : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
                 }`}
               >
                 <Gauge className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -519,8 +522,8 @@ export default function MayoralTermDuel({
                 data-testid="terms-perspective-pro"
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   !isCitizenView
-                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                    : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                    : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
                 }`}
               >
                 <Microscope className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -531,14 +534,14 @@ export default function MayoralTermDuel({
         </div>
 
         {/* ROW 2: Fixed Left Sub-Metric Selector + Fixed Right Seasonal Comparison Controls */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DAC4] pb-3 castle:border-[#3D3155]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DAC4] pb-3 castle:border-[#3D3155] storybook:border-[#D6C8B6]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[0.8125rem] font-medium text-[#6D5C4B] whitespace-nowrap castle:text-[#BEB2D1]">
+            <span className="text-[0.8125rem] font-medium text-[#6D5C4B] whitespace-nowrap castle:text-[#BEB2D1] storybook:text-[#635044]">
               {isCitizenView ? '體感指標：' : '統計指標：'}
             </span>
             {isCitizenView ? (
               <div
-                className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
+                className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] storybook:border-[#C9B9A6] storybook:bg-[#EFE7D8]"
                 role="group"
                 aria-label="民眾體感任期指標"
               >
@@ -553,8 +556,8 @@ export default function MayoralTermDuel({
                       data-testid={`terms-citizen-metric-${opt.key}`}
                       className={`rounded-md px-2.5 py-1 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                          : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                          ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                          : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
                       }`}
                     >
                       {opt.label}
@@ -564,7 +567,7 @@ export default function MayoralTermDuel({
               </div>
             ) : (
               <div
-                className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
+                className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] storybook:border-[#C9B9A6] storybook:bg-[#EFE7D8]"
                 role="group"
                 aria-label="專業統計任期指標"
               >
@@ -579,8 +582,8 @@ export default function MayoralTermDuel({
                       data-testid={`terms-pro-metric-${opt.key}`}
                       className={`rounded-md px-2.5 py-1 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                          : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                          ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                          : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
                       }`}
                     >
                       {opt.label}
@@ -596,9 +599,9 @@ export default function MayoralTermDuel({
             role="group"
             aria-label="季節同期對照模式"
           >
-            <span className="mr-1 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-[#6D5C4B] whitespace-nowrap castle:text-[#BEB2D1]">
+            <span className="mr-1 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-[#6D5C4B] whitespace-nowrap castle:text-[#BEB2D1] storybook:text-[#635044]">
               <Snowflake
-                className="h-3.5 w-3.5 text-[#3C6E91] castle:text-[#7CC8F8]"
+                className="h-3.5 w-3.5 text-[#3C6E91] castle:text-[#7CC8F8] storybook:text-[#5A869E]"
                 aria-hidden="true"
               />
               季節同期對照：
@@ -614,8 +617,8 @@ export default function MayoralTermDuel({
                   title={opt.desc}
                   className={`rounded-lg px-2.5 py-1.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                      : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240]'
+                      ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                      : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
                   }`}
                 >
                   {opt.label}
@@ -725,8 +728,8 @@ export default function MayoralTermDuel({
                     aria-pressed={on}
                     className={`rounded-md py-1 font-mono text-xs font-semibold transition-colors ${
                       on
-                        ? 'bg-[#352418] text-[#FCEAC6] castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                        : 'border border-[#D4C4A8] bg-[#FFFBF2] text-[#7A6855] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#A99CBE] castle:hover:bg-[#2B2240]'
+                        ? 'bg-[#352418] text-[#FCEAC6] castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                        : 'border border-[#D4C4A8] bg-[#FFFBF2] text-[#7A6855] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#A99CBE] castle:hover:bg-[#2B2240] storybook:border-[#D3C4AE] storybook:bg-[#FAF5EB] storybook:text-[#5B483D] storybook:hover:bg-[#EFE6D4]'
                     }`}
                   >
                     {m}月
@@ -1152,21 +1155,25 @@ export default function MayoralTermDuel({
                       ? comparison.improvementPct >= 0
                         ? '#49B58C'
                         : '#E05A47'
-                      : comparison.improvementPct >= 0
-                        ? '#2E6B52'
-                        : '#B4533C',
+                      : isStorybook
+                        ? comparison.improvementPct >= 0
+                          ? '#4E6B58'
+                          : '#E06B53'
+                        : comparison.improvementPct >= 0
+                          ? '#2E6B52'
+                          : '#B4533C',
                   },
                   {
                     label: `${comparison.zoneLabel}空品區基準`,
                     pct: comparison.zoneImprovementPct,
                     detail: `${comparison.zoneA} ➔ ${comparison.zoneB} ${metricCfg.unit}`,
-                    barColor: isCastle ? '#D8B878' : '#B3833A',
+                    barColor: isCastle ? '#D8B878' : isStorybook ? '#E2AE4B' : '#B3833A',
                   },
                   {
                     label: '全國 22 縣市平均基準',
                     pct: comparison.nationalImprovementPct,
                     detail: `${comparison.nationalA} ➔ ${comparison.nationalB} ${metricCfg.unit}`,
-                    barColor: isCastle ? '#8B82A8' : '#6E7D76',
+                    barColor: isCastle ? '#8B82A8' : isStorybook ? '#6C94A6' : '#6E7D76',
                   },
                 ].map((bar) => {
                   const widthPct = Math.min(100, Math.round((Math.abs(bar.pct) / maxAbsRate) * 100));
@@ -1283,10 +1290,12 @@ export default function MayoralTermDuel({
                     : '1–12 月季節等效吸菸支數變化曲線'
                   : '1–12 月季節濃度變化對比曲線'}
               </h4>
-              <p className="mt-0.5 mb-2.5 text-[11px] text-[#6D5C4B] castle:text-[#A89BB8]">
+              <p className="mt-0.5 mb-2.5 text-[11px] text-[#6D5C4B] castle:text-[#A89BB8] storybook:text-[#635044]">
                 {isCastle
                   ? '淡紫金底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可檢視不同任期之季節改善成果。'
-                  : '淡琥珀色底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可檢視不同任期之季節改善成果。'}
+                  : isStorybook
+                    ? '蜂蜜奶油色底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可檢視不同任期之季節改善成果。'
+                    : '淡琥珀色底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可檢視不同任期之季節改善成果。'}
               </p>
               <MonthlySeasonalitySvg
                 monthlyA={
@@ -1316,6 +1325,7 @@ export default function MayoralTermDuel({
                 seasonMode={seasonMode}
                 selectedMonths={selectedMonths}
                 isCastle={isCastle}
+                isStorybook={isStorybook}
               />
             </div>
           </div>

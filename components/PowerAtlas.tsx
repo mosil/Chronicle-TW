@@ -29,6 +29,7 @@ import {
   POWER_SESSION_STATE_KEY,
   readSessionState,
   writeSessionState,
+  writeUserPreferences,
 } from '@/lib/preferences';
 import {
   buildAirCountyTrendHref,
@@ -113,6 +114,7 @@ export default function PowerAtlas() {
   const { rootRef, worldTheme, isCastle, handleChangeWorldTheme } = useWorldTheme({
     cleanLegacyQueryOnMount: false,
   });
+  const isStorybook = worldTheme === 'storybook';
 
   const [activeTab, setActiveTab] = useState<PowerSubTab>(DEFAULT_POWER_SHARE.tab);
   const [selectedHour, setSelectedHour] = useState<string>(DEFAULT_POWER_SHARE.hour);
@@ -158,8 +160,10 @@ export default function PowerAtlas() {
       ? readSessionState<PowerSessionState>(POWER_SESSION_STATE_KEY)
       : null;
 
-    if (window.location.search || window.location.hash) {
-      cleanBrowserUrlQuery(window);
+    const shouldCleanUrl = Boolean(window.location.search || window.location.hash);
+
+    if (decodedHash?.theme) {
+      writeUserPreferences({ theme: decodedHash.theme });
     }
 
     const rafId = window.requestAnimationFrame(() => {
@@ -169,6 +173,9 @@ export default function PowerAtlas() {
         setYearA(parsedShare.yearA);
         setYearB(parsedShare.yearB);
         if (parsedShare.county) setSelectedCounty(parsedShare.county);
+        if (decodedHash?.theme) {
+          handleChangeWorldTheme(decodedHash.theme);
+        }
       } else if (savedSession) {
         if (savedSession.activeTab) setActiveTab(savedSession.activeTab);
         if (savedSession.selectedHour) setSelectedHour(savedSession.selectedHour);
@@ -178,6 +185,9 @@ export default function PowerAtlas() {
         if (savedSession.selectedFacilityId !== undefined) {
           setSelectedFacilityId(savedSession.selectedFacilityId);
         }
+      }
+      if (shouldCleanUrl) {
+        cleanBrowserUrlQuery(window);
       }
       hasHydratedRef.current = true;
     });
@@ -193,6 +203,9 @@ export default function PowerAtlas() {
           setYearA(decoded.yearA);
           setYearB(decoded.yearB);
           if (decoded.county) setSelectedCounty(decoded.county);
+          if (decoded.theme) {
+            handleChangeWorldTheme(decoded.theme);
+          }
         }
       }
       if (window.location.hash || window.location.search) {
@@ -206,7 +219,7 @@ export default function PowerAtlas() {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('hashchange', handleHashChange);
     };
-  }, []);
+  }, [handleChangeWorldTheme]);
 
   // 掛載時以 { cache: 'no-store' } 重新抓取最新電力資料，避免瀏覽器舊快取
   useEffect(() => {
@@ -273,6 +286,7 @@ export default function PowerAtlas() {
       yearA,
       yearB,
       county: selectedCounty,
+      theme: worldTheme,
     });
     setLastShareUrl(fullUrl);
     try {
@@ -283,7 +297,7 @@ export default function PowerAtlas() {
       setCopiedUrl(true);
       window.setTimeout(() => setCopiedUrl(false), 2200);
     }
-  }, [activeTab, selectedHour, yearA, yearB, selectedCounty]);
+  }, [activeTab, selectedHour, yearA, yearB, selectedCounty, worldTheme]);
 
   const currentHourRecord = useMemo(() => {
     return dailyData.hours.find((h) => h.hour === selectedHour) ?? dailyData.hours[13] ?? dailyData.hours[0];
@@ -348,7 +362,11 @@ export default function PowerAtlas() {
       ref={rootRef}
       data-world-theme={worldTheme}
       className={`min-h-screen transition-colors ${
-        isCastle ? 'castle-stone-surface text-[#EAE2F5]' : 'walnut-desk-surface text-[#2C241D]'
+        isCastle
+          ? 'castle-stone-surface text-[#EAE2F5]'
+          : isStorybook
+            ? 'storybook-meadow-surface text-[#3D2E25]'
+            : 'walnut-desk-surface text-[#2C241D]'
       }`}
     >
       {/* 共用家族主導覽列 */}
@@ -363,12 +381,12 @@ export default function PowerAtlas() {
             data-testid="power-copy-share-url-btn"
             data-last-share-url={lastShareUrl}
             aria-label={copiedUrl ? '已複製分享連結' : '複製分享連結'}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 sm:px-3 sm:text-[0.875rem] castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 sm:px-3 sm:text-[0.875rem] castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984] storybook:border-[#FDF9F0] storybook:bg-none storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:shadow-[0_2px_6px_rgba(78,62,50,0.16)] storybook:hover:bg-[#3D5746]"
           >
             {copiedUrl ? (
               <>
                 <Check
-                  className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6]"
+                  className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6] storybook:text-[#F4B956]"
                   aria-hidden="true"
                 />
                 <span className="hidden sm:inline">已複製分享連結</span>
@@ -377,7 +395,7 @@ export default function PowerAtlas() {
             ) : (
               <>
                 <Share2
-                  className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
+                  className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878] storybook:text-[#FDF9F0]"
                   aria-hidden="true"
                 />
                 <span className="hidden sm:inline">複製分享連結</span>
@@ -405,14 +423,17 @@ export default function PowerAtlas() {
           testId: `power-tab-${tab.id}`,
         }))}
         leftMeta={
-          <div className="inline-flex items-center gap-2 text-[0.875rem] text-[#E4D5BF] castle:text-[#D6C9EB]">
-            <span className="font-mono text-[0.8125rem] font-bold tracking-wider text-[#F0C872] castle:text-[#E5C17B]">
+          <div className="inline-flex items-center gap-2 text-[0.875rem] text-[#E4D5BF] castle:text-[#D6C9EB] storybook:text-[#5B483D]">
+            <span className="font-mono text-[0.8125rem] font-bold tracking-wider text-[#F0C872] castle:text-[#E5C17B] storybook:text-[#4E6B58]">
               VOL. 02
             </span>
-            <span aria-hidden="true" className="text-[#7E644B] castle:text-[#5B4A78]">
+            <span
+              aria-hidden="true"
+              className="text-[#7E644B] castle:text-[#5B4A78] storybook:text-[#B5A38C]"
+            >
               ·
             </span>
-            <span className="font-serif text-[0.9375rem] font-bold text-[#FAF0DD] castle:text-[#F5E8CC]">
+            <span className="font-serif text-[0.9375rem] font-bold text-[#FAF0DD] castle:text-[#F5E8CC] storybook:text-[#3D2E25]">
               島嶼電流
             </span>
           </div>
@@ -456,7 +477,11 @@ export default function PowerAtlas() {
                     {FACILITY_LAYER_FILTERS.map((cat) => {
                       const meta = POWER_ENERGY_META[cat];
                       const active = activeCategories.has(cat);
-                      const swatch = isCastle ? meta.castleColor : meta.papercraftColor;
+                      const swatch = isCastle
+                        ? meta.castleColor
+                        : isStorybook
+                          ? meta.storybookColor
+                          : meta.papercraftColor;
                       return (
                         <button
                           key={cat}
@@ -466,15 +491,21 @@ export default function PowerAtlas() {
                           data-testid={`power-layer-toggle-${cat}`}
                           className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-bold transition-colors ${
                             active
-                              ? 'border-[#C9B493] bg-[#FAF2E1] text-[#2F2116] castle:border-[#624E82] castle:bg-[#241C38] castle:text-[#F4E7CA]'
-                              : 'border-transparent bg-transparent text-[#948069] opacity-60 hover:opacity-90 castle:text-[#7D6E96]'
+                              ? 'border-[#C9B493] bg-[#FAF2E1] text-[#2F2116] castle:border-[#624E82] castle:bg-[#241C38] castle:text-[#F4E7CA] storybook:border-[#B7C7B8] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25]'
+                              : 'border-transparent bg-transparent text-[#948069] opacity-60 hover:opacity-90 castle:text-[#7D6E96] storybook:text-[#7A6859]'
                           }`}
                         >
                           <span
                             className="h-2.5 w-2.5 rounded-full shrink-0"
                             style={{ backgroundColor: swatch }}
                           />
-                          <span>{isCastle ? meta.castleLabel : meta.shortTag}</span>
+                          <span>
+                            {isCastle
+                              ? meta.castleLabel
+                              : isStorybook
+                                ? meta.storybookLabel
+                                : meta.shortTag}
+                          </span>
                         </button>
                       );
                     })}
@@ -487,8 +518,8 @@ export default function PowerAtlas() {
                     data-testid="toggle-county-renewable-choropleth"
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
                       showRenewableChoropleth
-                        ? 'border-[#2E7D6B] bg-[#21634E] text-[#F4FCF8] castle:border-[#34D399] castle:bg-[#134234] castle:text-[#A7F3D0]'
-                        : 'border-[#CDBB9E] bg-[#FFF8EB] text-[#4C3826] hover:bg-[#EFE2C8] castle:border-[#4F406B] castle:bg-[#1A1529] castle:text-[#D1C4E6]'
+                        ? 'border-[#2E7D6B] bg-[#21634E] text-[#F4FCF8] castle:border-[#34D399] castle:bg-[#134234] castle:text-[#A7F3D0] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                        : 'border-[#CDBB9E] bg-[#FFF8EB] text-[#4C3826] hover:bg-[#EFE2C8] castle:border-[#4F406B] castle:bg-[#1A1529] castle:text-[#D1C4E6] storybook:border-[#CBBBA3] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE6D4]'
                     }`}
                   >
                     <Layers className="h-3.5 w-3.5" aria-hidden="true" />
@@ -509,7 +540,9 @@ export default function PowerAtlas() {
                     badgeText={
                       isCastle
                         ? `魔導電網觀測・${currentHourRecord.hour}:00`
-                        : `全臺電力立體圖譜・${currentHourRecord.hour}:00`
+                        : isStorybook
+                          ? `繪本電力圖譜・${currentHourRecord.hour}:00`
+                          : `全臺電力立體圖譜・${currentHourRecord.hour}:00`
                     }
                     yearLabel={`總發電 ${(totalGenerationMW / 1000).toFixed(2)} GW`}
                     selectedFacilityId={selectedFacilityId}
@@ -537,13 +570,13 @@ export default function PowerAtlas() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+                      <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58]">
                         VOL. 02 {powerObservationStatus.badgeLabel}・{dailyData.date}{' '}
                         {currentHourRecord.hour}:00
                       </p>
-                      <h1 className="mt-0.5 font-serif text-2xl font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+                      <h1 className="mt-0.5 font-serif text-2xl font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
                         全臺發電 {totalGenerationMW.toLocaleString()}{' '}
-                        <span className="font-mono text-base font-semibold text-[#7A6148] castle:text-[#B8A9D1]">
+                        <span className="font-mono text-base font-semibold text-[#7A6148] castle:text-[#B8A9D1] storybook:text-[#635044]">
                           MW
                         </span>
                       </h1>
@@ -568,11 +601,11 @@ export default function PowerAtlas() {
                   {/* 一句話白話解讀（結論加粗先行） */}
                   <div
                     data-testid="power-plain-insight"
-                    className="mt-3 rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3.5 text-[0.9375rem] leading-relaxed text-[#3D2C1E] castle:border-[#44365E] castle:bg-[#181326] castle:text-[#E5DCF2]"
+                    className="mt-3 rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3.5 text-[0.9375rem] leading-relaxed text-[#3D2C1E] castle:border-[#44365E] castle:bg-[#181326] castle:text-[#E5DCF2] storybook:border-[#D9CBB6] storybook:bg-[#F5EFE2] storybook:text-[#3D2E25]"
                   >
                     {citizenInsight.includes('：') ? (
                       <>
-                        <strong className="font-bold text-[#2B1F15] castle:text-[#F8E2B0]">
+                        <strong className="font-bold text-[#2B1F15] castle:text-[#F8E2B0] storybook:text-[#2D4435]">
                           {citizenInsight.slice(0, citizenInsight.indexOf('：') + 1)}
                         </strong>
                         {citizenInsight.slice(citizenInsight.indexOf('：') + 1)}
@@ -584,11 +617,11 @@ export default function PowerAtlas() {
 
                   {/* 8 大能源別堆疊比例長條圖 */}
                   <div className="mt-4">
-                    <div className="mb-1.5 flex items-center justify-between text-[0.875rem] text-[#6B543E] castle:text-[#B3A4CC]">
+                    <div className="mb-1.5 flex items-center justify-between text-[0.875rem] text-[#6B543E] castle:text-[#B3A4CC] storybook:text-[#5B483D]">
                       <span className="font-bold">全臺 8 大能源別發電占比</span>
                       <span className="font-mono">負載 {currentHourRecord.totalLoadMW.toLocaleString()} MW</span>
                     </div>
-                    <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-[#E5D8C0] castle:bg-[#261E38]">
+                    <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-[#E5D8C0] castle:bg-[#261E38] storybook:bg-[#E7DEC9]">
                       {slices
                         .filter((s) => s.pct > 0)
                         .map((s) => {
@@ -600,7 +633,9 @@ export default function PowerAtlas() {
                                 width: `${s.pct}%`,
                                 backgroundColor: isCastle
                                   ? meta.castleColor
-                                  : meta.papercraftColor,
+                                  : isStorybook
+                                    ? meta.storybookColor
+                                    : meta.papercraftColor,
                               }}
                               title={`${meta.label} ${s.mw.toLocaleString()} MW (${s.pct}%)`}
                             />
@@ -615,22 +650,30 @@ export default function PowerAtlas() {
                         return (
                           <div
                             key={s.id}
-                            className="flex items-center justify-between rounded-lg border border-[#E5D7BF] bg-[#FBF6EB]/85 px-2.5 py-2 text-[0.875rem] castle:border-[#392E52] castle:bg-[#191428]"
+                            className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-lg border border-[#E5D7BF] bg-[#FBF6EB]/85 px-2.5 py-2 text-[0.8125rem] castle:border-[#392E52] castle:bg-[#191428] storybook:border-[#DFD2BE] storybook:bg-[#FAF5EB]"
                           >
-                            <span className="inline-flex items-center gap-1.5 font-bold text-[#35261A] castle:text-[#EBE1F8]">
+                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-bold text-[#35261A] castle:text-[#EBE1F8] storybook:text-[#3D2E25]">
                               <span
                                 className="h-2.5 w-2.5 rounded-xs shrink-0"
                                 style={{
                                   backgroundColor: isCastle
                                     ? meta.castleColor
-                                    : meta.papercraftColor,
+                                    : isStorybook
+                                      ? meta.storybookColor
+                                      : meta.papercraftColor,
                                 }}
                               />
-                              <span>{isCastle ? meta.castleLabel : meta.label}</span>
+                              <span>
+                                {isCastle
+                                  ? meta.castleLabel
+                                  : isStorybook
+                                    ? meta.storybookLabel
+                                    : meta.label}
+                              </span>
                             </span>
-                            <span className="font-mono text-[#4F3B29] castle:text-[#CFC2E4]">
+                            <span className="whitespace-nowrap font-mono tabular-nums text-[#4F3B29] castle:text-[#CFC2E4] storybook:text-[#5B483D]">
                               {s.mw.toLocaleString()} MW{' '}
-                              <strong className="text-[#22170E] castle:text-[#F7E7C4]">
+                              <strong className="text-[#22170E] castle:text-[#F7E7C4] storybook:text-[#3D2E25]">
                                 ({s.pct}%)
                               </strong>
                             </span>
@@ -649,10 +692,10 @@ export default function PowerAtlas() {
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+                        <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58]">
                           地圖聚焦設施・{activeFacility.county}
                         </p>
-                        <h2 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+                        <h2 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
                           {activeFacility.name}
                         </h2>
                       </div>
@@ -661,53 +704,67 @@ export default function PowerAtlas() {
                         style={{
                           backgroundColor: isCastle
                             ? POWER_ENERGY_META[activeFacility.category].castleColor
-                            : POWER_ENERGY_META[activeFacility.category].papercraftColor,
-                          color: isCastle ? '#110D1B' : '#FFFDF8',
+                            : isStorybook
+                              ? POWER_ENERGY_META[activeFacility.category].storybookColor
+                              : POWER_ENERGY_META[activeFacility.category].papercraftColor,
+                          color: isCastle
+                            ? '#110D1B'
+                            : isStorybook && activeFacility.category === 'solar'
+                              ? '#3D2E25'
+                              : '#FDF9F0',
                         }}
                       >
                         {isCastle
                           ? POWER_ENERGY_META[activeFacility.category].castleLabel
-                          : POWER_ENERGY_META[activeFacility.category].label}
+                          : isStorybook
+                            ? POWER_ENERGY_META[activeFacility.category].storybookLabel
+                            : POWER_ENERGY_META[activeFacility.category].label}
                       </span>
                     </div>
 
                     <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
-                        <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">即時出力</p>
-                        <p className="font-mono text-[0.9375rem] font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2]">
+                        <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044]">
+                          即時出力
+                        </p>
+                        <p className="font-mono text-[0.9375rem] font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
                           {activeFacilityState.currentMW.toLocaleString()} MW
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
-                        <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">裝置容量</p>
-                        <p className="font-mono text-[0.9375rem] font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2]">
+                        <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044]">
+                          裝置容量
+                        </p>
+                        <p className="font-mono text-[0.9375rem] font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
                           {activeFacility.capacityMW.toLocaleString()} MW
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
-                        <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">負載率</p>
-                        <p className="font-mono text-[0.9375rem] font-bold text-[#1F6F54] castle:text-[#34D399]">
+                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2]">
+                        <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044]">
+                          負載率
+                        </p>
+                        <p className="font-mono text-[0.9375rem] font-bold text-[#1F6F54] castle:text-[#34D399] storybook:text-[#355A44]">
                           {activeFacilityState.loadPct}%
                         </p>
                       </div>
                     </div>
 
-                    <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-[#574331] castle:text-[#CEC3DE]">
-                      <strong className="text-[#2E2015] castle:text-[#F5E6C8]">
+                    <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-[#574331] castle:text-[#CEC3DE] storybook:text-[#5B483D]">
+                      <strong className="text-[#2E2015] castle:text-[#F5E6C8] storybook:text-[#3D2E25]">
                         {activeFacilityState.statusLabel}：
                       </strong>
                       {activeFacility.note}
                     </p>
 
                     {activeFacility.airLinkCounty ? (
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4D4B9] pt-2.5 castle:border-[#3A2E52]">
-                        <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-[#6B543E] castle:text-[#B3A4CC]">
-                          <Wind className="h-4 w-4 text-[#2E7D6B] castle:text-[#6EE7B7]" />
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4D4B9] pt-2.5 castle:border-[#3A2E52] storybook:border-[#DFD2BE]">
+                        <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-[#6B543E] castle:text-[#B3A4CC] storybook:text-[#5B483D]">
+                          <Wind className="h-4 w-4 text-[#2E7D6B] castle:text-[#6EE7B7] storybook:text-[#4E6B58]" />
                           跨冊對照《島嶼氣息》
                         </span>
                         <Link
                           href={buildAirLink(activeFacility.airLinkCounty)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#B07A33] bg-[#2D1F14] px-3 py-1.5 text-[0.875rem] font-bold text-[#FCE6BA] hover:bg-[#3F2C1D] castle:border-[#C9A66B] castle:bg-[#342450] castle:text-[#F8E2B0]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#B07A33] bg-[#2D1F14] px-3 py-1.5 text-[0.875rem] font-bold text-[#FCE6BA] hover:bg-[#3F2C1D] castle:border-[#C9A66B] castle:bg-[#342450] castle:text-[#F8E2B0] storybook:border-[#C8533C] storybook:bg-[#E06B53] storybook:text-[#FDF9F0] storybook:hover:bg-[#C8533C]"
                         >
                           <span>查看 {activeFacility.airLinkCounty} 空品趨勢</span>
                           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -721,14 +778,14 @@ export default function PowerAtlas() {
                 {activeCountyRenewable ? (
                   <section className="desk-cardstock rounded-2xl px-4 py-3">
                     <div className="flex items-center justify-between text-[0.9375rem]">
-                      <span className="font-bold text-[#2E2015] castle:text-[#F5E6C8]">
+                      <span className="font-bold text-[#2E2015] castle:text-[#F5E6C8] storybook:text-[#3D2E25]">
                         {activeCountyName}・2026 綠電總容量
                       </span>
-                      <span className="font-mono font-bold text-[#1F6F54] castle:text-[#34D399]">
+                      <span className="font-mono font-bold text-[#1F6F54] castle:text-[#34D399] storybook:text-[#355A44]">
                         {activeCountyRenewable.totalMW.toLocaleString()} MW
                       </span>
                     </div>
-                    <div className="mt-1.5 flex flex-wrap gap-3 text-[0.875rem] text-[#6A533E] castle:text-[#B5A7CC]">
+                    <div className="mt-1.5 flex flex-wrap gap-3 text-[0.875rem] text-[#6A533E] castle:text-[#B5A7CC] storybook:text-[#5B483D]">
                       <span>太陽能 {activeCountyRenewable.solarMW.toLocaleString()} MW</span>
                       <span>風力 {activeCountyRenewable.windMW.toLocaleString()} MW</span>
                       <span>水力 {activeCountyRenewable.hydroMW.toLocaleString()} MW</span>
@@ -771,12 +828,12 @@ export default function PowerAtlas() {
         ) : null}
 
         {/* 資料出處與科普免責頁尾 */}
-        <footer className="mt-8 rounded-2xl border border-[#5B4430]/60 bg-[#231912]/90 px-4 py-4 text-[0.875rem] leading-relaxed text-[#D8C7B0] castle:border-[#3D3157] castle:bg-[#120E1D]/92 castle:text-[#B8AAD1]">
+        <footer className="mt-8 rounded-2xl border border-[#5B4430]/60 bg-[#231912]/90 px-4 py-4 text-[0.875rem] leading-relaxed text-[#D8C7B0] castle:border-[#3D3157] castle:bg-[#120E1D]/92 castle:text-[#B8AAD1] storybook:border-[#D5C6AE] storybook:bg-[#FAF5EB]/95 storybook:text-[#5B483D]">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-2 max-w-3xl">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#E5B85B] castle:text-[#D8B878]" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#E5B85B] castle:text-[#D8B878] storybook:text-[#4E6B58]" />
               <div className="min-w-0">
-                <p className="font-bold text-[#F9EBD2] castle:text-[#F5E6C8]">
+                <p className="font-bold text-[#F9EBD2] castle:text-[#F5E6C8] storybook:text-[#3D2E25]">
                   資料出處：台電今日電力資訊、經濟部能源署年報（OGDL 1.0）。
                 </p>
                 <ExpandableNote
@@ -785,7 +842,7 @@ export default function PowerAtlas() {
                   testId="power-footer-notice"
                   className="mt-2"
                 >
-                  <p className="text-[0.875rem] leading-relaxed text-[#3E2C1E] castle:text-[#D8CCE9]">
+                  <p className="text-[0.875rem] leading-relaxed text-[#3E2C1E] castle:text-[#D8CCE9] storybook:text-[#5B483D]">
                     {liveData.dataMode === 'seed'
                       ? '目前為「示範觀測基準」模式（public/data/power/），重現 2014–2026 能源轉型與日夜鴨子曲線；設定 NEXT_PUBLIC_DATA_BASE_URL 後將自動對接即時電力資料。'
                       : '目前已連線至 Cloudflare R2 即時電力資料管線（data/power/live.json 與逐日鴨子曲線）。'}
@@ -795,7 +852,7 @@ export default function PowerAtlas() {
             </div>
             <Link
               href="/air"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#6E533B] bg-[#312319] px-3.5 py-2 text-[0.875rem] font-bold text-[#FCE6BA] hover:bg-[#422F22] castle:border-[#5D4C7A] castle:bg-[#221A34] castle:text-[#F4E1B2]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#6E533B] bg-[#312319] px-3.5 py-2 text-[0.875rem] font-bold text-[#FCE6BA] hover:bg-[#422F22] castle:border-[#5D4C7A] castle:bg-[#221A34] castle:text-[#F4E1B2] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3F5847]"
             >
               <Wind className="h-4 w-4" aria-hidden="true" />
               <span>前往 VOL. 01《島嶼氣息》</span>

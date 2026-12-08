@@ -16,6 +16,12 @@ import {
   type PowerFacility,
   type PowerHourlyRecord,
 } from '@/lib/power';
+import {
+  StorybookCornerFoliage,
+  StorybookDistantClouds,
+  StorybookMapDefs,
+  StorybookPowerFacilityIcon,
+} from '@/components/StorybookIllustrations';
 import type { WorldThemeId } from '@/lib/types';
 
 export interface PowerTaiwanMapProps {
@@ -77,6 +83,7 @@ export default function PowerTaiwanMap({
   mapAriaLabel = '臺灣電力結構與能源設施立體紙雕地圖',
 }: PowerTaiwanMapProps) {
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
   const { fontScale } = useFontScale();
   const geometry = useMemo(() => getTaiwanMapGeometry(), []);
 
@@ -111,9 +118,13 @@ export default function PowerTaiwanMap({
       .filter((item): item is NonNullable<typeof item> => Boolean(item));
   }, [mode, geometry.counties, countyRenewables]);
 
-  const seaBg = isCastle ? `url(#${mapId}-sea-castle)` : `url(#${mapId}-sea-paper)`;
-  const borderInk = isCastle ? '#8F7A9E' : '#8C7559';
-  const baseLandFill = isCastle ? '#26203B' : '#EFE5D1';
+  const seaBg = isCastle
+    ? `url(#${mapId}-sea-castle)`
+    : isStorybook
+      ? `url(#${mapId}-sb-sea)`
+      : `url(#${mapId}-sea-paper)`;
+  const borderInk = isCastle ? '#8F7A9E' : isStorybook ? '#7A5C48' : '#8C7559';
+  const baseLandFill = isCastle ? '#26203B' : isStorybook ? '#EFE8D8' : '#EFE5D1';
 
   const renewableDotFontSize = computeEffectiveSvgFontSize(9, fontScale, {
     maxSize: 16,
@@ -148,7 +159,9 @@ export default function PowerTaiwanMap({
           } ${
             isCastle
               ? 'border-[#3E3159] bg-[#140F22]/96'
-              : 'border-[#D9C8AA] bg-[#F4EAD6]/96'
+              : isStorybook
+                ? 'border-[#D5C7B2] bg-[#FAF5EB]/96'
+                : 'border-[#D9C8AA] bg-[#F4EAD6]/96'
           }`}
         >
           {badgePosition === 'right' ? (
@@ -158,7 +171,9 @@ export default function PowerTaiwanMap({
                   className={`rounded-md border px-2.5 py-0.5 font-mono text-[0.8125rem] font-bold whitespace-nowrap ${
                     isCastle
                       ? 'border-[#5D4C7A] bg-[#1D1631] text-[#84E6BD]'
-                      : 'border-[#C5B191] bg-[#FFFBF2] text-[#2C5E49]'
+                      : isStorybook
+                        ? 'border-[#A7BBA9] bg-[#EEF4EF] text-[#2F4F3B]'
+                        : 'border-[#C5B191] bg-[#FFFBF2] text-[#2C5E49]'
                   }`}
                 >
                   {yearLabel}
@@ -169,7 +184,9 @@ export default function PowerTaiwanMap({
                   className={`rounded-md border px-2.5 py-0.5 text-[0.8125rem] font-bold tracking-wide whitespace-nowrap ${
                     isCastle
                       ? 'border-[#C9A66B]/65 bg-[#1B142E] text-[#F5E1B0]'
-                      : 'border-[#B89763]/70 bg-[#FFFBF2] text-[#3B2A1A]'
+                      : isStorybook
+                        ? 'border-[#CBBBA3] bg-[#FDF9F0] text-[#3D2E25]'
+                        : 'border-[#B89763]/70 bg-[#FFFBF2] text-[#3B2A1A]'
                   }`}
                 >
                   {badgeText}
@@ -183,7 +200,9 @@ export default function PowerTaiwanMap({
                   className={`rounded-md border px-2.5 py-0.5 text-[0.8125rem] font-bold tracking-wide whitespace-nowrap ${
                     isCastle
                       ? 'border-[#C9A66B]/65 bg-[#1B142E] text-[#F5E1B0]'
-                      : 'border-[#B89763]/70 bg-[#FFFBF2] text-[#3B2A1A]'
+                      : isStorybook
+                        ? 'border-[#CBBBA3] bg-[#FDF9F0] text-[#3D2E25]'
+                        : 'border-[#B89763]/70 bg-[#FFFBF2] text-[#3B2A1A]'
                   }`}
                 >
                   {badgeText}
@@ -194,7 +213,9 @@ export default function PowerTaiwanMap({
                   className={`rounded-md border px-2.5 py-0.5 font-mono text-[0.8125rem] font-bold whitespace-nowrap ${
                     isCastle
                       ? 'border-[#5D4C7A] bg-[#1D1631] text-[#84E6BD]'
-                      : 'border-[#C5B191] bg-[#FFFBF2] text-[#2C5E49]'
+                      : isStorybook
+                        ? 'border-[#A7BBA9] bg-[#EEF4EF] text-[#2F4F3B]'
+                        : 'border-[#C5B191] bg-[#FFFBF2] text-[#2C5E49]'
                   }`}
                 >
                   {yearLabel}
@@ -249,10 +270,25 @@ export default function PowerTaiwanMap({
             <stop offset="0%" stopColor={isCastle ? '#382E58' : '#D2C2A3'} stopOpacity="0.45" />
             <stop offset="100%" stopColor={isCastle ? '#1B1530' : '#A9926E'} stopOpacity="0.22" />
           </linearGradient>
+
+          {isStorybook ? <StorybookMapDefs mapId={mapId} /> : null}
         </defs>
 
         {/* 1. 畫紙底圖與雕版海波 */}
         <rect x="0" y="0" width={MAP_WIDTH} height={MAP_HEIGHT} fill={seaBg} />
+        {isStorybook ? (
+          <>
+            <rect
+              x="0"
+              y="0"
+              width={MAP_WIDTH}
+              height={MAP_HEIGHT}
+              fill={`url(#${mapId}-sb-paper-grain)`}
+              pointerEvents="none"
+            />
+            <StorybookDistantClouds />
+          </>
+        ) : null}
         <rect
           x="10"
           y="10"
@@ -260,20 +296,20 @@ export default function PowerTaiwanMap({
           height={MAP_HEIGHT - 20}
           rx="12"
           fill="none"
-          stroke={isCastle ? '#4E3F6B' : '#C6B394'}
+          stroke={isCastle ? '#4E3F6B' : isStorybook ? '#9DB4BF' : '#C6B394'}
           strokeWidth="1.2"
           strokeDasharray="6 4"
           opacity="0.7"
         />
 
         {/* 海域方位羅盤與海峽標註 */}
-        <g opacity={isCastle ? '0.42' : '0.52'}>
+        <g opacity={isCastle ? '0.42' : isStorybook ? '0.62' : '0.52'}>
           {SEA_WAVES.map((w, idx) => (
             <path
               key={idx}
               d={`M ${w.x - 16 * w.scale} ${w.y} Q ${w.x - 8 * w.scale} ${w.y - 4 * w.scale} ${w.x} ${w.y} T ${w.x + 16 * w.scale} ${w.y}`}
               fill="none"
-              stroke={isCastle ? '#6E5B94' : '#A59277'}
+              stroke={isCastle ? '#6E5B94' : isStorybook ? '#8CA8B8' : '#A59277'}
               strokeWidth="1.15"
               strokeLinecap="round"
             />
@@ -281,7 +317,7 @@ export default function PowerTaiwanMap({
           <text
             x="106"
             y="314"
-            fill={isCastle ? '#9685B8' : '#7D684E'}
+            fill={isCastle ? '#9685B8' : isStorybook ? '#5B707C' : '#7D684E'}
             fontSize={seaLabelFontSize}
             fontFamily="var(--font-serif)"
             letterSpacing="4"
@@ -291,7 +327,7 @@ export default function PowerTaiwanMap({
           <text
             x="484"
             y="436"
-            fill={isCastle ? '#9685B8' : '#7D684E'}
+            fill={isCastle ? '#9685B8' : isStorybook ? '#5B707C' : '#7D684E'}
             fontSize={seaLabelFontSize}
             fontFamily="var(--font-serif)"
             letterSpacing="4"
@@ -309,22 +345,26 @@ export default function PowerTaiwanMap({
               <g key={stamp.countyId}>
                 <path
                   d={stamp.outerStampPath}
-                  fill={isCastle ? '#1A142B' : '#F8F1E1'}
+                  fill={isCastle ? '#1A142B' : isStorybook ? '#FAF5EB' : '#F8F1E1'}
                   stroke={
                     isActive
                       ? isCastle
                         ? '#F5D07E'
-                        : '#B46924'
+                        : isStorybook
+                          ? '#E06B53'
+                          : '#B46924'
                       : isCastle
                         ? '#564575'
-                        : '#C4AF8E'
+                        : isStorybook
+                          ? '#B7A790'
+                          : '#C4AF8E'
                   }
                   strokeWidth={isActive ? '2' : '1.2'}
                 />
                 <text
                   x={stamp.x + 8}
                   y={stamp.y + 16}
-                  fill={isCastle ? '#D9C9B0' : '#6A5640'}
+                  fill={isCastle ? '#D9C9B0' : isStorybook ? '#5B483D' : '#6A5640'}
                   fontSize={stampLabelFontSize}
                   fontWeight="600"
                   fontFamily="var(--font-serif)"
@@ -336,26 +376,34 @@ export default function PowerTaiwanMap({
           })}
         </g>
 
-        {/* 3. 本島雙層厚紙板厚度剪影 */}
+        {/* 3. 本島雙層厚紙板厚度剪影（繪本模式改採柔和單層暖褐水彩投影） */}
         {geometry.mainIslandSilhouette ? (
-          <g>
+          isStorybook ? (
             <path
               d={geometry.mainIslandSilhouette}
-              transform="translate(5 8)"
-              fill={isCastle ? '#080510' : '#B7A283'}
-              opacity={isCastle ? '0.7' : '0.48'}
+              transform="translate(3 5)"
+              fill="rgba(78, 62, 50, 0.16)"
             />
-            <path
-              d={geometry.mainIslandSilhouette}
-              transform="translate(2.5 4)"
-              fill={isCastle ? '#181129' : '#D2C0A3'}
-              opacity={isCastle ? '0.85' : '0.78'}
-            />
-          </g>
+          ) : (
+            <g>
+              <path
+                d={geometry.mainIslandSilhouette}
+                transform="translate(5 8)"
+                fill={isCastle ? '#080510' : '#B7A283'}
+                opacity={isCastle ? '0.7' : '0.48'}
+              />
+              <path
+                d={geometry.mainIslandSilhouette}
+                transform="translate(2.5 4)"
+                fill={isCastle ? '#181129' : '#D2C0A3'}
+                opacity={isCastle ? '0.85' : '0.78'}
+              />
+            </g>
+          )
         ) : null}
 
-        {/* 4. 22 縣市紙雕向量圖層 */}
-        <g filter={`url(#${mapId}-paper-lift)`}>
+        {/* 4. 22 縣市紙雕向量圖層（繪本模式零逐路徑濾鏡，確保行動端 60fps 零閃爍） */}
+        <g filter={isStorybook ? undefined : `url(#${mapId}-paper-lift)`}>
           {geometry.counties.map((county) => {
             const rec = countyRenewables[county.name];
             const useChoropleth = mode === 'history' || showRenewableChoropleth;
@@ -398,21 +446,25 @@ export default function PowerTaiwanMap({
                     isSelected || isHovered
                       ? isCastle
                         ? '#FACC15'
-                        : '#9A4D16'
-                      : borderInk
+                        : isStorybook
+                          ? '#E06B53'
+                          : '#9A4D16'
+                      : isStorybook
+                        ? '#FDF9F0'
+                        : borderInk
                   }
-                  strokeWidth={isSelected ? 2.2 : isHovered ? 1.8 : 0.9}
+                  strokeWidth={isSelected ? 2.2 : isHovered ? 1.8 : isStorybook ? 1.1 : 0.9}
                   strokeLinejoin="round"
-                  opacity={isSelected || isHovered ? 1 : 0.95}
+                  opacity={isSelected || isHovered ? 1 : 0.96}
                 />
                 {county.roughStrokePaths.slice(0, 1).map((strokeItem, idx) => (
                   <path
                     key={idx}
                     d={strokeItem.d}
                     fill="none"
-                    stroke={isCastle ? '#A894C4' : '#705A40'}
-                    strokeWidth={strokeItem.strokeWidth * 0.65}
-                    opacity={isCastle ? '0.35' : '0.45'}
+                    stroke={isCastle ? '#A894C4' : isStorybook ? '#7A5C48' : '#705A40'}
+                    strokeWidth={strokeItem.strokeWidth * (isStorybook ? 0.52 : 0.65)}
+                    opacity={isCastle ? '0.35' : isStorybook ? '0.34' : '0.45'}
                     pointerEvents="none"
                   />
                 ))}
@@ -427,8 +479,8 @@ export default function PowerTaiwanMap({
             <path
               key={layer.level}
               d={layer.path}
-              fill={`url(#${mapId}-ridge)`}
-              stroke={isCastle ? '#65558C' : '#A9926E'}
+              fill={isStorybook ? `url(#${mapId}-sb-ridge)` : `url(#${mapId}-ridge)`}
+              stroke={isCastle ? '#65558C' : isStorybook ? '#6F8E78' : '#A9926E'}
               strokeWidth="0.7"
               opacity={showRenewableChoropleth || mode === 'history' ? 0.35 : 0.65}
             />
@@ -445,14 +497,20 @@ export default function PowerTaiwanMap({
               const dotFill = isWindDom
                 ? isCastle
                   ? '#34D399'
-                  : '#2E7D6B'
+                  : isStorybook
+                    ? '#5B9880'
+                    : '#2E7D6B'
                 : isHydroDom
                   ? isCastle
                     ? '#60A5FA'
-                    : '#4B86B4'
+                    : isStorybook
+                      ? '#6B9FC0'
+                      : '#4B86B4'
                   : isCastle
                     ? '#FACC15'
-                    : '#D69E2E';
+                    : isStorybook
+                      ? '#E8B349'
+                      : '#D69E2E';
               return (
                 <g key={item.county} transform={`translate(${item.cx} ${item.cy})`}>
                   <circle
@@ -463,9 +521,9 @@ export default function PowerTaiwanMap({
                   <circle
                     r={radius}
                     fill={dotFill}
-                    fillOpacity="0.82"
-                    stroke={isCastle ? '#F8E9C8' : '#FFFBF0'}
-                    strokeWidth="1.2"
+                    fillOpacity="0.86"
+                    stroke={isCastle ? '#F8E9C8' : '#FDF9F0'}
+                    strokeWidth="1.3"
                   />
                   {item.rec.totalMW >= 1500 ? (
                     <text
@@ -474,7 +532,7 @@ export default function PowerTaiwanMap({
                       fontSize={renewableDotFontSize}
                       fontWeight="700"
                       fontFamily="var(--font-mono)"
-                      fill={isCastle ? '#120C1F' : '#23170D'}
+                      fill={isCastle ? '#120C1F' : isStorybook ? '#3D2E25' : '#23170D'}
                     >
                       {(item.rec.totalMW / 1000).toFixed(1)}G
                     </text>
@@ -492,7 +550,11 @@ export default function PowerTaiwanMap({
               const isSelected = selectedFacilityId === facility.id;
               const isHovered = hoveredFacilityId === facility.id;
               const meta = POWER_ENERGY_META[facility.category];
-              const color = isCastle ? meta.castleColor : meta.papercraftColor;
+              const color = isCastle
+                ? meta.castleColor
+                : isStorybook
+                  ? meta.storybookColor
+                  : meta.papercraftColor;
               const scale = isSelected ? 1.24 : isHovered ? 1.14 : 1;
 
               return (
@@ -501,7 +563,7 @@ export default function PowerTaiwanMap({
                   transform={`translate(${x} ${y}) scale(${scale})`}
                   role={interactive ? 'button' : undefined}
                   tabIndex={interactive ? 0 : undefined}
-                  aria-label={`${facility.name}（${isCastle ? meta.castleLabel : meta.label}），即時發電 ${dynamic.currentMW.toLocaleString()} MW，負載率 ${dynamic.loadPct}%`}
+                  aria-label={`${facility.name}（${isCastle ? meta.castleLabel : isStorybook ? meta.storybookLabel : meta.label}），即時發電 ${dynamic.currentMW.toLocaleString()} MW，負載率 ${dynamic.loadPct}%`}
                   data-testid={`power-facility-${facility.id}`}
                   className={interactive ? 'cursor-pointer outline-none' : undefined}
                   onMouseEnter={interactive ? () => onHoverFacility?.(facility.id) : undefined}
@@ -534,12 +596,32 @@ export default function PowerTaiwanMap({
                     <circle
                       r="14"
                       fill="none"
-                      stroke={isCastle ? '#FACC15' : '#A45318'}
+                      stroke={
+                        isCastle
+                          ? '#FACC15'
+                          : isStorybook
+                            ? isSelected
+                              ? '#E06B53'
+                              : '#4E6B58'
+                            : '#A45318'
+                      }
                       strokeWidth={isSelected ? '2.2' : '1.4'}
                       strokeDasharray={isSelected ? undefined : '3 2'}
                     />
                   ) : null}
 
+                  {isStorybook ? (
+                    <StorybookPowerFacilityIcon
+                      category={facility.category}
+                      status={facility.status}
+                      windSpinSeconds={dynamic.windSpinSeconds || 3.4}
+                      solarGlowIntensity={dynamic.solarGlowIntensity}
+                      pumpedMode={hourRecord?.pumpedMode}
+                      sunHaloId={`${mapId}-sb-sun-halo`}
+                      selected={isSelected}
+                    />
+                  ) : (
+                    <>
                   {/* 風力發電機（葉片隨風電出力轉動） */}
                   {facility.category === 'wind' ? (
                     <g>
@@ -760,6 +842,8 @@ export default function PowerTaiwanMap({
                       />
                     </g>
                   ) : null}
+                    </>
+                  )}
 
                   {/* 選中或滑鼠移入時顯示動態寬度精簡設施標籤（含左右視窗邊界防裁切） */}
                   {isSelected || isHovered ? (() => {
@@ -792,9 +876,17 @@ export default function PowerTaiwanMap({
                           width={pill.width}
                           height={pill.height}
                           rx={Number((pill.height * 0.28).toFixed(1))}
-                          fill={isCastle ? '#140F22' : '#291D13'}
-                          stroke={isCastle ? '#C9A66B' : '#E5BC6E'}
-                          strokeWidth="1"
+                          fill={isCastle ? '#140F22' : isStorybook ? '#FAF5EB' : '#291D13'}
+                          stroke={
+                            isCastle
+                              ? '#C9A66B'
+                              : isStorybook
+                                ? isSelected
+                                  ? '#E06B53'
+                                  : '#7A5C48'
+                                : '#E5BC6E'
+                          }
+                          strokeWidth={isStorybook ? '1.2' : '1'}
                         />
                         <text
                           y={Number((-pill.height / 2 + facilityPillFontSize * 0.05).toFixed(1))}
@@ -802,7 +894,7 @@ export default function PowerTaiwanMap({
                           dominantBaseline="central"
                           fontSize={facilityPillFontSize}
                           fontWeight="700"
-                          fill={isCastle ? '#F8E6BE' : '#FCF1DC'}
+                          fill={isCastle ? '#F8E6BE' : isStorybook ? '#3D2E25' : '#FCF1DC'}
                         >
                           {labelText}
                         </text>
@@ -815,12 +907,15 @@ export default function PowerTaiwanMap({
           </g>
         ) : null}
 
+        {/* 7.5 童話繪本微前景：極輕柔邊角植物剪影（遠離離島郵票框與底部文字） */}
+        {isStorybook ? <StorybookCornerFoliage mapWidth={MAP_WIDTH} mapHeight={MAP_HEIGHT} /> : null}
+
         {/* 8. 底部圖例浮水印 */}
         {!hideFooterNote ? (
           <g transform={`translate(18 ${MAP_HEIGHT - 22})`} pointerEvents="none">
             <text
               fontSize={footerNoteFontSize}
-              fill={isCastle ? '#B0A0D0' : '#6A5640'}
+              fill={isCastle ? '#B0A0D0' : isStorybook ? '#5B483D' : '#6A5640'}
               fontFamily="var(--font-serif)"
             >
               {mode === 'history' || showRenewableChoropleth

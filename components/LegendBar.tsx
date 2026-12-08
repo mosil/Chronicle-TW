@@ -45,6 +45,7 @@ export default function LegendBar({
   showRpgSubtitles = false,
 }: LegendBarProps) {
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
   const paletteDesc =
     palette === 'watercolor' ? WORLD_THEMES[worldTheme].paletteLabel : '環境部官方標準色階';
   const cfg = POLLUTANT_CONFIGS[metric];
@@ -115,6 +116,24 @@ export default function LegendBar({
               <span className="h-2 w-2 rounded-full bg-[#E11D48] shadow-[0_0_6px_rgba(225,29,72,0.8)]" aria-hidden="true" />
               <strong className="font-medium text-[#FF9EAA]">惡靈盤踞警戒</strong>
               <span className="text-[#BDB2CD]">（空污嚴重）</span>
+            </span>
+          </div>
+        ) : isStorybook ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#C9B9A6] bg-[#FAF5EB] px-2.5 py-1.5 text-[0.8125rem] text-[#3D2E25]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#6D9B79]" aria-hidden="true" />
+              <strong className="font-medium text-[#2F523B]">雲朵小精靈</strong>
+              <span className="text-[#635044]">（空氣清新）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#E8C973]" aria-hidden="true" />
+              <strong className="font-medium text-[#6B4812]">薄霧小精靈</strong>
+              <span className="text-[#635044]">（敏感留意）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#E06B53]" aria-hidden="true" />
+              <strong className="font-medium text-[#8C3020]">提燈小霧怪</strong>
+              <span className="text-[#635044]">（空污警戒）</span>
             </span>
           </div>
         ) : (
@@ -197,6 +216,24 @@ export default function LegendBar({
               <span className="text-[#BDB2CD]">（空污嚴重）</span>
             </span>
           </div>
+        ) : isStorybook ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#C9B9A6] bg-[#FAF5EB] px-2.5 py-1.5 text-[0.8125rem] text-[#3D2E25]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#6D9B79]" aria-hidden="true" />
+              <strong className="font-medium text-[#2F523B]">雲朵小精靈</strong>
+              <span className="text-[#635044]">（空氣清新）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#E8C973]" aria-hidden="true" />
+              <strong className="font-medium text-[#6B4812]">薄霧小精靈</strong>
+              <span className="text-[#635044]">（敏感留意）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#E06B53]" aria-hidden="true" />
+              <strong className="font-medium text-[#8C3020]">提燈小霧怪</strong>
+              <span className="text-[#635044]">（空污警戒）</span>
+            </span>
+          </div>
         ) : (
           <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[0.8125rem] text-[#4E3D2E]">
             <span className="inline-flex items-center gap-1.5">
@@ -274,6 +311,27 @@ export default function LegendBar({
             <span className="h-2 w-2 rounded-full bg-[#E11D48] shadow-[0_0_6px_rgba(225,29,72,0.8)]" aria-hidden="true" />
             <strong className="font-medium text-[#FF9EAA]">惡靈盤踞警戒</strong>
             <span className="text-[#BDB2CD]">（空污嚴重）</span>
+          </span>
+        </div>
+      ) : isStorybook ? (
+        <div
+          data-testid="legend-storybook-sprite-strip"
+          className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#C9B9A6] bg-[#FAF5EB] px-2.5 py-1.5 text-[0.8125rem] text-[#3D2E25]"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#6D9B79]" aria-hidden="true" />
+            <strong className="font-medium text-[#2F523B]">雲朵小精靈</strong>
+            <span className="text-[#635044]">（空氣清新）</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#E8C973]" aria-hidden="true" />
+            <strong className="font-medium text-[#6B4812]">薄霧小精靈</strong>
+            <span className="text-[#635044]">（敏感留意）</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#E06B53]" aria-hidden="true" />
+            <strong className="font-medium text-[#8C3020]">提燈小霧怪</strong>
+            <span className="text-[#635044]">（空污警戒）</span>
           </span>
         </div>
       ) : (

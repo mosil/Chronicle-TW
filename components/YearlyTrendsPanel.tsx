@@ -65,6 +65,7 @@ export default function YearlyTrendsPanel({
   onSelectCounty,
 }: YearlyTrendsPanelProps) {
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
 
   const [metric, setMetric] = useState<YearlyMetricKey>('pm25');
   const [rangeMode, setRangeMode] = useState<YearlyRangeMode>('recent_terms');
@@ -315,35 +316,65 @@ export default function YearlyTrendsPanel({
         bandOdd: 'rgba(56, 189, 248, 0.13)',
         bandBorder: '#4F3E6D',
       }
-    : {
-        grid: 'rgba(138, 116, 92, 0.22)',
-        axisText: '#6D5C4B',
-        yearText: '#332419',
-        barTop: '#C97B4B',
-        barBottom: '#F1DAB6',
-        barStroke: '#A85C30',
-        bestTop: '#4E8D66',
-        bestBottom: '#CEE6D4',
-        bestStroke: '#3E7A56',
-        trendLine: '#8A3B1E',
-        dotFill: '#FFFBF2',
-        natLine: '#3C6E91',
-        miniBg: '#FFFDF7',
-        miniBorder: '#CBB694',
-        miniText: '#332419',
-        bestMiniBg: '#E4F3E8',
-        bestMiniBorder: '#4E8D66',
-        bestMiniText: '#1D5636',
-        hoverCol: 'rgba(180, 130, 74, 0.10)',
-        stdCurr: '#C23B2B',
-        stdLeg: '#B4691E',
-        partialBg: '#F3E5CA',
-        partialBorder: '#C08D42',
-        partialText: '#7A4913',
-        bandEven: 'rgba(184, 142, 92, 0.16)',
-        bandOdd: 'rgba(116, 152, 128, 0.16)',
-        bandBorder: '#D5C3A5',
-      };
+    : isStorybook
+      ? {
+          grid: 'rgba(122, 92, 72, 0.18)',
+          axisText: '#635044',
+          yearText: '#3D2E25',
+          barTop: '#E5965C',
+          barBottom: '#F5E4CA',
+          barStroke: '#C97B48',
+          bestTop: '#6F8E78',
+          bestBottom: '#D6E8DA',
+          bestStroke: '#4E6B58',
+          trendLine: '#C8533C',
+          dotFill: '#FDF9F0',
+          natLine: '#5A869E',
+          miniBg: '#FDF9F0',
+          miniBorder: '#C9B9A6',
+          miniText: '#3D2E25',
+          bestMiniBg: '#E7F1E9',
+          bestMiniBorder: '#6F8E78',
+          bestMiniText: '#2A4D38',
+          hoverCol: 'rgba(143, 169, 150, 0.14)',
+          stdCurr: '#C8533C',
+          stdLeg: '#C9892B',
+          partialBg: '#FBF2DC',
+          partialBorder: '#D9A648',
+          partialText: '#6B4812',
+          bandEven: 'rgba(220, 232, 238, 0.55)',
+          bandOdd: 'rgba(143, 169, 150, 0.22)',
+          bandBorder: '#C9B9A6',
+        }
+      : {
+          grid: 'rgba(138, 116, 92, 0.22)',
+          axisText: '#6D5C4B',
+          yearText: '#332419',
+          barTop: '#C97B4B',
+          barBottom: '#F1DAB6',
+          barStroke: '#A85C30',
+          bestTop: '#4E8D66',
+          bestBottom: '#CEE6D4',
+          bestStroke: '#3E7A56',
+          trendLine: '#8A3B1E',
+          dotFill: '#FFFBF2',
+          natLine: '#3C6E91',
+          miniBg: '#FFFDF7',
+          miniBorder: '#CBB694',
+          miniText: '#332419',
+          bestMiniBg: '#E4F3E8',
+          bestMiniBorder: '#4E8D66',
+          bestMiniText: '#1D5636',
+          hoverCol: 'rgba(180, 130, 74, 0.10)',
+          stdCurr: '#C23B2B',
+          stdLeg: '#B4691E',
+          partialBg: '#F3E5CA',
+          partialBorder: '#C08D42',
+          partialText: '#7A4913',
+          bandEven: 'rgba(184, 142, 92, 0.16)',
+          bandOdd: 'rgba(116, 152, 128, 0.16)',
+          bandBorder: '#D5C3A5',
+        };
 
   const rangeImproved = isDeltaImproved(series.rangeDelta, metric);
   const activeYoyImproved = isDeltaImproved(activePoint?.yoyDelta, metric);
@@ -379,7 +410,7 @@ export default function YearlyTrendsPanel({
             onClick={handleExportPng}
             disabled={exportState === 'exporting'}
             data-testid="trends-export-png-btn"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#C6B18E] bg-[#352418] px-3.5 py-2 text-xs font-semibold text-[#FCEAC6] shadow-xs transition-colors hover:bg-[#493222] disabled:opacity-60 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#C6B18E] bg-[#352418] px-3.5 py-2 text-xs font-semibold text-[#FCEAC6] shadow-xs transition-colors hover:bg-[#493222] disabled:opacity-60 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E] storybook:border-[#B24430] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430]"
           >
             {exportState === 'done' ? (
               <>
@@ -444,8 +475,8 @@ export default function YearlyTrendsPanel({
               data-testid="trends-range-recent"
               className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                 rangeMode === 'recent_terms'
-                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                  : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                  : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
               }`}
             >
               {series.defaultRangeStart}–{series.allEndYear}（近三屆完整區間）
@@ -460,8 +491,8 @@ export default function YearlyTrendsPanel({
               data-testid="trends-range-all"
               className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                 rangeMode === 'all'
-                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                  : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                  : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
               }`}
             >
               全部可用年份（{series.allStartYear}–{series.allEndYear}）
@@ -1342,7 +1373,11 @@ export default function YearlyTrendsPanel({
                       ? Math.max(plotTop + 14, coalPt.y - 16)
                       : plotTop + 16;
                   const meta = MILESTONE_CATEGORY_META[entry.milestone.category];
-                  const pinColor = isCastle ? meta.castleColor : meta.papercraftColor;
+                  const pinColor = isCastle
+                    ? meta.castleColor
+                    : isStorybook
+                      ? meta.storybookColor
+                      : meta.papercraftColor;
                   const isSelected = activeMilestoneEntry?.key === entry.key;
                   return (
                     <g
@@ -1441,7 +1476,11 @@ export default function YearlyTrendsPanel({
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {visibleMilestones.map((entry) => {
                     const meta = MILESTONE_CATEGORY_META[entry.milestone.category];
-                    const pinColor = isCastle ? meta.castleColor : meta.papercraftColor;
+                    const pinColor = isCastle
+                      ? meta.castleColor
+                      : isStorybook
+                        ? meta.storybookColor
+                        : meta.papercraftColor;
                     const isSelected = activeMilestoneEntry?.key === entry.key;
                     return (
                       <button
@@ -1450,8 +1489,8 @@ export default function YearlyTrendsPanel({
                         onClick={() => setActiveMilestoneKey(entry.key)}
                         className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
                           isSelected
-                            ? 'border-[#332419] bg-[#352418] text-[#FCEAC6] castle:border-[#E5C17A] castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                            : 'border-[#D8C8AE] bg-[#FFFBF2] text-[#4B3A2C] hover:bg-[#F1E6D2] castle:border-[#493B61] castle:bg-[#151021] castle:text-[#CFC4DF]'
+                            ? 'border-[#332419] bg-[#352418] text-[#FCEAC6] castle:border-[#E5C17A] castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                            : 'border-[#D8C8AE] bg-[#FFFBF2] text-[#4B3A2C] hover:bg-[#F1E6D2] castle:border-[#493B61] castle:bg-[#151021] castle:text-[#CFC4DF] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
                         }`}
                       >
                         <span

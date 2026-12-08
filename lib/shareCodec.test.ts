@@ -66,10 +66,10 @@ test('UTF-8 URL-safe Base64 roundtrips Traditional Chinese counties with zero +,
   }
 });
 
-test('Air #v= share codec roundtrips all tabs with Chinese county names and strictly excludes theme & palette', () => {
+test('Air #v= share codec roundtrips all tabs, supports storybook/castlevania w code, and stays backward compatible', () => {
   const swipeState: AppUrlState = {
     ...AIR_DEFAULTS,
-    theme: 'castlevania',
+    theme: 'storybook',
     palette: 'official',
     tab: 'params',
     mode: 'swipe',
@@ -88,12 +88,11 @@ test('Air #v= share codec roundtrips all tabs with Chinese county names and stri
   const token = extractShareTokenFromHash(url.slice(url.indexOf('#')));
   assert.ok(token);
 
-  // Verify raw decoded JSON has ZERO theme / palette keys
+  // Verify raw decoded JSON uses compact w:"s" and strictly excludes palette
   const rawJson = decodeBase64UrlToUtf8(token);
   assert.ok(rawJson);
-  assert.equal(rawJson.includes('theme'), false);
+  assert.equal(rawJson.includes('"w":"s"'), true);
   assert.equal(rawJson.includes('palette'), false);
-  assert.equal(rawJson.includes('castlevania'), false);
   assert.equal(rawJson.includes('official'), false);
 
   const decoded = decodeAirShareToken(token, AVAILABLE_DATES, AIR_DEFAULTS);
@@ -105,13 +104,25 @@ test('Air #v= share codec roundtrips all tabs with Chinese county names and stri
   assert.deepEqual(decoded.timeB, { date: '2026-07-18', hour: '14' });
   assert.equal(decoded.zone, 'central');
   assert.equal(decoded.county, '臺中市');
-  // Personal preferences stay at caller defaults
-  assert.equal(decoded.theme, 'papercraft');
+  assert.equal(decoded.theme, 'storybook');
   assert.equal(decoded.palette, 'watercolor');
 
-  // Terms + Chronicle + 澎湖縣
+  // Legacy 2-theme #v= token without "w" key stays 100% backward compatible (preserves caller default theme)
+  const legacyNoThemeToken = encodeUtf8ToBase64Url(
+    JSON.stringify({ t: 'home', a: '2025-12-10_18', c: '高雄市' })
+  );
+  const decodedLegacy = decodeAirShareToken(legacyNoThemeToken, AVAILABLE_DATES, {
+    ...AIR_DEFAULTS,
+    theme: 'castlevania',
+  });
+  assert.ok(decodedLegacy);
+  assert.equal(decodedLegacy.theme, 'castlevania');
+  assert.equal(decodedLegacy.county, '高雄市');
+
+  // Terms + Chronicle + 澎湖縣 + castlevania
   const termsToken = encodeAirShareState({
     ...AIR_DEFAULTS,
+    theme: 'castlevania',
     tab: 'terms',
     mode: 'terms',
     metric: 'pm25',
@@ -131,15 +142,17 @@ test('Air #v= share codec roundtrips all tabs with Chinese county names and stri
   assert.equal(decodedTerms.season, 'winter');
   assert.equal(decodedTerms.termView, 'citizen');
   assert.equal(decodedTerms.county, '澎湖縣');
+  assert.equal(decodedTerms.theme, 'castlevania');
 });
 
-test('Power #v= share codec roundtrips live & transition states and cross-book county trend links use #v=', () => {
+test('Power #v= share codec roundtrips live & transition states with storybook theme and legacy compatibility', () => {
   const powerUrl = buildPowerShareUrl('https://chronicle.tw/power', {
     tab: 'transition',
     hour: '19',
     yearA: 2018,
     yearB: 2025,
     county: '臺中市',
+    theme: 'storybook',
   });
   assert.ok(powerUrl.startsWith(`https://chronicle.tw/power${SHARE_HASH_PREFIX}`));
   assert.equal(powerUrl.includes('?'), false);
@@ -151,6 +164,7 @@ test('Power #v= share codec roundtrips live & transition states and cross-book c
   assert.equal(decoded.tab, 'transition');
   assert.equal(decoded.yearA, 2018);
   assert.equal(decoded.yearB, 2025);
+  assert.equal(decoded.theme, 'storybook');
 
   const liveToken = encodePowerShareState({
     tab: 'live',
@@ -165,6 +179,7 @@ test('Power #v= share codec roundtrips live & transition states and cross-book c
   assert.equal(decodedLive.hour, '19');
   assert.equal(decodedLive.hasHourParam, true);
   assert.equal(decodedLive.county, '澎湖縣');
+  assert.equal(decodedLive.theme, undefined);
 
   // Cross-book county trend link uses pure /air#v= (zero querystring)
   const crossHref = buildAirCountyTrendHref('台中市');

@@ -71,11 +71,13 @@ function TedsDonutSvg({
   line,
   area,
   isCastle = false,
+  isStorybook = false,
 }: {
   point: number;
   line: number;
   area: number;
   isCastle?: boolean;
+  isStorybook?: boolean;
 }) {
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
@@ -83,9 +85,9 @@ function TedsDonutSvg({
   const lineLen = (line / 100) * circumference;
   const areaLen = (area / 100) * circumference;
 
-  const pointStroke = isCastle ? '#E05A47' : '#B4533C';
-  const lineStroke = isCastle ? '#E5A93B' : '#C98A32';
-  const areaStroke = isCastle ? '#49B58C' : '#4C7A67';
+  const pointStroke = isCastle ? '#E05A47' : isStorybook ? '#E06B53' : '#B4533C';
+  const lineStroke = isCastle ? '#E5A93B' : isStorybook ? '#E8B84E' : '#C98A32';
+  const areaStroke = isCastle ? '#49B58C' : isStorybook ? '#6F8E78' : '#4C7A67';
 
   return (
     <svg
@@ -98,8 +100,8 @@ function TedsDonutSvg({
         cx="52"
         cy="52"
         r={radius}
-        fill={isCastle ? '#171226' : '#FAF4E6'}
-        stroke={isCastle ? '#342A4C' : '#E5D8C0'}
+        fill={isCastle ? '#171226' : isStorybook ? '#FAF5EB' : '#FAF4E6'}
+        stroke={isCastle ? '#342A4C' : isStorybook ? '#E4D8C7' : '#E5D8C0'}
         strokeWidth="13"
       />
       <g transform="rotate(-90 52 52)">
@@ -171,11 +173,13 @@ function ChemicalFingerprintChart({
   activeHour,
   mode,
   isCastle = false,
+  isStorybook = false,
 }: {
   series: { hour: string; no2: number; co: number; so2: number }[];
   activeHour: string;
   mode: 'traffic' | 'industrial';
   isCastle?: boolean;
+  isStorybook?: boolean;
 }) {
   const width = 380;
   const height = 132;
@@ -212,10 +216,10 @@ function ChemicalFingerprintChart({
   const activeX = xForHour(Number(activeHour));
   const activePt = series.find((s) => s.hour === activeHour);
 
-  const no2Stroke = isCastle ? '#FF7A66' : '#B4533C';
-  const coStroke = isCastle ? '#5EEAD4' : '#4C7A67';
-  const so2Stroke = isCastle ? '#C084FC' : '#7A4972';
-  const axisFill = isCastle ? '#C5BACF' : '#6D5C4B';
+  const no2Stroke = isCastle ? '#FF7A66' : isStorybook ? '#E06B53' : '#B4533C';
+  const coStroke = isCastle ? '#5EEAD4' : isStorybook ? '#4E6B58' : '#4C7A67';
+  const so2Stroke = isCastle ? '#C084FC' : isStorybook ? '#8F6289' : '#7A4972';
+  const axisFill = isCastle ? '#C5BACF' : isStorybook ? '#635044' : '#6D5C4B';
 
   return (
     <svg
@@ -230,8 +234,8 @@ function ChemicalFingerprintChart({
         width={plotW}
         height={plotH}
         rx="4"
-        fill={isCastle ? '#120E1D' : '#FBF7EE'}
-        stroke={isCastle ? '#4D3F68' : '#DFD1B8'}
+        fill={isCastle ? '#120E1D' : isStorybook ? '#FAF5EB' : '#FBF7EE'}
+        stroke={isCastle ? '#4D3F68' : isStorybook ? '#C9B9A6' : '#DFD1B8'}
         strokeWidth="1"
       />
 
@@ -387,6 +391,7 @@ export default function PollutionSourceDetective({
 }: PollutionSourceDetectiveProps) {
   const [activeTab, setActiveTab] = useState<'detective' | 'stations'>('detective');
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
 
   const analysis = useMemo(
     () => analyzePollutionSources(countyName, timeSlot.date, timeSlot.hour),
@@ -592,6 +597,7 @@ export default function PollutionSourceDetective({
                 line={teds.line}
                 area={teds.area}
                 isCastle={isCastle}
+                isStorybook={isStorybook}
               />
 
               <div className="w-full flex-1 space-y-2.5 text-sm">
@@ -599,17 +605,17 @@ export default function PollutionSourceDetective({
                   {
                     label: '點源（電廠／大型工廠）',
                     pct: teds.point,
-                    color: isCastle ? '#E05A47' : '#B4533C',
+                    color: isCastle ? '#E05A47' : isStorybook ? '#E06B53' : '#B4533C',
                   },
                   {
                     label: '線源（汽機車／柴油大貨車）',
                     pct: teds.line,
-                    color: isCastle ? '#E5A93B' : '#C98A32',
+                    color: isCastle ? '#E5A93B' : isStorybook ? '#E8B84E' : '#C98A32',
                   },
                   {
                     label: '面源（餐飲油煙／營建揚塵）',
                     pct: teds.area,
-                    color: isCastle ? '#49B58C' : '#4C7A67',
+                    color: isCastle ? '#49B58C' : isStorybook ? '#6F8E78' : '#4C7A67',
                   },
                 ].map((item) => (
                   <div key={item.label}>
@@ -668,18 +674,19 @@ export default function PollutionSourceDetective({
                   activeHour={timeSlot.hour}
                   mode="traffic"
                   isCastle={isCastle}
+                  isStorybook={isStorybook}
                 />
-                <p className="mt-1 text-left text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#C5BACF]">
+                <p className="mt-1 text-left text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#C5BACF] storybook:text-[#635044]">
                   {trafficPeakInsight.summary}
                 </p>
               </div>
 
               <div>
                 <div className="mb-1 flex items-center justify-between gap-1 text-[0.8125rem] whitespace-nowrap">
-                  <span className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                  <span className="font-semibold text-[#332419] castle:text-[#F0E8D8] storybook:text-[#3D2E25]">
                     燃煤工業 (SO2)
                   </span>
-                  <span className="font-mono text-[#7A4972] tabular-nums castle:text-[#C894FF]">
+                  <span className="font-mono text-[#7A4972] tabular-nums castle:text-[#C894FF] storybook:text-[#8F6289]">
                     峰 {industrialSo2Insight.peakSo2} ppb
                   </span>
                 </div>
@@ -688,6 +695,7 @@ export default function PollutionSourceDetective({
                   activeHour={timeSlot.hour}
                   mode="industrial"
                   isCastle={isCastle}
+                  isStorybook={isStorybook}
                 />
                 <p className="mt-1 text-left text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#C5BACF]">
                   {industrialSo2Insight.summary}
@@ -817,11 +825,16 @@ export default function PollutionSourceDetective({
                   className="h-4 w-4 text-[#8C5E22] castle:text-[#D8B878]"
                   aria-hidden="true"
                 />
-                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
-                  4. {isCastle ? '煉金黑塔電廠負載與上下風關聯' : '火力電廠運轉率與上下風關聯'}
+                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] storybook:text-[#3D2E25]">
+                  4.{' '}
+                  {isCastle
+                    ? '煉金黑塔電廠負載與上下風關聯'
+                    : isStorybook
+                      ? '童話工坊電廠負載與上下風關聯'
+                      : '火力電廠運轉率與上下風關聯'}
                 </h3>
               </div>
-              <span className="inline-flex items-center gap-1 text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9]">
+              <span className="inline-flex items-center gap-1 text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9] storybook:text-[#635044]">
                 <Wind className="h-3.5 w-3.5" aria-hidden="true" />
                 {formatWindCompass(currentReading.wd)}流向
               </span>
@@ -833,14 +846,20 @@ export default function PollutionSourceDetective({
                   item.loadPct >= 80
                     ? isCastle
                       ? '#E05A47'
-                      : '#C95A49'
+                      : isStorybook
+                        ? '#E06B53'
+                        : '#C95A49'
                     : item.loadPct >= 60
                       ? isCastle
                         ? '#E5A93B'
-                        : '#D48C3B'
+                        : isStorybook
+                          ? '#E8B84E'
+                          : '#D48C3B'
                       : isCastle
                         ? '#49B58C'
-                        : '#4C7A67';
+                        : isStorybook
+                          ? '#6F8E78'
+                          : '#4C7A67';
                 return (
                   <div
                     key={item.plant.id}
@@ -930,9 +949,9 @@ export default function PollutionSourceDetective({
                 <Link
                   href={powerHref}
                   data-testid="detective-to-power-cta"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-3 py-1.5 text-sm font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] whitespace-nowrap shrink-0 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-3 py-1.5 text-sm font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] whitespace-nowrap shrink-0 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E] storybook:border-[#B24430] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430]"
                 >
-                  <Zap className="h-3.5 w-3.5 text-[#F5C76B]" aria-hidden="true" />
+                  <Zap className="h-3.5 w-3.5 text-[#F5C76B] storybook:text-[#FBF0D9]" aria-hidden="true" />
                   <span>前往《島嶼電流》</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
@@ -983,7 +1002,11 @@ export default function PollutionSourceDetective({
                 <div className="space-y-2 lg:col-span-7">
                   {nearbyCoalSummary.latestMilestones.map((ms) => {
                     const meta = MILESTONE_CATEGORY_META[ms.category];
-                    const accent = isCastle ? meta.castleColor : meta.papercraftColor;
+                    const accent = isCastle
+                      ? meta.castleColor
+                      : isStorybook
+                        ? meta.storybookColor
+                        : meta.papercraftColor;
                     return (
                       <div
                         key={`${ms.year}-${ms.title}`}

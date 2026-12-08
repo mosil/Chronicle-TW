@@ -1,11 +1,27 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @custom-variant castle (&:where([data-world-theme="castlevania"], [data-world-theme="castlevania"] *));
+@custom-variant storybook (&:where([data-world-theme="storybook"], [data-world-theme="storybook"] *));
 
 :root {
   --font-serif-tc: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", Georgia, serif;
   --font-sans-tc: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono-data: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* 童話繪本（storybook）設計權杖 */
+  --sb-sky-top: #DCE8EE;
+  --sb-sky-bottom: #BFD3DC;
+  --sb-sage-light: #8FA996;
+  --sb-sage-mid: #6F8E78;
+  --sb-forest-deep: #4E6B58;
+  --sb-paper-bg: #FAF5EB;
+  --sb-paper-soft: #F2E9D8;
+  --sb-cream-outline: #FDF9F0;
+  --sb-wood-line: #7A5C48;
+  --sb-ink-primary: #3D2E25;
+  --sb-ink-secondary: #635044;
+  --sb-lantern-yellow: #F4B956;
+  --sb-coral-accent: #E06B53;
+  --sb-ground-shadow: rgba(78, 62, 50, 0.18);
 }
 
 @theme inline {
@@ -126,6 +142,30 @@
       linear-gradient(160deg, #171224 0%, #100C19 48%, #09070F 100%);
   }
 
+  /* 童話繪本（storybook）：霧面水粉晨空與奶油畫紙桌台（零重濾鏡、純 CSS 柔和漸層與極輕微紙點） */
+  .storybook-meadow-surface {
+    background-color: #E7EEF0;
+    background-image:
+      radial-gradient(
+        ellipse 72% 52% at 18% 8%,
+        rgba(253, 249, 240, 0.72) 0%,
+        rgba(244, 185, 86, 0.08) 42%,
+        rgba(220, 232, 238, 0) 74%
+      ),
+      radial-gradient(
+        ellipse 66% 58% at 86% 24%,
+        rgba(143, 169, 150, 0.22) 0%,
+        rgba(191, 211, 220, 0.08) 48%,
+        rgba(242, 233, 216, 0) 78%
+      ),
+      radial-gradient(
+        rgba(122, 92, 72, 0.045) 0.75px,
+        transparent 0.75px
+      ),
+      linear-gradient(175deg, #DCE8EE 0%, #E7EEEB 46%, #F2E9D8 100%);
+    background-size: auto, auto, 18px 18px, auto;
+  }
+
   /* Thick Archival Cardstock Index Card resting on the Walnut Desk */
   .desk-cardstock {
     background: linear-gradient(180deg, #FBF5E8 0%, #F4EBDB 100%);
@@ -146,6 +186,16 @@
       0 12px 28px rgba(4, 2, 10, 0.64);
   }
 
+  /* 童話繪本（storybook）溫潤奶油水粉畫紙卡片（奶油白內緣＋柔和木色描邊＋柔橢圓落地陰影） */
+  [data-world-theme="storybook"] .desk-cardstock {
+    background: linear-gradient(180deg, #FAF5EB 0%, #F5ECDC 100%);
+    border: 1.5px solid rgba(122, 92, 72, 0.34);
+    box-shadow:
+      inset 0 0 0 1.5px rgba(253, 249, 240, 0.9),
+      0 3px 0 rgba(196, 180, 158, 0.52),
+      0 10px 24px rgba(78, 62, 50, 0.12);
+  }
+
   /* Thick Heavyweight Cotton Watercolor Map Sheet resting on the Desk */
   .desk-map-sheet {
     box-shadow:
@@ -163,6 +213,14 @@
       0 6px 0 #100C1A,
       0 22px 48px rgba(3, 1, 8, 0.78),
       0 0 24px rgba(139, 66, 214, 0.14);
+  }
+
+  [data-world-theme="storybook"] .desk-map-sheet {
+    border: 2px solid #FDF9F0;
+    box-shadow:
+      0 0 0 1.5px rgba(122, 92, 72, 0.28),
+      0 4px 0 #E5DAC6,
+      0 14px 32px rgba(78, 62, 50, 0.16);
   }
 
 
@@ -574,6 +632,75 @@
     box-shadow: 0 0 10px rgba(216, 184, 120, 0.45);
   }
 
+  /* 童話繪本（storybook）溫潤鼠尾草與蜂蜜黃拉桿 */
+  [data-world-theme="storybook"] input[type="range"].watercolor-range::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #DCE8EE 0%, #C6D8CB 100%);
+    border: 1px solid #9EB5A5;
+  }
+
+  [data-world-theme="storybook"] input[type="range"].watercolor-range::-webkit-slider-thumb {
+    background: #F4B956;
+    border: 2.5px solid #FDF9F0;
+    box-shadow: 0 2px 6px rgba(78, 62, 50, 0.26);
+  }
+
+  [data-world-theme="storybook"] input[type="range"].watercolor-range::-moz-range-track {
+    background: linear-gradient(90deg, #DCE8EE 0%, #C6D8CB 100%);
+    border: 1px solid #9EB5A5;
+  }
+
+  [data-world-theme="storybook"] input[type="range"].watercolor-range::-moz-range-thumb {
+    background: #F4B956;
+    border: 2.5px solid #FDF9F0;
+    box-shadow: 0 2px 6px rgba(78, 62, 50, 0.26);
+  }
+
+  /* 童話繪本（storybook）：小精靈柔和漂浮、微光呼吸與小提燈暖光 */
+  @keyframes storybook-bob {
+    0%,
+    100% {
+      transform: translate3d(0px, 0px, 0);
+    }
+    50% {
+      transform: translate3d(0px, -3.5px, 0);
+    }
+  }
+
+  .storybook-sprite-float {
+    animation: storybook-bob 3.8s ease-in-out infinite;
+  }
+
+  @keyframes storybook-twinkle {
+    0%,
+    100% {
+      opacity: 0.45;
+      transform: scale(0.88);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+  }
+
+  .storybook-glint-twinkle {
+    transform-origin: center;
+    animation: storybook-twinkle 2.8s ease-in-out infinite;
+  }
+
+  @keyframes storybook-lantern-glow {
+    0%,
+    100% {
+      opacity: 0.65;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .storybook-lantern-pulse {
+    animation: storybook-lantern-glow 2.4s ease-in-out infinite;
+  }
+
   /* Hardcover Book Card Hover Micro-interaction (layered right-edge page thickness & gentle lift) */
   .hardcover-book-card {
     transition:
@@ -604,6 +731,18 @@
       0 20px 38px rgba(4, 2, 12, 0.78),
       0 0 22px rgba(201, 166, 107, 0.14),
       inset 0 1px 0 rgba(216, 184, 120, 0.28);
+  }
+
+  [data-world-theme="storybook"] .hardcover-book-card:hover,
+  [data-world-theme="storybook"] .hardcover-book-card:focus-within {
+    transform: translateY(-4px);
+    box-shadow:
+      4px 0 0 -1px #FAF5EB,
+      5px 0 0 -1px #A9C2AE,
+      9px 0 0 -2px #F2E9D8,
+      10px 0 0 -2px #8FA996,
+      0 16px 32px rgba(78, 62, 50, 0.18),
+      inset 0 0 0 1.5px #FDF9F0;
   }
 
   @keyframes bookPageArrive {
@@ -642,6 +781,9 @@
   .paper-wake-ripple,
   .paper-sea-of-clouds,
   .paper-chimney-smoke,
+  .storybook-sprite-float,
+  .storybook-glint-twinkle,
+  .storybook-lantern-pulse,
   .book-page-arrive {
     animation: none;
   }

@@ -130,8 +130,10 @@ export interface EnergyStyleMeta {
   id: PowerEnergyCategory;
   label: string;
   castleLabel: string;
+  storybookLabel: string;
   papercraftColor: string;
   castleColor: string;
+  storybookColor: string;
   shortTag: string;
 }
 
@@ -140,64 +142,80 @@ export const POWER_ENERGY_META: Record<PowerEnergyCategory, EnergyStyleMeta> = {
     id: 'gas',
     label: '燃氣',
     castleLabel: '幽藍魔力塔',
+    storybookLabel: '霧藍蒸氣工坊',
     papercraftColor: '#2B6E9E',
     castleColor: '#38BDF8',
+    storybookColor: '#5B8EA8',
     shortTag: '燃氣',
   },
   coal: {
     id: 'coal',
     label: '燃煤',
     castleLabel: '赤晶熔爐',
+    storybookLabel: '暖木煙囪工坊',
     papercraftColor: '#6E473B',
     castleColor: '#E07A5F',
+    storybookColor: '#9C6D58',
     shortTag: '燃煤',
   },
   solar: {
     id: 'solar',
     label: '太陽能',
     castleLabel: '日輪光陣',
+    storybookLabel: '向日葵小屋',
     papercraftColor: '#D69E2E',
     castleColor: '#FACC15',
+    storybookColor: '#E8B349',
     shortTag: '光電',
   },
   wind: {
     id: 'wind',
     label: '風力',
     castleLabel: '風靈魔導風車',
+    storybookLabel: '草原小風車',
     papercraftColor: '#2E7D6B',
     castleColor: '#34D399',
+    storybookColor: '#5B9880',
     shortTag: '風電',
   },
   hydro_pumped: {
     id: 'hydro_pumped',
     label: '水力與抽蓄',
     castleLabel: '深潭水靈壩',
+    storybookLabel: '山溪水車小屋',
     papercraftColor: '#4B86B4',
     castleColor: '#60A5FA',
+    storybookColor: '#6B9FC0',
     shortTag: '水力',
   },
   cogen: {
     id: 'cogen',
     label: '汽電共生',
     castleLabel: '工坊餘燼爐',
+    storybookLabel: '暖爐小工坊',
     papercraftColor: '#9C6B3B',
     castleColor: '#F59E0B',
+    storybookColor: '#C48A5A',
     shortTag: '汽電',
   },
   storage: {
     id: 'storage',
     label: '儲能系統',
     castleLabel: '深淵蓄能水晶',
+    storybookLabel: '微光儲能燈塔',
     papercraftColor: '#4D8B68',
     castleColor: '#2DD4BF',
+    storybookColor: '#6FA388',
     shortTag: '儲能',
   },
   nuclear: {
     id: 'nuclear',
     label: '核能',
     castleLabel: '封印核心塔',
+    storybookLabel: '靜置鐘塔小屋',
     papercraftColor: '#7C4D7E',
     castleColor: '#C084FC',
+    storybookColor: '#967B9B',
     shortTag: '核能',
   },
 };
@@ -223,7 +241,7 @@ export function getReserveLightMeta(reserveMarginPct: number): ReserveLightMeta 
       shortLabel: '供電充裕',
       description: '備轉容量率達 10% 以上，全臺電力系統餘裕充足、運轉穩定。',
       badgeClass:
-        'border-[#2E7D5A]/55 bg-[#E6F4EC] text-[#1D593D] castle:border-[#34D399]/60 castle:bg-[#123326] castle:text-[#84E6BD]',
+        'border-[#2E7D5A]/55 bg-[#E6F4EC] text-[#1D593D] castle:border-[#34D399]/60 castle:bg-[#123326] castle:text-[#84E6BD] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38]',
       dotColor: '#22C55E',
     };
   }
@@ -234,7 +252,7 @@ export function getReserveLightMeta(reserveMarginPct: number): ReserveLightMeta 
       shortLabel: '供電吃緊',
       description: '備轉容量率介於 6%–10%，傍晚或尖峰時段仰賴燃氣、抽蓄水力與儲能密切補位。',
       badgeClass:
-        'border-[#C48C27]/60 bg-[#FEF5DF] text-[#7A510E] castle:border-[#FACC15]/60 castle:bg-[#332710] castle:text-[#FDE68A]',
+        'border-[#C48C27]/60 bg-[#FEF5DF] text-[#7A510E] castle:border-[#FACC15]/60 castle:bg-[#332710] castle:text-[#FDE68A] storybook:border-[#D9A648] storybook:bg-[#FBF2DC] storybook:text-[#6B4812]',
       dotColor: '#EAB308',
     };
   }
@@ -245,7 +263,7 @@ export function getReserveLightMeta(reserveMarginPct: number): ReserveLightMeta 
       shortLabel: '供電警戒',
       description: '備轉容量率偏低（3%–6%），系統餘裕有限，需啟動需量反應與備用機組支援。',
       badgeClass:
-        'border-[#C25E28]/60 bg-[#FDECE2] text-[#8C370E] castle:border-[#FB923C]/65 castle:bg-[#3B1E12] castle:text-[#FDBA74]',
+        'border-[#C25E28]/60 bg-[#FDECE2] text-[#8C370E] castle:border-[#FB923C]/65 castle:bg-[#3B1E12] castle:text-[#FDBA74] storybook:border-[#E06B53] storybook:bg-[#FCEBE3] storybook:text-[#8C3020]',
       dotColor: '#F97316',
     };
   }
@@ -255,7 +273,7 @@ export function getReserveLightMeta(reserveMarginPct: number): ReserveLightMeta 
     shortLabel: '限電警戒',
     description: '備轉容量率低於 3%，電網處於高風險狀態，可能需要實施分區供電調度。',
     badgeClass:
-      'border-[#B91C1C]/65 bg-[#FEE2E2] text-[#7F1D1D] castle:border-[#F87171]/70 castle:bg-[#3D1418] castle:text-[#FCA5A5]',
+      'border-[#B91C1C]/65 bg-[#FEE2E2] text-[#7F1D1D] castle:border-[#F87171]/70 castle:bg-[#3D1418] castle:text-[#FCA5A5] storybook:border-[#D45742] storybook:bg-[#FCE6E2] storybook:text-[#862319]',
     dotColor: '#EF4444',
   };
 }
@@ -539,16 +557,31 @@ export function getCountyRenewablesForYear(
 }
 
 /**
- * 縣市再生能源裝置容量分級色彩（支援暖光紙雕與惡靈風雙主題）
+ * 縣市再生能源裝置容量分級色彩（支援立體紙雕、惡靈古堡與童話繪本三主題）
  */
 export function getCountyRenewableColor(totalMW: number, worldTheme: WorldThemeId): string {
-  const isCastle = worldTheme === 'castlevania';
-  if (totalMW >= 3500) return isCastle ? '#159876' : '#1F6F54';
-  if (totalMW >= 1800) return isCastle ? '#1F7A6A' : '#3B8A68';
-  if (totalMW >= 900) return isCastle ? '#2E6278' : '#65A479';
-  if (totalMW >= 300) return isCastle ? '#3E4C7A' : '#A4C38F';
-  if (totalMW >= 100) return isCastle ? '#36325C' : '#D5DEC0';
-  return isCastle ? '#26213F' : '#ECE4D2';
+  if (worldTheme === 'castlevania') {
+    if (totalMW >= 3500) return '#159876';
+    if (totalMW >= 1800) return '#1F7A6A';
+    if (totalMW >= 900) return '#2E6278';
+    if (totalMW >= 300) return '#3E4C7A';
+    if (totalMW >= 100) return '#36325C';
+    return '#26213F';
+  }
+  if (worldTheme === 'storybook') {
+    if (totalMW >= 3500) return '#4E6B58';
+    if (totalMW >= 1800) return '#668771';
+    if (totalMW >= 900) return '#84A38D';
+    if (totalMW >= 300) return '#A9C2AE';
+    if (totalMW >= 100) return '#CFE0CE';
+    return '#EFE7D8';
+  }
+  if (totalMW >= 3500) return '#1F6F54';
+  if (totalMW >= 1800) return '#3B8A68';
+  if (totalMW >= 900) return '#65A479';
+  if (totalMW >= 300) return '#A4C38F';
+  if (totalMW >= 100) return '#D5DEC0';
+  return '#ECE4D2';
 }
 
 export interface PowerYearComparison {

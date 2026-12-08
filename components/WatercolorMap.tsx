@@ -29,10 +29,20 @@ import {
 } from '@/lib/healthMetrics';
 import CharacterSensoryPopover from './CharacterSensoryPopover';
 import {
+  StorybookAirSprite,
+  StorybookCornerFoliage,
+  StorybookDistantClouds,
+  StorybookMapDefs,
+  StorybookMiniatureLandmark,
+  StorybookThermalWorkshop,
+} from './StorybookIllustrations';
+import {
   classifyAirSpirit,
   computePlantSmokeDynamics,
   computeWindmillDurationSec,
   getPapercraftEcologyLabel,
+  getStorybookAirSpriteLabel,
+  getStorybookAirSpriteTier,
   selectRepresentativeSpirits,
   type SpiritCandidate,
 } from '@/lib/themes';
@@ -258,6 +268,7 @@ function renderMiniatureLandmark(
   amberHaloId: string,
   dimmed: boolean,
   isCastle: boolean,
+  isStorybook: boolean,
   soulHaloId: string,
   bloodHaloId: string,
   windmillDurationSec: number,
@@ -268,6 +279,27 @@ function renderMiniatureLandmark(
     scaleFactor === 1
       ? `translate(${lm.x}, ${lm.y})`
       : `translate(${lm.x}, ${lm.y}) scale(${scaleFactor})`;
+  if (isStorybook) {
+    const sbKind =
+      lm.kind === 'taipei101'
+        ? 'taipei101'
+        : lm.kind === 'windmill'
+          ? 'windmill'
+          : 'harbor';
+    return (
+      <g
+        key={lm.id}
+        transform={transformAttr}
+        opacity={dimmed ? 0.24 : 1}
+        className="pointer-events-none"
+      >
+        <StorybookMiniatureLandmark
+          kind={sbKind}
+          windmillDurationSec={Math.max(2.2, 8.2 - Math.min(windmillWs, 12) * 0.48)}
+        />
+      </g>
+    );
+  }
   if (isCastle) {
     return (
       <g
@@ -665,6 +697,7 @@ export default function WatercolorMap({
   onSelectActivity,
 }: WatercolorMapProps) {
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
   const { fontScale } = useFontScale();
   const geometry = useMemo(() => getTaiwanMapGeometry(), []);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -1018,7 +1051,7 @@ export default function WatercolorMap({
   const cityLampGlowId = `${mapId}-city-lamp-glow`;
   const islandMaskId = `${mapId}-island-clip`;
 
-  // Layered origami Central Mountain Range (Papercraft) vs Obsidian Ridge (Castlevania / 惡靈風)
+  // Layered origami Central Mountain Range (Papercraft) vs Obsidian Ridge (Castlevania) vs Sage Hills (Storybook)
   const mountainFillByLevel: Record<
     1 | 2 | 3,
     { fill: string; opacity: number; shadowDx: number; shadowDy: number }
@@ -1028,11 +1061,17 @@ export default function WatercolorMap({
         2: { fill: '#332A4A', opacity: 0.78, shadowDx: 2.6, shadowDy: 3.6 },
         3: { fill: '#453A63', opacity: 0.9, shadowDx: 2.0, shadowDy: 2.8 },
       }
-    : {
-        1: { fill: '#EFE6D5', opacity: 0.44, shadowDx: 3.2, shadowDy: 4.4 },
-        2: { fill: '#F7F0E2', opacity: 0.62, shadowDx: 2.5, shadowDy: 3.5 },
-        3: { fill: '#FFFBF2', opacity: 0.82, shadowDx: 1.9, shadowDy: 2.7 },
-      };
+    : isStorybook
+      ? {
+          1: { fill: '#B5CCB9', opacity: 0.52, shadowDx: 1.8, shadowDy: 2.4 },
+          2: { fill: '#8FA996', opacity: 0.68, shadowDx: 1.4, shadowDy: 2.0 },
+          3: { fill: '#6F8E78', opacity: 0.82, shadowDx: 1.0, shadowDy: 1.5 },
+        }
+      : {
+          1: { fill: '#EFE6D5', opacity: 0.44, shadowDx: 3.2, shadowDy: 4.4 },
+          2: { fill: '#F7F0E2', opacity: 0.62, shadowDx: 2.5, shadowDy: 3.5 },
+          3: { fill: '#FFFBF2', opacity: 0.82, shadowDx: 1.9, shadowDy: 2.7 },
+        };
 
   // Precompute which main counties need creeping miasma fog clips in 惡靈風 mode
   const miasmaCounties = useMemo(() => {
@@ -1193,7 +1232,7 @@ export default function WatercolorMap({
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-xl border border-[#D8C9AE] bg-[#F7F0E2] castle:border-[#8F7448] castle:bg-[#1B1626] desk-map-sheet"
+      className="relative w-full overflow-hidden rounded-xl border border-[#D8C9AE] bg-[#F7F0E2] castle:border-[#8F7448] castle:bg-[#1B1626] storybook:border-[#B6C7CF] storybook:bg-[#DCE8EE] desk-map-sheet"
       data-testid={`watercolor-map-${mapId}`}
       data-focused-county={normalizedFocus ?? ''}
       data-target-viewbox={targetViewBoxStr}
@@ -1209,7 +1248,9 @@ export default function WatercolorMap({
           className={`relative z-20 flex min-h-[2.75rem] flex-wrap items-center justify-between gap-2 border-b px-3 py-2 ${
             isCastle
               ? 'border-[#3E3159] bg-[#140F22]/96'
-              : 'border-[#D9C8AA] bg-[#F4EAD6]/96'
+              : isStorybook
+                ? 'border-[#C9B9A6] bg-[#FAF5EB]/96'
+                : 'border-[#D9C8AA] bg-[#F4EAD6]/96'
           }`}
         >
           {interactive && normalizedFocus && !hideResetButton ? (
@@ -1221,18 +1262,18 @@ export default function WatercolorMap({
                 onResetFocus?.();
               }}
               data-testid={`map-reset-zoom-btn-${mapId}`}
-              className="inline-flex min-h-[2.25rem] max-w-full items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA] px-2.5 py-1 text-sm font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B] castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F] castle:hover:bg-[#2A2042]"
+              className="inline-flex min-h-[2.25rem] max-w-full items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA] px-2.5 py-1 text-sm font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B] castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F] castle:hover:bg-[#2A2042] storybook:border-[#8FA996] storybook:bg-[#FAF5EB] storybook:text-[#2A4D38] storybook:shadow-[0_2px_0_#C9D9CE] storybook:hover:bg-[#EAF2EC]"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">返回全臺總覽</span>
-              <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984]">
+              <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984] storybook:bg-[#E7F0EA] storybook:text-[#2A4D38]">
                 {normalizedFocus}
               </span>
             </button>
           ) : null}
 
           {labelOverlay ? (
-            <div className="ml-auto max-w-full rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2.5 py-1 text-[0.8125rem] font-mono font-semibold leading-snug text-[#3B2B1E] shadow-[0_1px_0_#D8C9AE] sm:text-sm castle:border-[#9A7C4C] castle:bg-[#1B142E] castle:text-[#F0E2C4] castle:shadow-[0_1px_0_#09070F]">
+            <div className="ml-auto max-w-full rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2.5 py-1 text-[0.8125rem] font-mono font-semibold leading-snug text-[#3B2B1E] shadow-[0_1px_0_#D8C9AE] sm:text-sm castle:border-[#9A7C4C] castle:bg-[#1B142E] castle:text-[#F0E2C4] castle:shadow-[0_1px_0_#09070F] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:shadow-[0_1px_0_#D7C8B4]">
               {labelOverlay}
             </div>
           ) : null}
@@ -1267,10 +1308,13 @@ export default function WatercolorMap({
             mapAriaLabel ??
             (isCastle
               ? `臺灣空氣品質惡靈風魔導古卷地圖 (${POLLUTANT_CONFIGS[metric].label})`
-              : `臺灣空氣品質立體書紙雕水彩地圖 (${POLLUTANT_CONFIGS[metric].label})`)
+              : isStorybook
+                ? `臺灣空氣品質童話繪本水粉插畫地圖 (${POLLUTANT_CONFIGS[metric].label})`
+                : `臺灣空氣品質立體書紙雕水彩地圖 (${POLLUTANT_CONFIGS[metric].label})`)
           }
         >
           <defs>
+            {isStorybook ? <StorybookMapDefs mapId={mapId} /> : null}
             {isCastle ? (
               <>
                 {/* Dark Aged Grimoire Scroll Parchment illuminated by Cold Moonlight */}
@@ -1464,14 +1508,19 @@ export default function WatercolorMap({
             ))}
           </defs>
 
-          {/* LAYER 0: Cotton Watercolor Paper Sheet (Papercraft) vs Dark Aged Grimoire Scroll (Castlevania)
-              大幅延伸背景矩形確保邊界縣市與離島郵票框置中放大時四周背景連續無斷層，點擊空白海域可平滑退回全臺 */}
+          {/* LAYER 0: Cotton Watercolor Paper Sheet (Papercraft) vs Grimoire Scroll (Castlevania) vs Misty Sky Gouache (Storybook) */}
           <rect
             x="-420"
             y="-420"
             width={MAP_WIDTH + 840}
             height={MAP_HEIGHT + 840}
-            fill={isCastle ? `url(#${castleBgId})` : `url(#${cottonPaperBgId})`}
+            fill={
+              isCastle
+                ? `url(#${castleBgId})`
+                : isStorybook
+                  ? `url(#${mapId}-sb-sea)`
+                  : `url(#${cottonPaperBgId})`
+            }
             data-testid={`map-ocean-backdrop-${mapId}`}
             onClick={
               interactive && (activeDetail || normalizedFocus)
@@ -1489,7 +1538,10 @@ export default function WatercolorMap({
             }
           />
 
-          {/* Cartographic Double-Rule Border (+ Gothic Corner Filigree Scrollwork in Castlevania) */}
+          {/* Storybook Layer 1 Distant Clouds over Misty Sea */}
+          {isStorybook && layers.oceanDecor && !isZoomed ? <StorybookDistantClouds /> : null}
+
+          {/* Cartographic Double-Rule Border */}
           <rect
             x="9"
             y="9"
@@ -1497,9 +1549,9 @@ export default function WatercolorMap({
             height={MAP_HEIGHT - 18}
             rx="5"
             fill="none"
-            stroke={isCastle ? `url(#${silverGoldId})` : '#C9B799'}
-            strokeWidth={isCastle ? '1.15' : '0.9'}
-            opacity={isCastle ? '0.82' : '0.72'}
+            stroke={isCastle ? `url(#${silverGoldId})` : isStorybook ? '#FDF9F0' : '#C9B799'}
+            strokeWidth={isCastle ? '1.15' : isStorybook ? '1.25' : '0.9'}
+            opacity={isCastle ? '0.82' : isStorybook ? '0.88' : '0.72'}
             className="pointer-events-none"
           />
           <rect
@@ -1509,8 +1561,8 @@ export default function WatercolorMap({
             height={MAP_HEIGHT - 26}
             rx="3"
             fill="none"
-            stroke={isCastle ? '#7B6794' : '#D6C6AA'}
-            strokeWidth={isCastle ? '0.65' : '0.5'}
+            stroke={isCastle ? '#7B6794' : isStorybook ? '#9BB4C0' : '#D6C6AA'}
+            strokeWidth={isCastle ? '0.65' : '0.55'}
             strokeDasharray="4 4"
             opacity={isCastle ? '0.68' : '0.65'}
             className="pointer-events-none"
@@ -1546,24 +1598,24 @@ export default function WatercolorMap({
           {layers.oceanDecor ? (
             <g className="pointer-events-none">
               {geometry.mainIslandSilhouette && !isZoomed ? (
-                <g opacity={isCastle ? '0.72' : '0.85'}>
+                <g opacity={isCastle ? '0.72' : isStorybook ? '0.78' : '0.85'}>
                   <path
                     d={geometry.mainIslandSilhouette}
                     fill="none"
-                    stroke={isCastle ? '#2C2340' : '#E4D9C4'}
+                    stroke={isCastle ? '#2C2340' : isStorybook ? '#EEF5F8' : '#E4D9C4'}
                     strokeWidth="62"
                     strokeLinejoin="round"
                     strokeLinecap="round"
-                    opacity={isCastle ? '0.52' : '0.45'}
+                    opacity={isCastle ? '0.52' : isStorybook ? '0.55' : '0.45'}
                   />
                   <path
                     d={geometry.mainIslandSilhouette}
                     fill="none"
-                    stroke={isCastle ? '#3D3158' : '#DFD2BA'}
+                    stroke={isCastle ? '#3D3158' : isStorybook ? '#FDF9F0' : '#DFD2BA'}
                     strokeWidth="28"
                     strokeLinejoin="round"
                     strokeLinecap="round"
-                    opacity={isCastle ? '0.58' : '0.55'}
+                    opacity={isCastle ? '0.58' : isStorybook ? '0.65' : '0.55'}
                   />
                 </g>
               ) : null}
@@ -1574,16 +1626,16 @@ export default function WatercolorMap({
                 y1="406"
                 x2="594"
                 y2="406"
-                stroke={isCastle ? '#7B6D96' : '#A89375'}
+                stroke={isCastle ? '#7B6D96' : isStorybook ? '#7A5C48' : '#A89375'}
                 strokeWidth="0.85"
                 strokeDasharray="6 5"
-                opacity={isCastle ? '0.58' : '0.6'}
+                opacity={isCastle ? '0.58' : isStorybook ? '0.52' : '0.6'}
               />
               <text
                 x="588"
                 y="399"
                 textAnchor="end"
-                fill={isCastle ? '#A799BE' : '#7D684E'}
+                fill={isCastle ? '#A799BE' : isStorybook ? '#4E626E' : '#7D684E'}
                 fontSize={tropicFontSize}
                 fontWeight="600"
                 className="font-serif"
@@ -1597,15 +1649,15 @@ export default function WatercolorMap({
                   <path
                     d="M -20 2 Q -12 -3 -4 2 Q 4 -3 12 2 Q 18 -2 23 2"
                     fill="none"
-                    stroke={isCastle ? '#655884' : '#B4A184'}
-                    strokeWidth="1.05"
+                    stroke={isCastle ? '#655884' : isStorybook ? '#FDF9F0' : '#B4A184'}
+                    strokeWidth={isStorybook ? '1.35' : '1.05'}
                     strokeLinecap="round"
                   />
                   <path
                     d="M -14 6.2 Q -7 2.8 0 6.2 Q 7 2.8 14 6.2"
                     fill="none"
-                    stroke={isCastle ? '#483D63' : '#C9B89C'}
-                    strokeWidth="0.8"
+                    stroke={isCastle ? '#483D63' : isStorybook ? '#9AB6C4' : '#C9B89C'}
+                    strokeWidth="0.85"
                     strokeLinecap="round"
                   />
                 </g>
@@ -1615,22 +1667,22 @@ export default function WatercolorMap({
               <text
                 x="96"
                 y="505"
-                fill={isCastle ? '#8F82AA' : '#8C775D'}
+                fill={isCastle ? '#8F82AA' : isStorybook ? '#49616E' : '#8C775D'}
                 fontSize={seaLabelFontSize}
                 letterSpacing="5"
                 className="font-serif"
-                opacity="0.78"
+                opacity="0.82"
               >
                 臺灣海峽
               </text>
               <text
                 x="546"
                 y="462"
-                fill={isCastle ? '#8F82AA' : '#8C775D'}
+                fill={isCastle ? '#8F82AA' : isStorybook ? '#49616E' : '#8C775D'}
                 fontSize={seaLabelFontSize}
                 letterSpacing="5"
                 className="font-serif"
-                opacity="0.78"
+                opacity="0.82"
                 writingMode="vertical-rl"
               >
                 太平洋
@@ -1708,6 +1760,58 @@ export default function WatercolorMap({
                     textAnchor="middle"
                     fontSize={compassSouthFontSize}
                     fill="#B8AECB"
+                    className="font-serif"
+                  >
+                    南
+                  </text>
+                </g>
+              ) : isStorybook ? (
+                /* 童話繪本：溫潤米白與鼠尾草綠羅盤 */
+                <g transform="translate(534, 666)">
+                  <circle cx="2" cy="3" r="30.5" fill="#4E3E32" opacity="0.12" />
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="29.5"
+                    fill="#FAF5EB"
+                    stroke="#8FA996"
+                    strokeWidth="1.8"
+                  />
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="24.5"
+                    fill="none"
+                    stroke="#C9B9A6"
+                    strokeWidth="0.75"
+                    strokeDasharray="2.5 2.5"
+                  />
+                  <path d="M 0 -22 L -4.2 0 L 0 -3 Z" fill="#E06B53" stroke="#7A5C48" strokeWidth="0.4" />
+                  <path d="M 0 -22 L 4.2 0 L 0 -3 Z" fill="#C4533C" stroke="#7A5C48" strokeWidth="0.4" />
+                  <path d="M 0 20 L -3.6 0 L 0 2.6 Z" fill="#DCE8EE" stroke="#7A5C48" strokeWidth="0.35" />
+                  <path d="M 0 20 L 3.6 0 L 0 2.6 Z" fill="#8FA996" stroke="#7A5C48" strokeWidth="0.35" />
+                  <path d="M -20 0 L 0 -3.4 L -2.6 0 Z" fill="#F2E9D8" stroke="#7A5C48" strokeWidth="0.35" />
+                  <path d="M -20 0 L 0 3.4 L -2.6 0 Z" fill="#8FA996" stroke="#7A5C48" strokeWidth="0.35" />
+                  <path d="M 20 0 L 0 -3.4 L 2.6 0 Z" fill="#F2E9D8" stroke="#7A5C48" strokeWidth="0.35" />
+                  <path d="M 20 0 L 0 3.4 L 2.6 0 Z" fill="#8FA996" stroke="#7A5C48" strokeWidth="0.35" />
+                  <circle cx="0" cy="0" r="3.1" fill="#F4B956" stroke="#FDF9F0" strokeWidth="0.9" />
+                  <text
+                    x="0"
+                    y="-33"
+                    textAnchor="middle"
+                    fontSize={compassNorthFontSize}
+                    fontWeight="700"
+                    fill="#3D2E25"
+                    className="font-serif"
+                  >
+                    N
+                  </text>
+                  <text
+                    x="0"
+                    y="41"
+                    textAnchor="middle"
+                    fontSize={compassSouthFontSize}
+                    fill="#5B483D"
                     className="font-serif"
                   >
                     南
@@ -1821,6 +1925,30 @@ export default function WatercolorMap({
                   strokeWidth="0.7"
                 />
               </g>
+            ) : isStorybook ? (
+              /* 童話繪本 2D 柔影 ＋ 奶油白剪紙輪廓底托 */
+              <g className="pointer-events-none">
+                <path
+                  d={geometry.mainIslandSilhouette}
+                  transform="translate(7.5, 10.5)"
+                  fill="#4E3E32"
+                  fillOpacity="0.14"
+                />
+                <path
+                  d={geometry.mainIslandSilhouette}
+                  transform="translate(3.2, 4.4)"
+                  fill="#D6CFC2"
+                  stroke="#FDF9F0"
+                  strokeWidth="1.1"
+                />
+                <path
+                  d={geometry.mainIslandSilhouette}
+                  transform="translate(1.2, 1.6)"
+                  fill="#FAF5EB"
+                  stroke="#FDF9F0"
+                  strokeWidth="1.4"
+                />
+              </g>
             ) : (
               /* Thick Ivory Cardstock Pop-Up Relief Slabs */
               <g className="pointer-events-none">
@@ -1918,40 +2046,48 @@ export default function WatercolorMap({
                   {/* Base cast shadow */}
                   <path
                     d={county.fillPath}
-                    transform={`translate(${round2(1.8 * strokeZoomScale)}, ${round2(2.5 * strokeZoomScale)})`}
-                    fill={isCastle ? '#06040A' : '#26180C'}
-                    fillOpacity={isCastle ? 0.36 : 0.14}
+                    transform={`translate(${round2((isStorybook ? 1.1 : 1.8) * strokeZoomScale)}, ${round2((isStorybook ? 1.6 : 2.5) * strokeZoomScale)})`}
+                    fill={isCastle ? '#06040A' : isStorybook ? '#4E3E32' : '#26180C'}
+                    fillOpacity={isCastle ? 0.36 : isStorybook ? 0.1 : 0.14}
                   />
-                  {/* Thick Paper / Basalt Side-Wall */}
-                  <path
-                    d={county.fillPath}
-                    transform={`translate(${round2(1.15 * strokeZoomScale)}, ${round2(1.55 * strokeZoomScale)})`}
-                    fill={isCastle ? '#151022' : '#5A4633'}
-                    fillOpacity={isCastle ? 0.65 : 0.34}
-                  />
+                  {/* Thick Paper / Basalt Side-Wall (skipped in flat 2D storybook) */}
+                  {!isStorybook ? (
+                    <path
+                      d={county.fillPath}
+                      transform={`translate(${round2(1.15 * strokeZoomScale)}, ${round2(1.55 * strokeZoomScale)})`}
+                      fill={isCastle ? '#151022' : '#5A4633'}
+                      fillOpacity={isCastle ? 0.65 : 0.34}
+                    />
+                  ) : null}
                   {/* Base Pigment Fill */}
                   <path
                     d={county.fillPath}
                     fill={fillColor}
-                    fillOpacity={isCastle ? 0.88 : 0.94}
-                    stroke={isCastle ? '#2C233F' : '#FFFBF0'}
-                    strokeWidth={round2(0.95 * strokeZoomScale)}
-                    strokeOpacity={0.72}
+                    fillOpacity={isCastle ? 0.88 : isStorybook ? 0.96 : 0.94}
+                    stroke={isCastle ? '#2C233F' : '#FDF9F0'}
+                    strokeWidth={round2((isStorybook ? 1.35 : 0.95) * strokeZoomScale)}
+                    strokeOpacity={isStorybook ? 0.9 : 0.72}
                     strokeLinejoin="round"
                   />
                   <path
                     d={county.fillPath}
-                    fill={isCastle ? `url(#${castleWashId})` : `url(#${watercolorWashId})`}
-                    fillOpacity={0.9}
+                    fill={
+                      isCastle
+                        ? `url(#${castleWashId})`
+                        : isStorybook
+                          ? `url(#${mapId}-sb-wash)`
+                          : `url(#${watercolorWashId})`
+                    }
+                    fillOpacity={isStorybook ? 0.65 : 0.9}
                   />
-                  {!isLightweightMobile ? (
+                  {!isLightweightMobile && !isStorybook ? (
                     <path
                       d={county.fillPath}
                       fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
                       fillOpacity={0.95}
                     />
                   ) : null}
-                  {!isCastle && isHighPollution && !dimmed && palette === 'watercolor' ? (
+                  {!isCastle && !isStorybook && isHighPollution && !dimmed && palette === 'watercolor' ? (
                     <path d={county.fillPath} fill={`url(#${emberGlowId})`} opacity="0.88" />
                   ) : null}
 
@@ -1989,15 +2125,15 @@ export default function WatercolorMap({
                     </g>
                   ) : null}
 
-                  {/* Deterministic Fixed-Seed Rough.js Hand-Drawn Outlines (Ink vs Tarnished Silver Runes) */}
-                  <g opacity={dimmed ? 0.2 : isCastle ? 0.52 : 0.42}>
+                  {/* Deterministic Fixed-Seed Rough.js Hand-Drawn Outlines */}
+                  <g opacity={dimmed ? 0.2 : isCastle ? 0.52 : isStorybook ? 0.34 : 0.42}>
                     {county.roughStrokePaths.map((strokeItem, sIdx) => (
                       <path
                         key={sIdx}
                         d={strokeItem.d}
                         fill="none"
-                        stroke={isCastle ? '#C8C2DA' : '#3B2C20'}
-                        strokeWidth={strokeItem.strokeWidth * 0.72}
+                        stroke={isCastle ? '#C8C2DA' : isStorybook ? '#7A5C48' : '#3B2C20'}
+                        strokeWidth={strokeItem.strokeWidth * (isStorybook ? 0.58 : 0.72)}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
@@ -2026,12 +2162,16 @@ export default function WatercolorMap({
                 ? isHighPollution
                   ? '#E0465A'
                   : '#9D6BFF'
-                : '#E8A52E';
+                : isStorybook
+                  ? '#4E6B58'
+                  : '#E8A52E';
               const innerGlowStroke = isCastle
                 ? isHighPollution
                   ? '#FF99A8'
                   : '#E6C687'
-                : '#FCE08E';
+                : isStorybook
+                  ? '#FDF9F0'
+                  : '#FCE08E';
 
               return (
                 <g key={`elevated-${county.id}`} className="pointer-events-none">
@@ -2039,8 +2179,8 @@ export default function WatercolorMap({
                   <path
                     d={county.fillPath}
                     transform={`translate(${round2(6.5 * strokeZoomScale)}, ${round2(9.5 * strokeZoomScale)})`}
-                    fill={isCastle ? '#050309' : '#26180C'}
-                    fillOpacity={isCastle ? '0.62' : '0.34'}
+                    fill={isCastle ? '#050309' : isStorybook ? '#4E3E32' : '#26180C'}
+                    fillOpacity={isCastle ? '0.62' : isStorybook ? '0.18' : '0.34'}
                   />
                   <g
                     style={{
@@ -2048,14 +2188,14 @@ export default function WatercolorMap({
                       transform: `translate(${round2(-2.8 * strokeZoomScale)}px, ${round2(-4.8 * strokeZoomScale)}px) scale(1.016)`,
                     }}
                   >
-                    {/* Golden (Papercraft) vs Purple-Gold / Blood-Crimson (Castlevania) Rim Glow */}
+                    {/* Rim Glow */}
                     <path
                       d={county.fillPath}
                       fill="none"
                       stroke={outerGlowStroke}
                       strokeWidth={round2(6.4 * strokeZoomScale)}
                       strokeLinejoin="round"
-                      opacity={isCastle ? '0.46' : '0.36'}
+                      opacity={isCastle ? '0.46' : isStorybook ? '0.38' : '0.36'}
                     />
                     <path
                       d={county.fillPath}
@@ -2065,33 +2205,41 @@ export default function WatercolorMap({
                       strokeLinejoin="round"
                       opacity="0.96"
                     />
-                    <path
-                      d={county.fillPath}
-                      transform={`translate(${round2(1.2 * strokeZoomScale)}, ${round2(1.6 * strokeZoomScale)})`}
-                      fill={isCastle ? '#140F20' : '#5A4633'}
-                      fillOpacity={isCastle ? '0.65' : '0.38'}
-                    />
+                    {!isStorybook ? (
+                      <path
+                        d={county.fillPath}
+                        transform={`translate(${round2(1.2 * strokeZoomScale)}, ${round2(1.6 * strokeZoomScale)})`}
+                        fill={isCastle ? '#140F20' : '#5A4633'}
+                        fillOpacity={isCastle ? '0.65' : '0.38'}
+                      />
+                    ) : null}
                     <path
                       d={county.fillPath}
                       fill={fillColor}
-                      fillOpacity={isCastle ? '0.93' : '0.97'}
-                      stroke={isCastle ? '#F0E2C4' : '#FFFBF0'}
+                      fillOpacity={isCastle ? '0.93' : '0.98'}
+                      stroke={isCastle ? '#F0E2C4' : '#FDF9F0'}
                       strokeWidth={round2(1.6 * strokeZoomScale)}
                       strokeLinejoin="round"
                     />
                     <path
                       d={county.fillPath}
-                      fill={isCastle ? `url(#${castleWashId})` : `url(#${watercolorWashId})`}
-                      opacity="0.9"
+                      fill={
+                        isCastle
+                          ? `url(#${castleWashId})`
+                          : isStorybook
+                            ? `url(#${mapId}-sb-wash)`
+                            : `url(#${watercolorWashId})`
+                      }
+                      opacity={isStorybook ? '0.65' : '0.9'}
                     />
-                    {!isLightweightMobile ? (
+                    {!isLightweightMobile && !isStorybook ? (
                       <path
                         d={county.fillPath}
                         fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
                         opacity="0.95"
                       />
                     ) : null}
-                    {!isCastle && isHighPollution && palette === 'watercolor' ? (
+                    {!isCastle && !isStorybook && isHighPollution && palette === 'watercolor' ? (
                       <path d={county.fillPath} fill={`url(#${emberGlowId})`} opacity="0.88" />
                     ) : null}
                     <g opacity="0.82">
@@ -2105,9 +2253,13 @@ export default function WatercolorMap({
                               ? isFocused
                                 ? '#F5D68E'
                                 : '#E2DCF0'
-                              : isFocused
-                                ? '#8C2D19'
-                                : '#3B2C20'
+                              : isStorybook
+                                ? isFocused
+                                  ? '#4E6B58'
+                                  : '#7A5C48'
+                                : isFocused
+                                  ? '#8C2D19'
+                                  : '#3B2C20'
                           }
                           strokeWidth={round2(
                             (isFocused
@@ -2175,13 +2327,13 @@ export default function WatercolorMap({
                   {/* Sunlit / Moonlit West Facet */}
                   <path
                     d={isCastle ? 'M -11.5 7 L 0 -11.5 L 1.4 7 Z' : 'M -11 7 L 0 -9.5 L 1.4 7 Z'}
-                    fill={isCastle ? '#584D76' : '#FFFBF2'}
+                    fill={isCastle ? '#584D76' : isStorybook ? '#9BB8A2' : '#FFFBF2'}
                     fillOpacity="0.95"
                   />
                   {/* Shaded East Facet */}
                   <path
                     d={isCastle ? 'M 0 -11.5 L 12 7 L 1.4 7 Z' : 'M 0 -9.5 L 11.8 7 L 1.4 7 Z'}
-                    fill={isCastle ? '#151022' : '#C7B9A5'}
+                    fill={isCastle ? '#151022' : isStorybook ? '#6F8E78' : '#C7B9A5'}
                     fillOpacity="0.95"
                   />
                   {/* Crisp Folded / Moonlit Ridge Crease */}
@@ -2190,7 +2342,7 @@ export default function WatercolorMap({
                     y1={isCastle ? '-11.5' : '-9.5'}
                     x2="1.4"
                     y2="7"
-                    stroke={isCastle ? '#CFC8E3' : '#FFFFFF'}
+                    stroke={isCastle ? '#CFC8E3' : '#FDF9F0'}
                     strokeWidth="0.65"
                     opacity="0.88"
                   />
@@ -2237,7 +2389,7 @@ export default function WatercolorMap({
               ))}
 
               {/* 暖光紙雕：中央山脈折紙群峰間緩慢飄移之暖白絲狀紙雲海 */}
-              {!isCastle ? (
+              {!isCastle && !isStorybook ? (
                 <g data-testid="papercraft-mountain-clouds" className="pointer-events-none">
                   <g className="paper-sea-of-clouds" style={{ animationDelay: '0s' }}>
                     <path
@@ -2289,13 +2441,13 @@ export default function WatercolorMap({
                 <text
                   x="412"
                   y="436"
-                  fill={isCastle ? '#C8C0DC' : '#5A4837'}
+                  fill={isCastle ? '#C8C0DC' : isStorybook ? '#3B5644' : '#5A4837'}
                   fontSize={mountainLabelFontSize}
                   fontWeight="700"
                   letterSpacing="3.5"
                   className="font-serif"
                   writingMode="vertical-rl"
-                  opacity="0.85"
+                  opacity="0.88"
                 >
                   中央山脈
                 </text>
@@ -2309,7 +2461,7 @@ export default function WatercolorMap({
           {layers.powerPlants ? (
             <g>
               {/* 暖光紙雕：封面圖同款主要城市微縮暖燈火呼吸光點 */}
-              {!isCastle ? (
+              {!isCastle && !isStorybook ? (
                 <g data-testid="papercraft-city-lights" className="pointer-events-none">
                   {projectedCityLights.map((city) => {
                     const [cx, cy] = city.point;
@@ -2336,6 +2488,7 @@ export default function WatercolorMap({
                   amberHaloId,
                   Boolean(normalizedFocus && lm.county !== normalizedFocus),
                   isCastle,
+                  isStorybook,
                   soulHaloId,
                   bloodHaloId,
                   windmillDurationSec,
@@ -2421,34 +2574,44 @@ export default function WatercolorMap({
                         cx="1"
                         cy="-3"
                         r="16.5"
-                        fill={isCastle ? `url(#${bloodHaloId})` : `url(#${amberHaloId})`}
-                        opacity="0.9"
+                        fill={
+                          isCastle
+                            ? `url(#${bloodHaloId})`
+                            : isStorybook
+                              ? `url(#${mapId}-sb-lantern-halo)`
+                              : `url(#${amberHaloId})`
+                        }
+                        opacity={isStorybook ? '0.68' : '0.9'}
                       />
                     ) : null}
 
-                    {/* Pedestal Disc: Ivory Paper vs Obsidian Stone */}
+                    {/* Pedestal Disc */}
                     <circle
                       cx="2"
                       cy="2.8"
                       r="9.2"
-                      fill={isCastle ? '#050308' : '#2A1B0E'}
-                      opacity={isCastle ? '0.45' : '0.22'}
+                      fill={isCastle ? '#050308' : isStorybook ? '#4E3E32' : '#2A1B0E'}
+                      opacity={isCastle ? '0.45' : isStorybook ? '0.16' : '0.22'}
                     />
                     <circle
                       cx="0"
                       cy="0"
                       r="9.2"
-                      fill={isCastle ? '#181326' : '#FBF6EA'}
+                      fill={isCastle ? '#181326' : isStorybook ? '#FAF5EB' : '#FBF6EA'}
                       stroke={
                         isCastle
                           ? isHighLoad
                             ? '#E0465A'
                             : '#9E8254'
-                          : isHighLoad
-                            ? '#E5A843'
-                            : '#C9B99D'
+                          : isStorybook
+                            ? isHighLoad
+                              ? '#E06B53'
+                              : '#8FA996'
+                            : isHighLoad
+                              ? '#E5A843'
+                              : '#C9B99D'
                       }
-                      strokeWidth={isHighLoad ? 1.2 : 0.85}
+                      strokeWidth={isHighLoad ? 1.25 : 0.9}
                     />
 
                     {isCastle ? (
@@ -2500,6 +2663,17 @@ export default function WatercolorMap({
                           ) : null}
                         </g>
                       </>
+                    ) : isStorybook ? (
+                      /* 童話繪本：圓頂溫暖工坊煙囪 */
+                      <StorybookThermalWorkshop
+                        fuel={
+                          plant.fuel === '燃煤' || plant.fuel === '燃氣' || plant.fuel === '煤氣混燒'
+                            ? plant.fuel
+                            : '燃煤'
+                        }
+                        smokeDynamics={smokeDyn}
+                        isFocused={isHighLoad}
+                      />
                     ) : (
                       /* Miniature Papercut Powerhouse & Twin Chimneys with Load-Driven Curling Paper Smoke */
                       <>
@@ -2572,8 +2746,8 @@ export default function WatercolorMap({
                             textAnchor={labelCfg.anchor}
                             fontSize={plantLabelSize}
                             fontWeight="600"
-                            fill={isCastle ? '#F0E8D8' : '#35261A'}
-                            stroke={isCastle ? '#120E1B' : '#F9F3E6'}
+                            fill={isCastle ? '#F0E8D8' : isStorybook ? '#3D2E25' : '#35261A'}
+                            stroke={isCastle ? '#120E1B' : isStorybook ? '#FDF9F0' : '#F9F3E6'}
                             strokeWidth={round2(plantLabelSize * 0.34)}
                             paintOrder="stroke"
                             className="font-sans"
@@ -2586,9 +2760,13 @@ export default function WatercolorMap({
                                   ? isHighLoad
                                     ? '#FF8095'
                                     : '#E6C687'
-                                  : isHighLoad
-                                    ? '#B44318'
-                                    : '#7C5427'
+                                  : isStorybook
+                                    ? isHighLoad
+                                      ? '#B8432D'
+                                      : '#355E47'
+                                    : isHighLoad
+                                      ? '#B44318'
+                                      : '#7C5427'
                               }
                             >
                               {loadPct}%
@@ -2775,9 +2953,9 @@ export default function WatercolorMap({
                             width={placed.width}
                             height={placed.height}
                             rx={round2(placed.height * 0.34)}
-                            fill={isCastle ? '#151024' : '#FBF6EA'}
-                            fillOpacity={isCastle ? '0.92' : '0.94'}
-                            stroke={isCastle ? '#9A7C4C' : '#C8B28E'}
+                            fill={isCastle ? '#151024' : isStorybook ? '#FAF5EB' : '#FBF6EA'}
+                            fillOpacity={isCastle ? '0.92' : '0.96'}
+                            stroke={isCastle ? '#9A7C4C' : isStorybook ? '#7A5C48' : '#C8B28E'}
                             strokeWidth={round2(Math.max(0.45, 0.85 * stScale))}
                           />
                           <text
@@ -2787,7 +2965,7 @@ export default function WatercolorMap({
                             dominantBaseline="central"
                             fontSize={placed.fontSize}
                             fontWeight="600"
-                            fill={isCastle ? '#F4EBD8' : '#2C2017'}
+                            fill={isCastle ? '#F4EBD8' : isStorybook ? '#3D2E25' : '#2C2017'}
                             className="font-sans"
                           >
                             {st.name}{' '}
@@ -2973,6 +3151,26 @@ export default function WatercolorMap({
                           opacity="0.85"
                         />
                       </>
+                    ) : isStorybook ? (
+                      /* 童話繪本離島米白郵票插畫框 */
+                      <>
+                        <path
+                          d={stamp.outerStampPath}
+                          fill="#FAF5EB"
+                          stroke={isFocused ? '#4E6B58' : '#7A5C48'}
+                          strokeWidth={isFocused ? 1.6 : 0.95}
+                        />
+                        <rect x={wx} y={wy} width={ww} height={wh} rx="2" fill="#DCE8EE" />
+                        <rect
+                          x={wx + 4}
+                          y={wy + 4}
+                          width={ww - 8}
+                          height={wh - 8}
+                          rx="1.5"
+                          fill="#EAF2F6"
+                          opacity="0.72"
+                        />
+                      </>
                     ) : (
                       /* Thick Vintage Perforated Postage Stamp Card */
                       <>
@@ -3008,35 +3206,43 @@ export default function WatercolorMap({
                       <path
                         d={county.fillPath}
                         transform="translate(2.2, 3)"
-                        fill={isCastle ? '#050308' : '#2A1B0E'}
-                        fillOpacity={isCastle ? '0.45' : '0.22'}
+                        fill={isCastle ? '#050308' : isStorybook ? '#4E3E32' : '#2A1B0E'}
+                        fillOpacity={isCastle ? '0.45' : isStorybook ? '0.14' : '0.22'}
                       />
-                      <path
-                        d={county.fillPath}
-                        transform="translate(0.9, 1.3)"
-                        fill={isCastle ? '#151022' : '#5A4633'}
-                        fillOpacity={isCastle ? '0.62' : '0.34'}
-                      />
+                      {!isStorybook ? (
+                        <path
+                          d={county.fillPath}
+                          transform="translate(0.9, 1.3)"
+                          fill={isCastle ? '#151022' : '#5A4633'}
+                          fillOpacity={isCastle ? '0.62' : '0.34'}
+                        />
+                      ) : null}
                       <path
                         d={county.fillPath}
                         fill={fillColor}
-                        stroke={isCastle ? '#2C233F' : '#FFFBF2'}
-                        strokeWidth="0.9"
+                        stroke={isCastle ? '#2C233F' : '#FDF9F0'}
+                        strokeWidth={isStorybook ? '1.2' : '0.9'}
                         strokeLinejoin="round"
                       />
                       <path
                         d={county.fillPath}
-                        fill={isCastle ? `url(#${castleWashId})` : `url(#${watercolorWashId})`}
-                        opacity="0.8"
+                        fill={
+                          isCastle
+                            ? `url(#${castleWashId})`
+                            : isStorybook
+                              ? `url(#${mapId}-sb-wash)`
+                              : `url(#${watercolorWashId})`
+                        }
+                        opacity={isStorybook ? '0.65' : '0.8'}
                       />
                       {county.roughStrokePaths.map((sp, sIdx) => (
                         <path
                           key={sIdx}
                           d={sp.d}
                           fill="none"
-                          stroke={isCastle ? '#C8C2DA' : '#3B2C20'}
+                          stroke={isCastle ? '#C8C2DA' : isStorybook ? '#7A5C48' : '#3B2C20'}
                           strokeWidth={sp.strokeWidth * 0.65}
-                          opacity={isCastle ? '0.58' : '0.48'}
+                          opacity={isCastle ? '0.58' : isStorybook ? '0.36' : '0.48'}
                         />
                       ))}
                     </g>
@@ -3047,16 +3253,16 @@ export default function WatercolorMap({
                       y={wy}
                       width={ww}
                       height="3.2"
-                      fill={isCastle ? '#050308' : '#2A1B0E'}
-                      opacity={isCastle ? '0.32' : '0.1'}
+                      fill={isCastle ? '#050308' : isStorybook ? '#4E3E32' : '#2A1B0E'}
+                      opacity={isCastle ? '0.32' : isStorybook ? '0.07' : '0.1'}
                     />
                     <rect
                       x={wx}
                       y={wy}
                       width="3"
                       height={wh}
-                      fill={isCastle ? '#050308' : '#2A1B0E'}
-                      opacity={isCastle ? '0.24' : '0.08'}
+                      fill={isCastle ? '#050308' : isStorybook ? '#4E3E32' : '#2A1B0E'}
+                      opacity={isCastle ? '0.24' : isStorybook ? '0.06' : '0.08'}
                     />
                     <rect
                       x={wx}
@@ -3065,8 +3271,8 @@ export default function WatercolorMap({
                       height={wh}
                       rx="1.5"
                       fill="none"
-                      stroke={isCastle ? '#7B6644' : '#B9A688'}
-                      strokeWidth="0.8"
+                      stroke={isCastle ? '#7B6644' : isStorybook ? '#8FA996' : '#B9A688'}
+                      strokeWidth="0.85"
                     />
 
                     {/* Frame Header Typography */}
@@ -3075,7 +3281,7 @@ export default function WatercolorMap({
                       y={stamp.y + 16.8}
                       fontSize={stampCountyFontSize}
                       fontWeight="700"
-                      fill={isCastle ? '#F0E8D8' : '#35261A'}
+                      fill={isCastle ? '#F0E8D8' : isStorybook ? '#3D2E25' : '#35261A'}
                       className="font-serif"
                     >
                       {stamp.countyName}
@@ -3086,7 +3292,7 @@ export default function WatercolorMap({
                       textAnchor="end"
                       fontSize={stampValueFontSize}
                       fontWeight="600"
-                      fill={isCastle ? '#E6C687' : '#8A4B1E'}
+                      fill={isCastle ? '#E6C687' : isStorybook ? '#355E47' : '#8A4B1E'}
                       className="font-mono"
                     >
                       {formatted}
@@ -3098,8 +3304,8 @@ export default function WatercolorMap({
                       y={wy + wh - 4.2}
                       fontSize={stampSubtitleFontSize}
                       fontWeight="500"
-                      fill={isCastle ? '#C8BFD9' : '#5A4938'}
-                      stroke={isCastle ? '#100C1A' : '#F6EFE1'}
+                      fill={isCastle ? '#C8BFD9' : isStorybook ? '#495F6B' : '#5A4938'}
+                      stroke={isCastle ? '#100C1A' : isStorybook ? '#FAF5EB' : '#F6EFE1'}
                       strokeWidth="2.2"
                       paintOrder="stroke"
                       className="font-sans"
@@ -3358,7 +3564,7 @@ export default function WatercolorMap({
           ) : null}
 
           {/* LAYER 8.6: 暖光紙雕動態生態層（空氣清新＝摺紙白紙鶴與暖金光屑 vs 空氣惡化＝層疊霧霾紙雲與戴口罩小灰雲；點擊可檢視生活體感） */}
-          {!isCastle && spiritsEnabled && activeSpirits.length > 0 ? (
+          {!isCastle && !isStorybook && spiritsEnabled && activeSpirits.length > 0 ? (
             <g
               className={interactive ? undefined : 'pointer-events-none'}
               data-testid={`map-papercraft-eco-layer-${mapId}`}
@@ -3675,21 +3881,163 @@ export default function WatercolorMap({
             </g>
           ) : null}
 
-          {/* LAYER 9: Global Fine Texture Overlay（行動裝置自動切換輕量 CSS 紙紋，避免縮放時 SVG pattern 重繪閃爍） */}
+          {/* LAYER 8.7: 童話繪本四階可愛精靈層（雲朵精靈／散步風車精靈／微霧小怪／紅燈籠霧氣小怪；點擊檢視雙頁體感） */}
+          {isStorybook && spiritsEnabled && activeSpirits.length > 0 ? (
+            <g
+              className={interactive ? undefined : 'pointer-events-none'}
+              data-testid={`map-storybook-sprites-layer-${mapId}`}
+            >
+              {activeSpirits.map((spirit, idx) => {
+                const isActive =
+                  normalizedHover === spirit.countyName ||
+                  normalizedFocus === spirit.countyName;
+                const reading = snapshot?.counties[spirit.countyName];
+                const customVis =
+                  reading && customCountyVisual
+                    ? customCountyVisual(spirit.countyName, reading)
+                    : null;
+                const aqhi = reading ? calculateAQHI(reading) : 3;
+                const goodAirScore = calculateGoodAirScore(aqhi);
+                const levelIndex = customVis
+                  ? customVis.levelIndex
+                  : getLevelIndex(metric, reading ? reading[metric] : undefined);
+                const tier = getStorybookAirSpriteTier({ goodAirScore, aqhi, levelIndex });
+                const sbLabel = getStorybookAirSpriteLabel(tier);
+                const isClean = tier === 'good' || tier === 'moderate';
+                const delay = `${((idx * 0.58) % 2.6).toFixed(2)}s`;
+                const spriteBaseScale = normalizedFocus ? round2(detailScale * 1.12) : 1;
+
+                return (
+                  <g
+                    key={`sb-sprite-${spirit.countyName}`}
+                    transform={`translate(${round2(spirit.x)}, ${round2(spirit.y)}) scale(${spriteBaseScale})`}
+                    data-testid={`map-storybook-sprite-${tier}`}
+                    data-sprite-county={spirit.countyName}
+                    role={interactive ? 'button' : undefined}
+                    tabIndex={interactive ? 0 : undefined}
+                    aria-label={`${spirit.countyName} ${sbLabel}，點擊檢視好空氣分數與生活建議`}
+                    onClick={
+                      interactive
+                        ? (e) => {
+                            e.stopPropagation();
+                            openDetailPopover({
+                              kind: 'character',
+                              countyName: spirit.countyName,
+                              isClean,
+                              label: sbLabel,
+                            });
+                          }
+                        : undefined
+                    }
+                    onKeyDown={
+                      interactive
+                        ? (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              openDetailPopover({
+                                kind: 'character',
+                                countyName: spirit.countyName,
+                                isClean,
+                                label: sbLabel,
+                              });
+                            }
+                          }
+                        : undefined
+                    }
+                    className={interactive ? 'cursor-pointer outline-none' : 'pointer-events-none'}
+                  >
+                    {interactive ? <circle cx="0" cy="0" r="18" fill="transparent" /> : null}
+                    <g
+                      style={{
+                        transform: isActive
+                          ? 'translateY(-4px) scale(1.16)'
+                          : 'translateY(0px) scale(1)',
+                        transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+                      }}
+                    >
+                      <g className="storybook-sprite-float" style={{ animationDelay: delay }}>
+                        <StorybookAirSprite
+                          tier={tier}
+                          haloId={`${mapId}-sb-lantern-halo`}
+                        />
+                      </g>
+
+                      {isActive && (!compact || normalizedFocus === spirit.countyName) ? (() => {
+                        const badgeFontSize = computeEffectiveSvgFontSize(8.8, fontScale, {
+                          maxSize: 18,
+                        });
+                        const pill = estimateSvgPillMetrics(sbLabel, badgeFontSize, {
+                          padX: badgeFontSize * 0.68,
+                          padY: badgeFontSize * 0.36,
+                          minWidth: 72,
+                          minHeight: 15,
+                        });
+                        return (
+                          <g
+                            transform="translate(0, -16)"
+                            data-testid="map-character-badge"
+                            data-badge-font-size={badgeFontSize}
+                            data-pill-width={pill.width}
+                          >
+                            <rect
+                              x={round2(-pill.width / 2)}
+                              y={round2(-pill.height)}
+                              width={pill.width}
+                              height={pill.height}
+                              rx={round2(pill.height * 0.32)}
+                              fill="#FAF5EB"
+                              fillOpacity="0.97"
+                              stroke={isClean ? '#4E6B58' : '#C8533C'}
+                              strokeWidth="0.9"
+                            />
+                            <text
+                              x="0"
+                              y={round2(-pill.height / 2 + badgeFontSize * 0.04)}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fontSize={badgeFontSize}
+                              fontWeight="700"
+                              fill={isClean ? '#2A4D38' : '#8F2D1C'}
+                              className="font-sans"
+                            >
+                              {sbLabel}
+                            </text>
+                          </g>
+                        );
+                      })() : null}
+                    </g>
+                  </g>
+                );
+              })}
+            </g>
+          ) : null}
+
+          {/* LAYER 9: Global Fine Texture Overlay + Storybook Corner Foliage */}
           {!isLightweightMobile ? (
             <rect
               x="-420"
               y="-420"
               width={MAP_WIDTH + 840}
               height={MAP_HEIGHT + 840}
-              fill={isCastle ? `url(#${stoneGrainId})` : `url(#${paperGrainId})`}
-              opacity={isCastle ? '0.52' : '0.58'}
+              fill={
+                isCastle
+                  ? `url(#${stoneGrainId})`
+                  : isStorybook
+                    ? `url(#${mapId}-sb-paper-grain)`
+                    : `url(#${paperGrainId})`
+              }
+              opacity={isCastle ? '0.52' : isStorybook ? '0.55' : '0.58'}
               className="pointer-events-none"
             />
           ) : null}
+
+          {isStorybook && !isZoomed ? (
+            <StorybookCornerFoliage mapWidth={MAP_WIDTH} mapHeight={MAP_HEIGHT} />
+          ) : null}
         </svg>
 
-        {/* ISOLATED GPU-FAST FX OVERLAY SVG: Golden Wind Trails (Papercraft) vs Spectral Soul Wind Flow (Castlevania) */}
+        {/* ISOLATED GPU-FAST FX OVERLAY SVG: Golden / Spectral / Storybook Wind Trails */}
         {layers.wind && snapshot ? (
           <svg
             viewBox={activeViewBoxStr}
@@ -3703,6 +4051,12 @@ export default function WatercolorMap({
                   <stop offset="0%" stopColor="#ECFEFF" stopOpacity="0.95" />
                   <stop offset="44%" stopColor="#7DE8FF" stopOpacity="0.54" />
                   <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0" />
+                </radialGradient>
+              ) : isStorybook ? (
+                <radialGradient id={`${mapId}-fx-sb`} cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#FDF9F0" stopOpacity="0.96" />
+                  <stop offset="50%" stopColor="#F4B956" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#8FA996" stopOpacity="0" />
                 </radialGradient>
               ) : (
                 <radialGradient id={`${mapId}-fx-amber`} cx="50%" cy="50%" r="50%">
@@ -3720,23 +4074,23 @@ export default function WatercolorMap({
                     <path
                       d={trail.path}
                       fill="none"
-                      stroke={isCastle ? '#7C3AED' : '#D48B1E'}
+                      stroke={isCastle ? '#7C3AED' : isStorybook ? '#6B93A8' : '#D48B1E'}
                       strokeWidth="5.2"
                       strokeLinecap="round"
-                      opacity={isCastle ? '0.26' : '0.18'}
+                      opacity={isCastle ? '0.26' : isStorybook ? '0.2' : '0.18'}
                     />
                     <path
                       d={trail.path}
                       fill="none"
-                      stroke={isCastle ? '#7DE8FF' : '#E9AC3A'}
+                      stroke={isCastle ? '#7DE8FF' : isStorybook ? '#FDF9F0' : '#E9AC3A'}
                       strokeWidth="2.3"
                       strokeLinecap="round"
-                      opacity={isCastle ? '0.54' : '0.5'}
+                      opacity={isCastle ? '0.54' : isStorybook ? '0.72' : '0.5'}
                     />
                     <path
                       d={trail.path}
                       fill="none"
-                      stroke={isCastle ? '#E8FDFF' : '#FFF6D2'}
+                      stroke={isCastle ? '#E8FDFF' : isStorybook ? '#F4B956' : '#FFF6D2'}
                       strokeWidth="1.45"
                       strokeLinecap="round"
                       strokeDasharray="10 6 2 6 1.5 7"
@@ -3747,13 +4101,13 @@ export default function WatercolorMap({
                       cx={trail.tipX}
                       cy={trail.tipY}
                       r="5.5"
-                      fill={`url(#${mapId}-${isCastle ? 'fx-soul' : 'fx-amber'})`}
+                      fill={`url(#${mapId}-${isCastle ? 'fx-soul' : isStorybook ? 'fx-sb' : 'fx-amber'})`}
                     />
                     <circle
                       cx={trail.tipX}
                       cy={trail.tipY}
                       r="1.8"
-                      fill={isCastle ? '#ECFEFF' : '#FFFDF0'}
+                      fill={isCastle ? '#ECFEFF' : '#FDF9F0'}
                     />
                   </g>
                 ))
@@ -3770,23 +4124,23 @@ export default function WatercolorMap({
                     <path
                       d={curve.path}
                       fill="none"
-                      stroke={isCastle ? '#8B5CF6' : '#C97B12'}
+                      stroke={isCastle ? '#8B5CF6' : isStorybook ? '#5D8AA0' : '#C97B12'}
                       strokeWidth={round2(5.2 * detailScale)}
                       strokeLinecap="round"
-                      opacity={isCastle ? '0.32' : '0.25'}
+                      opacity={isCastle ? '0.32' : isStorybook ? '0.22' : '0.25'}
                     />
                     <path
                       d={curve.path}
                       fill="none"
-                      stroke={isCastle ? '#7DE8FF' : '#F4BC45'}
+                      stroke={isCastle ? '#7DE8FF' : isStorybook ? '#FDF9F0' : '#F4BC45'}
                       strokeWidth={round2(2.4 * detailScale)}
                       strokeLinecap="round"
-                      opacity="0.62"
+                      opacity={isStorybook ? '0.76' : '0.62'}
                     />
                     <path
                       d={curve.path}
                       fill="none"
-                      stroke={isCastle ? '#ECFEFF' : '#FFF9DE'}
+                      stroke={isCastle ? '#ECFEFF' : isStorybook ? '#F4B956' : '#FFF9DE'}
                       strokeWidth={round2(1.45 * detailScale)}
                       strokeLinecap="round"
                       strokeDasharray={`${round2(8 * detailScale)} ${round2(4.5 * detailScale)} ${round2(2 * detailScale)} ${round2(4.5 * detailScale)}`}
@@ -3797,13 +4151,13 @@ export default function WatercolorMap({
                       cx={curve.tipX}
                       cy={curve.tipY}
                       r={round2(5.2 * detailScale)}
-                      fill={`url(#${mapId}-${isCastle ? 'fx-soul' : 'fx-amber'})`}
+                      fill={`url(#${mapId}-${isCastle ? 'fx-soul' : isStorybook ? 'fx-sb' : 'fx-amber'})`}
                     />
                     <circle
                       cx={curve.tipX}
                       cy={curve.tipY}
                       r={round2(1.8 * detailScale)}
-                      fill={isCastle ? '#ECFEFF' : '#FFFDF2'}
+                      fill={isCastle ? '#ECFEFF' : '#FDF9F0'}
                     />
                   </g>
                 ))
@@ -3822,23 +4176,23 @@ export default function WatercolorMap({
                         <path
                           d={curve.path}
                           fill="none"
-                          stroke={isCastle ? '#8B5CF6' : '#C97B12'}
+                          stroke={isCastle ? '#8B5CF6' : isStorybook ? '#5D8AA0' : '#C97B12'}
                           strokeWidth="5.6"
                           strokeLinecap="round"
-                          opacity={isCastle ? '0.3' : '0.24'}
+                          opacity={isCastle ? '0.3' : isStorybook ? '0.2' : '0.24'}
                         />
                         <path
                           d={curve.path}
                           fill="none"
-                          stroke={isCastle ? '#7DE8FF' : '#F4BC45'}
+                          stroke={isCastle ? '#7DE8FF' : isStorybook ? '#FDF9F0' : '#F4BC45'}
                           strokeWidth="2.6"
                           strokeLinecap="round"
-                          opacity="0.58"
+                          opacity={isStorybook ? '0.72' : '0.58'}
                         />
                         <path
                           d={curve.path}
                           fill="none"
-                          stroke={isCastle ? '#ECFEFF' : '#FFF9DE'}
+                          stroke={isCastle ? '#ECFEFF' : isStorybook ? '#F4B956' : '#FFF9DE'}
                           strokeWidth="1.6"
                           strokeLinecap="round"
                           strokeDasharray="9 5 2 5 1.5 6"
@@ -3849,19 +4203,19 @@ export default function WatercolorMap({
                           cx={curve.tipX}
                           cy={curve.tipY}
                           r="5.8"
-                          fill={`url(#${mapId}-${isCastle ? 'fx-soul' : 'fx-amber'})`}
+                          fill={`url(#${mapId}-${isCastle ? 'fx-soul' : isStorybook ? 'fx-sb' : 'fx-amber'})`}
                         />
                         <circle
                           cx={curve.tipX}
                           cy={curve.tipY}
                           r="2.0"
-                          fill={isCastle ? '#ECFEFF' : '#FFFDF2'}
+                          fill={isCastle ? '#ECFEFF' : '#FDF9F0'}
                         />
                         <circle
                           cx={curve.tipX}
                           cy={curve.tipY}
                           r="0.9"
-                          fill={isCastle ? '#7DE8FF' : '#F5B83D'}
+                          fill={isCastle ? '#7DE8FF' : '#F4B956'}
                         />
                       </g>
                     );
@@ -4113,15 +4467,15 @@ export default function WatercolorMap({
         <div
           data-testid={`map-bottom-hud-${mapId}`}
           onClick={(e) => e.stopPropagation()}
-          className={`absolute inset-x-2.5 bottom-2.5 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/96 px-3 py-2.5 text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/96 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)] ${popoverLabelTextClass}`}
+          className={`absolute inset-x-2.5 bottom-2.5 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/96 px-3 py-2.5 text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/96 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)] storybook:border-[#8FA996] storybook:bg-[#FAF5EB]/97 storybook:text-[#3D2E25] storybook:shadow-[0_6px_16px_rgba(78,62,50,0.18)] ${popoverLabelTextClass}`}
         >
           <div className="min-w-0 flex-1 leading-snug text-left">
             <strong
-              className={`font-serif font-bold text-[#2C2017] castle:text-[#F6E2B3] ${popoverValueTextClass}`}
+              className={`font-serif font-bold text-[#2C2017] castle:text-[#F6E2B3] storybook:text-[#2A4D38] ${popoverValueTextClass}`}
             >
               {normalizedFocus}
             </strong>
-            <span className="mx-1 text-[#A48B68] castle:text-[#6D5B8A]">｜</span>
+            <span className="mx-1 text-[#A48B68] castle:text-[#6D5B8A] storybook:text-[#9AB0A1]">｜</span>
             <span className="font-mono font-semibold tabular-nums">
               好空氣 {focusedHudSummary.score} 分・AQHI {focusedHudSummary.aqhi.toFixed(1)}・≈{' '}
               {focusedHudSummary.cigsPerDay.toFixed(1)} 支菸/日
@@ -4135,7 +4489,7 @@ export default function WatercolorMap({
                 onScrollToDetails();
               }}
               data-testid={`map-hud-details-btn-${mapId}`}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-3 py-1.5 font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270] ${popoverBadgeTextClass}`}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-3 py-1.5 font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3D5746] ${popoverBadgeTextClass}`}
             >
               <span>詳細建議</span>
               <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -4146,12 +4500,9 @@ export default function WatercolorMap({
 
       {!isZoomed && interactive && !compact ? (
         <div
-          className={`pointer-events-none absolute bottom-3 left-3 rounded border border-[#D4C4A8] bg-[#FBF6EA]/94 px-2.5 py-1 text-[#5B4938] castle:border-[#8C7046] castle:bg-[#161221]/94 castle:text-[#D5CBE4] ${popoverLabelTextClass}`}
+          className={`pointer-events-none absolute bottom-3 left-3 rounded border border-[#D4C4A8] bg-[#FBF6EA]/94 px-2.5 py-1 text-[#5B4938] castle:border-[#8C7046] castle:bg-[#161221]/94 castle:text-[#D5CBE4] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/96 storybook:text-[#4E3D31] ${popoverLabelTextClass}`}
         >
-          {hintText ??
-            (isCastle
-              ? '點選縣市或離島可放大檢視'
-              : '點選縣市或離島可放大檢視')}
+          {hintText ?? '點選縣市或離島可放大檢視'}
         </div>
       ) : null}
     </div>

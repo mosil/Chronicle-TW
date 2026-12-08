@@ -23,6 +23,7 @@
  *   4. 將已定案之上月歷史日檔升級為長快取（Cache-Control: public, max-age=604800）
  */
 
+import { buildAirForecastPayload } from '../../../lib/air-attribution';
 import { parseTaipeiTimeToIso } from '../../../lib/freshness';
 import {
   extractAvailableYears,
@@ -33,6 +34,10 @@ import {
   sliceHotAvailableDates,
   type YearlyIndexFile,
 } from '../../../lib/index-tiering';
+import {
+  aggregateCemsSummary,
+  extractMoenvRecords as extractMoenvRecordsShared,
+} from '../../../lib/moenv-normalizer';
 
 export interface Env {
   AIR_DATA: R2Bucket;
@@ -246,11 +251,17 @@ export interface ParsedTaipowerPowerSnapshot {
 }
 
 const HOT_INDEX_CACHE = 'public, max-age=300, stale-while-revalidate=60';
+const FORECAST_CACHE = 'public, max-age=1800, stale-while-revalidate=120';
+const CEMS_SUMMARY_CACHE = 'public, max-age=600, stale-while-revalidate=60';
 const CURRENT_YEAR_INDEX_CACHE = 'public, max-age=1800';
 const HISTORICAL_YEAR_INDEX_CACHE = 'public, max-age=86400';
 const SHORT_CACHE = 'public, max-age=300';
 const AGGREGATE_CACHE = 'public, max-age=3600';
 const ARCHIVE_CACHE = 'public, max-age=604800';
+
+const SUPPLEMENTAL_TIMEOUT_MS = 8000;
+const CEMS_PAGE_LIMIT = 1000;
+const CEMS_MAX_PAGES = 5;
 
 const DEFAULT_TAIPOWER_GENARY_URL =
   'https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json';
@@ -1375,19 +1386,106 @@ async function fetchTaipowerReserveSafe(url: string): Promise<{
 }
 
 /**
+ * 單次逾時保護擷取環境部 v2 附加資料集（共用 MOENV_API_KEY、8 秒 AbortSignal.timeout、獨立 try/catch）。
+ */
+async function fetchMoenvSupplementalJson(
+  apiBase: string,
+  datasetId: string,
+  apiKey: string,
+  queryParams: Record<string, string>,
+  timeoutMs = SUPPLEMENTAL_TIMEOUT_MS
+): Promise<{ data: unknown | null; status: number | null }> {
+  const url = new URL(`${apiBase}/${datasetId}`);
+  url.searchParams.set('format', 'json');
+  for (const [k, v] of Object.entries(queryParams)) {
+    url.searchParams.set(k, v);
+  }
+  url.searchParams.set('api_key', apiKey);
+  assertAllowedHttpsUrl(url.toString());
+
+  let controller: AbortController | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const signal =
+    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(timeoutMs)
+      : (() => {
+          controller = new AbortController();
+          timer = setTimeout(() => controller?.abort(), timeoutMs);
+          return controller.signal;
+        })();
+
+  try {
+    const res = await fetch(url.toString(), {
+      signal,
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'Chronicle-TW-AirCron/2.0 (+https://chronicle.tw)',
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = (await res.json()) as unknown;
+    return { data, status: res.status };
+  } catch (err) {
+    console.warn(
+      `[air-cron][moenv-supplemental] 擷取 ${datasetId} 失敗或逾時（已隔離，不影響空品與電力主流程）：${String(err)}`
+    );
+    return { data: null, status: null };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * 安全分頁擷取環境部 AQX_P_187（CEMS 1 小時值）：
+ * 每頁 limit=1000、最多 5 頁上限、每頁獨立 8 秒逾時保護；若單頁筆數 < 1000 即提早結束。
+ */
+async function fetchCemsPaginatedSafe(
+  apiBase: string,
+  apiKey: string
+): Promise<{ records: Record<string, unknown>[]; pagesFetched: number }> {
+  const allRecords: Record<string, unknown>[] = [];
+  let pagesFetched = 0;
+
+  for (let page = 0; page < CEMS_MAX_PAGES; page += 1) {
+    const offset = page * CEMS_PAGE_LIMIT;
+    const { data } = await fetchMoenvSupplementalJson(
+      apiBase,
+      'aqx_p_187',
+      apiKey,
+      { limit: String(CEMS_PAGE_LIMIT), offset: String(offset) },
+      SUPPLEMENTAL_TIMEOUT_MS
+    );
+    if (data === null) break;
+    pagesFetched += 1;
+    const pageRecords = extractMoenvRecordsShared(data);
+    allRecords.push(...pageRecords);
+    if (pageRecords.length < CEMS_PAGE_LIMIT) {
+      break;
+    }
+  }
+
+  return { records: allRecords, pagesFetched };
+}
+
+/**
  * 每小時排程（15 * * * *）：
- * 以完全獨立的錯誤隔離區塊執行「VOL. 01 空品管線」與「VOL. 02 電力管線」
+ * 以完全獨立的錯誤隔離區塊執行「VOL. 01 空品管線」、「VOL. 02 電力管線」
+ * 以及附加「空品成因預報（forecast.json）」與「CEMS 煙囪雙聚合（cems-summary.json）」管線。
  */
 export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
   airWrittenKeys: string[];
   powerWrittenKeys: string[];
+  supplementalAirWrittenKeys: string[];
 }> {
   const airWrittenKeys: string[] = [];
   const powerWrittenKeys: string[] = [];
+  const supplementalAirWrittenKeys: string[] = [];
 
   if (!env.AIR_DATA) {
     console.error('[air-cron][r2] 尚未綁定 AIR_DATA R2 儲存桶，已安全中止此次排程。');
-    return { airWrittenKeys, powerWrittenKeys };
+    return { airWrittenKeys, powerWrittenKeys, supplementalAirWrittenKeys };
   }
 
   const prefix = (env.DATA_PREFIX || 'data').replace(/\/+$/, '');
@@ -1679,11 +1777,80 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
     );
   }
 
+  // ==========================================================================
+  // 獨立區塊 C（try / catch）：環境部空品成因預報（AQF_P_01 ＋ SANDST_P_01）
+  // ==========================================================================
+  if (env.MOENV_API_KEY) {
+    try {
+      const [aqfRes, sandstormRes] = await Promise.all([
+        fetchMoenvSupplementalJson(apiBase, 'aqf_p_01', env.MOENV_API_KEY, { limit: '1000' }),
+        fetchMoenvSupplementalJson(apiBase, 'sandst_p_01', env.MOENV_API_KEY, { limit: '200' }),
+      ]);
+
+      const forecastBundle = buildAirForecastPayload({
+        aqfPayload: aqfRes.data ?? [],
+        sandstormPayload: sandstormRes.data ?? [],
+        fetchedAt,
+        nowMs: scheduledTime,
+        dataMode: 'live',
+      });
+
+      if (forecastBundle.hasAnyData) {
+        const { hasAnyData: _discard, ...forecastPayload } = forecastBundle;
+        void _discard;
+        const forecastKey = `${prefix}/air/forecast.json`;
+        await writeR2Json(env.AIR_DATA, forecastKey, forecastPayload, FORECAST_CACHE);
+        supplementalAirWrittenKeys.push(forecastKey);
+        console.log(
+          `[air-cron][r2] 已寫入 ${forecastKey}（推手標籤=${forecastPayload.driverTags.length}，沙塵啟用=${forecastPayload.sandstorm.active}，sourceUpdatedAt=${forecastPayload.sourceUpdatedAt ?? 'null'}）`
+        );
+      } else {
+        console.warn('[air-cron][forecast] AQF_P_01 與 SANDST_P_01 均無有效資料，略過寫入以保護既有 R2 檔案。');
+      }
+    } catch (err) {
+      console.error(
+        `[air-cron][forecast] 空品預報管線執行失敗（已隔離，不影響主空品與電力寫入）：${String(err)}`
+      );
+    }
+
+    // ==========================================================================
+    // 獨立區塊 D（try / catch）：CEMS 煙囪與廢氣燃燒塔雙聚合（AQX_P_187 ＋ AQX_P_493）
+    // ==========================================================================
+    try {
+      const [cemsRes, flareRes] = await Promise.all([
+        fetchCemsPaginatedSafe(apiBase, env.MOENV_API_KEY),
+        fetchMoenvSupplementalJson(apiBase, 'aqx_p_493', env.MOENV_API_KEY, { limit: '1000' }),
+      ]);
+
+      const cemsSummary = aggregateCemsSummary({
+        cemsPayload: cemsRes.records,
+        flarePayload: flareRes.data ?? [],
+        fetchedAt,
+        dataMode: 'live',
+      });
+
+      if (cemsSummary.sourceUpdatedAt !== null) {
+        const cemsKey = `${prefix}/air/cems-summary.json`;
+        await writeR2Json(env.AIR_DATA, cemsKey, cemsSummary, CEMS_SUMMARY_CACHE);
+        supplementalAirWrittenKeys.push(cemsKey);
+        console.log(
+          `[air-cron][r2] 已寫入 ${cemsKey}（分頁=${cemsRes.pagesFetched}，原始筆數=${cemsRes.records.length}，運轉煙囪=${cemsSummary.totalOperatingStacks}，超標=${cemsSummary.totalExceededCount}，接近上限=${cemsSummary.totalNearLimitCount}）`
+        );
+      } else {
+        console.warn('[air-cron][cems] AQX_P_187 與 AQX_P_493 均無有效最新小時資料，略過寫入以保護既有 R2 檔案。');
+      }
+    } catch (err) {
+      console.error(
+        `[air-cron][cems] CEMS 聚合管線執行失敗（已隔離，不影響主空品與電力寫入）：${String(err)}`
+      );
+    }
+  }
+
   console.log(
-    `[air-cron] 雙管線排程結束：排程時間=${fallbackTw.dateStr} ${fallbackTw.hourStr}:00，空品寫入=[${airWrittenKeys.join(', ')}]，電力寫入=[${powerWrittenKeys.join(', ')}]`
+    `[air-cron] 排程結束：排程時間=${fallbackTw.dateStr} ${fallbackTw.hourStr}:00，空品寫入=[${airWrittenKeys.join(', ')}]，電力寫入=[${powerWrittenKeys.join(', ')}]，附加空品寫入=[${supplementalAirWrittenKeys.join(', ')}]`
   );
 
-  return { airWrittenKeys, powerWrittenKeys };
+  return { airWrittenKeys, powerWrittenKeys, supplementalAirWrittenKeys };
 }
 
 /**

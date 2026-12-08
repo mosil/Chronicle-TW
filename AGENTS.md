@@ -64,8 +64,10 @@
 | 長者友善大字級系統、ADHD／閱讀障礙精簡文案與無障礙檢核 | `docs/spec/accessibility.md` |
 | 查閱 JSON 資料格式（含 Step 6 電廠減煤與 Step 7 電力資料）與健康換算公式 | `docs/spec/data-schema.md` |
 | 維運熱／冷索引分層、雙時間戳記新鮮度監控與自動巡檢排程 | `docs/spec/data-freshness-and-tiering.md` |
+| 維運空品成因預報、CEMS 煙囪雙聚合與三層歸因引擎 | `docs/spec/air-attribution-and-cems.md` |
 | 維護預設主題 A（復古木桌立體書紙雕） | `docs/spec/themes/01-papercraft.md` |
 | 維護主題 B（惡靈風・暗黑古堡古墓） | `docs/spec/themes/02-castlevania.md` |
+| 維護主題 C（童話繪本・2D 霧面水粉插畫與繪本小精靈） | `docs/spec/theme-storybook.md` |
 | 檢視已完成之 Step 1 / Step 2 / Step 2.5 規格 | `docs/spec/steps/step-1-core-map.md`、`step-2-terms-detective.md`、`step-2.5-home-ux.md` |
 | 維運 Step 3（純 Cloudflare Workers 排程、R2 與歷年 CSV 轉檔） | `docs/spec/steps/step-3-etl-cloudflare.md` |
 | 維運 Step 4（多世界觀主題引擎與生態／靈體特效） | `docs/spec/steps/step-4-world-themes.md` |

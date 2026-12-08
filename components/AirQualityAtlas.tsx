@@ -66,7 +66,7 @@ import {
   decodeAirShareToken,
   extractShareTokenFromHash,
 } from '@/lib/shareCodec';
-import { resolveWorldTheme, WORLD_THEMES } from '@/lib/themes';
+import { isValidWorldThemeToken, resolveWorldTheme, WORLD_THEMES } from '@/lib/themes';
 import type {
   ActivityKey,
   AirQualityZoneId,
@@ -236,21 +236,23 @@ export default function AirQualityAtlas() {
     const hasIncomingQuery = hasAirShareParams(params);
 
     const rawLegacyTheme = params.get('theme');
-    const hasLegacyTheme =
-      rawLegacyTheme === 'papercraft' ||
-      rawLegacyTheme === 'castlevania' ||
-      rawLegacyTheme === 'ghost';
+    const hasHashTheme = Boolean(decodedHashShare?.theme);
+    const hasLegacyTheme = isValidWorldThemeToken(rawLegacyTheme);
     const rawLegacyPalette = params.get('palette');
     const hasLegacyPalette = rawLegacyPalette === 'watercolor' || rawLegacyPalette === 'official';
 
-    const resolvedTheme = hasLegacyTheme ? resolveWorldTheme(rawLegacyTheme) : savedPrefs.theme;
+    const resolvedTheme = hasHashTheme
+      ? decodedHashShare!.theme!
+      : hasLegacyTheme
+        ? resolveWorldTheme(rawLegacyTheme)
+        : savedPrefs.theme;
     const resolvedPalette = hasLegacyPalette
       ? (rawLegacyPalette as PaletteMode)
       : savedPrefs.palette;
 
-    if (hasLegacyTheme || hasLegacyPalette) {
+    if (hasHashTheme || hasLegacyTheme || hasLegacyPalette) {
       writeUserPreferences({
-        ...(hasLegacyTheme ? { theme: resolvedTheme } : {}),
+        ...(hasHashTheme || hasLegacyTheme ? { theme: resolvedTheme } : {}),
         ...(hasLegacyPalette ? { palette: resolvedPalette } : {}),
       });
     }
@@ -265,9 +267,7 @@ export default function AirQualityAtlas() {
       ? readSessionState<AirSessionState>(AIR_SESSION_STATE_KEY)
       : null;
 
-    if (window.location.search || window.location.hash) {
-      cleanBrowserUrlQuery(window);
-    }
+    const shouldCleanUrl = Boolean(window.location.search || window.location.hash);
 
     const rafId = window.requestAnimationFrame(() => {
       setWorldTheme(resolvedTheme);
@@ -315,6 +315,9 @@ export default function AirQualityAtlas() {
         if (savedSession.season) setSeasonMode(savedSession.season);
       }
 
+      if (shouldCleanUrl) {
+        cleanBrowserUrlQuery(window);
+      }
       hasHydratedSessionRef.current = true;
     });
 
@@ -324,6 +327,10 @@ export default function AirQualityAtlas() {
         const decoded = decodeAirShareToken(nextToken, DATA_INDEX.availableDates, DEFAULT_STATE);
         if (decoded) {
           hasIncomingShareRef.current = true;
+          if (decoded.theme) {
+            setWorldTheme(decoded.theme);
+            writeUserPreferences({ theme: decoded.theme });
+          }
           if (decoded.tab) setActiveTab(decoded.tab);
           if (decoded.citizenMode) setCitizenMode(decoded.citizenMode);
           if (decoded.activity) setActivityKey(decoded.activity);
@@ -608,7 +615,7 @@ export default function AirQualityAtlas() {
     [activeDataIndex.availableDates]
   );
 
-  // 按需組裝純前端 Hash #v= 精簡分享連結（零 querystring、絕不含個人偏好 theme / palette）
+  // 按需組裝純前端 Hash #v= 精簡分享連結（零 querystring；含三世界觀代號 w，排除個人 palette／字級）
   const handleCopyShareUrl = useCallback(async () => {
     const baseUrl =
       typeof window !== 'undefined'
@@ -616,6 +623,7 @@ export default function AirQualityAtlas() {
         : '/air';
     const fullUrl = buildAirShareUrl(baseUrl, {
       tab: activeTab,
+      theme: worldTheme,
       citizenMode,
       activity: activityKey,
       termView: termPerspective,
@@ -642,6 +650,7 @@ export default function AirQualityAtlas() {
     }
   }, [
     activeTab,
+    worldTheme,
     citizenMode,
     activityKey,
     termPerspective,
@@ -700,12 +709,13 @@ export default function AirQualityAtlas() {
   const isSeedMode = observationStatus.isSeedMode;
   const themeSpec = WORLD_THEMES[worldTheme];
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
 
   return (
     <div
       ref={rootRef}
       data-world-theme={worldTheme}
-      className={`min-h-screen ${themeSpec.surfaceClass} text-[#2C241D] castle:text-[#F0E8D8]`}
+      className={`min-h-screen ${themeSpec.surfaceClass} text-[#2C241D] castle:text-[#F0E8D8] storybook:text-[#3D2E25]`}
     >
       {/* 全站共用家族頂部導覽列（零垂直捲軸防呆） */}
       <ChronicleHeader
@@ -719,12 +729,12 @@ export default function AirQualityAtlas() {
             data-testid="copy-share-url-btn"
             data-last-share-url={lastShareUrl}
             aria-label={copiedUrl ? '已複製分享連結' : '複製分享連結'}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 sm:px-3 sm:text-sm castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 sm:px-3 sm:text-sm castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984] storybook:border-[#FDF9F0] storybook:bg-none storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:shadow-[0_2px_6px_rgba(78,62,50,0.16)] storybook:hover:bg-[#3D5746]"
           >
             {copiedUrl ? (
               <>
                 <Check
-                  className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6]"
+                  className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6] storybook:text-[#F4B956]"
                   aria-hidden="true"
                 />
                 <span className="hidden sm:inline">已複製分享連結</span>
@@ -733,7 +743,7 @@ export default function AirQualityAtlas() {
             ) : (
               <>
                 <Share2
-                  className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
+                  className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878] storybook:text-[#FDF9F0]"
                   aria-hidden="true"
                 />
                 <span className="hidden sm:inline">複製分享連結</span>
@@ -758,14 +768,14 @@ export default function AirQualityAtlas() {
           testId: `main-tab-${tab.id}`,
         }))}
         leftMeta={
-          <div className="inline-flex items-center gap-2 text-sm text-[#E4D5BF] castle:text-[#D6C9EB]">
-            <span className="font-mono text-[0.8125rem] font-bold tracking-wider text-[#F0C872] castle:text-[#E5C17B]">
+          <div className="inline-flex items-center gap-2 text-sm text-[#E4D5BF] castle:text-[#D6C9EB] storybook:text-[#5B483D]">
+            <span className="font-mono text-[0.8125rem] font-bold tracking-wider text-[#F0C872] castle:text-[#E5C17B] storybook:text-[#4E6B58]">
               VOL. 01
             </span>
-            <span aria-hidden="true" className="text-[#7E644B] castle:text-[#5B4A78]">
+            <span aria-hidden="true" className="text-[#7E644B] castle:text-[#5B4A78] storybook:text-[#A3917F]">
               ·
             </span>
-            <span className="font-serif text-[0.9375rem] font-bold text-[#FAF0DD] castle:text-[#F5E8CC]">
+            <span className="font-serif text-[0.9375rem] font-bold text-[#FAF0DD] castle:text-[#F5E8CC] storybook:text-[#3D2E25]">
               島嶼氣息
             </span>
           </div>
@@ -777,7 +787,7 @@ export default function AirQualityAtlas() {
         {/* Tier 1: Global Data Sync Status Strip */}
         <div
           data-testid="global-data-sync-strip"
-          className="mb-4 flex w-full max-w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-[#5B4330]/75 bg-[#241A13]/85 px-3.5 py-2 text-sm text-[#DFCBB0] castle:border-[#4A3B63] castle:bg-[#161124]/90 castle:text-[#CFC4DF]"
+          className="mb-4 flex w-full max-w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-[#5B4330]/75 bg-[#241A13]/85 px-3.5 py-2 text-sm text-[#DFCBB0] castle:border-[#4A3B63] castle:bg-[#161124]/90 castle:text-[#CFC4DF] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/94 storybook:text-[#4E3D31]"
         >
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
             <DataFreshnessBadge
@@ -789,11 +799,11 @@ export default function AirQualityAtlas() {
               isFallback={isAirFallback}
               testId="observation-status-badge"
             />
-            <span className="text-[#CBB79C] castle:text-[#B4A7C9]">
+            <span className="text-[#CBB79C] castle:text-[#B4A7C9] storybook:text-[#635044]">
               {observationStatus.benchmarkLabel}：
               <strong
                 data-testid="observation-status-timestamp"
-                className="ml-1 font-mono text-[#FAF0DD] tabular-nums castle:text-[#F0E8D8]"
+                className="ml-1 font-mono text-[#FAF0DD] tabular-nums castle:text-[#F0E8D8] storybook:text-[#3D2E25]"
               >
                 {timeA.date.replace(/-/g, '/')} {timeA.hour}:00
               </strong>
@@ -822,7 +832,7 @@ export default function AirQualityAtlas() {
               type="button"
               onClick={() => setSourcesModalOpen(true)}
               data-testid="sync-strip-sources-btn"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4CF82] hover:text-white hover:underline whitespace-nowrap shrink-0 castle:text-[#E3C27A] castle:hover:text-[#FAF0DD]"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4CF82] hover:text-white hover:underline whitespace-nowrap shrink-0 castle:text-[#E3C27A] castle:hover:text-[#FAF0DD] storybook:font-semibold storybook:text-[#355E47] storybook:hover:text-[#234331]"
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               <span>資料來源與公式手札</span>
@@ -844,19 +854,21 @@ export default function AirQualityAtlas() {
           />
         </div>
 
-        {/* Lamp-Lit / Moonlight Desk Heading Band (adapts cleanly to active main tab & world theme) */}
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-[#5B4330]/60 pb-3.5 castle:border-[#41335A]">
+        {/* Lamp-Lit / Moonlight / Storybook Heading Band */}
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-[#5B4330]/60 pb-3.5 castle:border-[#41335A] storybook:border-[#B8C8CF]">
           <div className="max-w-4xl">
-            <h1 className="font-serif text-xl font-bold tracking-tight text-[#FAF0DD] sm:text-2xl [text-wrap:balance] drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] castle:text-[#F4E6CA]">
+            <h1 className="font-serif text-xl font-bold tracking-tight text-[#FAF0DD] sm:text-2xl [text-wrap:balance] drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] castle:text-[#F4E6CA] storybook:text-[#3D2E25] storybook:drop-shadow-none">
               {activeTab === 'home'
                 ? isCastle
                   ? '今日空氣魔導手札 · 3 秒看懂呼吸體感'
-                  : '今日空氣手札 · 3 秒看懂呼吸體感'
+                  : isStorybook
+                    ? '今日空氣繪本手札 · 3 秒看懂呼吸體感'
+                    : '今日空氣手札 · 3 秒看懂呼吸體感'
                 : activeTab === 'params'
                   ? '專業化學參數與污染成因偵探'
                   : '首長任期對決與環團事件編年史'}
             </h1>
-            <p className="mt-1 text-sm leading-relaxed tracking-[0.02em] text-[#D5C3AA] sm:text-[0.9375rem] castle:text-[#BEB2D1]">
+            <p className="mt-1 text-sm leading-relaxed tracking-[0.02em] text-[#D5C3AA] sm:text-[0.9375rem] castle:text-[#BEB2D1] storybook:text-[#5B483D]">
               {activeTab === 'home'
                 ? '直接看分數、吸菸支數與紅綠燈，出門前 3 秒決定行動。'
                 : activeTab === 'params'
@@ -865,21 +877,21 @@ export default function AirQualityAtlas() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-sm text-[#D5C3AA] castle:text-[#BEB2D1]">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-[#D5C3AA] castle:text-[#BEB2D1] storybook:text-[#5B483D]">
             {activeTab === 'terms' ? (
               <>
                 <span>
                   資料回溯起點：
-                  <strong className="ml-1 font-mono text-sm font-semibold text-[#F8D07E] tabular-nums castle:text-[#E8C984]">
+                  <strong className="ml-1 font-mono text-sm font-semibold text-[#F8D07E] tabular-nums castle:text-[#E8C984] storybook:text-[#355E47]">
                     2014/12/25
                   </strong>
                 </span>
-                <span aria-hidden="true" className="text-[#8E7358] castle:text-[#6A5A86]">
+                <span aria-hidden="true" className="text-[#8E7358] castle:text-[#6A5A86] storybook:text-[#96A6AD]">
                   ·
                 </span>
                 <span>
                   對決區間：
-                  <span className="font-mono text-[#FAF0DD] tabular-nums castle:text-[#F0E8D8]">
+                  <span className="font-mono text-[#FAF0DD] tabular-nums castle:text-[#F0E8D8] storybook:font-semibold storybook:text-[#3D2E25]">
                     {termA} vs {termB}
                   </span>
                 </span>
@@ -888,17 +900,17 @@ export default function AirQualityAtlas() {
               <>
                 <span>
                   全臺平均 {activeMetricCfg.shortLabel}：
-                  <strong className="ml-1 font-mono text-sm font-semibold text-[#F8D07E] tabular-nums castle:text-[#E8C984]">
+                  <strong className="ml-1 font-mono text-sm font-semibold text-[#F8D07E] tabular-nums castle:text-[#E8C984] storybook:text-[#355E47]">
                     {formatPollutantValue(metric, rankingSummary.avg)}
                   </strong>{' '}
                   {activeMetricCfg.unit}
                 </span>
-                <span aria-hidden="true" className="text-[#8E7358] castle:text-[#6A5A86]">
+                <span aria-hidden="true" className="text-[#8E7358] castle:text-[#6A5A86] storybook:text-[#96A6AD]">
                   ·
                 </span>
                 <span>
                   觀測基準：
-                  <span className="font-mono text-[#FAF0DD] tabular-nums castle:text-[#F0E8D8]">
+                  <span className="font-mono text-[#FAF0DD] tabular-nums castle:text-[#F0E8D8] storybook:font-semibold storybook:text-[#3D2E25]">
                     {timeA.date.replace(/-/g, '/')} {timeA.hour}:00
                   </span>
                 </span>
@@ -906,7 +918,7 @@ export default function AirQualityAtlas() {
             ) : (
               <span>
                 目前檢視縣市：
-                <strong className="ml-1 font-serif text-sm text-[#F8D07E] castle:text-[#E8C984]">
+                <strong className="ml-1 font-serif text-sm text-[#F8D07E] castle:text-[#E8C984] storybook:text-[#355E47]">
                   {hoveredCounty ?? focusedCounty ?? '臺北市'}
                 </strong>
               </span>
@@ -1533,9 +1545,13 @@ export default function AirQualityAtlas() {
                             </div>
                           </div>
 
-                          <div className="desk-cardstock rounded-xl p-4 text-left text-sm leading-relaxed tracking-[0.02em] text-[#5C4C3D] castle:text-[#C5B8D4]">
-                            <div className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
-                              {isCastle ? '古堡風場與靈體導讀' : '立體紙雕地形與風場導讀'}
+                          <div className="desk-cardstock rounded-xl p-4 text-left text-sm leading-relaxed tracking-[0.02em] text-[#5C4C3D] castle:text-[#C5B8D4] storybook:text-[#635044]">
+                            <div className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] storybook:text-[#3D2E25]">
+                              {isCastle
+                                ? '古堡風場與靈體導讀'
+                                : isStorybook
+                                  ? '童話繪本風場與精靈導讀'
+                                  : '立體紙雕地形與風場導讀'}
                             </div>
                             <p className="mt-1">
                               東北季風受中央山脈阻擋，中南部背風側易累積微粒；點縣市看完整溯源。
@@ -1547,7 +1563,9 @@ export default function AirQualityAtlas() {
                             >
                               {isCastle
                                 ? '東北季風南下時，幽魂靈風掠過山脊，空氣清新的東臺灣召喚友善小幽靈，背風側累積空污時出現惡靈與高負載魔爐紫紅煙塵。點擊縣市即可展開下方污染成因偵探面板。'
-                                : '東北季風南下時，金色風軌受折紙中央山脈阻擋，於中南部背風側形成緩速渦旋與微粒累積。高運轉率火力電廠同步點亮暖黃微光，點擊縣市即可展開下方偵探面板。'}
+                                : isStorybook
+                                  ? '季風越過鼠尾草綠的中央山脈丘陵時，清新區有小雲朵精靈吹拂星屑，背風側微粒累積時霧氣小怪會提著橘紅小燈籠提醒留意防護。點擊縣市即可展開下方偵探面板。'
+                                  : '東北季風南下時，金色風軌受折紙中央山脈阻擋，於中南部背風側形成緩速渦旋與微粒累積。高運轉率火力電廠同步點亮暖黃微光，點擊縣市即可展開下方偵探面板。'}
                             </ExpandableNote>
                           </div>
                         </div>
@@ -1718,27 +1736,29 @@ export default function AirQualityAtlas() {
       </main>
 
       {/* Quiet Desk Footer with Tier 3 Modal Entry */}
-      <footer className="mt-10 border-t border-[#4B3727]/80 bg-[#1E150F]/85 castle:border-[#493B61]/85 castle:bg-[#0D0A16]/92">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-[#BBA78E] sm:px-6 castle:text-[#A89BB8]">
+      <footer className="mt-10 border-t border-[#4B3727]/80 bg-[#1E150F]/85 castle:border-[#493B61]/85 castle:bg-[#0D0A16]/92 storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8]/92">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-[#BBA78E] sm:px-6 castle:text-[#A89BB8] storybook:text-[#635044]">
           <span>
             {isCastle
               ? '島嶼氣息 · 惡靈風暗黑古堡 × 臺灣空品立體書'
-              : '島嶼氣息 · 臺灣空品立體紙雕與時空比對'}
+              : isStorybook
+                ? '島嶼氣息 · 童話繪本水粉插畫 × 臺灣空品圖誌'
+                : '島嶼氣息 · 臺灣空品立體紙雕與時空比對'}
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <span>
               資料更新基準{' '}
-              <span className="font-mono tabular-nums text-[#E8D7BE] castle:text-[#F0E8D8]">
+              <span className="font-mono tabular-nums text-[#E8D7BE] castle:text-[#F0E8D8] storybook:font-semibold storybook:text-[#3D2E25]">
                 {activeDataIndex.lastUpdated.slice(0, 16).replace('T', ' ')}
               </span>
             </span>
-            <span aria-hidden="true" className="text-[#6E5944] castle:text-[#5B4D75]">
+            <span aria-hidden="true" className="text-[#6E5944] castle:text-[#5B4D75] storybook:text-[#A3917F]">
               ·
             </span>
             <button
               type="button"
               onClick={() => setSourcesModalOpen(true)}
-              className="inline-flex items-center gap-1 font-medium text-[#F4CF82] hover:text-white hover:underline castle:text-[#E8C984]"
+              className="inline-flex items-center gap-1 font-medium text-[#F4CF82] hover:text-white hover:underline castle:text-[#E8C984] storybook:font-semibold storybook:text-[#355E47] storybook:hover:text-[#234331]"
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               <span>資料來源與公式手札</span>

@@ -1,0 +1,229 @@
+{
+  "schemaVersion": "1.0",
+  "dataMode": "seed",
+  "fetchedAt": "2026-12-01T05:00:00.000Z",
+  "sourceUpdatedAt": "2026-12-01T05:00:00.000Z",
+  "latestDataHour": "2026-12-01 13:00",
+  "totalOperatingStacks": 196,
+  "totalExceededCount": 0,
+  "totalNearLimitCount": 2,
+  "byCounty": {
+    "基隆市": { "county": "基隆市", "operatingStacks": { "power": 2, "industry": 1, "incinerator": 2, "total": 5 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "臺北市": { "county": "臺北市", "operatingStacks": { "power": 0, "industry": 0, "incinerator": 6, "total": 6 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "新北市": { "county": "新北市", "operatingStacks": { "power": 3, "industry": 4, "incinerator": 8, "total": 15 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "桃園市": { "county": "桃園市", "operatingStacks": { "power": 11, "industry": 14, "incinerator": 2, "total": 27 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 1, "flareAbnormalCount": 0, "flareItems": [] },
+    "新竹市": { "county": "新竹市", "operatingStacks": { "power": 0, "industry": 2, "incinerator": 2, "total": 4 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "新竹縣": { "county": "新竹縣", "operatingStacks": { "power": 3, "industry": 3, "incinerator": 1, "total": 7 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "苗栗縣": { "county": "苗栗縣", "operatingStacks": { "power": 6, "industry": 7, "incinerator": 2, "total": 15 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "臺中市": {
+      "county": "臺中市",
+      "operatingStacks": { "power": 8, "industry": 11, "incinerator": 6, "total": 25 },
+      "exceededCount": 0,
+      "exceededItems": [],
+      "nearLimitCount": 1,
+      "nearLimitItems": [
+        {
+          "cno": "L0200476",
+          "abbr": "台灣電力股份有限公司台中發電廠",
+          "county": "臺中市",
+          "polNo": "P005",
+          "itemDesc": "氮氧化物(NOx)",
+          "value": 58.2,
+          "std": 70,
+          "unit": "ppm",
+          "ratio": 0.83,
+          "status": "near_limit",
+          "statusDesc": "正常",
+          "industry": "power",
+          "plantId": "taichung"
+        }
+      ],
+      "flareActiveCount": 0,
+      "flareAbnormalCount": 0,
+      "flareItems": []
+    },
+    "彰化縣": { "county": "彰化縣", "operatingStacks": { "power": 4, "industry": 6, "incinerator": 2, "total": 12 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "南投縣": { "county": "南投縣", "operatingStacks": { "power": 0, "industry": 1, "incinerator": 0, "total": 1 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "雲林縣": { "county": "雲林縣", "operatingStacks": { "power": 3, "industry": 21, "incinerator": 0, "total": 24 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 1, "flareAbnormalCount": 0, "flareItems": [] },
+    "嘉義市": { "county": "嘉義市", "operatingStacks": { "power": 0, "industry": 0, "incinerator": 2, "total": 2 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "嘉義縣": { "county": "嘉義縣", "operatingStacks": { "power": 2, "industry": 2, "incinerator": 2, "total": 6 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "臺南市": { "county": "臺南市", "operatingStacks": { "power": 4, "industry": 5, "incinerator": 4, "total": 13 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "高雄市": {
+      "county": "高雄市",
+      "operatingStacks": { "power": 10, "industry": 24, "incinerator": 8, "total": 42 },
+      "exceededCount": 0,
+      "exceededItems": [],
+      "nearLimitCount": 1,
+      "nearLimitItems": [
+        {
+          "cno": "E5600111",
+          "abbr": "中國鋼鐵股份有限公司",
+          "county": "高雄市",
+          "polNo": "P204",
+          "itemDesc": "二氧化硫(SO2)",
+          "value": 49.5,
+          "std": 60,
+          "unit": "ppm",
+          "ratio": 0.83,
+          "status": "near_limit",
+          "statusDesc": "正常",
+          "industry": "industry"
+        }
+      ],
+      "flareActiveCount": 1,
+      "flareAbnormalCount": 0,
+      "flareItems": [
+        {
+          "cno": "E5600222",
+          "abbr": "台灣中油林園石化廠",
+          "county": "高雄市",
+          "polNo": "F001",
+          "status": "active",
+          "statusDesc": "正常點火待命",
+          "flowRate": 14.5
+        }
+      ]
+    },
+    "屏東縣": { "county": "屏東縣", "operatingStacks": { "power": 0, "industry": 2, "incinerator": 2, "total": 4 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "宜蘭縣": { "county": "宜蘭縣", "operatingStacks": { "power": 0, "industry": 4, "incinerator": 2, "total": 6 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "花蓮縣": { "county": "花蓮縣", "operatingStacks": { "power": 2, "industry": 4, "incinerator": 0, "total": 6 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "臺東縣": { "county": "臺東縣", "operatingStacks": { "power": 0, "industry": 0, "incinerator": 1, "total": 1 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "澎湖縣": { "county": "澎湖縣", "operatingStacks": { "power": 2, "industry": 0, "incinerator": 0, "total": 2 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "金門縣": { "county": "金門縣", "operatingStacks": { "power": 1, "industry": 0, "incinerator": 0, "total": 1 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] },
+    "連江縣": { "county": "連江縣", "operatingStacks": { "power": 1, "industry": 0, "incinerator": 0, "total": 1 }, "exceededCount": 0, "exceededItems": [], "nearLimitCount": 0, "nearLimitItems": [], "flareActiveCount": 0, "flareAbnormalCount": 0, "flareItems": [] }
+  },
+  "byPlant": {
+    "taichung": {
+      "plantId": "taichung",
+      "powerFacilityId": "coal-taichung",
+      "name": "台中電廠",
+      "shortName": "台中",
+      "county": "臺中市",
+      "operatingStacks": 8,
+      "status": "near_limit",
+      "pollutants": {
+        "so2": { "maxValue": 18.4, "std": 60, "unit": "ppm", "ratio": 0.31, "polNo": "P005" },
+        "nox": { "maxValue": 58.2, "std": 70, "unit": "ppm", "ratio": 0.83, "polNo": "P005" },
+        "opacity": { "maxValue": 5.1, "std": 20, "unit": "%", "ratio": 0.26, "polNo": "P001" }
+      },
+      "exceededCount": 0,
+      "nearLimitCount": 1,
+      "anomalies": [
+        {
+          "cno": "L0200476",
+          "abbr": "台灣電力股份有限公司台中發電廠",
+          "county": "臺中市",
+          "polNo": "P005",
+          "itemDesc": "氮氧化物(NOx)",
+          "value": 58.2,
+          "std": 70,
+          "unit": "ppm",
+          "ratio": 0.83,
+          "status": "near_limit",
+          "statusDesc": "正常",
+          "industry": "power",
+          "plantId": "taichung"
+        }
+      ]
+    },
+    "hsinta": {
+      "plantId": "hsinta",
+      "powerFacilityId": "gas-hsinta",
+      "name": "興達電廠",
+      "shortName": "興達",
+      "county": "高雄市",
+      "operatingStacks": 5,
+      "status": "normal",
+      "pollutants": {
+        "so2": { "maxValue": 4.2, "std": 60, "unit": "ppm", "ratio": 0.07, "polNo": "P006" },
+        "nox": { "maxValue": 16.5, "std": 40, "unit": "ppm", "ratio": 0.41, "polNo": "P006" },
+        "opacity": { "maxValue": 2.4, "std": 20, "unit": "%", "ratio": 0.12, "polNo": "P006" }
+      },
+      "exceededCount": 0,
+      "nearLimitCount": 0,
+      "anomalies": []
+    },
+    "linkou": {
+      "plantId": "linkou",
+      "powerFacilityId": "coal-linkou",
+      "name": "林口電廠",
+      "shortName": "林口",
+      "county": "新北市",
+      "operatingStacks": 3,
+      "status": "normal",
+      "pollutants": {
+        "so2": { "maxValue": 11.8, "std": 60, "unit": "ppm", "ratio": 0.2, "polNo": "P001" },
+        "nox": { "maxValue": 29.4, "std": 70, "unit": "ppm", "ratio": 0.42, "polNo": "P002" },
+        "opacity": { "maxValue": 3.2, "std": 20, "unit": "%", "ratio": 0.16, "polNo": "P001" }
+      },
+      "exceededCount": 0,
+      "nearLimitCount": 0,
+      "anomalies": []
+    },
+    "datan": {
+      "plantId": "datan",
+      "powerFacilityId": "gas-datan",
+      "name": "大潭電廠",
+      "shortName": "大潭",
+      "county": "桃園市",
+      "operatingStacks": 7,
+      "status": "normal",
+      "pollutants": {
+        "nox": { "maxValue": 14.2, "std": 40, "unit": "ppm", "ratio": 0.36, "polNo": "P007" }
+      },
+      "exceededCount": 0,
+      "nearLimitCount": 0,
+      "anomalies": []
+    },
+    "tongxiao": {
+      "plantId": "tongxiao",
+      "powerFacilityId": "gas-tongxiao",
+      "name": "通霄電廠",
+      "shortName": "通霄",
+      "county": "苗栗縣",
+      "operatingStacks": 6,
+      "status": "normal",
+      "pollutants": {
+        "nox": { "maxValue": 15.8, "std": 40, "unit": "ppm", "ratio": 0.4, "polNo": "P003" }
+      },
+      "exceededCount": 0,
+      "nearLimitCount": 0,
+      "anomalies": []
+    },
+    "dalin": {
+      "plantId": "dalin",
+      "name": "大林電廠",
+      "shortName": "大林",
+      "county": "高雄市",
+      "operatingStacks": 3,
+      "status": "normal",
+      "pollutants": {
+        "so2": { "maxValue": 13.5, "std": 60, "unit": "ppm", "ratio": 0.23, "polNo": "P001" },
+        "nox": { "maxValue": 27.6, "std": 70, "unit": "ppm", "ratio": 0.39, "polNo": "P002" },
+        "opacity": { "maxValue": 3.8, "std": 20, "unit": "%", "ratio": 0.19, "polNo": "P001" }
+      },
+      "exceededCount": 0,
+      "nearLimitCount": 0,
+      "anomalies": []
+    },
+    "mailiao": {
+      "plantId": "mailiao",
+      "powerFacilityId": "coal-mailiao",
+      "name": "麥寮電廠",
+      "shortName": "麥寮",
+      "county": "雲林縣",
+      "operatingStacks": 3,
+      "status": "normal",
+      "pollutants": {
+        "so2": { "maxValue": 19.2, "std": 60, "unit": "ppm", "ratio": 0.32, "polNo": "P003" },
+        "nox": { "maxValue": 38.4, "std": 70, "unit": "ppm", "ratio": 0.55, "polNo": "P003" },
+        "opacity": { "maxValue": 4.9, "std": 20, "unit": "%", "ratio": 0.25, "polNo": "P003" }
+      },
+      "exceededCount": 0,
+      "nearLimitCount": 0,
+      "anomalies": []
+    }
+  },
+  "sourceAttribution": "環境部「固定污染源連續自動監測設施即時監測資料（AQX_P_187）」與「廢氣燃燒塔監測資料（AQX_P_493）」（離線示範基準，依政府資料開放授權條款 OGDL 1.0）",
+  "disclaimer": "本監測摘要係依環境部固定污染源連續自動監測（CEMS）公開小時值彙整，僅反映煙道當下即時連線數值；法規超標認定仍須依主管機關排除起停爐、設備校正與法定豁免時數後之正式查核公告為準。"
+}

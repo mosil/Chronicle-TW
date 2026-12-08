@@ -8,7 +8,7 @@ import type {
   ViewMode,
   WorldThemeId,
 } from './types';
-import { getThemePollutantFill } from './themes';
+import { getThemePollutantFill, resolveWorldTheme } from './themes';
 
 export interface PollutantConfig {
   key: PollutantKey;
@@ -363,7 +363,7 @@ export interface AppUrlState {
   season?: 'full' | 'winter' | 'months';
 }
 
-const VALID_THEMES = new Set(['papercraft', 'castlevania', 'ghost']);
+const VALID_THEMES = new Set(['papercraft', 'castlevania', 'ghost', 'storybook', 'fairytale']);
 const VALID_TABS = new Set(['home', 'params', 'terms']);
 const VALID_CITIZEN_MODES = new Set(['score', 'aqhi', 'cigs', 'activity']);
 const VALID_ACTIVITIES = new Set(['jogging', 'ventilation', 'sensitive', 'laundry']);
@@ -454,7 +454,7 @@ export function parseUrlState(
   const themeRaw = searchParams.get('theme');
   const theme =
     themeRaw && VALID_THEMES.has(themeRaw)
-      ? ((themeRaw === 'ghost' ? 'castlevania' : themeRaw) as WorldThemeId)
+      ? resolveWorldTheme(themeRaw)
       : defaults.theme;
 
   const tabRaw = searchParams.get('tab');

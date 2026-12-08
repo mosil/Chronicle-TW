@@ -1,5 +1,5 @@
 import { normalizeCountyName } from './air-quality';
-import { resolveWorldTheme, WORLD_THEME_STORAGE_KEY } from './themes';
+import { isValidWorldThemeToken, resolveWorldTheme, WORLD_THEME_STORAGE_KEY } from './themes';
 import type { PowerSubTab } from './power';
 import type { MapLayerToggles, PaletteMode, WorldThemeId } from './types';
 
@@ -85,7 +85,7 @@ export function readUserPreferences(storage?: Storage | null): UserVisualPrefere
   let legacyTheme: WorldThemeId | null = null;
   try {
     const rawLegacy = store.getItem(WORLD_THEME_STORAGE_KEY);
-    if (rawLegacy === 'castlevania' || rawLegacy === 'papercraft' || rawLegacy === 'ghost') {
+    if (isValidWorldThemeToken(rawLegacy)) {
       legacyTheme = resolveWorldTheme(rawLegacy);
     }
   } catch {
@@ -124,10 +124,9 @@ export function readUserPreferences(storage?: Storage | null): UserVisualPrefere
           : DEFAULT_USER_PREFERENCES.layers.spirits,
     };
 
-    const resolvedTheme =
-      parsed?.theme === 'castlevania' || parsed?.theme === 'papercraft'
-        ? parsed.theme
-        : (legacyTheme ?? DEFAULT_USER_PREFERENCES.theme);
+    const resolvedTheme = isValidWorldThemeToken(parsed?.theme)
+      ? resolveWorldTheme(parsed?.theme)
+      : (legacyTheme ?? DEFAULT_USER_PREFERENCES.theme);
 
     const resolvedPalette: PaletteMode =
       parsed?.palette === 'official' || parsed?.palette === 'watercolor'
@@ -164,7 +163,7 @@ export function writeUserPreferences(
 ): UserVisualPreferences {
   const current = readUserPreferences(storage);
   const next: UserVisualPreferences = {
-    theme: patch.theme ?? current.theme,
+    theme: patch.theme !== undefined ? resolveWorldTheme(patch.theme) : current.theme,
     palette: patch.palette ?? current.palette,
     layers: {
       ...current.layers,
@@ -252,6 +251,7 @@ export interface PowerShareState {
   yearA: number;
   yearB: number;
   county?: string | null;
+  theme?: WorldThemeId;
 }
 
 const POWER_SHARE_PARAM_KEYS = ['tab', 'hour', 'yA', 'yB', 'yearA', 'yearB', 'county', 'theme'];
@@ -311,10 +311,9 @@ export function parsePowerShareParams(
   const county = rawCounty ? normalizeCountyName(rawCounty) : (defaults.county ?? null);
 
   const rawTheme = searchParams.get('theme');
-  const legacyTheme =
-    rawTheme === 'papercraft' || rawTheme === 'castlevania' || rawTheme === 'ghost'
-      ? resolveWorldTheme(rawTheme)
-      : undefined;
+  const legacyTheme = isValidWorldThemeToken(rawTheme)
+    ? resolveWorldTheme(rawTheme)
+    : undefined;
 
   return {
     tab,

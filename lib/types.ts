@@ -10,7 +10,7 @@ export type ViewMode = 'single' | 'split' | 'swipe' | 'terms';
 
 export type PaletteMode = 'watercolor' | 'official';
 
-export type WorldThemeId = 'papercraft' | 'castlevania';
+export type WorldThemeId = 'papercraft' | 'castlevania' | 'storybook';
 
 export type PollutantKey = 'aqi' | 'pm25' | 'pm10' | 'o3' | 'no2' | 'so2' | 'co';
 

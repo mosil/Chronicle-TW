@@ -1,0 +1,861 @@
+/**
+ * 環境部 v2 OpenData 容錯正規化與雙聚合模組（零環境相依、純函式）
+ * 支援四支資料集：AQF_P_01、SANDST_P_01、AQX_P_187、AQX_P_493。
+ *
+ * 設計原則：
+ * 1. 同時相容頂層陣列 `[...]` 與 `{ records: [...] }` 格式
+ * 2. 鍵名一律小寫正規化＋雙別名讀取（如 epb ?? epb_county、m_val ?? m_value、polno ?? pol_no 等）
+ * 3. 相容 AQF_P_01 2026/11/10 新增之 TimePeriod（全日／上午／下午）與 4 日預報
+ * 4. 所有時間字串嚴格透過 parseTaipeiTimeToIso（+08:00）換算為 UTC ISO
+ */
+
+import {
+  ALL_TAIWAN_COUNTIES,
+  MOENV_AIR_AREAS,
+  normalizeMoenvAreaName,
+  normalizeTaiwanCounty,
+  type MoenvAirAreaName,
+} from './air-area-map';
+import { formatTaipeiDisplayTime, parseTaipeiTimeToIso } from './freshness';
+import {
+  classifyCemsIndustry,
+  matchCemsRecordToPlant,
+  type CemsIndustryCategory,
+} from './power-plant-cems-map';
+
+export type AtmosphericDriverId =
+  | 'transboundary_dust'
+  | 'northeast_monsoon'
+  | 'leeward_stagnation'
+  | 'photochemical_ozone'
+  | 'fog_inversion'
+  | 'river_dust';
+
+export interface AtmosphericDriverTag {
+  id: AtmosphericDriverId;
+  label: string;
+  shortLabel: string;
+  severity: 'info' | 'warn' | 'alert';
+  matchedKeywords: string[];
+}
+
+export interface AirForecastDayEntry {
+  area: MoenvAirAreaName;
+  forecastDate: string; // YYYY-MM-DD
+  timePeriod: string; // 全日 | 上午 | 下午
+  aqi: number | null;
+  majorPollutant: string;
+  minorPollutant: string;
+  minorPollutantAqi: number | null;
+}
+
+export interface SandstormNotice {
+  active: boolean;
+  publishTime: string | null;
+  title: string;
+  content: string;
+  areas: string[];
+}
+
+export interface AirForecastFile {
+  schemaVersion: string;
+  dataMode: 'seed' | 'live';
+  fetchedAt: string;
+  sourceUpdatedAt: string | null;
+  content: string;
+  driverTags: AtmosphericDriverTag[];
+  areas: Record<MoenvAirAreaName, AirForecastDayEntry[]>;
+  sandstorm: SandstormNotice;
+  sourceAttribution: string;
+}
+
+export type CemsStatusLevel = 'normal' | 'near_limit' | 'exceeded';
+
+export interface CemsAnomalyItem {
+  cno: string;
+  abbr: string;
+  county: string;
+  polNo: string;
+  itemDesc: string;
+  value: number;
+  std: number | null;
+  unit: string;
+  ratio: number | null;
+  status: 'near_limit' | 'exceeded';
+  statusDesc: string;
+  industry: CemsIndustryCategory;
+  plantId?: string;
+}
+
+export interface FlareSummaryItem {
+  cno: string;
+  abbr: string;
+  county: string;
+  polNo: string;
+  status: 'active' | 'abnormal';
+  statusDesc: string;
+  flowRate?: number | null;
+  temp?: number | null;
+}
+
+export interface CountyCemsSummary {
+  county: string;
+  operatingStacks: {
+    power: number;
+    industry: number;
+    incinerator: number;
+    total: number;
+  };
+  exceededCount: number;
+  exceededItems: CemsAnomalyItem[];
+  nearLimitCount: number;
+  nearLimitItems: CemsAnomalyItem[];
+  flareActiveCount: number;
+  flareAbnormalCount: number;
+  flareItems: FlareSummaryItem[];
+}
+
+export interface PlantCemsPollutantPeak {
+  maxValue: number;
+  std: number | null;
+  unit: string;
+  ratio: number | null;
+  polNo: string;
+}
+
+export interface PlantCemsSummary {
+  plantId: string;
+  powerFacilityId?: string;
+  name: string;
+  shortName: string;
+  county: string;
+  operatingStacks: number;
+  status: CemsStatusLevel;
+  pollutants: {
+    so2?: PlantCemsPollutantPeak;
+    nox?: PlantCemsPollutantPeak;
+    opacity?: PlantCemsPollutantPeak;
+  };
+  exceededCount: number;
+  nearLimitCount: number;
+  anomalies: CemsAnomalyItem[];
+}
+
+export interface CemsSummaryFile {
+  schemaVersion: string;
+  dataMode: 'seed' | 'live';
+  fetchedAt: string;
+  sourceUpdatedAt: string | null;
+  latestDataHour: string | null;
+  totalOperatingStacks: number;
+  totalExceededCount: number;
+  totalNearLimitCount: number;
+  byCounty: Record<string, CountyCemsSummary>;
+  byPlant: Record<string, PlantCemsSummary>;
+  sourceAttribution: string;
+  disclaimer: string;
+}
+
+export const CEMS_STANDARD_DISCLAIMER =
+  '本監測摘要係依環境部固定污染源連續自動監測（CEMS）公開小時值彙整，僅反映煙道當下即時連線數值；法規超標認定仍須依主管機關排除起停爐、設備校正與法定豁免時數後之正式查核公告為準。';
+
+export const FORECAST_SOURCE_ATTRIBUTION =
+  '環境部大氣環境司「空氣品質預報（AQF_P_01）」與「沙塵預報（SANDST_P_01）」（依政府資料開放授權條款 OGDL 1.0）';
+
+export const CEMS_SOURCE_ATTRIBUTION =
+  '環境部「固定污染源連續自動監測設施即時監測資料（AQX_P_187）」與「廢氣燃燒塔監測資料（AQX_P_493）」（依政府資料開放授權條款 OGDL 1.0）';
+
+const INVALID_NUM_RE = /^(?:#|\*|x|X|-|--|NR|ND|N\/A|NA|null|NaN|-999|-99)$/i;
+const SANDSTORM_ACTIVE_WINDOW_MS = 48 * 60 * 60 * 1000;
+const CEMS_LATEST_HOUR_TOLERANCE_MS = 59 * 60 * 1000;
+
+const NON_OPERATING_DESC_RE =
+  /停爐|停機|歲修|校正|零點|全幅|故障|維修|保養|無效|斷線|停止運轉|暫停|檢測中|起爐|停工|未運轉/;
+const NON_OPERATING_CODE2 = new Set(['20', '30', '31', '32', '33', '40', '50', '90', '91', '92', '99']);
+const EXCEEDED_DESC_RE = /超標|超過標準|逾標|逾限/;
+
+function roundTo(value: number, decimals = 2): number {
+  const factor = Math.pow(10, decimals);
+  return Math.round((value + Number.EPSILON) * factor) / factor;
+}
+
+/**
+ * 同時相容環境部 v2 頂層陣列 `[...]` 與物件包覆 `{ records: [...] }` 兩種回應格式。
+ */
+export function extractMoenvRecords(payload: unknown): Record<string, unknown>[] {
+  const list = Array.isArray(payload)
+    ? payload
+    : payload &&
+        typeof payload === 'object' &&
+        Array.isArray((payload as { records?: unknown }).records)
+      ? (payload as { records: unknown[] }).records
+      : [];
+
+  return list.filter(
+    (item): item is Record<string, unknown> =>
+      Boolean(item) && typeof item === 'object' && !Array.isArray(item)
+  );
+}
+
+/**
+ * 將單筆紀錄的所有鍵名正規化為小寫去空白，方便跨版本雙別名容錯讀取。
+ */
+export function normalizeRecordKeys(record: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(record)) {
+    const lk = k.trim().toLowerCase();
+    if (lk && !(lk in out && out[lk] !== undefined && out[lk] !== null && out[lk] !== '')) {
+      out[lk] = v;
+    }
+  }
+  return out;
+}
+
+/**
+ * 依優先順序從已小寫正規化之紀錄中讀取第一個非空欄位值。
+ */
+export function pickAliasedField(
+  lowerRecord: Record<string, unknown>,
+  aliases: readonly string[]
+): unknown {
+  for (const alias of aliases) {
+    const key = alias.toLowerCase();
+    const val = lowerRecord[key];
+    if (val !== undefined && val !== null) {
+      if (typeof val === 'string' && val.trim() === '') continue;
+      return val;
+    }
+  }
+  return undefined;
+}
+
+export function pickAliasedString(
+  lowerRecord: Record<string, unknown>,
+  aliases: readonly string[]
+): string {
+  const val = pickAliasedField(lowerRecord, aliases);
+  if (val === undefined || val === null) return '';
+  return String(val).trim();
+}
+
+export function parseMoenvNumber(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null;
+  const text = String(raw).trim().replace(/,/g, '');
+  if (!text || INVALID_NUM_RE.test(text)) return null;
+  const num = Number(text);
+  if (!Number.isFinite(num)) return null;
+  return num;
+}
+
+function normalizeDateOnly(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const match = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/.exec(trimmed);
+  if (!match) return null;
+  const y = match[1];
+  const m = match[2].padStart(2, '0');
+  const d = match[3].padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function normalizeTimePeriod(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '全日';
+  if (/上午|早|am/i.test(trimmed)) return '上午';
+  if (/下午|晚|pm/i.test(trimmed)) return '下午';
+  if (/全日|全天|all/i.test(trimmed)) return '全日';
+  return trimmed;
+}
+
+const TIME_PERIOD_ORDER: Record<string, number> = {
+  全日: 0,
+  上午: 1,
+  下午: 2,
+};
+
+function createEmptyAreaForecastMap(): Record<MoenvAirAreaName, AirForecastDayEntry[]> {
+  const map = {} as Record<MoenvAirAreaName, AirForecastDayEntry[]>;
+  for (const area of MOENV_AIR_AREAS) {
+    map[area] = [];
+  }
+  return map;
+}
+
+/**
+ * 解析環境部 AQF_P_01 空品預報（相容 2026/11/10 新增之 TimePeriod 與 4 日預報）。
+ */
+export function normalizeAqfForecast(payload: unknown): {
+  valid: boolean;
+  sourceUpdatedAt: string | null;
+  content: string;
+  areas: Record<MoenvAirAreaName, AirForecastDayEntry[]>;
+} {
+  const records = extractMoenvRecords(payload);
+  const areas = createEmptyAreaForecastMap();
+  let latestPublishMs = Number.NEGATIVE_INFINITY;
+  let latestPublishIso: string | null = null;
+  let bestContent = '';
+  let matchedForecastRows = 0;
+
+  const dedup = new Map<string, AirForecastDayEntry>();
+
+  for (const raw of records) {
+    const rec = normalizeRecordKeys(raw);
+    const areaRaw = pickAliasedString(rec, ['area', 'air_area', 'areaname']);
+    const forecastDateRaw = pickAliasedString(rec, ['forecastdate', 'forecast_date', 'fdate']);
+    const contentRaw = pickAliasedString(rec, ['content', 'forecast_content', 'summary']);
+    const pubRaw = pickAliasedString(rec, ['publishtime', 'publish_time', 'datacreationdate']);
+
+    // 確認確實為預報紀錄（避免非預報資料集誤入）
+    if (!areaRaw && !forecastDateRaw && !contentRaw) continue;
+
+    const pubIso = parseTaipeiTimeToIso(pubRaw);
+    if (pubIso) {
+      const ms = Date.parse(pubIso);
+      if (Number.isFinite(ms) && ms >= latestPublishMs) {
+        latestPublishMs = ms;
+        latestPublishIso = pubIso;
+        if (contentRaw.length > 0 && contentRaw.length >= bestContent.length) {
+          bestContent = contentRaw;
+        }
+      }
+    }
+    if (!bestContent && contentRaw) {
+      bestContent = contentRaw;
+    }
+
+    const area = normalizeMoenvAreaName(areaRaw);
+    const forecastDate = normalizeDateOnly(forecastDateRaw);
+    if (!area || !forecastDate) continue;
+
+    matchedForecastRows += 1;
+    const timePeriod = normalizeTimePeriod(
+      pickAliasedString(rec, ['timeperiod', 'time_period', 'period'])
+    );
+    const aqi = parseMoenvNumber(pickAliasedField(rec, ['aqi', 'forecast_aqi']));
+    const majorPollutant = pickAliasedString(rec, ['majorpollutant', 'major_pollutant']);
+    const minorPollutant = pickAliasedString(rec, ['minorpollutant', 'minor_pollutant']);
+    const minorPollutantAqi = parseMoenvNumber(
+      pickAliasedField(rec, ['minorpollutantaqi', 'minor_pollutant_aqi'])
+    );
+
+    const key = `${area}|${forecastDate}|${timePeriod}`;
+    dedup.set(key, {
+      area,
+      forecastDate,
+      timePeriod,
+      aqi: aqi !== null ? Math.round(aqi) : null,
+      majorPollutant,
+      minorPollutant,
+      minorPollutantAqi: minorPollutantAqi !== null ? Math.round(minorPollutantAqi) : null,
+    });
+  }
+
+  // 每區依日期與時段排序，保留最多前 4 日（含同日上／下午）
+  const grouped = new Map<MoenvAirAreaName, AirForecastDayEntry[]>();
+  for (const entry of dedup.values()) {
+    const list = grouped.get(entry.area) ?? [];
+    list.push(entry);
+    grouped.set(entry.area, list);
+  }
+
+  for (const [area, list] of grouped.entries()) {
+    list.sort((a, b) => {
+      const dateCmp = a.forecastDate.localeCompare(b.forecastDate);
+      if (dateCmp !== 0) return dateCmp;
+      return (TIME_PERIOD_ORDER[a.timePeriod] ?? 9) - (TIME_PERIOD_ORDER[b.timePeriod] ?? 9);
+    });
+    const distinctDates = Array.from(new Set(list.map((e) => e.forecastDate))).slice(0, 4);
+    const keepDates = new Set(distinctDates);
+    areas[area] = list.filter((e) => keepDates.has(e.forecastDate));
+  }
+
+  return {
+    valid: matchedForecastRows > 0 || bestContent.length > 0,
+    sourceUpdatedAt: latestPublishIso,
+    content: bestContent,
+    areas,
+  };
+}
+
+/**
+ * 解析環境部 SANDST_P_01 沙塵預報。
+ * 僅當最新 PublishTime 距今在 48 小時以內（且內容非空白）時標記 active: true。
+ */
+export function normalizeSandstormForecast(
+  payload: unknown,
+  nowMs: number = Date.now()
+): SandstormNotice {
+  const records = extractMoenvRecords(payload);
+  let latestMs = Number.NEGATIVE_INFINITY;
+  let latestIso: string | null = null;
+  let latestTitle = '';
+  let latestContent = '';
+  const areasSet = new Set<string>();
+
+  for (const raw of records) {
+    const rec = normalizeRecordKeys(raw);
+    const title = pickAliasedString(rec, ['title', 'subject', 'sandstorm_title']);
+    const content = pickAliasedString(rec, ['content', 'description', 'forecast_content', 'memo']);
+    const areaRaw = pickAliasedString(rec, ['area', 'impact_area', 'county']);
+    const pubRaw = pickAliasedString(rec, ['publishtime', 'publish_time', 'datacreationdate', 'forecastdate']);
+
+    if (!title && !content && !pubRaw) continue;
+
+    const pubIso = parseTaipeiTimeToIso(pubRaw);
+    if (!pubIso) continue;
+    const ms = Date.parse(pubIso);
+    if (!Number.isFinite(ms)) continue;
+
+    if (ms > latestMs) {
+      latestMs = ms;
+      latestIso = pubIso;
+      latestTitle = title;
+      latestContent = content;
+      areasSet.clear();
+    }
+    if (ms === latestMs && areaRaw) {
+      for (const token of areaRaw.split(/[、,，/\s]+/)) {
+        const cleaned = token.trim();
+        if (cleaned) areasSet.add(cleaned);
+      }
+    }
+  }
+
+  if (!latestIso || !Number.isFinite(latestMs)) {
+    return {
+      active: false,
+      publishTime: null,
+      title: '',
+      content: '',
+      areas: [],
+    };
+  }
+
+  const ageMs = Math.max(0, nowMs - latestMs);
+  const hasMeaningfulNotice = Boolean(latestTitle || latestContent);
+  const isClearedNotice = /解除|無沙塵影響|已結束/.test(`${latestTitle} ${latestContent}`);
+  const active =
+    hasMeaningfulNotice && !isClearedNotice && ageMs <= SANDSTORM_ACTIVE_WINDOW_MS;
+
+  return {
+    active,
+    publishTime: latestIso,
+    title: latestTitle,
+    content: latestContent,
+    areas: Array.from(areasSet),
+  };
+}
+
+function normalizePollutantBucket(itemDesc: string): 'so2' | 'nox' | 'opacity' | null {
+  const text = itemDesc.trim().toUpperCase();
+  if (!text) return null;
+  if (/SO2|二氧化硫/.test(text)) return 'so2';
+  if (/NOX|氮氧化物|NO2|一氧化氮/.test(text)) return 'nox';
+  if (/不透光|粒狀物|OPACITY|PM|TSP/.test(text)) return 'opacity';
+  return null;
+}
+
+function isNonOperatingCemsRecord(code2: string, code2Desc: string): boolean {
+  const desc = code2Desc.trim();
+  if (desc && EXCEEDED_DESC_RE.test(desc)) return false;
+  if (desc && NON_OPERATING_DESC_RE.test(desc)) return true;
+  const normCode = code2.trim();
+  if (normCode && NON_OPERATING_CODE2.has(normCode) && !/正常|連線/.test(desc)) {
+    return true;
+  }
+  return false;
+}
+
+function classifyCemsReadingStatus(
+  value: number,
+  std: number | null,
+  code2: string,
+  code2Desc: string
+): { status: CemsStatusLevel; ratio: number | null } {
+  const ratio = std !== null && std > 0 ? roundTo(value / std, 2) : null;
+  if (
+    (std !== null && std > 0 && value > std) ||
+    EXCEEDED_DESC_RE.test(code2Desc) ||
+    code2.trim() === '11'
+  ) {
+    return { status: 'exceeded', ratio };
+  }
+  if (ratio !== null && ratio >= 0.8) {
+    return { status: 'near_limit', ratio };
+  }
+  return { status: 'normal', ratio };
+}
+
+function createEmptyCountyCems(county: string): CountyCemsSummary {
+  return {
+    county,
+    operatingStacks: { power: 0, industry: 0, incinerator: 0, total: 0 },
+    exceededCount: 0,
+    exceededItems: [],
+    nearLimitCount: 0,
+    nearLimitItems: [],
+    flareActiveCount: 0,
+    flareAbnormalCount: 0,
+    flareItems: [],
+  };
+}
+
+interface ParsedCemsRow {
+  county: string;
+  cno: string;
+  abbr: string;
+  polNo: string;
+  itemDesc: string;
+  value: number;
+  std: number | null;
+  unit: string;
+  code2: string;
+  code2Desc: string;
+  timestampMs: number;
+  timestampIso: string;
+}
+
+/**
+ * 彙整環境部 AQX_P_187（CEMS 1 小時值）與 AQX_P_493（廢氣燃燒塔 1 小時值）
+ * 產出精簡、體積 < 30 KB 之雙索引摘要（byCounty 22 縣市 ＋ byPlant 主力火力電廠）。
+ */
+export function aggregateCemsSummary(params: {
+  cemsPayload: unknown;
+  flarePayload?: unknown;
+  fetchedAt: string;
+  dataMode?: 'seed' | 'live';
+}): CemsSummaryFile {
+  const rawCems = extractMoenvRecords(params.cemsPayload);
+  const rawFlares = extractMoenvRecords(params.flarePayload ?? []);
+
+  const parsedRows: ParsedCemsRow[] = [];
+  let maxTimeMs = Number.NEGATIVE_INFINITY;
+  let maxTimeIso: string | null = null;
+
+  for (const raw of rawCems) {
+    const rec = normalizeRecordKeys(raw);
+    const county = normalizeTaiwanCounty(
+      pickAliasedString(rec, ['epb', 'epb_county', 'county', 'epb_name'])
+    );
+    const cno = pickAliasedString(rec, ['cno', 'control_no', 'fac_no']);
+    const polNo = pickAliasedString(rec, ['polno', 'pol_no', 'pipe_no']);
+    const itemDesc = pickAliasedString(rec, ['itemdesc', 'item_desc', 'item', 'itemname']);
+    if (!county || !polNo || !itemDesc) continue;
+
+    const mTimeRaw = pickAliasedString(rec, ['m_time', 'mtime', 'datacreationdate', 'publishtime']);
+    const mTimeIso = parseTaipeiTimeToIso(mTimeRaw);
+    if (!mTimeIso) continue;
+    const mTimeMs = Date.parse(mTimeIso);
+    if (!Number.isFinite(mTimeMs)) continue;
+
+    const code2 = pickAliasedString(rec, ['code2', 'code_2', 'status_code']);
+    const code2Desc = pickAliasedString(rec, ['code2desc', 'code2_desc', 'statusdesc', 'status']);
+    if (isNonOperatingCemsRecord(code2, code2Desc)) continue;
+
+    const value = parseMoenvNumber(pickAliasedField(rec, ['m_val', 'm_value', 'val', 'value']));
+    if (value === null || value < 0) continue;
+
+    const stdRaw = parseMoenvNumber(pickAliasedField(rec, ['std', 'standard', 'std_val']));
+    const std = stdRaw !== null && stdRaw > 0 ? stdRaw : null;
+    const unit = pickAliasedString(rec, ['unit', 'itemunit', 'm_unit']);
+    const abbr = pickAliasedString(rec, ['abbr', 'fac_name', 'company', 'company_name']) || cno || '未具名固定污染源';
+
+    if (mTimeMs > maxTimeMs) {
+      maxTimeMs = mTimeMs;
+      maxTimeIso = mTimeIso;
+    }
+
+    parsedRows.push({
+      county,
+      cno,
+      abbr,
+      polNo,
+      itemDesc,
+      value: roundTo(value, 2),
+      std: std !== null ? roundTo(std, 2) : null,
+      unit,
+      code2,
+      code2Desc: code2Desc || '正常',
+      timestampMs: mTimeMs,
+      timestampIso: mTimeIso,
+    });
+  }
+
+  // 只保留最新有效小時資料（剔除超過 59 分鐘以前之過期小時）
+  const latestRows = Number.isFinite(maxTimeMs)
+    ? parsedRows.filter((row) => maxTimeMs - row.timestampMs <= CEMS_LATEST_HOUR_TOLERANCE_MS)
+    : [];
+
+  const byCounty: Record<string, CountyCemsSummary> = {};
+  for (const county of ALL_TAIWAN_COUNTIES) {
+    byCounty[county] = createEmptyCountyCems(county);
+  }
+
+  const countyStacks = new Map<
+    string,
+    { power: Set<string>; industry: Set<string>; incinerator: Set<string> }
+  >();
+  for (const county of ALL_TAIWAN_COUNTIES) {
+    countyStacks.set(county, {
+      power: new Set<string>(),
+      industry: new Set<string>(),
+      incinerator: new Set<string>(),
+    });
+  }
+
+  const byPlant: Record<string, PlantCemsSummary> = {};
+  const plantStacks = new Map<string, Set<string>>();
+
+  for (const row of latestRows) {
+    const matchedPlant = matchCemsRecordToPlant({
+      county: row.county,
+      abbr: row.abbr,
+      cno: row.cno,
+    });
+    const industry = classifyCemsIndustry(row.abbr, row.cno, matchedPlant?.id ?? null);
+    const stackKey = `${row.cno || row.abbr}|${row.polNo}`;
+
+    const stackBucket = countyStacks.get(row.county);
+    if (stackBucket) {
+      stackBucket[industry].add(stackKey);
+    }
+
+    const { status, ratio } = classifyCemsReadingStatus(row.value, row.std, row.code2, row.code2Desc);
+    const countyEntry = byCounty[row.county];
+
+    let anomalyItem: CemsAnomalyItem | null = null;
+    if (status === 'exceeded' || status === 'near_limit') {
+      anomalyItem = {
+        cno: row.cno,
+        abbr: row.abbr,
+        county: row.county,
+        polNo: row.polNo,
+        itemDesc: row.itemDesc,
+        value: row.value,
+        std: row.std,
+        unit: row.unit,
+        ratio,
+        status,
+        statusDesc: row.code2Desc,
+        industry,
+        ...(matchedPlant ? { plantId: matchedPlant.id } : {}),
+      };
+
+      if (status === 'exceeded') {
+        countyEntry.exceededCount += 1;
+        countyEntry.exceededItems.push(anomalyItem);
+      } else {
+        countyEntry.nearLimitCount += 1;
+        countyEntry.nearLimitItems.push(anomalyItem);
+      }
+    }
+
+    if (matchedPlant) {
+      if (!byPlant[matchedPlant.id]) {
+        byPlant[matchedPlant.id] = {
+          plantId: matchedPlant.id,
+          ...(matchedPlant.powerFacilityId ? { powerFacilityId: matchedPlant.powerFacilityId } : {}),
+          name: matchedPlant.name,
+          shortName: matchedPlant.shortName,
+          county: matchedPlant.county,
+          operatingStacks: 0,
+          status: 'normal',
+          pollutants: {},
+          exceededCount: 0,
+          nearLimitCount: 0,
+          anomalies: [],
+        };
+        plantStacks.set(matchedPlant.id, new Set<string>());
+      }
+
+      const plantEntry = byPlant[matchedPlant.id];
+      plantStacks.get(matchedPlant.id)!.add(stackKey);
+
+      const pollutantBucket = normalizePollutantBucket(row.itemDesc);
+      if (pollutantBucket) {
+        const currentPeak = plantEntry.pollutants[pollutantBucket];
+        const shouldReplace =
+          !currentPeak ||
+          (ratio !== null && currentPeak.ratio !== null
+            ? ratio > currentPeak.ratio
+            : row.value > currentPeak.maxValue);
+        if (shouldReplace) {
+          plantEntry.pollutants[pollutantBucket] = {
+            maxValue: row.value,
+            std: row.std,
+            unit: row.unit,
+            ratio,
+            polNo: row.polNo,
+          };
+        }
+      }
+
+      if (anomalyItem) {
+        if (status === 'exceeded') {
+          plantEntry.exceededCount += 1;
+          plantEntry.status = 'exceeded';
+        } else if (status === 'near_limit') {
+          plantEntry.nearLimitCount += 1;
+          if (plantEntry.status === 'normal') {
+            plantEntry.status = 'near_limit';
+          }
+        }
+        plantEntry.anomalies.push(anomalyItem);
+      }
+    }
+  }
+
+  // 解析廢氣燃燒塔（AQX_P_493）最新小時資料
+  let flareMaxMs = Number.NEGATIVE_INFINITY;
+  const parsedFlares: Array<{
+    county: string;
+    cno: string;
+    abbr: string;
+    polNo: string;
+    status: 'active' | 'abnormal';
+    statusDesc: string;
+    flowRate: number | null;
+    temp: number | null;
+    ms: number;
+    iso: string;
+  }> = [];
+
+  for (const raw of rawFlares) {
+    const rec = normalizeRecordKeys(raw);
+    const county = normalizeTaiwanCounty(
+      pickAliasedString(rec, ['epb', 'epb_county', 'county', 'epb_name'])
+    );
+    const polNo = pickAliasedString(rec, ['polno', 'pol_no', 'pipe_no', 'flare_no']);
+    if (!county || !polNo) continue;
+
+    const mTimeRaw = pickAliasedString(rec, ['m_time', 'mtime', 'datacreationdate', 'publishtime']);
+    const mTimeIso = parseTaipeiTimeToIso(mTimeRaw);
+    if (!mTimeIso) continue;
+    const ms = Date.parse(mTimeIso);
+    if (!Number.isFinite(ms)) continue;
+
+    const cno = pickAliasedString(rec, ['cno', 'control_no']);
+    const abbr = pickAliasedString(rec, ['abbr', 'fac_name', 'company']) || cno || '廢氣燃燒塔';
+    const statusDesc = pickAliasedString(rec, ['code2desc', 'code2_desc', 'statusdesc', 'status']);
+    const flowRate = parseMoenvNumber(
+      pickAliasedField(rec, ['flow', 'm_val', 'm_value', 'gas_flow', 'flow_rate'])
+    );
+    const temp = parseMoenvNumber(pickAliasedField(rec, ['temp', 'temperature', 'flare_temp']));
+
+    const isAbnormal = /異常|超標|逾標|黑煙|警報|緊急/.test(statusDesc);
+    const isActive =
+      isAbnormal ||
+      /啟用|排放|燃燒中|正常使用/.test(statusDesc) ||
+      (flowRate !== null && flowRate > 0);
+
+    if (!isActive) continue;
+
+    if (ms > flareMaxMs) {
+      flareMaxMs = ms;
+    }
+    if (ms > maxTimeMs) {
+      maxTimeMs = ms;
+      maxTimeIso = mTimeIso;
+    }
+
+    parsedFlares.push({
+      county,
+      cno,
+      abbr,
+      polNo,
+      status: isAbnormal ? 'abnormal' : 'active',
+      statusDesc: statusDesc || (isAbnormal ? '異常' : '啟用排放'),
+      flowRate: flowRate !== null ? roundTo(flowRate, 2) : null,
+      temp: temp !== null ? roundTo(temp, 1) : null,
+      ms,
+      iso: mTimeIso,
+    });
+  }
+
+  const latestFlares = Number.isFinite(flareMaxMs)
+    ? parsedFlares.filter((f) => flareMaxMs - f.ms <= CEMS_LATEST_HOUR_TOLERANCE_MS)
+    : [];
+
+  const seenCountyFlare = new Set<string>();
+  for (const flare of latestFlares) {
+    const key = `${flare.county}|${flare.cno}|${flare.polNo}`;
+    if (seenCountyFlare.has(key)) continue;
+    seenCountyFlare.add(key);
+
+    const countyEntry = byCounty[flare.county];
+    if (!countyEntry) continue;
+    countyEntry.flareActiveCount += 1;
+    if (flare.status === 'abnormal') {
+      countyEntry.flareAbnormalCount += 1;
+    }
+    countyEntry.flareItems.push({
+      cno: flare.cno,
+      abbr: flare.abbr,
+      county: flare.county,
+      polNo: flare.polNo,
+      status: flare.status,
+      statusDesc: flare.statusDesc,
+      ...(flare.flowRate !== null ? { flowRate: flare.flowRate } : {}),
+      ...(flare.temp !== null ? { temp: flare.temp } : {}),
+    });
+  }
+
+  const sortBySeverityAndRatio = (a: CemsAnomalyItem, b: CemsAnomalyItem) => {
+    if (a.status !== b.status) return a.status === 'exceeded' ? -1 : 1;
+    return (b.ratio ?? 0) - (a.ratio ?? 0);
+  };
+
+  let totalOperatingStacks = 0;
+  let totalExceededCount = 0;
+  let totalNearLimitCount = 0;
+
+  for (const county of ALL_TAIWAN_COUNTIES) {
+    const entry = byCounty[county];
+    const stacks = countyStacks.get(county)!;
+    entry.operatingStacks = {
+      power: stacks.power.size,
+      industry: stacks.industry.size,
+      incinerator: stacks.incinerator.size,
+      total: stacks.power.size + stacks.industry.size + stacks.incinerator.size,
+    };
+    entry.exceededItems.sort(sortBySeverityAndRatio);
+    entry.exceededItems = entry.exceededItems.slice(0, 8);
+    entry.nearLimitItems.sort(sortBySeverityAndRatio);
+    entry.nearLimitItems = entry.nearLimitItems.slice(0, 5);
+    entry.flareItems.sort((a, b) => (a.status === b.status ? 0 : a.status === 'abnormal' ? -1 : 1));
+    entry.flareItems = entry.flareItems.slice(0, 4);
+
+    totalOperatingStacks += entry.operatingStacks.total;
+    totalExceededCount += entry.exceededCount;
+    totalNearLimitCount += entry.nearLimitCount;
+  }
+
+  for (const [plantId, plantEntry] of Object.entries(byPlant)) {
+    plantEntry.operatingStacks = plantStacks.get(plantId)?.size ?? 0;
+    plantEntry.anomalies.sort(sortBySeverityAndRatio);
+    plantEntry.anomalies = plantEntry.anomalies.slice(0, 6);
+  }
+
+  const latestHourText = maxTimeIso
+    ? (() => {
+        const dt = formatTaipeiDisplayTime(maxTimeIso, 'datetime');
+        return dt ? `${dt.slice(0, 10).replace(/\//g, '-')} ${dt.slice(11, 13)}:00` : null;
+      })()
+    : null;
+
+  return {
+    schemaVersion: '1.0',
+    dataMode: params.dataMode ?? 'live',
+    fetchedAt: parseTaipeiTimeToIso(params.fetchedAt) ?? params.fetchedAt,
+    sourceUpdatedAt: maxTimeIso,
+    latestDataHour: latestHourText,
+    totalOperatingStacks,
+    totalExceededCount,
+    totalNearLimitCount,
+    byCounty,
+    byPlant,
+    sourceAttribution: CEMS_SOURCE_ATTRIBUTION,
+    disclaimer: CEMS_STANDARD_DISCLAIMER,
+  };
+}

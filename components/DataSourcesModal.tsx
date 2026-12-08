@@ -63,7 +63,7 @@ export default function DataSourcesModal({ open, onClose }: DataSourcesModalProp
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#140D08]/75 p-4 castle:bg-[#06040C]/82"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#140D08]/75 p-4 castle:bg-[#06040C]/82 storybook:bg-[#3D525E]/45"
       role="dialog"
       aria-modal="true"
       aria-labelledby="data-sources-modal-title"
@@ -72,20 +72,20 @@ export default function DataSourcesModal({ open, onClose }: DataSourcesModalProp
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="desk-cardstock relative max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl p-5 sm:p-6 text-[#2C241D] castle:text-[#F0E8D8]">
+      <div className="desk-cardstock relative max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl p-5 sm:p-6 text-[#2C241D] castle:text-[#F0E8D8] storybook:text-[#3D2E25]">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#DFD1B8] pb-3.5 castle:border-[#53446D]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#DFD1B8] pb-3.5 castle:border-[#53446D] storybook:border-[#D7C8B4]">
           <div>
             <div className="flex items-center gap-2">
-              <BookOpen className="h-4.5 w-4.5 text-[#9A3412] castle:text-[#E6C687]" aria-hidden="true" />
+              <BookOpen className="h-4.5 w-4.5 text-[#9A3412] castle:text-[#E6C687] storybook:text-[#4E6B58]" aria-hidden="true" />
               <h2
                 id="data-sources-modal-title"
-                className="font-serif text-lg font-bold text-[#332419] castle:text-[#F5EAD5]"
+                className="font-serif text-lg font-bold text-[#332419] castle:text-[#F5EAD5] storybook:text-[#3D2E25]"
               >
                 關於島嶼氣息・資料來源與科學公式手札
               </h2>
             </div>
-            <p className="mt-1 text-sm leading-relaxed text-[#6D5C4B] castle:text-[#C4B8D4]">
+            <p className="mt-1 text-sm leading-relaxed text-[#6D5C4B] castle:text-[#C4B8D4] storybook:text-[#635044]">
               公開專案授權、官方開放資料與健康風險換算公式。
             </p>
           </div>
@@ -93,7 +93,7 @@ export default function DataSourcesModal({ open, onClose }: DataSourcesModalProp
             type="button"
             onClick={onClose}
             aria-label="關閉資料來源與公式手札"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#CBBBA0] bg-[#FFFBF2] text-[#332419] hover:bg-[#EFE5D3] transition-colors castle:border-[#6A5842] castle:bg-[#221A34] castle:text-[#F0E8D8] castle:hover:bg-[#312649]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#CBBBA0] bg-[#FFFBF2] text-[#332419] hover:bg-[#EFE5D3] transition-colors castle:border-[#6A5842] castle:bg-[#221A34] castle:text-[#F0E8D8] castle:hover:bg-[#312649] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#E7F0EA]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -117,7 +117,7 @@ export default function DataSourcesModal({ open, onClose }: DataSourcesModalProp
                   島嶼氣息（Chronicle-TW）
                 </div>
                 <div className="mt-0.5 text-[0.8125rem] text-[#EBD9B7]">
-                  臺灣空品立體紙雕視覺化・暖光紙雕 ⇄ 惡靈風雙世界觀
+                  臺灣空品立體紙雕視覺化・立體紙雕・惡靈古堡・童話繪本三世界觀
                 </div>
               </div>
             </div>
@@ -283,15 +283,15 @@ export default function DataSourcesModal({ open, onClose }: DataSourcesModalProp
         </div>
 
         {/* Footer Close */}
-        <div className="mt-5 flex items-center justify-between border-t border-[#DFD1B8] pt-3.5 castle:border-[#53446D]">
-          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BDB2CD]">
-            <Info className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878]" aria-hidden="true" />
+        <div className="mt-5 flex items-center justify-between border-t border-[#DFD1B8] pt-3.5 castle:border-[#53446D] storybook:border-[#D7C8B4]">
+          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BDB2CD] storybook:text-[#635044]">
+            <Info className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878] storybook:text-[#4E6B58]" aria-hidden="true" />
             按 ESC 或點擊背景皆可關閉視窗
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-[#352418] px-4 py-2 text-sm font-semibold text-[#FCEAC6] hover:bg-[#493424] transition-colors castle:border castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4B346E]"
+            className="rounded-lg bg-[#352418] px-4 py-2 text-sm font-semibold text-[#FCEAC6] hover:bg-[#493424] transition-colors castle:border castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4B346E] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3D5746]"
           >
             我瞭解了
           </button>

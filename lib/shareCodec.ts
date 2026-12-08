@@ -19,7 +19,23 @@ import type {
   TermPerspective,
   TermsSubView,
   ViewMode,
+  WorldThemeId,
 } from './types';
+
+type ShareThemeCode = 'p' | 'c' | 's';
+
+const THEME_TO_SHARE_CODE: Record<WorldThemeId, ShareThemeCode> = {
+  papercraft: 'p',
+  castlevania: 'c',
+  storybook: 's',
+};
+
+function decodeShareThemeCode(raw: unknown): WorldThemeId | null {
+  if (raw === 'p' || raw === 'papercraft') return 'papercraft';
+  if (raw === 'c' || raw === 'castlevania' || raw === 'ghost') return 'castlevania';
+  if (raw === 's' || raw === 'storybook' || raw === 'fairytale') return 'storybook';
+  return null;
+}
 
 /** 純前端 Hash 分享參數前綴（不進伺服器、不干擾 SEO Canonical） */
 export const SHARE_HASH_PREFIX = '#v=';
@@ -165,11 +181,13 @@ interface AirCompactPayload {
   z?: CitizenMetricMode;
   /** home: activity (jogging | ventilation | sensitive | laundry) */
   x?: ActivityKey;
+  /** worldTheme compact code: p (papercraft) | c (castlevania) | s (storybook)；papercraft 預設省略 */
+  w?: ShareThemeCode;
 }
 
 /**
  * 將《島嶼氣息》比對狀態編碼為極短 URL-safe Base64 字串。
- * 嚴格排除個人視覺偏好（theme、palette、圖層、RPG 副標）。
+ * 支援三種世界觀精簡代號（w: p / c / s），並嚴格排除 palette、字級與圖層開關。
  */
 export function encodeAirShareState(state: AppUrlState): string {
   const tab: MainTab =
@@ -229,6 +247,9 @@ export function encodeAirShareState(state: AppUrlState): string {
   }
   if (state.county && state.county.trim().length > 0 && state.county.trim().length <= 16) {
     payload.c = normalizeCountyName(state.county);
+  }
+  if (state.theme && state.theme !== 'papercraft' && state.theme in THEME_TO_SHARE_CODE) {
+    payload.w = THEME_TO_SHARE_CODE[state.theme];
   }
 
   return encodeUtf8ToBase64Url(JSON.stringify(payload));
@@ -327,9 +348,11 @@ export function decodeAirShareToken(
       ? (raw.x as ActivityKey)
       : defaults.activity;
 
+  const decodedTheme = decodeShareThemeCode(raw.w);
+
   return {
-    // 嚴格保持呼叫端預設個人偏好，絕不接受分享碼覆寫 theme / palette
-    theme: defaults.theme,
+    // 支援新版 #v= 之 w 精簡主題碼（p / c / s），舊版未含 w 或非法輸入則安全退回呼叫端預設偏好；嚴格不覆寫 palette
+    theme: decodedTheme ?? defaults.theme,
     palette: defaults.palette,
     tab: rawTab,
     mode,
@@ -359,10 +382,12 @@ interface PowerCompactPayload {
   a?: number;
   /** transition: yearB (2014..2026) */
   b?: number;
+  /** worldTheme compact code: p | c | s */
+  w?: ShareThemeCode;
 }
 
 /**
- * 將《島嶼電流》比對狀態編碼為極短 URL-safe Base64 字串（嚴格排除 theme / palette）。
+ * 將《島嶼電流》比對狀態編碼為極短 URL-safe Base64 字串（支援 w 主題精簡代號，嚴格排除字級與其他偏好）。
  */
 export function encodePowerShareState(state: PowerShareState): string {
   const tab: PowerSubTab = VALID_POWER_TABS.has(state.tab) ? state.tab : 'live';
@@ -383,6 +408,9 @@ export function encodePowerShareState(state: PowerShareState): string {
     if (Number.isInteger(state.yearB) && state.yearB >= 2014 && state.yearB <= 2026) {
       payload.b = state.yearB;
     }
+  }
+  if (state.theme && state.theme !== 'papercraft' && state.theme in THEME_TO_SHARE_CODE) {
+    payload.w = THEME_TO_SHARE_CODE[state.theme];
   }
 
   return encodeUtf8ToBase64Url(JSON.stringify(payload));
@@ -438,12 +466,15 @@ export function decodePowerShareToken(
       ? normalizeCountyName(raw.c)
       : (defaults.county ?? null);
 
+  const decodedTheme = decodeShareThemeCode(raw.w);
+
   return {
     tab,
     hour,
     yearA,
     yearB,
     county,
+    ...(decodedTheme ? { theme: decodedTheme } : {}),
     hasHourParam,
   };
 }

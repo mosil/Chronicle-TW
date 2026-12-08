@@ -76,6 +76,33 @@ export const PAPERCRAFT_SCORE_SCALE: [string, string, string, string, string, st
   '#8E5A82',
 ];
 
+/**
+ * 童話繪本（內部識別碼 storybook）2D 礦物水粉 6 級空品色階：
+ * 0: 晨露嫩芽綠 #84B38E
+ * 1: 蜂蜜奶油黃 #E8C973
+ * 2: 暖杏蜜橘   #E5965C
+ * 3: 珊瑚朱紅   #DF6D56
+ * 4: 薰衣草紫粉 #9A6B8F
+ * 5: 桑椹可可褐 #76484B
+ */
+export const STORYBOOK_GOUACHE_SCALE: [string, string, string, string, string, string] = [
+  '#84B38E',
+  '#E8C973',
+  '#E5965C',
+  '#DF6D56',
+  '#9A6B8F',
+  '#76484B',
+];
+
+export const STORYBOOK_SCORE_SCALE: [string, string, string, string, string, string] = [
+  '#6D9B79', // 90-100 森林嫩葉綠
+  '#84B38E', // 70-89  晨露鼠尾草
+  '#E8C973', // 60-69  蜂蜜奶油黃
+  '#E5965C', // 45-59  暖杏蜜橘
+  '#DF6D56', // 30-44  珊瑚朱紅
+  '#9A6B8F', // 0-29   薰衣草紫粉
+];
+
 export const OFFICIAL_AQI_SCALE: [string, string, string, string, string, string] = [
   '#00E800',
   '#FFFF00',
@@ -89,7 +116,7 @@ export const WORLD_THEMES: Record<WorldThemeId, WorldThemeSpec> = {
   papercraft: {
     id: 'papercraft',
     label: '暖光紙雕',
-    shortLabel: '暖光紙雕',
+    shortLabel: '立體紙雕',
     tagline: '復古木桌立體書紙雕 × 暖光桌燈',
     surfaceClass: 'walnut-desk-surface',
     cardClass: 'desk-cardstock',
@@ -114,7 +141,7 @@ export const WORLD_THEMES: Record<WorldThemeId, WorldThemeSpec> = {
   castlevania: {
     id: 'castlevania',
     label: '惡靈風',
-    shortLabel: '惡靈風',
+    shortLabel: '惡靈古堡',
     tagline: '暗黑古堡古墓 × 惡靈風靈體異象',
     surfaceClass: 'castle-stone-surface',
     cardClass: 'desk-cardstock',
@@ -136,19 +163,57 @@ export const WORLD_THEMES: Record<WorldThemeId, WorldThemeSpec> = {
     },
     noDataFill: '#282138',
   },
+  storybook: {
+    id: 'storybook',
+    label: '童話繪本',
+    shortLabel: '童話繪本',
+    tagline: '2D 霧面水粉插畫 × 奶油白描邊與繪本小精靈',
+    surfaceClass: 'storybook-meadow-surface',
+    cardClass: 'desk-cardstock',
+    mapSheetClass: 'desk-map-sheet',
+    paletteLabel: '礦物水粉柔和色',
+    layerLabels: {
+      mountains: '層疊山嵐丘陵',
+      wind: '柔霧暖風線',
+      powerPlants: '童話小屋工坊',
+      oceanDecor: '淡藍海波雲影',
+      spirits: '繪本小精靈',
+    },
+    artisticScale: STORYBOOK_GOUACHE_SCALE,
+    citizenScoreScale: STORYBOOK_SCORE_SCALE,
+    trafficLightFills: {
+      green: '#84B38E',
+      yellow: '#E8C973',
+      red: '#E06B53',
+    },
+    noDataFill: '#E9E4D8',
+  },
 };
 
 export const WORLD_THEME_LIST: WorldThemeSpec[] = [
   WORLD_THEMES.papercraft,
   WORLD_THEMES.castlevania,
+  WORLD_THEMES.storybook,
 ];
 
 /**
  * Strictly resolves incoming theme query/storage values with safe fallback to papercraft.
- * Accepts both legacy ?theme=castlevania and intuitive ?theme=ghost.
+ * Accepts papercraft, castlevania (and ghost alias), and storybook (and fairytale alias).
  */
 export function resolveWorldTheme(raw: string | null | undefined): WorldThemeId {
-  return raw === 'castlevania' || raw === 'ghost' ? 'castlevania' : 'papercraft';
+  if (raw === 'castlevania' || raw === 'ghost') return 'castlevania';
+  if (raw === 'storybook' || raw === 'fairytale') return 'storybook';
+  return 'papercraft';
+}
+
+export function isValidWorldThemeToken(raw: string | null | undefined): boolean {
+  return (
+    raw === 'papercraft' ||
+    raw === 'castlevania' ||
+    raw === 'ghost' ||
+    raw === 'storybook' ||
+    raw === 'fairytale'
+  );
 }
 
 /**
@@ -159,7 +224,7 @@ export function getThemePollutantFill(
   palette: PaletteMode,
   worldTheme: WorldThemeId = 'papercraft'
 ): string {
-  const spec = WORLD_THEMES[worldTheme];
+  const spec = WORLD_THEMES[worldTheme] ?? WORLD_THEMES.papercraft;
   if (levelIndex < 0) return spec.noDataFill;
   const clamped = Math.max(0, Math.min(5, levelIndex));
   if (palette === 'official') {
@@ -179,6 +244,15 @@ export const RPG_LEVEL_SUBTITLES: [string, string, string, string, string, strin
   '血月紅害',
   '死靈紫爆',
   '深淵黑瘴',
+];
+
+export const STORYBOOK_LEVEL_SUBTITLES: [string, string, string, string, string, string] = [
+  '晨露晴朗',
+  '微風散步',
+  '蜂蜜薄霧',
+  '紅燈提醒',
+  '濃霧警戒',
+  '深霧守護',
 ];
 
 export function getRpgLevelSubtitle(levelIndex: number): string {
@@ -203,6 +277,12 @@ export function getRpgAqhiSubtitle(aqhi: number): string {
   return '死靈紫爆';
 }
 
+export function getStorybookLevelSubtitle(levelIndex: number): string {
+  if (levelIndex < 0) return '雲霧未明';
+  const clamped = Math.max(0, Math.min(5, levelIndex));
+  return STORYBOOK_LEVEL_SUBTITLES[clamped];
+}
+
 export const CASTLEVANIA_TRAFFIC_BADGES = {
   green: {
     badgeBg: '#163329',
@@ -223,6 +303,77 @@ export const CASTLEVANIA_TRAFFIC_BADGES = {
     dot: '#B8293D',
   },
 } as const;
+
+export const STORYBOOK_TRAFFIC_BADGES = {
+  green: {
+    badgeBg: '#E7F1E9',
+    badgeText: '#2A4D38',
+    border: '#6F8E78',
+    dot: '#4E6B58',
+  },
+  yellow: {
+    badgeBg: '#FBF2DC',
+    badgeText: '#6B4812',
+    border: '#D9A648',
+    dot: '#D9962B',
+  },
+  red: {
+    badgeBg: '#FCE9E4',
+    badgeText: '#8C3020',
+    border: '#E06B53',
+    dot: '#E06B53',
+  },
+} as const;
+
+export type StorybookAirSpriteTier = 'good' | 'moderate' | 'sensitive' | 'unhealthy';
+
+/**
+ * 依據即時空品狀態對應童話繪本 4 種小精靈造型：
+ * - good（良好）：雲朵／蒲公英小精靈（嫩綠葉帽＋暖金微光點）
+ * - moderate（普通）：捧淡天藍小風車的散步小精靈（奶油米小披風）
+ * - sensitive（敏感提醒／橘警）：戴蜂蜜黃圍巾的薄霧小精靈＋柔霧小雲團
+ * - unhealthy（紅害／紫爆警戒）：舉珊瑚橘紅發光小提燈的蓬鬆濃霧小怪
+ */
+export function getStorybookAirSpriteTier(input: {
+  goodAirScore?: number | null;
+  aqhi?: number | null;
+  aqi?: number | null;
+  levelIndex?: number | null;
+}): StorybookAirSpriteTier {
+  const { goodAirScore, aqhi, aqi, levelIndex } = input;
+  if (
+    (levelIndex != null && levelIndex >= 3) ||
+    (aqi != null && aqi > 150) ||
+    (goodAirScore != null && goodAirScore < 45) ||
+    (aqhi != null && aqhi >= 7.5)
+  ) {
+    return 'unhealthy';
+  }
+  if (
+    (levelIndex != null && levelIndex === 2) ||
+    (aqi != null && aqi > 100) ||
+    (goodAirScore != null && goodAirScore < 60) ||
+    (aqhi != null && aqhi >= 6.0)
+  ) {
+    return 'sensitive';
+  }
+  if (
+    (levelIndex != null && levelIndex === 0) ||
+    (aqi != null && aqi <= 50) ||
+    (goodAirScore != null && goodAirScore >= 75) ||
+    (aqhi != null && aqhi <= 3.8)
+  ) {
+    return 'good';
+  }
+  return 'moderate';
+}
+
+export function getStorybookAirSpriteLabel(tier: StorybookAirSpriteTier): string {
+  if (tier === 'good') return '雲朵小精靈・空氣清新';
+  if (tier === 'moderate') return '風車小精靈・微風漫步';
+  if (tier === 'sensitive') return '薄霧小精靈・敏感留意';
+  return '提燈小霧怪・空污警戒';
+}
 
 export type SpiritKind = 'cute-ghost' | 'fierce-wraith';
 

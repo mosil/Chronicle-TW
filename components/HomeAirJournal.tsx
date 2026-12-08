@@ -19,6 +19,7 @@ import {
   Map as MapIcon,
   Microscope,
   Shirt,
+  Sparkles,
   Wind,
 } from 'lucide-react';
 import {
@@ -43,6 +44,7 @@ import {
   getRpgAqhiSubtitle,
   getRpgScoreSubtitle,
   getThemePollutantFill,
+  STORYBOOK_TRAFFIC_BADGES,
   WORLD_THEMES,
 } from '@/lib/themes';
 import type {
@@ -151,6 +153,7 @@ export default function HomeAirJournal({
   }, []);
 
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
   const activeCounty = normalizeCountyName(hoveredCounty ?? selectedCounty);
   const activeReading = snapshotA?.counties[activeCounty];
   const activeReadingB = snapshotB?.counties[activeCounty];
@@ -234,8 +237,8 @@ export default function HomeAirJournal({
                   data-testid={`citizen-mode-${opt.id}`}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                      : 'border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240]'
+                      ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                      : 'border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -248,7 +251,7 @@ export default function HomeAirJournal({
           {/* Right: Minimalist Single vs Curtain Comparison Switch */}
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
+              className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] storybook:border-[#C9B9A6] storybook:bg-[#EFE7D8]"
               role="group"
               aria-label="切換單一時段或拉簾對比"
             >
@@ -259,8 +262,8 @@ export default function HomeAirJournal({
                 data-testid="home-mode-single"
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                   !compareCurtain
-                    ? 'border-transparent bg-[#FFFBF2] text-[#332419] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                    : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                    ? 'border-transparent bg-[#FFFBF2] text-[#332419] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25]'
+                    : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
                 }`}
               >
                 <MapIcon className="h-4 w-4" aria-hidden="true" />
@@ -273,8 +276,8 @@ export default function HomeAirJournal({
                 data-testid="home-mode-curtain"
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                   compareCurtain
-                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                    : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                    : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
                 }`}
               >
                 <Columns2 className="h-4 w-4" aria-hidden="true" />
@@ -307,8 +310,8 @@ export default function HomeAirJournal({
                     data-testid={`activity-sub-${act.key}`}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-[#3B6253] text-[#FAF5E8] castle:border castle:border-[#5FD9A6]/70 castle:bg-[#193A31] castle:text-[#9AF0C9]'
-                        : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240]'
+                        ? 'bg-[#3B6253] text-[#FAF5E8] castle:border castle:border-[#5FD9A6]/70 castle:bg-[#193A31] castle:text-[#9AF0C9] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                        : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
                     }`}
                   >
                     <ActIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -343,9 +346,9 @@ export default function HomeAirJournal({
             <div className="flex flex-wrap items-center gap-1.5">
               {bookmarks.length > 0 ? (
                 <>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#E5D4BB] castle:text-[#D9CEE6]">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#E5D4BB] castle:text-[#D9CEE6] storybook:text-[#3D2E25]">
                     <Bookmark
-                      className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878]"
+                      className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878] storybook:text-[#C8533C]"
                       aria-hidden="true"
                     />
                     早晚變化書籤：
@@ -355,14 +358,14 @@ export default function HomeAirJournal({
                       key={bm.id}
                       type="button"
                       onClick={() => handleApplyHomeBookmark(bm)}
-                      className="rounded-lg border border-[#6E533D] bg-[#2D2017]/90 px-2.5 py-1 text-xs font-medium text-[#F5E6CC] hover:border-[#E6B85C] hover:text-white transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#181226]/90 castle:text-[#EAE0F2] castle:hover:border-[#D8B878]"
+                      className="rounded-lg border border-[#6E533D] bg-[#2D2017]/90 px-2.5 py-1 text-xs font-medium text-[#F5E6CC] hover:border-[#E6B85C] hover:text-white transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#181226]/90 castle:text-[#EAE0F2] castle:hover:border-[#D8B878] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/95 storybook:text-[#3D2E25] storybook:hover:border-[#4E6B58] storybook:hover:bg-[#FDF9F0] storybook:hover:text-[#3D2E25]"
                     >
                       {bm.title}
                     </button>
                   ))}
                 </>
               ) : (
-                <span className="text-sm font-medium text-[#E5D4BB] castle:text-[#D2C6E6]">
+                <span className="text-sm font-medium text-[#E5D4BB] castle:text-[#D2C6E6] storybook:text-[#3D2E25]">
                   點選縣市放大，再點測站或電廠看詳情
                 </span>
               )}
@@ -380,13 +383,19 @@ export default function HomeAirJournal({
                       ? (layers.spirits ?? true)
                         ? 'border-[#C9A66B]/80 bg-[#3A2857] text-[#F6E2B3]'
                         : 'border-[#5D4C7A] bg-[#140F20]/90 text-[#AFA2C4] hover:text-[#F0E8D8]'
-                      : (layers.spirits ?? true)
-                        ? 'border-[#D4A653] bg-[#3B2A1C] text-[#FBE7BC] shadow-[0_1px_4px_rgba(24,14,6,0.3)]'
-                        : 'border-[#5B4330] bg-[#251A13]/85 text-[#CBB89E] hover:text-[#FAF0DD]'
+                      : isStorybook
+                        ? (layers.spirits ?? true)
+                          ? 'border-[#4E6B58] bg-[#4E6B58] text-[#FDF9F0] shadow-xs'
+                          : 'border-[#C9B9A6] bg-[#FAF5EB]/95 text-[#635044] hover:text-[#3D2E25]'
+                        : (layers.spirits ?? true)
+                          ? 'border-[#D4A653] bg-[#3B2A1C] text-[#FBE7BC] shadow-[0_1px_4px_rgba(24,14,6,0.3)]'
+                          : 'border-[#5B4330] bg-[#251A13]/85 text-[#CBB89E] hover:text-[#FAF0DD]'
                   }`}
                 >
                   {isCastle ? (
                     <Ghost className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : isStorybook ? (
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   ) : (
                     <Bird className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   )}
@@ -465,9 +474,13 @@ export default function HomeAirJournal({
                 hintText={
                   isCastle
                     ? '點擊任一縣市或離島古墓石碑框，居中放大聚焦並檢視魔導手札'
-                    : '點擊任一縣市或離島立體郵票卡，居中放大聚焦並檢視生活手札'
+                    : isStorybook
+                      ? '點擊任一縣市或離島繪本郵票，居中放大聚焦並檢視童話手札'
+                      : '點擊任一縣市或離島立體郵票卡，居中放大聚焦並檢視生活手札'
                 }
-                mapAriaLabel={`臺灣今日空氣手札${isCastle ? '惡靈風魔導古卷' : '立體紙雕'}地圖 (${activeModeMeta.label})`}
+                mapAriaLabel={`臺灣今日空氣手札${
+                  isCastle ? '惡靈風魔導古卷' : isStorybook ? '童話繪本插畫' : '立體紙雕'
+                }地圖 (${activeModeMeta.label})`}
               />
             </div>
           ) : (
@@ -519,7 +532,9 @@ export default function HomeAirJournal({
                 hintText={
                   isCastle
                     ? '左右拖曳古銀權杖拉簾，點擊縣市可同步放大比較早晚變化'
-                    : '左右拖曳黃銅拉簾，點擊縣市可同步放大比較早晚變化'
+                    : isStorybook
+                      ? '左右拖曳暖木書籤拉簾，點擊縣市可同步放大比較早晚變化'
+                      : '左右拖曳黃銅拉簾，點擊縣市可同步放大比較早晚變化'
                 }
               />
             </div>
@@ -702,6 +717,27 @@ export default function HomeAirJournal({
                   <span className="text-[#C8BCD9]">空污嚴重</span>
                 </span>
               </div>
+            ) : isStorybook ? (
+              <div
+                data-testid="home-spirit-legend-strip"
+                className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#C9B9A6] bg-[#FAF5EB] px-3 py-1.5 text-[0.8125rem] text-[#3D2E25]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#6D9B79]" aria-hidden="true" />
+                  <strong className="font-medium text-[#2F523B]">雲朵小精靈</strong>
+                  <span className="text-[#635044]">空氣清新</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#E8C973]" aria-hidden="true" />
+                  <strong className="font-medium text-[#6B4812]">薄霧小精靈</strong>
+                  <span className="text-[#635044]">敏感留意</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-[#FDF9F0] bg-[#E06B53]" aria-hidden="true" />
+                  <strong className="font-medium text-[#8C3020]">提燈小霧怪</strong>
+                  <span className="text-[#635044]">空污警戒</span>
+                </span>
+              </div>
             ) : (
               <div
                 data-testid="home-spirit-legend-strip"
@@ -793,9 +829,13 @@ export default function HomeAirJournal({
                         color:
                           isCastle && healthA.score >= 60 && healthA.score < 70
                             ? '#1E1608'
-                            : !isCastle && healthA.score >= 60
-                              ? '#24301E'
-                              : '#FAF4E6',
+                            : isStorybook
+                              ? healthA.score >= 30
+                                ? '#2C2017'
+                                : '#FDF9F0'
+                              : !isCastle && healthA.score >= 60
+                                ? '#24301E'
+                                : '#FAF4E6',
                       }}
                     >
                       {healthA.scoreBand}
@@ -929,9 +969,22 @@ export default function HomeAirJournal({
                     const ActIcon = ACTIVITY_ICONS[meta.key];
                     const paperStyle = TRAFFIC_LIGHT_COLORS[advice.light];
                     const castleStyle = CASTLEVANIA_TRAFFIC_BADGES[advice.light];
-                    const badgeBg = isCastle ? castleStyle.badgeBg : paperStyle.badgeBg;
-                    const badgeText = isCastle ? castleStyle.badgeText : paperStyle.badgeText;
-                    const dotColor = isCastle ? castleStyle.dot : paperStyle.watercolor;
+                    const storybookStyle = STORYBOOK_TRAFFIC_BADGES[advice.light];
+                    const badgeBg = isCastle
+                      ? castleStyle.badgeBg
+                      : isStorybook
+                        ? storybookStyle.badgeBg
+                        : paperStyle.badgeBg;
+                    const badgeText = isCastle
+                      ? castleStyle.badgeText
+                      : isStorybook
+                        ? storybookStyle.badgeText
+                        : paperStyle.badgeText;
+                    const dotColor = isCastle
+                      ? castleStyle.dot
+                      : isStorybook
+                        ? storybookStyle.dot
+                        : paperStyle.watercolor;
                     const selectedOnMap = citizenMode === 'activity' && activityKey === meta.key;
 
                     return (
@@ -945,8 +998,8 @@ export default function HomeAirJournal({
                         }}
                         className={`rounded-xl border p-3.5 text-left transition-colors ${
                           selectedOnMap
-                            ? 'border-[#3B6253] bg-[#F2F7F3] castle:border-[#5FD9A6]/80 castle:bg-[#19332C]'
-                            : 'border-[#DFD1B8] bg-[#FFFBF2] hover:border-[#B68438] hover:bg-[#FAF2E2] castle:border-[#4A3C63] castle:bg-[#191426] castle:hover:border-[#C9A66B] castle:hover:bg-[#231B36]'
+                            ? 'border-[#3B6253] bg-[#F2F7F3] castle:border-[#5FD9A6]/80 castle:bg-[#19332C] storybook:border-[#4E6B58] storybook:bg-[#EDF4EF]'
+                            : 'border-[#DFD1B8] bg-[#FFFBF2] hover:border-[#B68438] hover:bg-[#FAF2E2] castle:border-[#4A3C63] castle:bg-[#191426] castle:hover:border-[#C9A66B] castle:hover:bg-[#231B36] storybook:border-[#D6C8B6] storybook:bg-[#FDF9F0] storybook:hover:border-[#6F8E78] storybook:hover:bg-[#F5EFE3]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -1000,10 +1053,10 @@ export default function HomeAirJournal({
                   type="button"
                   onClick={() => onInspectExpert(activeCounty)}
                   data-testid="jump-to-expert-detective-btn"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#352418] px-4 py-2 text-sm font-semibold text-[#FCEAC6] shadow-xs hover:bg-[#4B3423] transition-colors whitespace-nowrap castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#49326B]"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#352418] px-4 py-2 text-sm font-semibold text-[#FCEAC6] shadow-xs hover:bg-[#4B3423] transition-colors whitespace-nowrap castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#49326B] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430]"
                 >
                   <Microscope
-                    className="h-4 w-4 text-[#F6C869] castle:text-[#F2D591]"
+                    className="h-4 w-4 text-[#F6C869] castle:text-[#F2D591] storybook:text-[#FBF0D9]"
                     aria-hidden="true"
                   />
                   <span>查看詳細參數與成因</span>

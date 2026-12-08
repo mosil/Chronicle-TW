@@ -109,6 +109,7 @@ export default function AdvocacyChroniclePanel({
   onSelectCounty,
 }: AdvocacyChroniclePanelProps) {
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
 
   // Strictly default OFF per neutrality spec (user must manually enable party bands)
   const [showPartyBands, setShowPartyBands] = useState<boolean>(false);
@@ -350,18 +351,22 @@ export default function AdvocacyChroniclePanel({
     return list;
   }, [partySegments]);
 
-  const countyLineColor = isCastle ? '#F0B65B' : '#9A3412';
-  const countyAreaColor = isCastle ? 'rgba(240, 182, 91, 0.12)' : 'rgba(154, 52, 18, 0.11)';
-  const nationalLineColor = isCastle ? '#8F82AC' : '#6F6355';
+  const countyLineColor = isCastle ? '#F0B65B' : isStorybook ? '#C8533C' : '#9A3412';
+  const countyAreaColor = isCastle
+    ? 'rgba(240, 182, 91, 0.12)'
+    : isStorybook
+      ? 'rgba(224, 107, 83, 0.12)'
+      : 'rgba(154, 52, 18, 0.11)';
+  const nationalLineColor = isCastle ? '#8F82AC' : isStorybook ? '#5A869E' : '#6F6355';
 
   return (
     <div className="min-w-0 max-w-full space-y-4" data-testid="advocacy-chronicle-panel">
       {/* =====================================================================
-          TRANSPARENT DATABASE COVERAGE BAR (Dual Theme: Papercraft / Castlevania)
+          TRANSPARENT DATABASE COVERAGE BAR (3-Theme: Papercraft / Castlevania / Storybook)
       ===================================================================== */}
       <div
         data-testid="advocacy-coverage-bar"
-        className="flex flex-col gap-2.5 rounded-xl border border-[#D4C3A3] bg-gradient-to-r from-[#F9F2E3] via-[#FDF8EC] to-[#F6ECDA] px-4 py-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between castle:border-[#4D3D6A] castle:from-[#1B142C] castle:via-[#221936] castle:to-[#1A1329]"
+        className="flex flex-col gap-2.5 rounded-xl border border-[#D4C3A3] bg-gradient-to-r from-[#F9F2E3] via-[#FDF8EC] to-[#F6ECDA] px-4 py-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between castle:border-[#4D3D6A] castle:from-[#1B142C] castle:via-[#221936] castle:to-[#1A1329] storybook:border-[#C9B9A6] storybook:from-[#FAF5EB] storybook:via-[#FDF9F0] storybook:to-[#F2E9D8]"
       >
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[#4A3B2D] castle:text-[#DCD1EA]">
           <span className="inline-flex items-center gap-1.5 font-serif font-bold text-[#332419] castle:text-[#F2D591]">
@@ -492,8 +497,8 @@ export default function AdvocacyChroniclePanel({
                 data-testid="toggle-party-bands-btn"
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   showPartyBands
-                    ? 'border-[#352418] bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B] castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                    : 'border-[#CFC0A5] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4E4068] castle:bg-[#1A1428] castle:text-[#CFC3DF] castle:hover:bg-[#271F3B]'
+                    ? 'border-[#352418] bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B] castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                    : 'border-[#CFC0A5] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4E4068] castle:bg-[#1A1428] castle:text-[#CFC3DF] castle:hover:bg-[#271F3B] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
                 }`}
               >
                 <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -501,8 +506,8 @@ export default function AdvocacyChroniclePanel({
                 <span
                   className={`rounded px-1 py-0.5 font-mono text-[0.8125rem] leading-none ${
                     showPartyBands
-                      ? 'bg-[#FCEAC6]/20 text-[#FCEAC6] castle:bg-[#F6E2B3]/20 castle:text-[#F6E2B3]'
-                      : 'bg-[#E5D9C3] text-[#6D5C4B] castle:bg-[#2B2240] castle:text-[#A89BB8]'
+                      ? 'bg-[#FCEAC6]/20 text-[#FCEAC6] castle:bg-[#F6E2B3]/20 castle:text-[#F6E2B3] storybook:bg-[#FDF9F0]/20 storybook:text-[#FDF9F0]'
+                      : 'bg-[#E5D9C3] text-[#6D5C4B] castle:bg-[#2B2240] castle:text-[#A89BB8] storybook:bg-[#EFE7D8] storybook:text-[#635044]'
                   }`}
                 >
                   {showPartyBands ? '已開啟' : '預設關'}
@@ -511,7 +516,7 @@ export default function AdvocacyChroniclePanel({
             </div>
 
             <div
-              className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
+              className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] storybook:border-[#C9B9A6] storybook:bg-[#EFE7D8]"
               role="group"
               aria-label="切換編年史曲線指標"
               data-testid="chronicle-metric-switch"
@@ -523,8 +528,8 @@ export default function AdvocacyChroniclePanel({
                 data-testid="chronicle-metric-pm25"
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   metricMode === 'pm25'
-                    ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                    : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                    ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                    : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
                 }`}
               >
                 逐月 PM2.5 (µg/m³)
@@ -536,8 +541,8 @@ export default function AdvocacyChroniclePanel({
                 data-testid="chronicle-metric-over100"
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   metricMode === 'over100'
-                    ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                    : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8]'
+                    ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                    : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
                 }`}
               >
                 AQI &gt; 100 不良天數
@@ -547,8 +552,8 @@ export default function AdvocacyChroniclePanel({
         </div>
 
         {/* Representative County Quick Chips */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-b border-[#E6DAC4] pb-3 castle:border-[#3D3155]">
-          <span className="text-[11px] font-medium text-[#6D5C4B] whitespace-nowrap castle:text-[#B5A8C7]">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-b border-[#E6DAC4] pb-3 castle:border-[#3D3155] storybook:border-[#D6C8B6]">
+          <span className="text-[11px] font-medium text-[#6D5C4B] whitespace-nowrap castle:text-[#B5A8C7] storybook:text-[#635044]">
             代表縣市快選：
           </span>
           {REPRESENTATIVE_COUNTIES.map((county) => {
@@ -567,8 +572,8 @@ export default function AdvocacyChroniclePanel({
                 data-testid={`chronicle-quick-county-${county}`}
                 className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-[#352418] text-[#FCEAC6] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                    : 'border border-[#D6C7AD] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#CFC3DF] castle:hover:bg-[#261E3A]'
+                    ? 'bg-[#352418] text-[#FCEAC6] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                    : 'border border-[#D6C7AD] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#CFC3DF] castle:hover:bg-[#261E3A] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
                 }`}
               >
                 <span>{county}</span>
@@ -765,8 +770,8 @@ export default function AdvocacyChroniclePanel({
               width={plotW}
               height={plotH}
               rx="6"
-              fill={isCastle ? '#120E1D' : '#FCF8F0'}
-              stroke={isCastle ? '#4E4068' : '#DACBB2'}
+              fill={isCastle ? '#120E1D' : isStorybook ? '#FAF5EB' : '#FCF8F0'}
+              stroke={isCastle ? '#4E4068' : isStorybook ? '#C9B9A6' : '#DACBB2'}
               strokeWidth="1"
             />
 
@@ -1110,8 +1115,8 @@ export default function AdvocacyChroniclePanel({
                   data-testid={`chronicle-event-chip-${ev.id}`}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors ${
                     selected
-                      ? 'border-[#352418] bg-[#352418] font-semibold text-[#FCEAC6] shadow-xs castle:border-[#C9A66B] castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                      : 'border-[#D8C8AE] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#F3E9D6] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#CFC3DF] castle:hover:bg-[#251D38]'
+                      ? 'border-[#352418] bg-[#352418] font-semibold text-[#FCEAC6] shadow-xs castle:border-[#C9A66B] castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                      : 'border-[#D8C8AE] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#F3E9D6] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#CFC3DF] castle:hover:bg-[#251D38] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
                   }`}
                 >
                   <span

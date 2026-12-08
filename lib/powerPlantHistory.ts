@@ -12,6 +12,7 @@ export interface MilestoneCategoryMeta {
   shortLabel: string;
   papercraftColor: string;
   castleColor: string;
+  storybookColor: string;
 }
 
 export const MILESTONE_CATEGORY_META: Record<
@@ -24,6 +25,7 @@ export const MILESTONE_CATEGORY_META: Record<
     shortLabel: '減煤',
     papercraftColor: '#B45309',
     castleColor: '#F59E0B',
+    storybookColor: '#D47B47',
   },
   coal_quality: {
     category: 'coal_quality',
@@ -31,6 +33,7 @@ export const MILESTONE_CATEGORY_META: Record<
     shortLabel: '換煤',
     papercraftColor: '#2E6B52',
     castleColor: '#34D399',
+    storybookColor: '#4E6B58',
   },
   equipment: {
     category: 'equipment',
@@ -38,6 +41,7 @@ export const MILESTONE_CATEGORY_META: Record<
     shortLabel: '防制',
     papercraftColor: '#3C6E91',
     castleColor: '#60A5FA',
+    storybookColor: '#5B8EA8',
   },
   gas_shift: {
     category: 'gas_shift',
@@ -45,6 +49,7 @@ export const MILESTONE_CATEGORY_META: Record<
     shortLabel: '改燃氣',
     papercraftColor: '#7A4972',
     castleColor: '#C084FC',
+    storybookColor: '#9A6B8F',
   },
 };
 

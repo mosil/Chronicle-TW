@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "1.0",
+  "dataMode": "seed",
+  "fetchedAt": "2026-12-01T05:00:00.000Z",
+  "sourceUpdatedAt": "2026-12-01T02:30:00.000Z",
+  "content": "今日環境風場為東北風至偏東風，北部及東半部迎風面擴散條件良好；中南部及雲嘉南位於背風側，風速較弱且污染物易累積，午後受光化作用影響臭氧濃度易上升。宜蘭、花東空品區為「良好」等級；北部、竹苗、澎湖為「普通」等級；中部、雲嘉南及高屏空品區為「橘色提醒」等級。",
+  "driverTags": [
+    {
+      "id": "leeward_stagnation",
+      "label": "偏東風背風側擴散差",
+      "shortLabel": "背風擴散差",
+      "severity": "warn",
+      "matchedKeywords": ["背風側", "污染物易累積", "偏東風／高壓迴流"]
+    },
+    {
+      "id": "photochemical_ozone",
+      "label": "午後光化臭氧",
+      "shortLabel": "午後臭氧",
+      "severity": "warn",
+      "matchedKeywords": ["光化作用", "臭氧易上升"]
+    },
+    {
+      "id": "northeast_monsoon",
+      "label": "東北季風影響",
+      "shortLabel": "東北季風",
+      "severity": "info",
+      "matchedKeywords": ["東北季風"]
+    }
+  ],
+  "areas": {
+    "北部": [
+      { "area": "北部", "forecastDate": "2026-12-01", "timePeriod": "全日", "aqi": 56, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "北部", "forecastDate": "2026-12-02", "timePeriod": "全日", "aqi": 48, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "北部", "forecastDate": "2026-12-03", "timePeriod": "全日", "aqi": 45, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "北部", "forecastDate": "2026-12-04", "timePeriod": "全日", "aqi": 52, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null }
+    ],
+    "竹苗": [
+      { "area": "竹苗", "forecastDate": "2026-12-01", "timePeriod": "全日", "aqi": 64, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "竹苗", "forecastDate": "2026-12-02", "timePeriod": "全日", "aqi": 58, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "竹苗", "forecastDate": "2026-12-03", "timePeriod": "全日", "aqi": 50, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "竹苗", "forecastDate": "2026-12-04", "timePeriod": "全日", "aqi": 55, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null }
+    ],
+    "中部": [
+      { "area": "中部", "forecastDate": "2026-12-01", "timePeriod": "上午", "aqi": 92, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "中部", "forecastDate": "2026-12-01", "timePeriod": "下午", "aqi": 108, "majorPollutant": "臭氧八小時", "minorPollutant": "細懸浮微粒", "minorPollutantAqi": 96 },
+      { "area": "中部", "forecastDate": "2026-12-02", "timePeriod": "全日", "aqi": 84, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "中部", "forecastDate": "2026-12-03", "timePeriod": "全日", "aqi": 72, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "中部", "forecastDate": "2026-12-04", "timePeriod": "全日", "aqi": 78, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null }
+    ],
+    "雲嘉南": [
+      { "area": "雲嘉南", "forecastDate": "2026-12-01", "timePeriod": "上午", "aqi": 102, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "雲嘉南", "forecastDate": "2026-12-01", "timePeriod": "下午", "aqi": 114, "majorPollutant": "細懸浮微粒", "minorPollutant": "臭氧八小時", "minorPollutantAqi": 101 },
+      { "area": "雲嘉南", "forecastDate": "2026-12-02", "timePeriod": "全日", "aqi": 96, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "雲嘉南", "forecastDate": "2026-12-03", "timePeriod": "全日", "aqi": 82, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "雲嘉南", "forecastDate": "2026-12-04", "timePeriod": "全日", "aqi": 88, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null }
+    ],
+    "高屏": [
+      { "area": "高屏", "forecastDate": "2026-12-01", "timePeriod": "上午", "aqi": 106, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "高屏", "forecastDate": "2026-12-01", "timePeriod": "下午", "aqi": 122, "majorPollutant": "臭氧八小時", "minorPollutant": "細懸浮微粒", "minorPollutantAqi": 109 },
+      { "area": "高屏", "forecastDate": "2026-12-02", "timePeriod": "全日", "aqi": 104, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "高屏", "forecastDate": "2026-12-03", "timePeriod": "全日", "aqi": 90, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "高屏", "forecastDate": "2026-12-04", "timePeriod": "全日", "aqi": 95, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null }
+    ],
+    "宜蘭": [
+      { "area": "宜蘭", "forecastDate": "2026-12-01", "timePeriod": "全日", "aqi": 36, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "宜蘭", "forecastDate": "2026-12-02", "timePeriod": "全日", "aqi": 34, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "宜蘭", "forecastDate": "2026-12-03", "timePeriod": "全日", "aqi": 32, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "宜蘭", "forecastDate": "2026-12-04", "timePeriod": "全日", "aqi": 38, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null }
+    ],
+    "花東": [
+      { "area": "花東", "forecastDate": "2026-12-01", "timePeriod": "全日", "aqi": 32, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "花東", "forecastDate": "2026-12-02", "timePeriod": "全日", "aqi": 30, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "花東", "forecastDate": "2026-12-03", "timePeriod": "全日", "aqi": 28, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "花東", "forecastDate": "2026-12-04", "timePeriod": "全日", "aqi": 34, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null }
+    ],
+    "馬祖": [
+      { "area": "馬祖", "forecastDate": "2026-12-01", "timePeriod": "全日", "aqi": 68, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "馬祖", "forecastDate": "2026-12-02", "timePeriod": "全日", "aqi": 60, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "馬祖", "forecastDate": "2026-12-03", "timePeriod": "全日", "aqi": 54, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "馬祖", "forecastDate": "2026-12-04", "timePeriod": "全日", "aqi": 58, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null }
+    ],
+    "金門": [
+      { "area": "金門", "forecastDate": "2026-12-01", "timePeriod": "全日", "aqi": 74, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "金門", "forecastDate": "2026-12-02", "timePeriod": "全日", "aqi": 66, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "金門", "forecastDate": "2026-12-03", "timePeriod": "全日", "aqi": 58, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "金門", "forecastDate": "2026-12-04", "timePeriod": "全日", "aqi": 62, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null }
+    ],
+    "澎湖": [
+      { "area": "澎湖", "forecastDate": "2026-12-01", "timePeriod": "全日", "aqi": 54, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "澎湖", "forecastDate": "2026-12-02", "timePeriod": "全日", "aqi": 48, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "澎湖", "forecastDate": "2026-12-03", "timePeriod": "全日", "aqi": 44, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null },
+      { "area": "澎湖", "forecastDate": "2026-12-04", "timePeriod": "全日", "aqi": 46, "majorPollutant": "", "minorPollutant": "", "minorPollutantAqi": null }
+    ]
+  },
+  "sandstorm": {
+    "active": false,
+    "publishTime": null,
+    "title": "",
+    "content": "",
+    "areas": []
+  },
+  "sourceAttribution": "環境部大氣環境司「空氣品質預報（AQF_P_01）」與「沙塵預報（SANDST_P_01）」（離線示範基準，依政府資料開放授權條款 OGDL 1.0）"
+}

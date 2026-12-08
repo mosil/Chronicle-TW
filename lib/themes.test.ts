@@ -9,9 +9,13 @@ import {
   getRpgAqhiSubtitle,
   getRpgLevelSubtitle,
   getRpgScoreSubtitle,
+  getStorybookAirSpriteLabel,
+  getStorybookAirSpriteTier,
   getThemePollutantFill,
   resolveWorldTheme,
   selectRepresentativeSpirits,
+  STORYBOOK_GOUACHE_SCALE,
+  WORLD_THEME_LIST,
   WORLD_THEMES,
   type SpiritCandidate,
 } from './themes';
@@ -23,7 +27,7 @@ import {
 } from './air-quality';
 import { getCitizenMapVisual, getGoodAirScoreColor } from './healthMetrics';
 
-test('resolveWorldTheme defaults safely to papercraft and accepts castlevania & ghost alias', () => {
+test('resolveWorldTheme defaults safely to papercraft and accepts castlevania, ghost, and storybook', () => {
   assert.equal(resolveWorldTheme(undefined), 'papercraft');
   assert.equal(resolveWorldTheme(null), 'papercraft');
   assert.equal(resolveWorldTheme(''), 'papercraft');
@@ -31,10 +35,35 @@ test('resolveWorldTheme defaults safely to papercraft and accepts castlevania & 
   assert.equal(resolveWorldTheme('papercraft'), 'papercraft');
   assert.equal(resolveWorldTheme('castlevania'), 'castlevania');
   assert.equal(resolveWorldTheme('ghost'), 'castlevania');
+  assert.equal(resolveWorldTheme('storybook'), 'storybook');
+  assert.equal(resolveWorldTheme('fairytale'), 'storybook');
+  assert.equal(WORLD_THEME_LIST.length, 3);
   assert.equal(WORLD_THEMES.castlevania.label, '惡靈風');
-  assert.equal(WORLD_THEMES.castlevania.shortLabel, '惡靈風');
+  assert.equal(WORLD_THEMES.castlevania.shortLabel, '惡靈古堡');
+  assert.equal(WORLD_THEMES.storybook.label, '童話繪本');
+  assert.equal(WORLD_THEMES.storybook.shortLabel, '童話繪本');
   assert.equal(WORLD_THEMES.castlevania.layerLabels.spirits, '靈體特效');
   assert.equal(WORLD_THEMES.papercraft.layerLabels.spirits, '紙雕生態特效');
+  assert.equal(WORLD_THEMES.storybook.layerLabels.spirits, '繪本小精靈');
+});
+
+test('Storybook mineral gouache palette & 4-tier chibi sprite classification work accurately', () => {
+  assert.deepEqual(WORLD_THEMES.storybook.artisticScale, STORYBOOK_GOUACHE_SCALE);
+  assert.equal(getThemePollutantFill(0, 'watercolor', 'storybook'), '#84B38E');
+  assert.equal(getThemePollutantFill(3, 'watercolor', 'storybook'), '#DF6D56');
+  // Official MOENV palette must remain identical under storybook theme
+  assert.equal(getPollutantColor('aqi', 35, 'official', 'storybook'), '#00E800');
+  assert.equal(getPollutantColor('aqi', 165, 'official', 'storybook'), '#FF0000');
+
+  assert.equal(getStorybookAirSpriteTier({ aqi: 36, goodAirScore: 86, aqhi: 2.5, levelIndex: 0 }), 'good');
+  assert.equal(getStorybookAirSpriteTier({ aqi: 72, goodAirScore: 66, aqhi: 4.8, levelIndex: 1 }), 'moderate');
+  assert.equal(getStorybookAirSpriteTier({ aqi: 118, goodAirScore: 52, aqhi: 6.4, levelIndex: 2 }), 'sensitive');
+  assert.equal(getStorybookAirSpriteTier({ aqi: 168, goodAirScore: 36, aqhi: 8.6, levelIndex: 3 }), 'unhealthy');
+
+  assert.equal(getStorybookAirSpriteLabel('good'), '雲朵小精靈・空氣清新');
+  assert.equal(getStorybookAirSpriteLabel('moderate'), '風車小精靈・微風漫步');
+  assert.equal(getStorybookAirSpriteLabel('sensitive'), '薄霧小精靈・敏感留意');
+  assert.equal(getStorybookAirSpriteLabel('unhealthy'), '提燈小霧怪・空污警戒');
 });
 
 test('Castlevania miasma palette matches exact 6-tier dark-parchment hex codes and preserves official override', () => {

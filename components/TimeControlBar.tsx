@@ -105,8 +105,8 @@ export default function TimeControlBar({
                   data-testid={`time-year-btn-${yr}`}
                   className={`rounded-md border px-2 py-0.5 font-mono text-[0.8125rem] font-semibold tabular-nums transition-colors ${
                     active
-                      ? 'border-transparent bg-[#352418] text-[#FCEAC6] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                      : 'border-[#DCCCB1] bg-[#F7EFE0] text-[#5B4837] hover:bg-[#EBDFCA] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#CFC5DF] castle:hover:bg-[#2C2144]'
+                      ? 'border-transparent bg-[#352418] text-[#FCEAC6] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                      : 'border-[#DCCCB1] bg-[#F7EFE0] text-[#5B4837] hover:bg-[#EBDFCA] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#CFC5DF] castle:hover:bg-[#2C2144] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
                   }`}
                 >
                   {yr}年{isLoadingThis ? '…' : ''}
@@ -175,8 +175,8 @@ export default function TimeControlBar({
                 aria-pressed={active}
                 className={`rounded-md border px-2 py-1 font-mono text-[0.8125rem] tabular-nums transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] font-semibold shadow-2xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
-                    : 'border-[#DCCCB1] bg-[#EFE6D5] text-[#4F4032] hover:bg-[#E4D7BE] castle:border-[#4A3C63] castle:bg-[#221A34] castle:text-[#CFC5DF] castle:hover:bg-[#302447]'
+                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] font-semibold shadow-2xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                    : 'border-[#DCCCB1] bg-[#EFE6D5] text-[#4F4032] hover:bg-[#E4D7BE] castle:border-[#4A3C63] castle:bg-[#221A34] castle:text-[#CFC5DF] castle:hover:bg-[#302447] storybook:border-[#D4C5B2] storybook:bg-[#F5EFE3] storybook:text-[#3D2E25] storybook:hover:bg-[#EAE1D0]'
                 }`}
               >
                 {hh}
@@ -224,8 +224,8 @@ export default function TimeControlBar({
                   aria-pressed={active}
                   className={`rounded-lg px-2.5 py-1.5 text-[0.8125rem] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-[#2C2825] text-[#FAF6EE] castle:border castle:border-[#C9A66B]/80 castle:bg-[#372552] castle:text-[#F6E2B3]'
-                      : 'border border-[#D4CAB8] bg-[#FAF6EE] text-[#4E463E] hover:bg-[#EFE9DC] castle:border-[#55466E] castle:bg-[#1E172E] castle:text-[#D1C6DF] castle:hover:bg-[#2B2240]'
+                      ? 'bg-[#2C2825] text-[#FAF6EE] castle:border castle:border-[#C9A66B]/80 castle:bg-[#372552] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                      : 'border border-[#D4CAB8] bg-[#FAF6EE] text-[#4E463E] hover:bg-[#EFE9DC] castle:border-[#55466E] castle:bg-[#1E172E] castle:text-[#D1C6DF] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
                   }`}
                 >
                   <span className="font-mono tabular-nums">{d.label}</span>
@@ -243,7 +243,7 @@ export default function TimeControlBar({
               type="button"
               onClick={() => onStep(-1)}
               aria-label="上一個有效時段"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D4CAB8] bg-[#FAF6EE] text-[#2C2825] hover:bg-[#EFE9DC] transition-colors castle:border-[#5C4D75] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:hover:bg-[#2D2345]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D4CAB8] bg-[#FAF6EE] text-[#2C2825] hover:bg-[#EFE9DC] transition-colors castle:border-[#5C4D75] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:hover:bg-[#2D2345] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -256,8 +256,8 @@ export default function TimeControlBar({
               aria-label={isPlaying ? '暫停逐時播放' : '播放逐時變化'}
               className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 isPlaying
-                  ? 'bg-[#B4533C] text-[#FAF6EE] hover:bg-[#9C4430] castle:bg-[#B8293D] castle:hover:bg-[#9B2032]'
-                  : 'bg-[#3E6B5C] text-[#FAF6EE] hover:bg-[#32574A] castle:border castle:border-[#3C9D78] castle:bg-[#1B4A3A] castle:text-[#D5FAEB] castle:hover:bg-[#235D49]'
+                  ? 'bg-[#B4533C] text-[#FAF6EE] hover:bg-[#9C4430] castle:bg-[#B8293D] castle:hover:bg-[#9B2032] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430]'
+                  : 'bg-[#3E6B5C] text-[#FAF6EE] hover:bg-[#32574A] castle:border castle:border-[#3C9D78] castle:bg-[#1B4A3A] castle:text-[#D5FAEB] castle:hover:bg-[#235D49] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3D5746]'
               }`}
             >
               {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -319,10 +319,10 @@ export default function TimeControlBar({
               aria-pressed={active}
               className={`rounded-md py-1.5 font-mono text-[0.8125rem] tabular-nums transition-colors ${
                 active
-                  ? 'bg-[#2C2825] font-semibold text-[#FAF6EE] castle:border castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3]'
+                  ? 'bg-[#2C2825] font-semibold text-[#FAF6EE] castle:border castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
                   : available
-                    ? 'border border-[#D4CAB8] bg-[#FAF6EE] text-[#2C2825] hover:bg-[#EAE3D4] castle:border-[#4D3F66] castle:bg-[#1E172E] castle:text-[#E5DDF0] castle:hover:bg-[#2C2242]'
-                    : 'cursor-not-allowed border border-dashed border-[#DDD5C7] bg-[#F1ECE0]/50 text-[#B8AFA1] line-through castle:border-[#362C4A] castle:bg-[#130E1E]/60 castle:text-[#5B4F72]'
+                    ? 'border border-[#D4CAB8] bg-[#FAF6EE] text-[#2C2825] hover:bg-[#EAE3D4] castle:border-[#4D3F66] castle:bg-[#1E172E] castle:text-[#E5DDF0] castle:hover:bg-[#2C2242] storybook:border-[#D4C5B2] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
+                    : 'cursor-not-allowed border border-dashed border-[#DDD5C7] bg-[#F1ECE0]/50 text-[#B8AFA1] line-through castle:border-[#362C4A] castle:bg-[#130E1E]/60 castle:text-[#5B4F72] storybook:border-[#D8CCC0] storybook:bg-[#F2ECE0]/60 storybook:text-[#A39382]'
               }`}
             >
               {hh}

@@ -541,6 +541,7 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
   } = options;
 
   const isCastle = worldTheme === 'castlevania';
+  const isStorybook = worldTheme === 'storybook';
   const count = Math.max(1, series.points.length);
   const slotWidth = Math.max(66, Math.min(82, Math.floor(960 / count)));
   const marginLeft = 66;
@@ -554,26 +555,30 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
   const footerHeight = 72;
   const totalHeight = plotBottom + 56 + termBandExtra + footerHeight;
 
-  const bg = isCastle ? '#151020' : '#FAF3E4';
-  const cardBg = isCastle ? '#1D172B' : '#FFFBF2';
-  const borderColor = isCastle ? '#473860' : '#D9C8AB';
-  const inkPrimary = isCastle ? '#F5EFE2' : '#2E2016';
-  const inkSecondary = isCastle ? '#BEB2D1' : '#6D5C4B';
-  const gridColor = isCastle ? 'rgba(139, 114, 179, 0.24)' : 'rgba(138, 116, 92, 0.22)';
-  const barTopColor = isCastle ? '#8B5CF6' : '#C97B4B';
-  const barBottomColor = isCastle ? '#31214F' : '#F0D9B5';
-  const bestBarTop = isCastle ? '#34D399' : '#4E8D66';
-  const bestBarBottom = isCastle ? '#15443A' : '#CFE6D4';
-  const trendStroke = isCastle ? '#F2D591' : '#8A3B1E';
-  const dotFill = isCastle ? '#151020' : '#FFFBF2';
-  const natStroke = isCastle ? '#93C5FD' : '#3C6E91';
-  const miniBg = isCastle ? '#261D38' : '#FFFDF7';
-  const miniBorder = isCastle ? '#634E87' : '#CBB694';
-  const bestBadgeBg = isCastle ? '#123D31' : '#E3F2E7';
-  const bestBadgeBorder = isCastle ? '#34D399' : '#4E8D66';
-  const bestBadgeText = isCastle ? '#86EFAC' : '#1E5B3A';
-  const stdCurrColor = isCastle ? '#FB7185' : '#C23B2B';
-  const stdLegColor = isCastle ? '#F59E0B' : '#B4691E';
+  const bg = isCastle ? '#151020' : isStorybook ? '#EEF4F6' : '#FAF3E4';
+  const cardBg = isCastle ? '#1D172B' : isStorybook ? '#FAF5EB' : '#FFFBF2';
+  const borderColor = isCastle ? '#473860' : isStorybook ? '#C9B9A6' : '#D9C8AB';
+  const inkPrimary = isCastle ? '#F5EFE2' : isStorybook ? '#3D2E25' : '#2E2016';
+  const inkSecondary = isCastle ? '#BEB2D1' : isStorybook ? '#635044' : '#6D5C4B';
+  const gridColor = isCastle
+    ? 'rgba(139, 114, 179, 0.24)'
+    : isStorybook
+      ? 'rgba(122, 92, 72, 0.20)'
+      : 'rgba(138, 116, 92, 0.22)';
+  const barTopColor = isCastle ? '#8B5CF6' : isStorybook ? '#E06B53' : '#C97B4B';
+  const barBottomColor = isCastle ? '#31214F' : isStorybook ? '#F5D8C7' : '#F0D9B5';
+  const bestBarTop = isCastle ? '#34D399' : isStorybook ? '#6F8E78' : '#4E8D66';
+  const bestBarBottom = isCastle ? '#15443A' : isStorybook ? '#D8E7DC' : '#CFE6D4';
+  const trendStroke = isCastle ? '#F2D591' : isStorybook ? '#7A5C48' : '#8A3B1E';
+  const dotFill = isCastle ? '#151020' : isStorybook ? '#FDF9F0' : '#FFFBF2';
+  const natStroke = isCastle ? '#93C5FD' : isStorybook ? '#5B8EA8' : '#3C6E91';
+  const miniBg = isCastle ? '#261D38' : isStorybook ? '#FDF9F0' : '#FFFDF7';
+  const miniBorder = isCastle ? '#634E87' : isStorybook ? '#C9B9A6' : '#CBB694';
+  const bestBadgeBg = isCastle ? '#123D31' : isStorybook ? '#E7F1E9' : '#E3F2E7';
+  const bestBadgeBorder = isCastle ? '#34D399' : isStorybook ? '#6F8E78' : '#4E8D66';
+  const bestBadgeText = isCastle ? '#86EFAC' : isStorybook ? '#2A4D38' : '#1E5B3A';
+  const stdCurrColor = isCastle ? '#FB7185' : isStorybook ? '#D45742' : '#C23B2B';
+  const stdLegColor = isCastle ? '#F59E0B' : isStorybook ? '#C28229' : '#B4691E';
 
   const plotRight = chartWidth - marginRight;
   const innerPlotW = plotRight - marginLeft;
