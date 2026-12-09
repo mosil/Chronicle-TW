@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import ChronicleHeader from '@/components/ChronicleHeader';
 import { useBookFlip } from '@/components/BookFlipProvider';
+import ThemeCoverImage from '@/components/ThemeCoverImage';
 import { useWorldTheme } from '@/hooks/useWorldTheme';
 import {
   BOOK_CARD_CTA_LABEL,
@@ -29,8 +29,6 @@ export default function ChronicleHomeHub() {
   const router = useRouter();
   const { rootRef, worldTheme, handleChangeWorldTheme } = useWorldTheme();
   const { hiddenCardId, startBookFlip } = useBookFlip();
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [powerImgFailed, setPowerImgFailed] = useState(false);
   const airCardRef = useRef<HTMLElement | null>(null);
   const powerCardRef = useRef<HTMLElement | null>(null);
 
@@ -98,28 +96,26 @@ export default function ChronicleHomeHub() {
           className="desk-cardstock overflow-hidden rounded-2xl"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12">
-            {/* 左側：攤開的立體書臺灣大圖 */}
-            <div className="relative min-h-[260px] bg-[#1D140E] sm:min-h-[340px] lg:col-span-7 lg:min-h-[400px] castle:bg-[#0F0B18]">
-              <Image
-                src={heroImgFailed ? '/og-cover.jpg' : '/og-chronicle.png'}
-                alt="島嶼編年史 — 暖光木桌上攤開的臺灣立體書紙雕封面大圖"
-                fill
+            {/* 左側：攤開的立體書臺灣大圖（固定比例防版面跳動 CLS = 0） */}
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#1D140E] sm:aspect-[16/9] lg:col-span-7 lg:aspect-auto lg:min-h-[400px] castle:bg-[#0F0B18] storybook:bg-[#DCE8EE]">
+              <ThemeCoverImage
+                worldTheme={worldTheme}
+                slot="chronicleHero"
                 priority
-                referrerPolicy="no-referrer"
-                onError={() => setHeroImgFailed(true)}
-                className="object-cover"
-                data-testid="chronicle-hero-image"
+                sizes="(max-width: 1024px) 100vw, 60vw"
+                imageClassName="object-cover"
+                testId="chronicle-hero-image"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B120C]/75 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-[#F7EFE0]/25 castle:from-[#0E0A18]/85 castle:lg:to-[#191426]/40"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B120C]/75 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-[#F7EFE0]/25 castle:from-[#0E0A18]/85 castle:lg:to-[#191426]/40 storybook:from-[#3D2E25]/45 storybook:via-transparent storybook:lg:to-[#FAF5EB]/25"
               />
               <div className="absolute bottom-3 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#F9EBD2]">
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E2B765]/60 bg-[#231810]/85 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold tracking-wider text-[#F8D68D] backdrop-blur-xs castle:border-[#C9A66B]/65 castle:bg-[#171126]/85">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E2B765]/60 bg-[#231810]/85 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold tracking-wider text-[#F8D68D] backdrop-blur-xs castle:border-[#C9A66B]/65 castle:bg-[#171126]/85 storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/92 storybook:text-[#3D2E25]">
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
                   <span>CHRONICLE-TW · OPEN ATLAS</span>
                 </span>
-                <span className="rounded-md bg-[#1D140D]/80 px-2.5 py-1 text-[0.8125rem] text-[#EFE1CC] backdrop-blur-xs">
+                <span className="rounded-md bg-[#1D140D]/80 px-2.5 py-1 text-[0.8125rem] text-[#EFE1CC] backdrop-blur-xs storybook:border storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/92 storybook:text-[#4E3D31]">
                   MIT 開源 × 政府開放資料
                 </span>
               </div>
@@ -224,25 +220,25 @@ export default function ChronicleHomeHub() {
                 hiddenCardId === 'air' ? 'pointer-events-none opacity-0' : ''
               }`}
             >
-              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D140E] castle:bg-[#100C1A]">
-                <Image
-                  src="/og-cover.jpg"
-                  alt="VOL. 01 島嶼氣息 — 臺灣空品立體書紙雕地圖封面"
-                  fill
-                  referrerPolicy="no-referrer"
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D140E] castle:bg-[#100C1A] storybook:bg-[#DCE8EE]">
+                <ThemeCoverImage
+                  worldTheme={worldTheme}
+                  slot="airCover"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  imageClassName="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  testId="volume-cover-air"
                 />
                 {/* 書脊左側精裝壓線微光提示 */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#18100A]/55 via-[#F6DC9F]/18 to-transparent castle:from-[#0A0614]/70 castle:via-[#C9A66B]/22"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#18100A]/55 via-[#F6DC9F]/18 to-transparent castle:from-[#0A0614]/70 castle:via-[#C9A66B]/22 storybook:from-[#7A5C48]/35 storybook:via-[#FDF9F0]/35"
                 />
                 <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
-                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8D68D]">
+                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8D68D] storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/94 storybook:text-[#3D2E25]">
                     VOL. 01
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-sm font-semibold text-[#D1F5DC]">
-                    <span className="h-2 w-2 rounded-full bg-[#4ADE80]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-sm font-semibold text-[#D1F5DC] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58]/94 storybook:text-[#FDF9F0]">
+                    <span className="h-2 w-2 rounded-full bg-[#4ADE80] storybook:bg-[#F4B956]" aria-hidden="true" />
                     現正上線
                   </span>
                 </div>
@@ -315,29 +311,28 @@ export default function ChronicleHomeHub() {
                 hiddenCardId === 'power' ? 'pointer-events-none opacity-0' : ''
               }`}
             >
-              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D140E] castle:bg-[#100C1A]">
-                <Image
-                  src={powerImgFailed ? '/og-cover.jpg' : '/og-power.png'}
-                  alt="VOL. 02 島嶼電流 — 臺灣能源電力結構與電網轉型立體紙雕地圖封面"
-                  fill
-                  referrerPolicy="no-referrer"
-                  onError={() => setPowerImgFailed(true)}
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D140E] castle:bg-[#100C1A] storybook:bg-[#DCE8EE]">
+                <ThemeCoverImage
+                  worldTheme={worldTheme}
+                  slot="powerCover"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  imageClassName="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  testId="volume-cover-power"
                 />
                 {/* 書脊左側精裝壓線微光提示 */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#18100A]/55 via-[#F6DC9F]/18 to-transparent castle:from-[#0A0614]/70 castle:via-[#C9A66B]/22"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#18100A]/55 via-[#F6DC9F]/18 to-transparent castle:from-[#0A0614]/70 castle:via-[#C9A66B]/22 storybook:from-[#7A5C48]/35 storybook:via-[#FDF9F0]/35"
                 />
                 <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
-                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8D68D]">
+                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8D68D] storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/94 storybook:text-[#3D2E25]">
                     VOL. 02
                   </span>
                   <span
                     data-testid="volume-card-power-status"
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-sm font-semibold text-[#D1F5DC]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-sm font-semibold text-[#D1F5DC] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58]/94 storybook:text-[#FDF9F0]"
                   >
-                    <span className="h-2 w-2 rounded-full bg-[#4ADE80]" aria-hidden="true" />
+                    <span className="h-2 w-2 rounded-full bg-[#4ADE80] storybook:bg-[#F4B956]" aria-hidden="true" />
                     現正上線
                   </span>
                 </div>

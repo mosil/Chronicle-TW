@@ -75,5 +75,8 @@
   - **步驟 1 — 原位 FLIP 起飛居中（`0–260ms`）**：立即量測被點擊書冊卡片之 `getBoundingClientRect()`，將來源卡片隱形（`opacity-0`）並以相同尺寸座標原位起飛，平滑浮升至視窗正中央（`computeBookFlipStageGeometry`）。
   - **步驟 2 — 封面立體翻開擴張全幅扉頁幕（`260–720ms`）**：在 `perspective: 2000px` 舞台上，精裝封面繞左側書脊由 `0°` 旋轉至 `-155°`（正反面具 `backface-visibility: hidden` 襯頁與移動書脊陰影、斜向暖光反光），隨之平滑擴張為鋪滿視窗之厚磅象牙棉紙扉頁幕（`VOL. 01｜島嶼氣息` 或 `VOL. 02｜島嶼電流`），於幕布完全覆蓋時呼叫 `router.push(targetHref)`。
   - **步驟 3 — 目標頁就緒後柔和淡出（`+85ms` 穩態 ＋ `320ms` 淡出）**：監聽 `usePathname()` 確認目標專冊已抵達並等待兩幀繪製就緒後，將扉頁幕優雅淡出，無縫揭示目標頁內容。
+- **三世界觀動態封面與安全降級基準（`lib/themeCovers.ts` ＋ `ThemeCoverImage`）**：
+  - 暖光紙雕預設封面為首頁大圖 `public/og-chronicle.png`、VOL. 01《島嶼氣息》`public/og-cover.jpg`、VOL. 02《島嶼電流》`public/og-power.png`；三者同時作為未知主題或個別圖檔載入失敗（`onError`）時的安全降級基準，且維持各頁靜態 SEO `<meta property="og:image">` 代表封面不變。
+  - 首頁大圖、兩冊書卡與「資料來源與科學公式手札」彈出視窗頂部橫幅，皆採固定長寬比防版面跳動（CLS = 0）與 `250ms` 柔和淡入過渡（尊重 `prefers-reduced-motion: reduce`）；點擊「翻開 →」時，全域 `BookFlipProvider` 會即時傳遞目前主題封面給 `BookFlipTransition`，確保翻書瞬間與卡片視覺 100% 連貫不穿幫。
 - **防呆與無障礙護欄**：轉場進行中防重複點擊；內建 `4000ms` 逾時強制釋放防呆；透過 `pageshow` 與 `popstate` 確保按瀏覽器上一頁返回首頁時卡片立即恢復可見且無殘留遮罩；偵測到 `prefers-reduced-motion: reduce` 時略過 3D 動畫直接切換路由。
 

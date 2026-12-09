@@ -164,7 +164,7 @@ export default function BookFlipProvider({ children }: { children: React.ReactNo
         return;
       }
 
-      const spec = getBookVolumeSpec(volumeId);
+      const spec = getBookVolumeSpec(volumeId, nextTheme);
 
       if (action === 'instant') {
         // prefers-reduced-motion: reduce ➔ 直接瞬切至目標頁面不播 3D 動畫

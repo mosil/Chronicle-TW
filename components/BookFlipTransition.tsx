@@ -8,6 +8,7 @@ import {
   BOOK_LIFT_DURATION_MS,
   BOOK_REVEAL_FADE_MS,
   computeBookFlipStageGeometry,
+  resolveBookFlipCover,
   type BookFlipPhase,
   type BookOriginRect,
   type BookVolumeSpec,
@@ -36,7 +37,7 @@ export default function BookFlipTransition({
   viewport,
   worldTheme,
 }: BookFlipTransitionProps) {
-  const [coverFailedId, setCoverFailedId] = useState<string | null>(null);
+  const [failedCoverSrc, setFailedCoverSrc] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
@@ -44,6 +45,11 @@ export default function BookFlipTransition({
   if (shouldReduceMotion || !volume || phase === 'idle') {
     return null;
   }
+
+  const themeCover = resolveBookFlipCover(volume.id, worldTheme);
+  const effectiveCoverSrc =
+    failedCoverSrc === themeCover.src ? themeCover.fallbackSrc : themeCover.src;
+  const effectiveCoverAlt = themeCover.alt || `${volume.titlePageHeading} 精裝書封面`;
 
   const stage = computeBookFlipStageGeometry(originRect, viewport);
   const isOpeningOrLater = phase === 'opening' || phase === 'curtain' || phase === 'revealing';
@@ -128,7 +134,9 @@ export default function BookFlipTransition({
                 className={`pointer-events-none absolute -right-2.5 top-2 bottom-2 w-3 rounded-r-md border-y border-r ${
                   isCastle
                     ? 'border-[#8D7144]/70 bg-[repeating-linear-gradient(90deg,#2D233F_0px,#2D233F_1px,#181226_1px,#181226_3px)] shadow-[8px_16px_34px_rgba(3,1,10,0.88)]'
-                    : 'border-[#C9B38C] bg-[repeating-linear-gradient(90deg,#FFFBF1_0px,#FFFBF1_1px,#E5D6BC_1px,#E5D6BC_3px)] shadow-[10px_18px_36px_rgba(14,8,4,0.68)]'
+                    : isStorybook
+                      ? 'border-[#C9B9A6] bg-[repeating-linear-gradient(90deg,#FDF9F0_0px,#FDF9F0_1px,#EFE4D0_1px,#EFE4D0_3px)] shadow-[8px_14px_28px_rgba(78,62,50,0.26)]'
+                      : 'border-[#C9B38C] bg-[repeating-linear-gradient(90deg,#FFFBF1_0px,#FFFBF1_1px,#E5D6BC_1px,#E5D6BC_3px)] shadow-[10px_18px_36px_rgba(14,8,4,0.68)]'
                 }`}
               />
               <div
@@ -136,7 +144,9 @@ export default function BookFlipTransition({
                 className={`pointer-events-none absolute left-2 right-1 -bottom-2 h-2.5 rounded-b-md border-x border-b ${
                   isCastle
                     ? 'border-[#735B3A]/65 bg-[#1B142B]'
-                    : 'border-[#C5AF88] bg-[#E8DAC0]'
+                    : isStorybook
+                      ? 'border-[#C9B9A6] bg-[#EFE4D0]'
+                      : 'border-[#C5AF88] bg-[#E8DAC0]'
                 }`}
               />
 
@@ -354,30 +364,34 @@ export default function BookFlipTransition({
                   className={`absolute inset-0 overflow-hidden rounded-r-xl rounded-l-xs border ${
                     isCastle
                       ? 'border-[#C9A66B]/85 bg-[#151024] shadow-[0_18px_42px_rgba(2,1,8,0.82)]'
-                      : 'border-[#C7A162]/85 bg-[#2A1D14] shadow-[0_18px_42px_rgba(14,8,4,0.62)]'
+                      : isStorybook
+                        ? 'border-[#FDF9F0] bg-[#DCE8EE] shadow-[0_16px_36px_rgba(78,62,50,0.28)]'
+                        : 'border-[#C7A162]/85 bg-[#2A1D14] shadow-[0_18px_42px_rgba(14,8,4,0.62)]'
                   }`}
                 >
                   <Image
-                    src={
-                      coverFailedId === volume.id
-                        ? volume.fallbackCoverSrc
-                        : volume.coverSrc
-                    }
-                    alt={`${volume.titlePageHeading} 精裝書封面`}
+                    src={effectiveCoverSrc}
+                    alt={effectiveCoverAlt}
                     fill
                     priority
                     referrerPolicy="no-referrer"
-                    onError={() => setCoverFailedId(volume.id)}
-                    className={`object-cover ${
-                      isCastle ? 'brightness-85 contrast-110 saturate-90' : ''
-                    }`}
+                    onError={() => {
+                      if (effectiveCoverSrc !== themeCover.fallbackSrc) {
+                        setFailedCoverSrc(themeCover.src);
+                      }
+                    }}
+                    className="object-cover"
+                    data-testid="book-flip-cover-image"
+                    data-cover-src={effectiveCoverSrc}
                   />
                   <div
                     aria-hidden="true"
                     className={`pointer-events-none absolute inset-0 ${
                       isCastle
-                        ? 'bg-gradient-to-t from-[#0D0819]/92 via-[#1E1336]/35 to-[#120B22]/45'
-                        : 'bg-gradient-to-t from-[#1E130B]/88 via-transparent to-[#2A1A0E]/22'
+                        ? 'bg-gradient-to-t from-[#0D0819]/88 via-[#1E1336]/24 to-[#120B22]/32'
+                        : isStorybook
+                          ? 'bg-gradient-to-t from-[#3D2E25]/62 via-transparent to-[#FDF9F0]/14'
+                          : 'bg-gradient-to-t from-[#1E130B]/88 via-transparent to-[#2A1A0E]/22'
                     }`}
                   />
                   {/* 左側書脊裝幀壓痕 */}
@@ -386,13 +400,20 @@ export default function BookFlipTransition({
                     className={`pointer-events-none absolute inset-y-0 left-0 w-4 ${
                       isCastle
                         ? 'bg-gradient-to-r from-[#090612]/90 via-[#C9A66B]/28 to-transparent'
-                        : 'bg-gradient-to-r from-[#1A1009]/78 via-[#F7DFA8]/28 to-transparent'
+                        : isStorybook
+                          ? 'bg-gradient-to-r from-[#7A5C48]/42 via-[#FDF9F0]/38 to-transparent'
+                          : 'bg-gradient-to-r from-[#1A1009]/78 via-[#F7DFA8]/28 to-transparent'
                     }`}
                   />
                   {isCastle ? (
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-2.5 rounded-lg border border-[#C9A66B]/65"
+                    />
+                  ) : isStorybook ? (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-2.5 rounded-lg border border-[#FDF9F0]/80"
                     />
                   ) : null}
 
@@ -409,7 +430,9 @@ export default function BookFlipTransition({
                     className={`pointer-events-none absolute inset-y-0 w-2/3 -skew-x-18 ${
                       isCastle
                         ? 'bg-gradient-to-r from-transparent via-[#F1D59B]/36 to-transparent'
-                        : 'bg-gradient-to-r from-transparent via-[#FFF4D6]/48 to-transparent'
+                        : isStorybook
+                          ? 'bg-gradient-to-r from-transparent via-[#FDF9F0]/58 to-transparent'
+                          : 'bg-gradient-to-r from-transparent via-[#FFF4D6]/48 to-transparent'
                     }`}
                   />
 
@@ -419,7 +442,9 @@ export default function BookFlipTransition({
                         className={`rounded-md border px-2.5 py-1 font-mono text-[0.8125rem] font-bold tracking-wider ${
                           isCastle
                             ? 'border-[#C9A66B]/80 bg-[#140E24]/88 text-[#F2D591]'
-                            : 'border-[#E2B765]/75 bg-[#231810]/85 text-[#F8D68D]'
+                            : isStorybook
+                              ? 'border-[#FDF9F0] bg-[#FAF5EB]/94 text-[#3D2E25] shadow-[0_2px_8px_rgba(78,62,50,0.16)]'
+                              : 'border-[#E2B765]/75 bg-[#231810]/85 text-[#F8D68D]'
                         }`}
                       >
                         {volume.volumeTag}
@@ -429,13 +454,23 @@ export default function BookFlipTransition({
                       className={`rounded-lg border px-3.5 py-2.5 backdrop-blur-xs ${
                         isCastle
                           ? 'border-[#C9A66B]/65 bg-[#120C20]/86 text-[#F7E8C5]'
-                          : 'border-[#DFBA78]/65 bg-[#24170F]/84 text-[#FCF0D8]'
+                          : isStorybook
+                            ? 'border-[#FDF9F0] bg-[#FAF5EB]/92 text-[#3D2E25] shadow-[0_4px_14px_rgba(78,62,50,0.18)]'
+                            : 'border-[#DFBA78]/65 bg-[#24170F]/84 text-[#FCF0D8]'
                       }`}
                     >
                       <p className="font-serif text-base font-bold tracking-wide sm:text-lg">
                         {volume.titlePageHeading}
                       </p>
-                      <p className="mt-0.5 text-[0.8125rem] text-[#DFCBB0] castle:text-[#C9BCDD]">
+                      <p
+                        className={`mt-0.5 text-[0.8125rem] ${
+                          isCastle
+                            ? 'text-[#C9BCDD]'
+                            : isStorybook
+                              ? 'text-[#635044]'
+                              : 'text-[#DFCBB0]'
+                        }`}
+                      >
                         {volume.editionNote}
                       </p>
                     </div>
@@ -452,12 +487,18 @@ export default function BookFlipTransition({
                   className={`absolute inset-0 rounded-l-xl rounded-r-xs border p-5 ${
                     isCastle
                       ? 'border-[#9F824F]/75 bg-gradient-to-bl from-[#221838] via-[#161026] to-[#110C1D]'
-                      : 'border-[#C7B089] bg-gradient-to-bl from-[#F4E8D1] via-[#EADAC0] to-[#DFCCA9]'
+                      : isStorybook
+                        ? 'border-[#C9B9A6] bg-gradient-to-bl from-[#FDF9F0] via-[#FAF5EB] to-[#F2E9D8]'
+                        : 'border-[#C7B089] bg-gradient-to-bl from-[#F4E8D1] via-[#EADAC0] to-[#DFCCA9]'
                   }`}
                 >
                   <div
                     className={`h-full w-full rounded-md border border-dashed ${
-                      isCastle ? 'border-[#C9A66B]/40' : 'border-[#A68859]/45'
+                      isCastle
+                        ? 'border-[#C9A66B]/40'
+                        : isStorybook
+                          ? 'border-[#8FA996]/60'
+                          : 'border-[#A68859]/45'
                     }`}
                   />
                 </div>

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import Image from 'next/image';
 import {
   BookOpen,
   Calculator,
@@ -13,11 +12,14 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import ThemeCoverImage from '@/components/ThemeCoverImage';
 import { DATA_INDEX } from '@/lib/dataset';
+import type { WorldThemeId } from '@/lib/types';
 
 interface DataSourcesModalProps {
   open: boolean;
   onClose: () => void;
+  worldTheme?: WorldThemeId;
 }
 
 const OFFICIAL_SOURCES = [
@@ -47,7 +49,11 @@ const OFFICIAL_SOURCES = [
   },
 ];
 
-export default function DataSourcesModal({ open, onClose }: DataSourcesModalProps) {
+export default function DataSourcesModal({
+  open,
+  onClose,
+  worldTheme = 'papercraft',
+}: DataSourcesModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -101,22 +107,20 @@ export default function DataSourcesModal({ open, onClose }: DataSourcesModalProp
 
         <div className="mt-4 space-y-5 text-left text-sm leading-relaxed tracking-[0.02em]">
           {/* Project Cover Banner & MIT Open-Source Introduction */}
-          <div className="overflow-hidden rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] shadow-xs castle:border-[#5B4B77] castle:bg-[#1B152A]">
-            <div className="relative aspect-[1200/520] w-full overflow-hidden border-b border-[#E5D8C0] bg-[#241A13] castle:border-[#493D63]">
-              <Image
-                src="/og-cover.jpg"
-                alt="島嶼氣息 — 臺灣空品立體紙雕視覺化與時空比對平台封面插畫"
-                fill
+          <div className="overflow-hidden rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] shadow-xs castle:border-[#5B4B77] castle:bg-[#1B152A] storybook:border-[#D7C8B4] storybook:bg-[#FAF5EB]">
+            <div className="relative aspect-[1200/520] w-full overflow-hidden border-b border-[#E5D8C0] bg-[#241A13] castle:border-[#493D63] castle:bg-[#100C1A] storybook:border-[#D7C8B4] storybook:bg-[#DCE8EE]">
+              <ThemeCoverImage
+                worldTheme={worldTheme}
+                slot="airCover"
                 sizes="(max-width: 768px) 100vw, 720px"
-                referrerPolicy="no-referrer"
-                className="object-cover object-center"
-                data-testid="modal-og-cover-img"
+                imageClassName="object-cover object-center"
+                testId="modal-og-cover-img"
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#19110B]/88 via-[#19110B]/45 to-transparent px-4 py-3 text-[#FAF1DF]">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#19110B]/88 via-[#19110B]/45 to-transparent px-4 py-3 text-[#FAF1DF] castle:from-[#0C0817]/90 castle:via-[#0C0817]/48 storybook:from-[#3D2E25]/82 storybook:via-[#3D2E25]/36">
                 <div className="font-serif text-base font-bold tracking-wide sm:text-lg">
                   島嶼氣息（Chronicle-TW）
                 </div>
-                <div className="mt-0.5 text-[0.8125rem] text-[#EBD9B7]">
+                <div className="mt-0.5 text-[0.8125rem] text-[#EBD9B7] storybook:text-[#FAF5EB]">
                   臺灣空品立體紙雕視覺化・立體紙雕・惡靈古堡・童話繪本三世界觀
                 </div>
               </div>

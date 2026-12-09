@@ -60,5 +60,8 @@
 - 所有動態效果（蝙蝠盤旋、幽靈漂浮、怨靈盤旋、魔爐煙塵）均納入 `@media (prefers-reduced-motion: reduce)` 靜止防護，且所有 `<defs>` ID 嚴格加註 `${mapId}-` 前綴避免並排與拉簾模式衝突。
 - 必須支援無縫切換回主題 A（`papercraft`），所有個人視覺偏好（主題、字級、色階、圖層開關、RPG 副標；已移除 2.5D 傾角偏好）一律透過 `localStorage` 跨 `/`、`/air`、`/power` 自動記住且不污染網址列；若開啟舊版 `?theme=castlevania` 或 `?theme=ghost` 連結，仍自動套用並以 `history.replaceState` 整理回純淨路徑。
 - **惡靈風單縣市聚焦靈體、底部 HUD 與可點擊詳情氣泡卡**：點擊任一縣市（含離島墓碑卡）於轉場期間以 GPU `transform` 平滑居中放大至畫布 `55%–65%` 主角比例、定格瞬間寫入真實 `viewBox` 原生銳利重繪並釋放 GPU 合成，非選中縣市退淡至 `opacity: 0.26`，並強制觸發該縣市專屬友善小幽靈／兇惡怨靈主角動畫與至少 2 條幽冥魂火風軌；左上角顯示暗黑黑曜古銅 **`← 返回全臺總覽`** 浮動鈕，底部浮出黑曜石 **Map Bottom HUD 摘要條**（含 **`詳細建議 ↓`** 按鈕），且地圖內小幽靈／惡靈、測站點位與石造魔爐電廠皆可點擊彈出暗黑古銅詳情氣泡卡（附 `✕` 關閉與 `/power` 直連）。
-- **惡靈風全域持久三段式精裝魔導書 3D 翻書轉場（`BookFlipProvider` ＋ `BookFlipTransition`）**：於首頁 `/` 切換至惡靈風時，書冊卡片滑鼠移至呈現黑曜石配古銅金邊之厚實魔導書頁疊影；點擊卡片或 **`翻開 →`** 按鈕後，由全域 `BookFlipProvider` 原位 FLIP 起飛居中（`0–260ms`），展開深黑曜紫皮革魔導封面、古銅雕花內框與四角金屬角標並翻轉至 `-155°`（`260–720ms`），無縫擴張為暗紫羊皮魔導全幅扉頁幕等待目標專冊就緒後柔和淡出，全程零切片，並完整遵守 `prefers-reduced-motion: reduce` 立即跳轉、`4000ms` 逾時保護與瀏覽器上一頁返回重置規範。
+- **惡靈風全域持久三段式精裝魔導書 3D 翻書轉場與專屬動態封面（`lib/themeCovers.ts` ＋ `BookFlipProvider` ＋ `BookFlipTransition`）**：
+  - 全站專屬惡靈風封面資源由 `lib/themeCovers.ts` 集中管理：首頁主大圖 `public/og-chronicle-castlevania.png`、VOL. 01《島嶼氣息》封面 `public/og-air-castlevania.png`（同步套用於 `/air`「資料來源與科學公式手札」彈出視窗頂部橫幅）、VOL. 02《島嶼電流》封面 `public/og-power-castlevania.png`。
+  - 所有封面容器均維持固定長寬比（CLS = 0）與 `250ms` 柔和交叉淡入過渡（遵循 `prefers-reduced-motion: reduce`）；若個別圖檔載入失敗，由 `onError` 防呆自動退回暖光紙雕對應封面，絕不破圖。
+  - 於首頁 `/` 切換至惡靈風時，書冊卡片滑鼠移至呈現黑曜石配古銅金邊之厚實魔導書頁疊影；點擊卡片或 **`翻開 →`** 按鈕後，全域 `BookFlipProvider` 即時傳遞惡靈風專屬書冊封面（`/og-air-castlevania.png` 或 `/og-power-castlevania.png`）執行原位 FLIP 起飛居中（`0–260ms`）、古銅雕花內框翻轉 `-155°`（`260–720ms`）與暗紫羊皮魔導全幅扉頁幕揭曉，全程零穿幫、零切片，並完整遵守 `prefers-reduced-motion: reduce` 立即跳轉、`4000ms` 逾時保護與瀏覽器上一頁返回重置規範。
 

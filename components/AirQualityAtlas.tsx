@@ -1768,7 +1768,11 @@ export default function AirQualityAtlas() {
       </footer>
 
       {/* Tier 3 Transparent Data Sources & Formula Modal */}
-      <DataSourcesModal open={sourcesModalOpen} onClose={() => setSourcesModalOpen(false)} />
+      <DataSourcesModal
+        open={sourcesModalOpen}
+        onClose={() => setSourcesModalOpen(false)}
+        worldTheme={worldTheme}
+      />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   getBookVolumeSpec,
   normalizeRoutePath,
   prefersReducedMotion,
+  resolveBookFlipCover,
   resolveBookNavigationAction,
   shouldInterceptBookClick,
 } from './bookFlip';
@@ -173,4 +174,33 @@ test('resolveBookNavigationAction 完整涵蓋原生、防重複點擊、減少�
     }),
     'animate'
   );
+});
+
+test('3D 翻書轉場依目前世界觀主題傳遞一致封面並保留 papercraft 安全降級', () => {
+  const airPaper = getBookVolumeSpec('air', 'papercraft');
+  assert.equal(airPaper.coverSrc, '/og-cover.jpg');
+  assert.equal(airPaper.fallbackCoverSrc, '/og-cover.jpg');
+
+  const airCastle = getBookVolumeSpec('air', 'castlevania');
+  assert.equal(airCastle.coverSrc, '/og-air-castlevania.png');
+  assert.equal(airCastle.fallbackCoverSrc, '/og-cover.jpg');
+  assert.ok(airCastle.coverAlt.includes('惡靈古堡'));
+
+  const airStory = getBookVolumeSpec('air', 'storybook');
+  assert.equal(airStory.coverSrc, '/og-air-storybook.png');
+  assert.equal(airStory.fallbackCoverSrc, '/og-cover.jpg');
+  assert.ok(airStory.coverAlt.includes('童話繪本'));
+
+  const powerCastle = getBookVolumeSpec('power', 'castlevania');
+  assert.equal(powerCastle.coverSrc, '/og-power-castlevania.png');
+  assert.equal(powerCastle.fallbackCoverSrc, '/og-power.png');
+
+  const powerStory = getBookVolumeSpec('power', 'storybook');
+  assert.equal(powerStory.coverSrc, '/og-power-storybook.png');
+  assert.equal(powerStory.fallbackCoverSrc, '/og-power.png');
+
+  // 未知主題安全降級回傳暖光紙雕預設封面
+  const unknownPower = resolveBookFlipCover('power', 'unknown-mode');
+  assert.equal(unknownPower.src, '/og-power.png');
+  assert.equal(unknownPower.fallbackSrc, '/og-power.png');
 });

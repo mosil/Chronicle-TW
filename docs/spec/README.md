@@ -8,9 +8,9 @@
 
 ## 1. 專案願景與多專頁系列架構
 
-《島嶼編年史（Chronicle-TW）》是一套結合**立體書紙雕工藝美學**、**暖光紙雕 ⇄ 惡靈風雙世界觀**與**嚴謹公共環境數據分析**的臺灣互動圖誌平台，目前已規劃並上線三大核心路由：
+《島嶼編年史（Chronicle-TW）》是一套結合**立體書紙雕工藝美學**、**立體紙雕／惡靈古堡／童話繪本三世界觀**與**嚴謹公共環境數據分析**的臺灣互動圖誌平台，目前已規劃並上線三大核心路由：
 
-- **系列入口（`/`，《島嶼編年史》）**：胡桃木桌立體書櫥窗，總覽全系列已上線之公共數據專冊；兩張書冊卡片皆採精簡 **`翻開 →`** 按鈕並支援點擊整卡觸發全域持久三段式精裝立體書 3D 翻書轉場（由掛載於 `app/layout.tsx` 之 `BookFlipProvider` 承接原位 FLIP 起飛居中 ➔ 書封立體翻開擴張全幅扉頁幕 ➔ 偵測目標路由就緒後柔和淡出，雙世界觀質感適配、零切片、保留原生新分頁點擊與 `prefers-reduced-motion` 無障礙防護）。
+- **系列入口（`/`，《島嶼編年史》）**：立體書櫥窗總覽全系列公共數據專冊；主大圖與書冊封面由 `lib/themeCovers.ts` 隨目前主題即時切換（固定比例零版面跳動、`250ms` 淡入、破圖安全降級回暖光紙雕基準，靜態 SEO `og:image` 維持不變）；兩張書冊卡片皆採精簡 **`翻開 →`** 按鈕並支援點擊整卡觸發全域持久三段式精裝立體書 3D 翻書轉場（由掛載於 `app/layout.tsx` 之 `BookFlipProvider` 承接目前主題封面原位 FLIP 起飛居中 ➔ 書封立體翻開擴張全幅扉頁幕 ➔ 偵測目標路由就緒後柔和淡出，三世界觀質感適配、零切片、保留原生新分頁點擊與 `prefers-reduced-motion` 無障礙防護）。
 - **VOL. 01《島嶼氣息》（`/air`）**：完整承載臺灣 22 縣市空氣品質視覺化與時空比對平台（移除多餘 2.5D 傾角切換，採用「動靜分離」GPU `translate3d/scale` 420ms 過渡 ＋ 靜止寫入真實 `viewBox` 原生銳利向量重繪之點擊縣市平滑居中放大聚焦、行動輕量化防閃爍、地圖底部浮動 HUD 摘要條、可點擊動態角色／測站／電廠詳情氣泡卡，以及 `{ cache: 'no-store' }` 防快取自動鎖定最新觀測基準與誠實示範／即時標示）：
   - **生活有感（分頁一：今日空氣手札）**：加拿大官方 AQHI、好空氣 0–100 分、Berkeley Earth 等效吸菸支數與四大生活行動紅綠燈。
   - **專業溯源（分頁二：專業參數與成因偵探）**：7 項化學指標、單時／並排／拉簾雙時空對比、50 座測站屬性、TEDS 13.0、7 座火力電廠上風處關聯與 **Step 6 鄰近火力電廠減煤／煤質改善手札卡**。
@@ -43,9 +43,10 @@
 │   ├── ChronicleHeader.tsx           # 全站共用麵包屑書目導覽列（品牌縮圖、書目下拉切換器、長者友善字級切換與雙主題切換）
 │   ├── VolumeSubTabs.tsx             # /air 與 /power 共用高對比凹槽托盤子分頁列（WCAG AA+）
 │   ├── ExpandableNote.tsx            # 全站共用漸進式收合說明元件（雙世界觀適配，避免文字牆）
-│   ├── ChronicleHomeHub.tsx          # 首頁 /：《島嶼編年史》書冊櫥窗主介面（含精裝書架微互動與原位 FLIP 3D 翻書觸發）
-│   ├── BookFlipProvider.tsx          # 全域根版型翻書轉場狀態中樞（跨路由持久承接、路徑就緒偵測與逾時防呆）
-│   ├── BookFlipTransition.tsx        # 全域精裝立體書三段式 3D 翻書轉場覆蓋層（motion + CSS 3D，雙主題適配）
+│   ├── ChronicleHomeHub.tsx          # 首頁 /：《島嶼編年史》書冊櫥窗主介面（三主題動態封面、精裝書架微互動與原位 FLIP 3D 翻書觸發）
+│   ├── ThemeCoverImage.tsx           # 全站三主題動態封面元件（250ms 柔和交叉淡入、prefers-reduced-motion 支援與 onError 降級）
+│   ├── BookFlipProvider.tsx          # 全域根版型翻書轉場狀態中樞（跨路由持久承接、同步傳遞目前主題封面、路徑就緒偵測與逾時防呆）
+│   ├── BookFlipTransition.tsx        # 全域精裝立體書三段式 3D 翻書轉場覆蓋層（motion + CSS 3D，三主題封面與裝幀質感適配）
 │   ├── PowerAtlas.tsx                # /power：《島嶼電流》三主分頁互動工作區中樞
 │   ├── PowerTaiwanMap.tsx            # /power：臺灣 22 縣市與 21 座動態電力設施立體紙雕地圖
 │   ├── DuckCurveChart.tsx            # /power：24 小時日夜鴨子曲線與輪播控制元件
@@ -70,8 +71,9 @@
 │   └── use-mobile.ts                 # 響應式裝置寬度判斷 Hook
 ├── lib/                              # 純 TypeScript 資料處理、幾何投影與科學換算模組
 │   ├── types.ts                      # 全站型別定義（空品、測站、任期、生活指標、主題、事件、年度趨勢、電廠減煤）
-│   ├── themes.ts                     # 多世界觀主題登錄層（暖光紙雕／惡靈風色階、生態／靈體分級與語彙）
-│   ├── bookFlip.ts                   # 首頁 3D 翻書轉場規格、修飾鍵原生放行與減少動態防呆純邏輯
+│   ├── themes.ts                     # 多世界觀主題登錄層（立體紙雕／惡靈古堡／童話繪本色階、生態／靈體／小精靈分級與語彙）
+│   ├── themeCovers.ts                # 三世界觀集中式封面資源對應表（首頁大圖與兩冊封面、無障礙 alt 與安全降級基準）
+│   ├── bookFlip.ts                   # 首頁 3D 翻書轉場規格、主題封面連動解析、修飾鍵原生放行與減少動態防呆純邏輯
 │   ├── preferences.ts                # 個人視覺偏好（localStorage）、探索暫存（sessionStorage）與網址清理（同時清除 ? 與 #）
 │   ├── shareCodec.ts                 # 純前端 Hash `#v=` URL-safe Base64 精簡分享編解碼（支援正體中文 UTF-8、排除個人偏好、嚴格長度與白名單防呆）
 │   ├── air-quality.ts                # 色階分級、有效時段防呆、舊版 querystring 向下相容解析
@@ -86,10 +88,16 @@
 │   ├── utils.ts                      # 樣式合併工具函式
 │   └── *.test.ts                     # node:test 單元測試套件（涵蓋空品、偏好與純淨網址、電廠減煤與島嶼電流全邏輯）
 ├── public/
-│   ├── og-chronicle.png              # 首頁 /《島嶼編年史》主橫幅與 OG 封面圖
+│   ├── og-chronicle.png              # 首頁 /《島嶼編年史》暖光紙雕主橫幅與靜態 OG 封面圖
+│   ├── og-chronicle-castlevania.png  # 首頁 /《島嶼編年史》惡靈古堡動態主大圖
+│   ├── og-chronicle-storybook.png    # 首頁 /《島嶼編年史》童話繪本動態主大圖
 │   ├── chronicle-icon.png            # 全站家族導覽列主品牌縮圖與 Favicon
-│   ├── og-cover.jpg / app-icon.jpg   # /air《島嶼氣息》專屬 OG 封面圖與備援圖示
-│   ├── og-power.png                  # /power《島嶼電流》專屬封面與 OG 分享圖
+│   ├── og-cover.jpg / app-icon.jpg   # /air《島嶼氣息》暖光紙雕預設與靜態 OG 封面圖、備援圖示
+│   ├── og-air-castlevania.png        # /air《島嶼氣息》惡靈古堡動態封面圖
+│   ├── og-air-storybook.png          # /air《島嶼氣息》童話繪本動態封面圖
+│   ├── og-power.png                  # /power《島嶼電流》暖光紙雕預設與靜態 OG 封面圖
+│   ├── og-power-castlevania.png      # /power《島嶼電流》惡靈古堡動態封面圖
+│   ├── og-power-storybook.png        # /power《島嶼電流》童話繪本動態封面圖
 │   ├── robots.txt                    # 搜尋引擎檢索規範（指向 https://chronicle.tw/sitemap.xml）
 │   ├── sitemap.xml                   # 多專頁網站地圖（/、/air、/power）
 │   └── data/                         # 靜態預聚合 JSON 資料（免後端即可開箱即用）

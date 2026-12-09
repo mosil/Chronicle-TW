@@ -99,3 +99,19 @@
   - `c` ⇄ `castlevania`
   - `s` ⇄ `storybook`
   - 進入頁面解析 `#v=` 還原狀態與主題後，立即透過 `window.history.replaceState` 清空網址列 Hash；舊版未含 `w` 欄位的 `#v=` 連結 100% 向下相容，維持使用者原本的本機偏好主題。
+
+---
+
+## 6. 童話繪本專屬動態封面與 3D 翻書轉場連動
+
+全站封面資源由 `lib/themeCovers.ts` 集中管理，並透過 `components/ThemeCoverImage.tsx` 與 `BookFlipProvider`／`BookFlipTransition` 實現全站一致的即時切換與破圖安全降級：
+
+| 版位槽位（`ThemeCoverSlot`） | 童話繪本專屬圖檔路徑 | 套用頁面與元件 |
+| :--- | :--- | :--- |
+| `chronicleHero` | `public/og-chronicle-storybook.png` | 首頁 `/`《島嶼編年史》主大圖橫幅 |
+| `airCover` | `public/og-air-storybook.png` | 首頁 `/` VOL. 01 書冊卡片、全域 3D 翻書轉場、`/air`「資料來源與科學公式手札」彈出視窗頂部橫幅 |
+| `powerCover` | `public/og-power-storybook.png` | 首頁 `/` VOL. 02 書冊卡片、全域 3D 翻書轉場 |
+
+- **零版面跳動與柔和過渡**：所有封面容器維持固定長寬比（`CLS = 0`），切換主題時搭配 `250ms` 柔和交叉淡入；若作業系統啟用 `prefers-reduced-motion: reduce` 則自動改為即時切換。
+- **3D 翻書轉場 100% 同步**：在童話繪本模式下點擊任一書冊的「翻開 →」，3D 翻起封面即時套用對應繪本插畫（`/og-air-storybook.png` 或 `/og-power-storybook.png`），搭配奶油白外框與溫潤米紙書頁疊影，不出現跳回紙雕封面的穿幫感。
+- **安全降級與靜態 SEO 保護**：未知主題或個別圖片載入異常（`onError`）時自動平滑退回 `papercraft` 對應預設封面；各頁靜態 `<meta property="og:image">` 維持既有主代表封面，確保搜尋引擎與社群分享預覽穩定。

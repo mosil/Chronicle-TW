@@ -1,3 +1,6 @@
+import { getVolumeCoverForTheme } from './themeCovers';
+import type { WorldThemeId } from './types';
+
 export type BookVolumeId = 'air' | 'power';
 
 export interface BookVolumeSpec {
@@ -8,6 +11,7 @@ export interface BookVolumeSpec {
   subtitle: string;
   href: '/air' | '/power';
   coverSrc: string;
+  coverAlt: string;
   fallbackCoverSrc: string;
   ctaLabel: typeof BOOK_CARD_CTA_LABEL;
   spineCode: string;
@@ -57,6 +61,7 @@ export const CHRONICLE_BOOK_VOLUMES: readonly BookVolumeSpec[] = [
     subtitle: '臺灣 22 縣市空氣品質、健康體感與時空對比立體圖誌',
     href: '/air',
     coverSrc: '/og-cover.jpg',
+    coverAlt: 'VOL. 01 島嶼氣息 — 臺灣空品立體書紙雕地圖封面',
     fallbackCoverSrc: '/og-cover.jpg',
     ctaLabel: BOOK_CARD_CTA_LABEL,
     spineCode: 'CH-TW · 01',
@@ -70,15 +75,41 @@ export const CHRONICLE_BOOK_VOLUMES: readonly BookVolumeSpec[] = [
     subtitle: '全臺即時發電結構、日夜鴨子曲線與能源轉型立體圖譜',
     href: '/power',
     coverSrc: '/og-power.png',
-    fallbackCoverSrc: '/og-cover.jpg',
+    coverAlt: 'VOL. 02 島嶼電流 — 臺灣能源電力結構與電網轉型立體紙雕地圖封面',
+    fallbackCoverSrc: '/og-power.png',
     ctaLabel: BOOK_CARD_CTA_LABEL,
     spineCode: 'CH-TW · 02',
     editionNote: 'POP-UP POWER GRID ATLAS',
   },
 ] as const;
 
-export function getBookVolumeSpec(id: BookVolumeId): BookVolumeSpec {
-  return CHRONICLE_BOOK_VOLUMES.find((v) => v.id === id) ?? CHRONICLE_BOOK_VOLUMES[0];
+/**
+ * 解析 3D 翻書轉場應使用的目前主題封面與安全降級圖檔，確保翻開當下與書冊卡片 100% 一致。
+ */
+export function resolveBookFlipCover(
+  id: BookVolumeId,
+  worldTheme?: WorldThemeId | string | null
+): { src: string; alt: string; fallbackSrc: string } {
+  const cover = getVolumeCoverForTheme(id, worldTheme);
+  return {
+    src: cover.src,
+    alt: cover.alt,
+    fallbackSrc: cover.fallbackSrc,
+  };
+}
+
+export function getBookVolumeSpec(
+  id: BookVolumeId,
+  worldTheme: WorldThemeId = 'papercraft'
+): BookVolumeSpec {
+  const base = CHRONICLE_BOOK_VOLUMES.find((v) => v.id === id) ?? CHRONICLE_BOOK_VOLUMES[0];
+  const cover = resolveBookFlipCover(base.id, worldTheme);
+  return {
+    ...base,
+    coverSrc: cover.src,
+    coverAlt: cover.alt,
+    fallbackCoverSrc: cover.fallbackSrc,
+  };
 }
 
 export interface BookFlipStageGeometry {
