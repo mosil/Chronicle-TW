@@ -132,10 +132,12 @@ export interface EnergyStyleMeta {
   castleLabel: string;
   storybookLabel: string;
   wuxiaLabel: string;
+  xianxiaLabel: string;
   papercraftColor: string;
   castleColor: string;
   storybookColor: string;
   wuxiaColor: string;
+  xianxiaColor: string;
   shortTag: string;
 }
 
@@ -146,10 +148,12 @@ export const POWER_ENERGY_META: Record<PowerEnergyCategory, EnergyStyleMeta> = {
     castleLabel: '幽藍魔力塔',
     storybookLabel: '霧藍蒸氣工坊',
     wuxiaLabel: '花青丹氣爐',
+    xianxiaLabel: '青銅靈氣丹爐',
     papercraftColor: '#2B6E9E',
     castleColor: '#38BDF8',
     storybookColor: '#5B8EA8',
     wuxiaColor: '#5B7B8C',
+    xianxiaColor: '#4FA8B8',
     shortTag: '燃氣',
   },
   coal: {
@@ -158,10 +162,12 @@ export const POWER_ENERGY_META: Record<PowerEnergyCategory, EnergyStyleMeta> = {
     castleLabel: '赤晶熔爐',
     storybookLabel: '暖木煙囪工坊',
     wuxiaLabel: '江湖鑄劍打鐵坊',
+    xianxiaLabel: '青銅煉丹八卦爐',
     papercraftColor: '#6E473B',
     castleColor: '#E07A5F',
     storybookColor: '#9C6D58',
     wuxiaColor: '#4A5357',
+    xianxiaColor: '#C9825B',
     shortTag: '燃煤',
   },
   solar: {
@@ -170,10 +176,12 @@ export const POWER_ENERGY_META: Record<PowerEnergyCategory, EnergyStyleMeta> = {
     castleLabel: '日輪光陣',
     storybookLabel: '向日葵小屋',
     wuxiaLabel: '曦光觀日臺',
+    xianxiaLabel: '聚靈金陣',
     papercraftColor: '#D69E2E',
     castleColor: '#FACC15',
     storybookColor: '#E8B349',
     wuxiaColor: '#B58938',
+    xianxiaColor: '#F2C96B',
     shortTag: '光電',
   },
   wind: {
@@ -182,10 +190,12 @@ export const POWER_ENERGY_META: Record<PowerEnergyCategory, EnergyStyleMeta> = {
     castleLabel: '風靈魔導風車',
     storybookLabel: '草原小風車',
     wuxiaLabel: '古風風帆風車',
+    xianxiaLabel: '碧玉風靈轉輪',
     papercraftColor: '#2E7D6B',
     castleColor: '#34D399',
     storybookColor: '#5B9880',
     wuxiaColor: '#4D7A6E',
+    xianxiaColor: '#47B89B',
     shortTag: '風電',
   },
   hydro_pumped: {
@@ -194,10 +204,12 @@ export const POWER_ENERGY_META: Record<PowerEnergyCategory, EnergyStyleMeta> = {
     castleLabel: '深潭水靈壩',
     storybookLabel: '山溪水車小屋',
     wuxiaLabel: '山澗古風水車',
+    xianxiaLabel: '靈泉瀑布仙塔',
     papercraftColor: '#4B86B4',
     castleColor: '#60A5FA',
     storybookColor: '#6B9FC0',
     wuxiaColor: '#486F82',
+    xianxiaColor: '#5CB3C8',
     shortTag: '水力',
   },
   cogen: {
@@ -206,10 +218,12 @@ export const POWER_ENERGY_META: Record<PowerEnergyCategory, EnergyStyleMeta> = {
     castleLabel: '工坊餘燼爐',
     storybookLabel: '暖爐小工坊',
     wuxiaLabel: '坊市鍛爐窯',
+    xianxiaLabel: '宗門餘火爐',
     papercraftColor: '#9C6B3B',
     castleColor: '#F59E0B',
     storybookColor: '#C48A5A',
     wuxiaColor: '#8C6643',
+    xianxiaColor: '#D8A158',
     shortTag: '汽電',
   },
   storage: {
@@ -218,10 +232,12 @@ export const POWER_ENERGY_META: Record<PowerEnergyCategory, EnergyStyleMeta> = {
     castleLabel: '深淵蓄能水晶',
     storybookLabel: '微光儲能燈塔',
     wuxiaLabel: '青綠蓄能寶塔',
+    xianxiaLabel: '玄玉蓄靈仙塔',
     papercraftColor: '#4D8B68',
     castleColor: '#2DD4BF',
     storybookColor: '#6FA388',
     wuxiaColor: '#3E6B60',
+    xianxiaColor: '#39C4A4',
     shortTag: '儲能',
   },
   nuclear: {
@@ -230,10 +246,12 @@ export const POWER_ENERGY_META: Record<PowerEnergyCategory, EnergyStyleMeta> = {
     castleLabel: '封印核心塔',
     storybookLabel: '靜置鐘塔小屋',
     wuxiaLabel: '封印石閣塔',
+    xianxiaLabel: '封印太極石塔',
     papercraftColor: '#7C4D7E',
     castleColor: '#C084FC',
     storybookColor: '#967B9B',
     wuxiaColor: '#6E5B69',
+    xianxiaColor: '#9E7CD6',
     shortTag: '核能',
   },
 };
@@ -259,7 +277,7 @@ export function getReserveLightMeta(reserveMarginPct: number): ReserveLightMeta 
       shortLabel: '供電充裕',
       description: '備轉容量率達 10% 以上，全臺電力系統餘裕充足、運轉穩定。',
       badgeClass:
-        'border-[#2E7D5A]/55 bg-[#E6F4EC] text-[#1D593D] castle:border-[#34D399]/60 castle:bg-[#123326] castle:text-[#84E6BD] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#4D7A6E] wuxia:bg-[#E6EFEA] wuxia:text-[#1F473E]',
+        'border-[#2E7D5A]/55 bg-[#E6F4EC] text-[#1D593D] castle:border-[#34D399]/60 castle:bg-[#123326] castle:text-[#84E6BD] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#4D7A6E] wuxia:bg-[#E6EFEA] wuxia:text-[#1F473E] xianxia:border-[#47B89B]/70 xianxia:bg-[#10332D] xianxia:text-[#8CEAD0]',
       dotColor: '#22C55E',
     };
   }
@@ -270,7 +288,7 @@ export function getReserveLightMeta(reserveMarginPct: number): ReserveLightMeta 
       shortLabel: '供電吃緊',
       description: '備轉容量率介於 6%–10%，傍晚或尖峰時段仰賴燃氣、抽蓄水力與儲能密切補位。',
       badgeClass:
-        'border-[#C48C27]/60 bg-[#FEF5DF] text-[#7A510E] castle:border-[#FACC15]/60 castle:bg-[#332710] castle:text-[#FDE68A] storybook:border-[#D9A648] storybook:bg-[#FBF2DC] storybook:text-[#6B4812] wuxia:border-[#A98A47] wuxia:bg-[#F5EEDB] wuxia:text-[#614815]',
+        'border-[#C48C27]/60 bg-[#FEF5DF] text-[#7A510E] castle:border-[#FACC15]/60 castle:bg-[#332710] castle:text-[#FDE68A] storybook:border-[#D9A648] storybook:bg-[#FBF2DC] storybook:text-[#6B4812] wuxia:border-[#A98A47] wuxia:bg-[#F5EEDB] wuxia:text-[#614815] xianxia:border-[#D8B872]/70 xianxia:bg-[#352B14] xianxia:text-[#F7DC88]',
       dotColor: '#EAB308',
     };
   }
@@ -281,7 +299,7 @@ export function getReserveLightMeta(reserveMarginPct: number): ReserveLightMeta 
       shortLabel: '供電警戒',
       description: '備轉容量率偏低（3%–6%），系統餘裕有限，需啟動需量反應與備用機組支援。',
       badgeClass:
-        'border-[#C25E28]/60 bg-[#FDECE2] text-[#8C370E] castle:border-[#FB923C]/65 castle:bg-[#3B1E12] castle:text-[#FDBA74] storybook:border-[#E06B53] storybook:bg-[#FCEBE3] storybook:text-[#8C3020] wuxia:border-[#B83B2E] wuxia:bg-[#F9E8E2] wuxia:text-[#8E261C]',
+        'border-[#C25E28]/60 bg-[#FDECE2] text-[#8C370E] castle:border-[#FB923C]/65 castle:bg-[#3B1E12] castle:text-[#FDBA74] storybook:border-[#E06B53] storybook:bg-[#FCEBE3] storybook:text-[#8C3020] wuxia:border-[#B83B2E] wuxia:bg-[#F9E8E2] wuxia:text-[#8E261C] xianxia:border-[#DF8A4A]/70 xianxia:bg-[#3A2214] xianxia:text-[#FFD0A6]',
       dotColor: '#F97316',
     };
   }
@@ -291,7 +309,7 @@ export function getReserveLightMeta(reserveMarginPct: number): ReserveLightMeta 
     shortLabel: '限電警戒',
     description: '備轉容量率低於 3%，電網處於高風險狀態，可能需要實施分區供電調度。',
     badgeClass:
-      'border-[#B91C1C]/65 bg-[#FEE2E2] text-[#7F1D1D] castle:border-[#F87171]/70 castle:bg-[#3D1418] castle:text-[#FCA5A5] storybook:border-[#D45742] storybook:bg-[#FCE6E2] storybook:text-[#862319] wuxia:border-[#B83B2E] wuxia:bg-[#F9E5E3] wuxia:text-[#8E261C]',
+      'border-[#B91C1C]/65 bg-[#FEE2E2] text-[#7F1D1D] castle:border-[#F87171]/70 castle:bg-[#3D1418] castle:text-[#FCA5A5] storybook:border-[#D45742] storybook:bg-[#FCE6E2] storybook:text-[#862319] wuxia:border-[#B83B2E] wuxia:bg-[#F9E5E3] wuxia:text-[#8E261C] xianxia:border-[#CC4B52]/75 xianxia:bg-[#3B1822] xianxia:text-[#FFA6AC]',
     dotColor: '#EF4444',
   };
 }
@@ -575,7 +593,7 @@ export function getCountyRenewablesForYear(
 }
 
 /**
- * 縣市再生能源裝置容量分級色彩（支援立體紙雕、惡靈古堡、童話繪本與水墨江湖四主題）
+ * 縣市再生能源裝置容量分級色彩（支援立體紙雕、惡靈古堡、童話繪本、水墨江湖與仙俠御劍五主題）
  */
 export function getCountyRenewableColor(totalMW: number, worldTheme: WorldThemeId): string {
   if (worldTheme === 'castlevania') {
@@ -601,6 +619,14 @@ export function getCountyRenewableColor(totalMW: number, worldTheme: WorldThemeI
     if (totalMW >= 300) return '#95B3A9';
     if (totalMW >= 100) return '#C4D4CC';
     return '#EAE2D2';
+  }
+  if (worldTheme === 'xianxia') {
+    if (totalMW >= 3500) return '#3AA88D';
+    if (totalMW >= 1800) return '#2D8576';
+    if (totalMW >= 900) return '#25676B';
+    if (totalMW >= 300) return '#21505D';
+    if (totalMW >= 100) return '#1C3F4E';
+    return '#193242';
   }
   if (totalMW >= 3500) return '#1F6F54';
   if (totalMW >= 1800) return '#3B8A68';

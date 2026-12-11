@@ -133,6 +133,15 @@ test('readUserPreferences migrates legacy island-breath-world-theme and handles 
   const legacyInkStore = createMemoryStorage({ [WORLD_THEME_STORAGE_KEY]: 'ink' });
   assert.equal(readUserPreferences(legacyInkStore).theme, 'wuxia');
 
+  const xianxiaStore = createMemoryStorage();
+  const savedXianxia = writeUserPreferences({ theme: 'xianxia' }, xianxiaStore);
+  assert.equal(savedXianxia.theme, 'xianxia');
+  assert.equal(readUserPreferences(xianxiaStore).theme, 'xianxia');
+  assert.equal(xianxiaStore.getItem(WORLD_THEME_STORAGE_KEY), 'xianxia');
+
+  const legacyImmortalStore = createMemoryStorage({ [WORLD_THEME_STORAGE_KEY]: 'immortal' });
+  assert.equal(readUserPreferences(legacyImmortalStore).theme, 'xianxia');
+
   const invalidThemeStore = createMemoryStorage({
     [USER_PREFERENCES_STORAGE_KEY]: JSON.stringify({ theme: 'neon_invalid' }),
   });

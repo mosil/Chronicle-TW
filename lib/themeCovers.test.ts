@@ -14,7 +14,7 @@ import {
 
 const ALL_SLOTS: ThemeCoverSlot[] = ['chronicleHero', 'airCover', 'powerCover'];
 
-test('四種世界觀各自對應正確的 3 張封面圖檔路徑與臺灣正體中文 alt 替代文字', () => {
+test('五種世界觀各自對應正確的 3 張封面圖檔路徑與臺灣正體中文 alt 替代文字', () => {
   assert.equal(THEME_COVERS.papercraft.chronicleHero.src, '/og-chronicle.png');
   assert.equal(THEME_COVERS.papercraft.airCover.src, '/og-cover.jpg');
   assert.equal(THEME_COVERS.papercraft.powerCover.src, '/og-power.png');
@@ -31,7 +31,11 @@ test('四種世界觀各自對應正確的 3 張封面圖檔路徑與臺灣正�
   assert.equal(THEME_COVERS.wuxia.airCover.src, '/og-air-wuxia.png');
   assert.equal(THEME_COVERS.wuxia.powerCover.src, '/og-power-wuxia.png');
 
-  for (const theme of ['papercraft', 'castlevania', 'storybook', 'wuxia'] as const) {
+  assert.equal(THEME_COVERS.xianxia.chronicleHero.src, '/og-chronicle-xianxia.png');
+  assert.equal(THEME_COVERS.xianxia.airCover.src, '/og-air-xianxia.png');
+  assert.equal(THEME_COVERS.xianxia.powerCover.src, '/og-power-xianxia.png');
+
+  for (const theme of ['papercraft', 'castlevania', 'storybook', 'wuxia', 'xianxia'] as const) {
     const set = getThemeCovers(theme);
     for (const slot of ALL_SLOTS) {
       const asset = getThemeCoverAsset(theme, slot);
@@ -57,9 +61,10 @@ test('未知、空值或異常主題識別碼安全降級回傳暖光紙雕預�
     assert.equal(getThemeCoverAsset(invalid, 'powerCover').src, '/og-power.png');
   }
 
-  // 向下相容舊版 ghost 與 ink 別名；其餘未支援字串皆安全降級至 papercraft
+  // 向下相容舊版 ghost、ink 與 immortal 別名；其餘未支援字串皆安全降級至 papercraft
   assert.equal(getThemeCoverAsset('ghost', 'chronicleHero').src, '/og-chronicle-castlevania.png');
   assert.equal(getThemeCoverAsset('ink', 'chronicleHero').src, '/og-chronicle-wuxia.png');
+  assert.equal(getThemeCoverAsset('immortal', 'chronicleHero').src, '/og-chronicle-xianxia.png');
   assert.equal(getThemeCoverAsset('fairy', 'powerCover').src, '/og-power.png');
 });
 
@@ -86,4 +91,12 @@ test('破圖安全降級基準與專冊封面槽位映射皆維持一致', () =>
   const wuxiaPower = getVolumeCoverForTheme('power', 'wuxia');
   assert.equal(wuxiaPower.src, '/og-power-wuxia.png');
   assert.equal(wuxiaPower.fallbackSrc, '/og-power.png');
+
+  const xianxiaAir = getVolumeCoverForTheme('air', 'xianxia');
+  assert.equal(xianxiaAir.src, '/og-air-xianxia.png');
+  assert.equal(xianxiaAir.fallbackSrc, '/og-cover.jpg');
+
+  const xianxiaPower = getVolumeCoverForTheme('power', 'xianxia');
+  assert.equal(xianxiaPower.src, '/og-power-xianxia.png');
+  assert.equal(xianxiaPower.fallbackSrc, '/og-power.png');
 });

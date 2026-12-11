@@ -47,6 +47,7 @@ export default function LegendBar({
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
   const isWuxia = worldTheme === 'wuxia';
+  const isXianxia = worldTheme === 'xianxia';
   const paletteDesc =
     palette === 'watercolor' ? WORLD_THEMES[worldTheme].paletteLabel : '環境部官方標準色階';
   const cfg = POLLUTANT_CONFIGS[metric];
@@ -69,12 +70,12 @@ export default function LegendBar({
       >
         <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2">
-            <span className="font-serif text-sm font-bold text-[#332419] castle:text-[#F0E8D8]">
+            <span className="font-serif text-sm font-bold text-[#332419] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
               任期平均好空氣分數
             </span>
-            <span className="text-xs font-mono text-[#6D5C4B] castle:text-[#BDB2CD]">(0–100 分)</span>
+            <span className="text-xs font-mono text-[#6D5C4B] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">(0–100 分)</span>
           </div>
-          <span className="text-xs text-[#6D5C4B] castle:text-[#BDB2CD]">
+          <span className="text-xs text-[#6D5C4B] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">
             {paletteDesc} · 分數越高代表空氣越清新（60 分為及格線）
           </span>
         </div>
@@ -85,15 +86,15 @@ export default function LegendBar({
             return (
               <div key={band.label} className="flex items-center gap-2 min-w-0">
                 <span
-                  className="h-4 w-4 shrink-0 rounded-xs border border-[#FFFDF8] shadow-[1.5px_2px_0_rgba(34,42,46,0.22)] castle:border-[#D8B878]/65 castle:shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
+                  className="h-4 w-4 shrink-0 rounded-xs border border-[#FFFDF8] shadow-[1.5px_2px_0_rgba(34,42,46,0.22)] castle:border-[#D8B878]/65 castle:shadow-[0_2px_6px_rgba(0,0,0,0.5)] xianxia:border-[#D8B872]/70 xianxia:shadow-[0_2px_6px_rgba(4,12,18,0.5)]"
                   style={{ backgroundColor: swatch.fill }}
                   aria-hidden="true"
                 />
                 <div className="min-w-0 leading-tight">
-                  <div className="truncate text-xs font-medium text-[#2C2825] castle:text-[#F0E8D8]">
+                  <div className="truncate text-xs font-medium text-[#2C2825] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                     {band.label}
                   </div>
-                  <div className="truncate font-mono text-[0.8125rem] tabular-nums text-[#6E655D] castle:text-[#BDB2CD]">
+                  <div className="truncate font-mono text-[0.8125rem] tabular-nums text-[#6E655D] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">
                     {band.range}
                   </div>
                   {isCastle && showRpgSubtitles ? (
@@ -155,6 +156,24 @@ export default function LegendBar({
               <span className="text-[#4A5357]">（空污警戒）</span>
             </span>
           </div>
+        ) : isXianxia ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#D8B872]/40 bg-[#10222E]/88 px-2.5 py-1.5 text-[0.8125rem] text-[#EFF6F6]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#EFF6F6]/60 bg-[#47B89B]" aria-hidden="true" />
+              <strong className="font-medium text-[#7CE0C3]">御劍白鶴</strong>
+              <span className="text-[#B9D3D6]">（靈氣清新）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#EFF6F6]/60 bg-[#F2C96B]" aria-hidden="true" />
+              <strong className="font-medium text-[#F2C96B]">薄雲丹師</strong>
+              <span className="text-[#B9D3D6]">（敏感留意）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#EFF6F6]/60 bg-[#E06D53]" aria-hidden="true" />
+              <strong className="font-medium text-[#FFAE99]">暗紫劫雲</strong>
+              <span className="text-[#B9D3D6]">（空污警戒）</span>
+            </span>
+          </div>
         ) : (
           <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[0.8125rem] text-[#4E3D2E]">
             <span className="inline-flex items-center gap-1.5">
@@ -169,7 +188,7 @@ export default function LegendBar({
             </span>
           </div>
         )}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0] wuxia:border-[#CFC5B3] wuxia:text-[#4A5357]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0] wuxia:border-[#CFC5B3] wuxia:text-[#4A5357] xianxia:border-[#2A4C5E] xianxia:text-[#B9D3D6]">
           <span>好空氣分數依加拿大 AQHI 多污染物健康模型換算</span>
           <span>資料來源：環境部歷年監測資料・加拿大 AQHI 模型</span>
         </div>
@@ -185,12 +204,12 @@ export default function LegendBar({
       >
         <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2">
-            <span className="font-serif text-sm font-bold text-[#332419] castle:text-[#F0E8D8]">
+            <span className="font-serif text-sm font-bold text-[#332419] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
               任期平均等效吸菸支數
             </span>
-            <span className="text-xs font-mono text-[#6D5C4B] castle:text-[#BDB2CD]">(支／日)</span>
+            <span className="text-xs font-mono text-[#6D5C4B] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">(支／日)</span>
           </div>
-          <span className="text-xs text-[#6D5C4B] castle:text-[#BDB2CD]">
+          <span className="text-xs text-[#6D5C4B] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">
             {paletteDesc} · 依 Berkeley Earth 基準（每 22 µg/m³ PM2.5 ≈ 1 支／日）
           </span>
         </div>
@@ -201,15 +220,15 @@ export default function LegendBar({
             return (
               <div key={band.label} className="flex items-center gap-2 min-w-0">
                 <span
-                  className="h-4 w-4 shrink-0 rounded-xs border border-[#FFFDF8] shadow-[1.5px_2px_0_rgba(34,42,46,0.22)] castle:border-[#D8B878]/65 castle:shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
+                  className="h-4 w-4 shrink-0 rounded-xs border border-[#FFFDF8] shadow-[1.5px_2px_0_rgba(34,42,46,0.22)] castle:border-[#D8B878]/65 castle:shadow-[0_2px_6px_rgba(0,0,0,0.5)] xianxia:border-[#D8B872]/70 xianxia:shadow-[0_2px_6px_rgba(4,12,18,0.5)]"
                   style={{ backgroundColor: swatch }}
                   aria-hidden="true"
                 />
                 <div className="min-w-0 leading-tight">
-                  <div className="truncate text-xs font-medium text-[#2C2825] castle:text-[#F0E8D8]">
+                  <div className="truncate text-xs font-medium text-[#2C2825] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                     {band.label}
                   </div>
-                  <div className="truncate font-mono text-[0.8125rem] tabular-nums text-[#6E655D] castle:text-[#BDB2CD]">
+                  <div className="truncate font-mono text-[0.8125rem] tabular-nums text-[#6E655D] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">
                     {band.range}
                   </div>
                   {isCastle && showRpgSubtitles ? (
@@ -271,6 +290,24 @@ export default function LegendBar({
               <span className="text-[#4A5357]">（空污警戒）</span>
             </span>
           </div>
+        ) : isXianxia ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#D8B872]/40 bg-[#10222E]/88 px-2.5 py-1.5 text-[0.8125rem] text-[#EFF6F6]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#EFF6F6]/60 bg-[#47B89B]" aria-hidden="true" />
+              <strong className="font-medium text-[#7CE0C3]">御劍白鶴</strong>
+              <span className="text-[#B9D3D6]">（靈氣清新）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#EFF6F6]/60 bg-[#F2C96B]" aria-hidden="true" />
+              <strong className="font-medium text-[#F2C96B]">薄雲丹師</strong>
+              <span className="text-[#B9D3D6]">（敏感留意）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#EFF6F6]/60 bg-[#E06D53]" aria-hidden="true" />
+              <strong className="font-medium text-[#FFAE99]">暗紫劫雲</strong>
+              <span className="text-[#B9D3D6]">（空污警戒）</span>
+            </span>
+          </div>
         ) : (
           <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[0.8125rem] text-[#4E3D2E]">
             <span className="inline-flex items-center gap-1.5">
@@ -285,7 +322,7 @@ export default function LegendBar({
             </span>
           </div>
         )}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0] wuxia:border-[#CFC5B3] wuxia:text-[#4A5357]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0] wuxia:border-[#CFC5B3] wuxia:text-[#4A5357] xianxia:border-[#2A4C5E] xianxia:text-[#B9D3D6]">
           <span>等效吸菸支數屬 24 小時群體暴露科普換算，非個人醫療診斷</span>
           <span>資料來源：環境部歷年監測資料・Berkeley Earth 換算係數</span>
         </div>
@@ -300,12 +337,12 @@ export default function LegendBar({
     >
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-2">
-          <span className="font-serif text-sm font-bold text-[#332419] castle:text-[#F0E8D8]">
+          <span className="font-serif text-sm font-bold text-[#332419] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
             {cfg.label}
           </span>
-          <span className="text-xs font-mono text-[#6D5C4B] castle:text-[#BDB2CD]">({cfg.unit})</span>
+          <span className="text-xs font-mono text-[#6D5C4B] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">({cfg.unit})</span>
         </div>
-        <span className="text-xs text-[#6D5C4B] castle:text-[#BDB2CD]">
+        <span className="text-xs text-[#6D5C4B] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">
           {paletteDesc} · {cfg.description}
         </span>
       </div>
@@ -316,15 +353,15 @@ export default function LegendBar({
           return (
             <div key={level.index} className="flex items-center gap-2 min-w-0">
               <span
-                className="h-4 w-4 shrink-0 rounded-xs border border-[#FFFDF8] shadow-[1.5px_2px_0_rgba(34,42,46,0.22)] castle:border-[#D8B878]/65 castle:shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
+                className="h-4 w-4 shrink-0 rounded-xs border border-[#FFFDF8] shadow-[1.5px_2px_0_rgba(34,42,46,0.22)] castle:border-[#D8B878]/65 castle:shadow-[0_2px_6px_rgba(0,0,0,0.5)] xianxia:border-[#D8B872]/70 xianxia:shadow-[0_2px_6px_rgba(4,12,18,0.5)]"
                 style={{ backgroundColor: swatch }}
                 aria-hidden="true"
               />
               <div className="min-w-0 leading-tight">
-                <div className="truncate text-xs font-medium text-[#2C2825] castle:text-[#F0E8D8]">
+                <div className="truncate text-xs font-medium text-[#2C2825] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                   {level.shortName}
                 </div>
-                <div className="truncate font-mono text-[0.8125rem] tabular-nums text-[#6E655D] castle:text-[#BDB2CD]">
+                <div className="truncate font-mono text-[0.8125rem] tabular-nums text-[#6E655D] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">
                   {ranges[idx]}
                 </div>
                 {isCastle && showRpgSubtitles ? (
@@ -392,6 +429,27 @@ export default function LegendBar({
             <span className="text-[#4A5357]">（空污警戒）</span>
           </span>
         </div>
+      ) : isXianxia ? (
+        <div
+          data-testid="legend-xianxia-sprite-strip"
+          className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#D8B872]/40 bg-[#10222E]/88 px-2.5 py-1.5 text-[0.8125rem] text-[#EFF6F6]"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#EFF6F6]/60 bg-[#47B89B]" aria-hidden="true" />
+            <strong className="font-medium text-[#7CE0C3]">御劍白鶴</strong>
+            <span className="text-[#B9D3D6]">（靈氣清新）</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#EFF6F6]/60 bg-[#F2C96B]" aria-hidden="true" />
+            <strong className="font-medium text-[#F2C96B]">薄雲丹師</strong>
+            <span className="text-[#B9D3D6]">（敏感留意）</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#EFF6F6]/60 bg-[#E06D53]" aria-hidden="true" />
+            <strong className="font-medium text-[#FFAE99]">暗紫劫雲</strong>
+            <span className="text-[#B9D3D6]">（空污警戒）</span>
+          </span>
+        </div>
       ) : (
         <div
           data-testid="legend-papercraft-eco-strip"
@@ -409,7 +467,7 @@ export default function LegendBar({
           </span>
         </div>
       )}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0] wuxia:border-[#CFC5B3] wuxia:text-[#4A5357]">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0] wuxia:border-[#CFC5B3] wuxia:text-[#4A5357] xianxia:border-[#2A4C5E] xianxia:text-[#B9D3D6]">
         <span>色階基準依環境部空氣品質分級標準設定</span>
         <span>資料來源：環境部監測站・台電發電機組</span>
       </div>

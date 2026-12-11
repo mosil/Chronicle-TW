@@ -10,6 +10,7 @@ import {
   getCountyRenewablesForYear,
   getFacilityDynamicState,
   getReserveLightMeta,
+  POWER_ENERGY_META,
 } from './power';
 import {
   POWER_DAILY_20261201,
@@ -144,6 +145,23 @@ test('2014–2026 能源轉型比較與 22 縣市再生能源分布完整正規�
     getCountyRenewableColor(4000, 'wuxia'),
     getCountyRenewableColor(4000, 'papercraft')
   );
+  assert.notEqual(
+    getCountyRenewableColor(4000, 'xianxia'),
+    getCountyRenewableColor(4000, 'papercraft')
+  );
+  assert.notEqual(
+    getCountyRenewableColor(4000, 'xianxia'),
+    getCountyRenewableColor(4000, 'wuxia')
+  );
+
+  // 仙俠御劍 8 大能源別專屬標籤與色票皆應完整定義
+  for (const meta of Object.values(POWER_ENERGY_META)) {
+    assert.ok(meta.xianxiaLabel.trim().length >= 3, `${meta.id} 應具仙俠專屬名稱`);
+    assert.match(meta.xianxiaColor, /^#[0-9A-Fa-f]{6}$/, `${meta.id} 應具合法 Hex 色碼`);
+  }
+  assert.equal(POWER_ENERGY_META.coal.xianxiaLabel, '青銅煉丹八卦爐');
+  assert.equal(POWER_ENERGY_META.wind.xianxiaLabel, '碧玉風靈轉輪');
+  assert.equal(POWER_ENERGY_META.solar.xianxiaLabel, '聚靈金陣');
 });
 
 test('編年史事件包含火力電廠連動 /air 縣市與電力資料網址安全解析', () => {

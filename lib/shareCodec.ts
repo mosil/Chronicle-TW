@@ -22,13 +22,14 @@ import type {
   WorldThemeId,
 } from './types';
 
-type ShareThemeCode = 'p' | 'c' | 's' | 'w';
+type ShareThemeCode = 'p' | 'c' | 's' | 'w' | 'x';
 
 const THEME_TO_SHARE_CODE: Record<WorldThemeId, ShareThemeCode> = {
   papercraft: 'p',
   castlevania: 'c',
   storybook: 's',
   wuxia: 'w',
+  xianxia: 'x',
 };
 
 function decodeShareThemeCode(raw: unknown): WorldThemeId | null {
@@ -36,6 +37,7 @@ function decodeShareThemeCode(raw: unknown): WorldThemeId | null {
   if (raw === 'c' || raw === 'castlevania' || raw === 'ghost') return 'castlevania';
   if (raw === 's' || raw === 'storybook' || raw === 'fairytale') return 'storybook';
   if (raw === 'w' || raw === 'wuxia' || raw === 'ink') return 'wuxia';
+  if (raw === 'x' || raw === 'xianxia' || raw === 'immortal') return 'xianxia';
   return null;
 }
 

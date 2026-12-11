@@ -176,4 +176,17 @@ test('buildExportableTrendSvg produces valid standalone SVG with standards, noti
   assert.ok(wuxiaSvg.includes('#F3EEE3'));
   assert.ok(wuxiaSvg.includes('#B83B2E'));
   assert.ok(!wuxiaSvg.includes('NaN'));
+
+  const xianxiaSvg = buildExportableTrendSvg({
+    series,
+    worldTheme: 'xianxia',
+    showNationalAvg: true,
+    showPm25Standards: true,
+    showNeutralTermBands: true,
+    dataNotice: YEARLY_DATA.dataNotice,
+  });
+  assert.ok(xianxiaSvg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'));
+  assert.ok(xianxiaSvg.includes('#0F1D28'));
+  assert.ok(xianxiaSvg.includes('#47B89B'));
+  assert.ok(!xianxiaSvg.includes('NaN'));
 });

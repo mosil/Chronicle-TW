@@ -47,13 +47,13 @@ interface PollutionSourceDetectiveProps {
 
 const VERDICT_STYLES = {
   transboundary:
-    'border-[#9A3412]/40 bg-[#9A3412]/10 text-[#8A2E0F] castle:border-[#E05A6D]/55 castle:bg-[#3A1622] castle:text-[#FF9EAA] wuxia:border-[#B83B2E]/50 wuxia:bg-[#B83B2E]/10 wuxia:text-[#962D22]',
+    'border-[#9A3412]/40 bg-[#9A3412]/10 text-[#8A2E0F] castle:border-[#E05A6D]/55 castle:bg-[#3A1622] castle:text-[#FF9EAA] wuxia:border-[#B83B2E]/50 wuxia:bg-[#B83B2E]/10 wuxia:text-[#962D22] xianxia:border-[#FFAE99]/55 xianxia:bg-[#341D26] xianxia:text-[#FFAE99]',
   mixed:
-    'border-[#B3833A]/50 bg-[#C78F37]/15 text-[#6D470F] castle:border-[#D8B878]/55 castle:bg-[#332714] castle:text-[#F4DF7E] wuxia:border-[#8D989C]/60 wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426]',
+    'border-[#B3833A]/50 bg-[#C78F37]/15 text-[#6D470F] castle:border-[#D8B878]/55 castle:bg-[#332714] castle:text-[#F4DF7E] wuxia:border-[#8D989C]/60 wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] xianxia:border-[#D8B872]/55 xianxia:bg-[#2A2C22] xianxia:text-[#F2C96B]',
   local_accumulation:
-    'border-[#7D3C5A]/45 bg-[#7D3C5A]/12 text-[#5E2842] castle:border-[#A66BFF]/55 castle:bg-[#2A1940] castle:text-[#DFB8FF] wuxia:border-[#5B7B8C]/55 wuxia:bg-[#E7EEF1] wuxia:text-[#2D4754]',
+    'border-[#7D3C5A]/45 bg-[#7D3C5A]/12 text-[#5E2842] castle:border-[#A66BFF]/55 castle:bg-[#2A1940] castle:text-[#DFB8FF] wuxia:border-[#5B7B8C]/55 wuxia:bg-[#E7EEF1] wuxia:text-[#2D4754] xianxia:border-[#8BD3E6]/50 xianxia:bg-[#193040] xianxia:text-[#CBE0E3]',
   clean_dispersion:
-    'border-[#2E6B52]/45 bg-[#2E6B52]/12 text-[#23543F] castle:border-[#49B58C]/55 castle:bg-[#143329] castle:text-[#84E6BD] wuxia:border-[#4D7A6E]/55 wuxia:bg-[#E4EFEA] wuxia:text-[#2D574C]',
+    'border-[#2E6B52]/45 bg-[#2E6B52]/12 text-[#23543F] castle:border-[#49B58C]/55 castle:bg-[#143329] castle:text-[#84E6BD] wuxia:border-[#4D7A6E]/55 wuxia:bg-[#E4EFEA] wuxia:text-[#2D574C] xianxia:border-[#47B89B]/55 xianxia:bg-[#143836] xianxia:text-[#7CE0C3]',
 };
 
 const CASTLE_STATION_TYPE_COLORS: Record<string, string> = {
@@ -61,6 +61,13 @@ const CASTLE_STATION_TYPE_COLORS: Record<string, string> = {
   traffic: '#FF8A75',
   industrial: '#C894FF',
   background: '#7CC8F8',
+};
+
+const XIANXIA_STATION_TYPE_COLORS: Record<string, string> = {
+  general: '#7CE0C3',
+  traffic: '#FFAE99',
+  industrial: '#F2C96B',
+  background: '#8BD3E6',
 };
 
 /**
@@ -73,6 +80,7 @@ function TedsDonutSvg({
   isCastle = false,
   isStorybook = false,
   isWuxia = false,
+  isXianxia = false,
 }: {
   point: number;
   line: number;
@@ -80,6 +88,7 @@ function TedsDonutSvg({
   isCastle?: boolean;
   isStorybook?: boolean;
   isWuxia?: boolean;
+  isXianxia?: boolean;
 }) {
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
@@ -87,9 +96,9 @@ function TedsDonutSvg({
   const lineLen = (line / 100) * circumference;
   const areaLen = (area / 100) * circumference;
 
-  const pointStroke = isCastle ? '#E05A47' : isStorybook ? '#E06B53' : isWuxia ? '#B83B2E' : '#B4533C';
-  const lineStroke = isCastle ? '#E5A93B' : isStorybook ? '#E8B84E' : isWuxia ? '#5B7B8C' : '#C98A32';
-  const areaStroke = isCastle ? '#49B58C' : isStorybook ? '#6F8E78' : isWuxia ? '#4D7A6E' : '#4C7A67';
+  const pointStroke = isCastle ? '#E05A47' : isStorybook ? '#E06B53' : isWuxia ? '#B83B2E' : isXianxia ? '#FFAE99' : '#B4533C';
+  const lineStroke = isCastle ? '#E5A93B' : isStorybook ? '#E8B84E' : isWuxia ? '#5B7B8C' : isXianxia ? '#F2C96B' : '#C98A32';
+  const areaStroke = isCastle ? '#49B58C' : isStorybook ? '#6F8E78' : isWuxia ? '#4D7A6E' : isXianxia ? '#47B89B' : '#4C7A67';
 
   return (
     <svg
@@ -102,8 +111,8 @@ function TedsDonutSvg({
         cx="52"
         cy="52"
         r={radius}
-        fill={isCastle ? '#171226' : isStorybook ? '#FAF5EB' : isWuxia ? '#F7F3EA' : '#FAF4E6'}
-        stroke={isCastle ? '#342A4C' : isStorybook ? '#E4D8C7' : isWuxia ? '#D8CFC0' : '#E5D8C0'}
+        fill={isCastle ? '#171226' : isStorybook ? '#FAF5EB' : isWuxia ? '#F7F3EA' : isXianxia ? '#132634' : '#FAF4E6'}
+        stroke={isCastle ? '#342A4C' : isStorybook ? '#E4D8C7' : isWuxia ? '#D8CFC0' : isXianxia ? '#2A4C5E' : '#E5D8C0'}
         strokeWidth="13"
       />
       <g transform="rotate(-90 52 52)">
@@ -145,8 +154,8 @@ function TedsDonutSvg({
         cx="52"
         cy="52"
         r="27"
-        fill={isCastle ? '#171226' : '#FBF7EE'}
-        stroke={isCastle ? '#534470' : '#DFD1B8'}
+        fill={isCastle ? '#171226' : isXianxia ? '#132634' : '#FBF7EE'}
+        stroke={isCastle ? '#534470' : isXianxia ? '#2E5466' : '#DFD1B8'}
         strokeWidth="1"
       />
       <text
@@ -155,12 +164,12 @@ function TedsDonutSvg({
         textAnchor="middle"
         fontSize="10"
         fontWeight="700"
-        fill={isCastle ? '#F0E8D8' : '#332419'}
+        fill={isCastle ? '#F0E8D8' : isXianxia ? '#EFF6F6' : '#332419'}
         fontFamily="var(--font-serif)"
       >
         TEDS
       </text>
-      <text x="52" y="61" textAnchor="middle" fontSize="8.5" fill={isCastle ? '#C4B8D4' : '#7A6855'}>
+      <text x="52" y="61" textAnchor="middle" fontSize="8.5" fill={isCastle ? '#C4B8D4' : isXianxia ? '#B9D3D6' : '#7A6855'}>
         排放清冊
       </text>
     </svg>
@@ -168,7 +177,7 @@ function TedsDonutSvg({
 }
 
 /**
- * Handmade cardstock / obsidian grimoire 24-hour chemical fingerprint SVG curve chart.
+ * Handmade cardstock / obsidian grimoire / xianxia celadon 24-hour chemical fingerprint SVG curve chart.
  */
 function ChemicalFingerprintChart({
   series,
@@ -177,6 +186,7 @@ function ChemicalFingerprintChart({
   isCastle = false,
   isStorybook = false,
   isWuxia = false,
+  isXianxia = false,
 }: {
   series: { hour: string; no2: number; co: number; so2: number }[];
   activeHour: string;
@@ -184,6 +194,7 @@ function ChemicalFingerprintChart({
   isCastle?: boolean;
   isStorybook?: boolean;
   isWuxia?: boolean;
+  isXianxia?: boolean;
 }) {
   const width = 380;
   const height = 132;
@@ -220,10 +231,10 @@ function ChemicalFingerprintChart({
   const activeX = xForHour(Number(activeHour));
   const activePt = series.find((s) => s.hour === activeHour);
 
-  const no2Stroke = isCastle ? '#FF7A66' : isStorybook ? '#E06B53' : isWuxia ? '#B83B2E' : '#B4533C';
-  const coStroke = isCastle ? '#5EEAD4' : isStorybook ? '#4E6B58' : isWuxia ? '#4D7A6E' : '#4C7A67';
-  const so2Stroke = isCastle ? '#C084FC' : isStorybook ? '#8F6289' : isWuxia ? '#5B7B8C' : '#7A4972';
-  const axisFill = isCastle ? '#C5BACF' : isStorybook ? '#635044' : isWuxia ? '#4A5357' : '#6D5C4B';
+  const no2Stroke = isCastle ? '#FF7A66' : isStorybook ? '#E06B53' : isWuxia ? '#B83B2E' : isXianxia ? '#FFAE99' : '#B4533C';
+  const coStroke = isCastle ? '#5EEAD4' : isStorybook ? '#4E6B58' : isWuxia ? '#4D7A6E' : isXianxia ? '#7CE0C3' : '#4C7A67';
+  const so2Stroke = isCastle ? '#C084FC' : isStorybook ? '#8F6289' : isWuxia ? '#5B7B8C' : isXianxia ? '#F2C96B' : '#7A4972';
+  const axisFill = isCastle ? '#C5BACF' : isStorybook ? '#635044' : isWuxia ? '#4A5357' : isXianxia ? '#B9D3D6' : '#6D5C4B';
 
   return (
     <svg
@@ -238,8 +249,8 @@ function ChemicalFingerprintChart({
         width={plotW}
         height={plotH}
         rx="4"
-        fill={isCastle ? '#120E1D' : isStorybook ? '#FAF5EB' : isWuxia ? '#FAF6EE' : '#FBF7EE'}
-        stroke={isCastle ? '#4D3F68' : isStorybook ? '#C9B9A6' : isWuxia ? '#C8BFA9' : '#DFD1B8'}
+        fill={isCastle ? '#120E1D' : isStorybook ? '#FAF5EB' : isWuxia ? '#FAF6EE' : isXianxia ? '#10222E' : '#FBF7EE'}
+        stroke={isCastle ? '#4D3F68' : isStorybook ? '#C9B9A6' : isWuxia ? '#C8BFA9' : isXianxia ? '#2E5466' : '#DFD1B8'}
         strokeWidth="1"
       />
 
@@ -252,7 +263,7 @@ function ChemicalFingerprintChart({
             y1={y}
             x2={padL + plotW}
             y2={y}
-            stroke={isCastle ? '#302647' : '#E7DCC7'}
+            stroke={isCastle ? '#302647' : isXianxia ? '#224254' : '#E7DCC7'}
             strokeDasharray="3 3"
             strokeWidth="0.8"
           />
@@ -266,23 +277,23 @@ function ChemicalFingerprintChart({
             y={padT}
             width={xForHour(9) - xForHour(7)}
             height={plotH}
-            fill={isCastle ? '#B89962' : '#C98A32'}
-            opacity={isCastle ? '0.16' : '0.14'}
+            fill={isCastle ? '#B89962' : isXianxia ? '#D8B872' : '#C98A32'}
+            opacity={isCastle || isXianxia ? '0.16' : '0.14'}
           />
           <rect
             x={xForHour(17)}
             y={padT}
             width={xForHour(19) - xForHour(17)}
             height={plotH}
-            fill={isCastle ? '#B89962' : '#C98A32'}
-            opacity={isCastle ? '0.16' : '0.14'}
+            fill={isCastle ? '#B89962' : isXianxia ? '#D8B872' : '#C98A32'}
+            opacity={isCastle || isXianxia ? '0.16' : '0.14'}
           />
           <text
             x={xForHour(8)}
             y={padT + 10}
             textAnchor="middle"
             fontSize="8"
-            fill={isCastle ? '#E3C27A' : '#8C5A21'}
+            fill={isCastle ? '#E3C27A' : isXianxia ? '#F2C96B' : '#8C5A21'}
           >
             早尖峰
           </text>
@@ -291,7 +302,7 @@ function ChemicalFingerprintChart({
             y={padT + 10}
             textAnchor="middle"
             fontSize="8"
-            fill={isCastle ? '#E3C27A' : '#8C5A21'}
+            fill={isCastle ? '#E3C27A' : isXianxia ? '#F2C96B' : '#8C5A21'}
           >
             晚尖峰
           </text>
@@ -303,7 +314,7 @@ function ChemicalFingerprintChart({
         y1={padT}
         x2={activeX}
         y2={padT + plotH}
-        stroke={isCastle ? '#D8B878' : '#B3833A'}
+        stroke={isCastle ? '#D8B878' : isXianxia ? '#F2C96B' : '#B3833A'}
         strokeWidth="1.4"
         strokeDasharray="3 2"
       />
@@ -321,7 +332,7 @@ function ChemicalFingerprintChart({
                 cy={yNo2(pt.no2)}
                 r={isCur ? 3.8 : 2.1}
                 fill={isCur ? '#F5CF7B' : no2Stroke}
-                stroke={isCastle ? '#120E1D' : '#332419'}
+                stroke={isCastle ? '#120E1D' : isXianxia ? '#10222E' : '#332419'}
                 strokeWidth={isCur ? 1.2 : 0.5}
               />
             );
@@ -332,7 +343,7 @@ function ChemicalFingerprintChart({
               cy={yCo(activePt.co)}
               r="3.2"
               fill={coStroke}
-              stroke={isCastle ? '#120E1D' : '#FFFBF2'}
+              stroke={isCastle ? '#120E1D' : isXianxia ? '#10222E' : '#FFFBF2'}
               strokeWidth="1"
             />
           ) : null}
@@ -340,7 +351,7 @@ function ChemicalFingerprintChart({
       ) : (
         <>
           {so2Area ? (
-            <path d={so2Area} fill={isCastle ? '#C084FC' : '#B3833A'} opacity="0.16" />
+            <path d={so2Area} fill={isCastle ? '#C084FC' : isXianxia ? '#F2C96B' : '#B3833A'} opacity="0.16" />
           ) : null}
           <path d={so2Path} fill="none" stroke={so2Stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           {series.map((pt) => {
@@ -352,7 +363,7 @@ function ChemicalFingerprintChart({
                 cy={ySo2(pt.so2)}
                 r={isCur ? 3.8 : 2.1}
                 fill={isCur ? '#F5CF7B' : so2Stroke}
-                stroke={isCastle ? '#120E1D' : '#332419'}
+                stroke={isCastle ? '#120E1D' : isXianxia ? '#10222E' : '#332419'}
                 strokeWidth={isCur ? 1.2 : 0.5}
               />
             );
@@ -374,7 +385,7 @@ function ChemicalFingerprintChart({
           y={height - 5}
           textAnchor="middle"
           fontSize="9.5"
-          fill={isCastle ? '#C5BACF' : '#5C4B3B'}
+          fill={isCastle ? '#C5BACF' : isXianxia ? '#B9D3D6' : '#5C4B3B'}
           fontFamily="monospace"
         >
           {String(h).padStart(2, '0')}時
@@ -397,6 +408,7 @@ export default function PollutionSourceDetective({
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
   const isWuxia = worldTheme === 'wuxia';
+  const isXianxia = worldTheme === 'xianxia';
 
   const analysis = useMemo(
     () => analyzePollutionSources(countyName, timeSlot.date, timeSlot.hour),
@@ -464,29 +476,29 @@ export default function PollutionSourceDetective({
       className="desk-cardstock scroll-mt-20 rounded-xl p-4 sm:p-5"
     >
       {/* Header Band */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD1B8] pb-3 castle:border-[#3D3155]">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD1B8] pb-3 castle:border-[#3D3155] xianxia:border-[#2E5466]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md border border-[#B3833A]/50 bg-[#B3833A]/15 px-2 py-0.5 text-[0.8125rem] font-semibold text-[#5E3E12] castle:border-[#B89962]/55 castle:bg-[#2A203E] castle:text-[#E8C984]">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#B3833A]/50 bg-[#B3833A]/15 px-2 py-0.5 text-[0.8125rem] font-semibold text-[#5E3E12] castle:border-[#B89962]/55 castle:bg-[#2A203E] castle:text-[#E8C984] xianxia:border-[#D8B872]/55 xianxia:bg-[#193545] xianxia:text-[#F2C96B]">
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
               污染成因偵探手札
             </span>
-            <h2 className="font-serif text-lg font-bold text-[#332419] castle:text-[#F2D591]">
+            <h2 className="font-serif text-lg font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
               {countyName}
             </h2>
-            <span className="text-sm text-[#6D5C4B] castle:text-[#BEB2D1]">
+            <span className="text-sm text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
               {zoneLabel}空品區 · {stations.length} 座測站 · {timeSlot.date.replace(/-/g, '/')}{' '}
               {timeSlot.hour}:00
             </span>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-[#5E4D3D] castle:text-[#C5BACF]">
+          <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-[#5E4D3D] castle:text-[#C5BACF] xianxia:text-[#CBE0E3]">
             <span className="inline-flex items-center gap-1">
               <Compass
-                className="h-3.5 w-3.5 text-[#3B6253] castle:text-[#5FD9A6]"
+                className="h-3.5 w-3.5 text-[#3B6253] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]"
                 aria-hidden="true"
               />
               {formatWindCompass(currentReading.wd)} ({currentReading.wd}°) · 風速{' '}
-              <span className="font-mono font-semibold tabular-nums castle:text-[#F0E8D8]">
+              <span className="font-mono font-semibold tabular-nums castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                 {currentReading.ws} m/s
               </span>
             </span>
@@ -500,7 +512,7 @@ export default function PollutionSourceDetective({
 
         <div className="flex items-center gap-2">
           <div
-            className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 text-xs castle:border-[#4A3C63] castle:bg-[#141020] wuxia:border-[#C5BBA8] wuxia:bg-[#E9E1D2]"
+            className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 text-xs castle:border-[#4A3C63] castle:bg-[#141020] wuxia:border-[#C5BBA8] wuxia:bg-[#E9E1D2] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29]"
             role="tablist"
             aria-label="縣市檢視分頁"
           >
@@ -511,8 +523,8 @@ export default function PollutionSourceDetective({
               onClick={() => setActiveTab('detective')}
               className={`rounded-md px-2.5 py-1 font-medium transition-colors whitespace-nowrap ${
                 activeTab === 'detective'
-                  ? 'bg-[#FFFBF2] text-[#332419] shadow-xs castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
-                  : 'text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426]'
+                  ? 'bg-[#FFFBF2] text-[#332419] shadow-xs castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border xianxia:border-[#D8B872]/75 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                  : 'text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
               }`}
             >
               成因溯源（4大證據）
@@ -524,8 +536,8 @@ export default function PollutionSourceDetective({
               onClick={() => setActiveTab('stations')}
               className={`rounded-md px-2.5 py-1 font-medium transition-colors whitespace-nowrap ${
                 activeTab === 'stations'
-                  ? 'bg-[#FFFBF2] text-[#332419] shadow-xs castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
-                  : 'text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426]'
+                  ? 'bg-[#FFFBF2] text-[#332419] shadow-xs castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border xianxia:border-[#D8B872]/75 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                  : 'text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
               }`}
             >
               境內測站明細 ({stations.length})
@@ -535,7 +547,7 @@ export default function PollutionSourceDetective({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#CBBBA0] bg-[#FFFBF2] px-2.5 py-1.5 text-xs font-medium text-[#332419] hover:bg-[#EFE5D3] transition-colors whitespace-nowrap shrink-0 castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E5DBEE] castle:hover:bg-[#2B2240]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#CBBBA0] bg-[#FFFBF2] px-2.5 py-1.5 text-xs font-medium text-[#332419] hover:bg-[#EFE5D3] transition-colors whitespace-nowrap shrink-0 castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E5DBEE] castle:hover:bg-[#2B2240] xianxia:border-[#D8B872]/65 xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:hover:bg-[#1B3849]"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             <span>關閉</span>
@@ -554,24 +566,24 @@ export default function PollutionSourceDetective({
               key={p.key}
               className={`rounded-lg border px-2.5 py-1.5 ${
                 active
-                  ? 'border-[#332419] bg-[#FFFBF2] castle:border-[#D8B878] castle:bg-[#241B38]'
-                  : 'border-[#E2D6C0] bg-[#FBF6EB]/85 castle:border-[#3D3155] castle:bg-[#181325]'
+                  ? 'border-[#332419] bg-[#FFFBF2] castle:border-[#D8B878] castle:bg-[#241B38] xianxia:border-[#D8B872] xianxia:bg-[#1B3A4C]'
+                  : 'border-[#E2D6C0] bg-[#FBF6EB]/85 castle:border-[#3D3155] castle:bg-[#181325] xianxia:border-[#2A4C5E] xianxia:bg-[#112330]'
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[0.8125rem] font-medium text-[#6D5C4B] castle:text-[#BEB2D1]">
+                <span className="text-[0.8125rem] font-medium text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
                   {p.shortLabel}
                 </span>
                 <span
-                  className="h-2.5 w-2.5 rounded-xs border border-[#332419]/30 castle:border-[#8E77A8]"
+                  className="h-2.5 w-2.5 rounded-xs border border-[#332419]/30 castle:border-[#8E77A8] xianxia:border-[#D8B872]/60"
                   style={{ backgroundColor: swatch }}
                   aria-hidden="true"
                 />
               </div>
-              <div className="mt-0.5 font-mono text-base font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+              <div className="mt-0.5 font-mono text-base font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
                 {formatPollutantValue(p.key, val)}
               </div>
-              <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE]">{p.unit}</div>
+              <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE] xianxia:text-[#9EC2C7]">{p.unit}</div>
             </div>
           );
         })}
@@ -580,18 +592,18 @@ export default function PollutionSourceDetective({
       {activeTab === 'detective' ? (
         <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
           {/* EVIDENCE 1: MOENV TEDS Emission Inventory Structure */}
-          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
-            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155]">
+          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426] xianxia:border-[#2E5466] xianxia:bg-[#122634]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155] xianxia:border-[#26485A]">
               <div className="flex items-center gap-1.5">
                 <PieChart
-                  className="h-4 w-4 text-[#9A3412] castle:text-[#E56B7A]"
+                  className="h-4 w-4 text-[#9A3412] castle:text-[#E56B7A] xianxia:text-[#F2C96B]"
                   aria-hidden="true"
                 />
-                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
+                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
                   1. 官方排放清冊結構 (TEDS)
                 </h3>
               </div>
-              <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9]">
+              <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9] xianxia:text-[#B9D3D6]">
                 點・線・面佔比
               </span>
             </div>
@@ -604,6 +616,7 @@ export default function PollutionSourceDetective({
                 isCastle={isCastle}
                 isStorybook={isStorybook}
                 isWuxia={isWuxia}
+                isXianxia={isXianxia}
               />
 
               <div className="w-full flex-1 space-y-2.5 text-sm">
@@ -611,29 +624,29 @@ export default function PollutionSourceDetective({
                   {
                     label: '點源（電廠／大型工廠）',
                     pct: teds.point,
-                    color: isCastle ? '#E05A47' : isStorybook ? '#E06B53' : isWuxia ? '#B83B2E' : '#B4533C',
+                    color: isCastle ? '#E05A47' : isStorybook ? '#E06B53' : isWuxia ? '#B83B2E' : isXianxia ? '#FFAE99' : '#B4533C',
                   },
                   {
                     label: '線源（汽機車／柴油大貨車）',
                     pct: teds.line,
-                    color: isCastle ? '#E5A93B' : isStorybook ? '#E8B84E' : isWuxia ? '#5B7B8C' : '#C98A32',
+                    color: isCastle ? '#E5A93B' : isStorybook ? '#E8B84E' : isWuxia ? '#5B7B8C' : isXianxia ? '#F2C96B' : '#C98A32',
                   },
                   {
                     label: '面源（餐飲油煙／營建揚塵）',
                     pct: teds.area,
-                    color: isCastle ? '#49B58C' : isStorybook ? '#6F8E78' : isWuxia ? '#4D7A6E' : '#4C7A67',
+                    color: isCastle ? '#49B58C' : isStorybook ? '#6F8E78' : isWuxia ? '#4D7A6E' : isXianxia ? '#47B89B' : '#4C7A67',
                   },
                 ].map((item) => (
                   <div key={item.label}>
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="font-medium text-[#332419] castle:text-[#F0E8D8]">
+                      <span className="font-medium text-[#332419] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                         {item.label}
                       </span>
-                      <span className="font-mono font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+                      <span className="font-mono font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2] xianxia:text-[#F2C96B]">
                         {item.pct}%
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE0CE] castle:bg-[#2B2240]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE0CE] castle:bg-[#2B2240] xianxia:bg-[#1E3B4C]">
                       <div
                         className="h-full rounded-full"
                         style={{ width: `${item.pct}%`, backgroundColor: item.color }}
@@ -643,24 +656,24 @@ export default function PollutionSourceDetective({
                 ))}
               </div>
             </div>
-            <div className="mt-2.5 text-right text-[0.8125rem] text-[#7A6855] castle:text-[#A99CBE]">
+            <div className="mt-2.5 text-right text-[0.8125rem] text-[#7A6855] castle:text-[#A99CBE] xianxia:text-[#9EC2C7]">
               出處：環境部排放清冊 TEDS 13.0
             </div>
           </div>
 
           {/* EVIDENCE 2: 24-Hour Chemical Fingerprint Curves (NO2/CO & SO2) */}
-          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
-            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155]">
+          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426] xianxia:border-[#2E5466] xianxia:bg-[#122634]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155] xianxia:border-[#26485A]">
               <div className="flex items-center gap-1.5">
                 <Activity
-                  className="h-4 w-4 text-[#B4533C] castle:text-[#FF7A66]"
+                  className="h-4 w-4 text-[#B4533C] castle:text-[#FF7A66] xianxia:text-[#7CE0C3]"
                   aria-hidden="true"
                 />
-                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
+                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
                   2. 24 小時化學指紋曲線
                 </h3>
               </div>
-              <span className="font-mono text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9]">
+              <span className="font-mono text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9] xianxia:text-[#B9D3D6]">
                 目前 {timeSlot.hour}:00
               </span>
             </div>
@@ -668,10 +681,10 @@ export default function PollutionSourceDetective({
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <div className="mb-1 flex items-center justify-between gap-1 text-[0.8125rem] whitespace-nowrap">
-                  <span className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                  <span className="font-semibold text-[#332419] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                     交通特徵 (NO2 / CO)
                   </span>
-                  <span className="font-mono text-[#B4533C] tabular-nums castle:text-[#FF8A75]">
+                  <span className="font-mono text-[#B4533C] tabular-nums castle:text-[#FF8A75] xianxia:text-[#FFAE99]">
                     峰 {trafficPeakInsight.peakNo2} ppb
                   </span>
                 </div>
@@ -682,18 +695,19 @@ export default function PollutionSourceDetective({
                   isCastle={isCastle}
                   isStorybook={isStorybook}
                   isWuxia={isWuxia}
+                  isXianxia={isXianxia}
                 />
-                <p className="mt-1 text-left text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#C5BACF] storybook:text-[#635044] wuxia:text-[#4A5357]">
+                <p className="mt-1 text-left text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#C5BACF] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                   {trafficPeakInsight.summary}
                 </p>
               </div>
 
               <div>
                 <div className="mb-1 flex items-center justify-between gap-1 text-[0.8125rem] whitespace-nowrap">
-                  <span className="font-semibold text-[#332419] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
+                  <span className="font-semibold text-[#332419] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
                     燃煤工業 (SO2)
                   </span>
-                  <span className="font-mono text-[#7A4972] tabular-nums castle:text-[#C894FF] storybook:text-[#8F6289] wuxia:text-[#5B7B8C]">
+                  <span className="font-mono text-[#7A4972] tabular-nums castle:text-[#C894FF] storybook:text-[#8F6289] wuxia:text-[#5B7B8C] xianxia:text-[#F2C96B]">
                     峰 {industrialSo2Insight.peakSo2} ppb
                   </span>
                 </div>
@@ -704,8 +718,9 @@ export default function PollutionSourceDetective({
                   isCastle={isCastle}
                   isStorybook={isStorybook}
                   isWuxia={isWuxia}
+                  isXianxia={isXianxia}
                 />
-                <p className="mt-1 text-left text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#C5BACF] wuxia:text-[#4A5357]">
+                <p className="mt-1 text-left text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#C5BACF] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                   {industrialSo2Insight.summary}
                 </p>
               </div>
@@ -713,72 +728,72 @@ export default function PollutionSourceDetective({
           </div>
 
           {/* EVIDENCE 3: Station Type Comparison & Transboundary Background Check */}
-          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
-            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155]">
+          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426] xianxia:border-[#2E5466] xianxia:bg-[#122634]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155] xianxia:border-[#26485A]">
               <div className="flex items-center gap-1.5">
                 <Radio
-                  className="h-4 w-4 text-[#3C6E91] castle:text-[#7CC8F8]"
+                  className="h-4 w-4 text-[#3C6E91] castle:text-[#7CC8F8] xianxia:text-[#7CE0C3]"
                   aria-hidden="true"
                 />
-                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
+                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
                   3. 測站屬性對照與境內外判讀
                 </h3>
               </div>
-              <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9]">
+              <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9] xianxia:text-[#B9D3D6]">
                 富貴角／馬祖基準
               </span>
             </div>
 
-            <div className="mt-3 rounded-lg border border-[#E5D8C2] bg-[#F7F0E2] p-3 castle:border-[#3D3155] castle:bg-[#141020]">
+            <div className="mt-3 rounded-lg border border-[#E5D8C2] bg-[#F7F0E2] p-3 castle:border-[#3D3155] castle:bg-[#141020] xianxia:border-[#26485A] xianxia:bg-[#0E1E29]">
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#E5D8C2] castle:border-[#3D3155] castle:bg-[#1C162B]">
-                  <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">富貴角站</div>
-                  <div className="font-mono text-base font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8]">
+                <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#E5D8C2] castle:border-[#3D3155] castle:bg-[#1C162B] xianxia:border-[#2A4C5E] xianxia:bg-[#152936]">
+                  <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">富貴角站</div>
+                  <div className="font-mono text-base font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8] xianxia:text-[#8BD3E6]">
                     {backgroundCheck.fugueiPm25 !== null
                       ? `${backgroundCheck.fugueiPm25}`
                       : '—'}
                   </div>
-                  <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE]">µg/m³</div>
+                  <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE] xianxia:text-[#9EC2C7]">µg/m³</div>
                 </div>
-                <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#E5D8C2] castle:border-[#3D3155] castle:bg-[#1C162B]">
-                  <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">馬祖站</div>
-                  <div className="font-mono text-base font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8]">
+                <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#E5D8C2] castle:border-[#3D3155] castle:bg-[#1C162B] xianxia:border-[#2A4C5E] xianxia:bg-[#152936]">
+                  <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">馬祖站</div>
+                  <div className="font-mono text-base font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8] xianxia:text-[#8BD3E6]">
                     {backgroundCheck.matsuPm25 !== null ? `${backgroundCheck.matsuPm25}` : '—'}
                   </div>
-                  <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE]">µg/m³</div>
+                  <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE] xianxia:text-[#9EC2C7]">µg/m³</div>
                 </div>
-                <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#B3833A]/60 castle:border-[#C9A66B]/65 castle:bg-[#231B36]">
-                  <div className="text-[0.8125rem] font-medium text-[#332419] castle:text-[#F2D591]">
+                <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#B3833A]/60 castle:border-[#C9A66B]/65 castle:bg-[#231B36] xianxia:border-[#D8B872]/65 xianxia:bg-[#1A3544]">
+                  <div className="text-[0.8125rem] font-medium text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
                     {countyName}
                   </div>
-                  <div className="font-mono text-base font-bold text-[#9A3412] tabular-nums castle:text-[#FF8A96]">
+                  <div className="font-mono text-base font-bold text-[#9A3412] tabular-nums castle:text-[#FF8A96] xianxia:text-[#FFAE99]">
                     {backgroundCheck.countyPm25}
                   </div>
-                  <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#B4A7C9]">
+                  <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#B4A7C9] xianxia:text-[#CBE0E3]">
                     差值 {backgroundCheck.localExcessPm25 >= 0 ? '+' : ''}
                     {backgroundCheck.localExcessPm25}
                   </div>
                 </div>
               </div>
-              <p className="mt-2 text-left text-sm leading-relaxed text-[#524336] castle:text-[#D5C9E2]">
+              <p className="mt-2 text-left text-sm leading-relaxed text-[#524336] castle:text-[#D5C9E2] xianxia:text-[#CBE0E3]">
                 {backgroundCheck.rationale}
               </p>
             </div>
 
             <div className="mt-3 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">
-                <span className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
+                <span className="font-semibold text-[#332419] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                   同縣市測站類型 PM2.5 均值對照
                 </span>
                 <div className="flex flex-wrap gap-2 font-mono">
                   {trafficIncrementNo2 !== null ? (
-                    <span className="text-[#B4533C] castle:text-[#FF8A75]">
+                    <span className="text-[#B4533C] castle:text-[#FF8A75] xianxia:text-[#FFAE99]">
                       交通站 NO2 {trafficIncrementNo2 >= 0 ? '+' : ''}
                       {trafficIncrementNo2} ppb
                     </span>
                   ) : null}
                   {industrialIncrementSo2 !== null ? (
-                    <span className="text-[#6E4F7D] castle:text-[#C894FF]">
+                    <span className="text-[#6E4F7D] castle:text-[#C894FF] xianxia:text-[#F2C96B]">
                       工業站 SO2 {industrialIncrementSo2 >= 0 ? '+' : ''}
                       {industrialIncrementSo2} ppb
                     </span>
@@ -790,7 +805,9 @@ export default function PollutionSourceDetective({
                 const meta = STATION_TYPE_META[grp.type];
                 const barColor = isCastle
                   ? CASTLE_STATION_TYPE_COLORS[grp.type] ?? meta.color
-                  : meta.color;
+                  : isXianxia
+                    ? XIANXIA_STATION_TYPE_COLORS[grp.type] ?? meta.color
+                    : meta.color;
                 const widthPct = Math.min(100, Math.round((grp.pm25 / maxGroupPm25) * 100));
                 return (
                   <div key={grp.type} className="space-y-0.5 text-sm">
@@ -798,11 +815,11 @@ export default function PollutionSourceDetective({
                       <span className="font-medium" style={{ color: barColor }}>
                         {meta.label}（{grp.count} 站）
                       </span>
-                      <span className="font-mono text-[0.8125rem] text-[#332419] tabular-nums castle:text-[#E8DFF2]">
+                      <span className="font-mono text-[0.8125rem] text-[#332419] tabular-nums castle:text-[#E8DFF2] xianxia:text-[#EFF6F6]">
                         PM2.5 <strong>{grp.pm25}</strong> · NO2 {grp.no2} · SO2 {grp.so2}
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE0CE] castle:bg-[#2B2240]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE0CE] castle:bg-[#2B2240] xianxia:bg-[#1E3B4C]">
                       <div
                         className="h-full rounded-full"
                         style={{ width: `${widthPct}%`, backgroundColor: barColor }}
@@ -813,7 +830,7 @@ export default function PollutionSourceDetective({
               })}
 
               {trafficIncrementPm25 !== null || industrialIncrementPm25 !== null ? (
-                <div className="pt-1 text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#B4A7C9]">
+                <div className="pt-1 text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#B4A7C9] xianxia:text-[#B9D3D6]">
                   {trafficIncrementPm25 !== null
                     ? `交通測站較一般站 PM2.5 ${trafficIncrementPm25 >= 0 ? `高出 +${trafficIncrementPm25}` : `低 ${trafficIncrementPm25}`} µg/m³；`
                     : ''}
@@ -826,14 +843,14 @@ export default function PollutionSourceDetective({
           </div>
 
           {/* EVIDENCE 4: Thermal Power Plant Capacity Load & Upwind Vector */}
-          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426]">
-            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155]">
+          <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426] xianxia:border-[#2E5466] xianxia:bg-[#122634]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155] xianxia:border-[#26485A]">
               <div className="flex items-center gap-1.5">
                 <Factory
-                  className="h-4 w-4 text-[#8C5E22] castle:text-[#D8B878]"
+                  className="h-4 w-4 text-[#8C5E22] castle:text-[#D8B878] xianxia:text-[#F2C96B]"
                   aria-hidden="true"
                 />
-                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
+                <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#F2C96B]">
                   4.{' '}
                   {isCastle
                     ? '煉金黑塔電廠負載與上下風關聯'
@@ -841,10 +858,12 @@ export default function PollutionSourceDetective({
                       ? '童話工坊電廠負載與上下風關聯'
                       : isWuxia
                         ? '水墨鍛坊電廠負載與上下風關聯'
-                        : '火力電廠運轉率與上下風關聯'}
+                        : isXianxia
+                          ? '煉丹八卦爐電廠負載與上下風關聯'
+                          : '火力電廠運轉率與上下風關聯'}
                 </h3>
               </div>
-              <span className="inline-flex items-center gap-1 text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9] storybook:text-[#635044] wuxia:text-[#4A5357]">
+              <span className="inline-flex items-center gap-1 text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                 <Wind className="h-3.5 w-3.5" aria-hidden="true" />
                 {formatWindCompass(currentReading.wd)}流向
               </span>
@@ -860,7 +879,9 @@ export default function PollutionSourceDetective({
                         ? '#E06B53'
                         : isWuxia
                           ? '#B83B2E'
-                          : '#C95A49'
+                          : isXianxia
+                            ? '#FFAE99'
+                            : '#C95A49'
                     : item.loadPct >= 60
                       ? isCastle
                         ? '#E5A93B'
@@ -868,21 +889,25 @@ export default function PollutionSourceDetective({
                           ? '#E8B84E'
                           : isWuxia
                             ? '#5B7B8C'
-                            : '#D48C3B'
+                            : isXianxia
+                              ? '#F2C96B'
+                              : '#D48C3B'
                       : isCastle
                         ? '#49B58C'
                         : isStorybook
                           ? '#6F8E78'
                           : isWuxia
                             ? '#4D7A6E'
-                            : '#4C7A67';
+                            : isXianxia
+                              ? '#47B89B'
+                              : '#4C7A67';
                 return (
                   <div
                     key={item.plant.id}
                     className={`rounded-lg border px-3 py-2 ${
                       item.isUpwind
-                        ? 'border-[#C98A32]/65 bg-[#FBF2DF] castle:border-[#C9A66B]/65 castle:bg-[#261D38]'
-                        : 'border-[#E6DAC5] bg-[#FAF5EA]/70 castle:border-[#3D3155] castle:bg-[#141020]'
+                        ? 'border-[#C98A32]/65 bg-[#FBF2DF] castle:border-[#C9A66B]/65 castle:bg-[#261D38] xianxia:border-[#D8B872]/65 xianxia:bg-[#193544]'
+                        : 'border-[#E6DAC5] bg-[#FAF5EA]/70 castle:border-[#3D3155] castle:bg-[#141020] xianxia:border-[#26485A] xianxia:bg-[#0E1E29]'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -890,26 +915,26 @@ export default function PollutionSourceDetective({
                         <Flame
                           className={`h-3.5 w-3.5 ${
                             item.isUpwind
-                              ? 'text-[#B4533C] castle:text-[#FF7A66]'
-                              : 'text-[#8E7B65] castle:text-[#9889B0]'
+                              ? 'text-[#B4533C] castle:text-[#FF7A66] xianxia:text-[#FFAE99]'
+                              : 'text-[#8E7B65] castle:text-[#9889B0] xianxia:text-[#6D9AA8]'
                           }`}
                           aria-hidden="true"
                         />
-                        <span className="text-sm font-bold text-[#332419] castle:text-[#F0E8D8]">
+                        <span className="text-sm font-bold text-[#332419] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                           {item.plant.name}
                         </span>
-                        <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9]">
+                        <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9] xianxia:text-[#B9D3D6]">
                           {item.plant.fuel} · {item.plant.capacityMW.toLocaleString()} MW
                         </span>
                       </div>
 
                       <div className="flex items-center gap-1.5">
                         {item.isUpwind ? (
-                          <span className="rounded-sm border border-[#B4533C]/40 bg-[#B4533C]/12 px-2 py-0.5 text-[0.8125rem] font-semibold text-[#8F3522] castle:border-[#FF7A66]/50 castle:bg-[#3A1622] castle:text-[#FF9EAA]">
+                          <span className="rounded-sm border border-[#B4533C]/40 bg-[#B4533C]/12 px-2 py-0.5 text-[0.8125rem] font-semibold text-[#8F3522] castle:border-[#FF7A66]/50 castle:bg-[#3A1622] castle:text-[#FF9EAA] xianxia:border-[#FFAE99]/55 xianxia:bg-[#341D26] xianxia:text-[#FFAE99]">
                             上風處 · {item.distanceKm} km
                           </span>
                         ) : (
-                          <span className="font-mono text-[0.8125rem] text-[#7A6855] tabular-nums castle:text-[#A99CBE]">
+                          <span className="font-mono text-[0.8125rem] text-[#7A6855] tabular-nums castle:text-[#A99CBE] xianxia:text-[#9EC2C7]">
                             距離 {item.distanceKm} km
                           </span>
                         )}
@@ -917,15 +942,15 @@ export default function PollutionSourceDetective({
                     </div>
 
                     <div className="mt-1.5 flex items-center gap-2.5">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E8DEC9] castle:bg-[#2B2240]">
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E8DEC9] castle:bg-[#2B2240] xianxia:bg-[#1E3B4C]">
                         <div
                           className="h-full rounded-full"
                           style={{ width: `${item.loadPct}%`, backgroundColor: barColor }}
                         />
                       </div>
-                      <span className="inline-flex items-center gap-1 font-mono text-[0.8125rem] font-semibold text-[#332419] tabular-nums whitespace-nowrap castle:text-[#E8DFF2]">
+                      <span className="inline-flex items-center gap-1 font-mono text-[0.8125rem] font-semibold text-[#332419] tabular-nums whitespace-nowrap castle:text-[#E8DFF2] xianxia:text-[#EFF6F6]">
                         <Gauge
-                          className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878]"
+                          className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878] xianxia:text-[#F2C96B]"
                           aria-hidden="true"
                         />
                         {item.loadPct}% · {item.statusLabel}
@@ -935,7 +960,7 @@ export default function PollutionSourceDetective({
                 );
               })}
             </div>
-            <div className="mt-2.5 text-right text-[0.8125rem] text-[#7A6855] castle:text-[#A99CBE]">
+            <div className="mt-2.5 text-right text-[0.8125rem] text-[#7A6855] castle:text-[#A99CBE] xianxia:text-[#9EC2C7]">
               出處：台電各機組即時發電量（001.json）與測站風向
             </div>
           </div>
@@ -944,18 +969,18 @@ export default function PollutionSourceDetective({
           {nearbyHistoryMatch && nearbyCoalSummary && (
             <div
               data-testid="detective-coal-reduction-card"
-              className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 xl:col-span-2 castle:border-[#4A3C63] castle:bg-[#191426]"
+              className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 xl:col-span-2 castle:border-[#4A3C63] castle:bg-[#191426] xianxia:border-[#2E5466] xianxia:bg-[#122634]"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2.5 castle:border-[#3D3155]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2.5 castle:border-[#3D3155] xianxia:border-[#26485A]">
                 <div className="flex flex-wrap items-center gap-2">
                   <Flame
-                    className="h-4 w-4 text-[#B45309] castle:text-[#F59E0B]"
+                    className="h-4 w-4 text-[#B45309] castle:text-[#F59E0B] xianxia:text-[#F2C96B]"
                     aria-hidden="true"
                   />
-                  <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
+                  <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
                     鄰近火力電廠減煤與煤質改善 · {nearbyHistoryMatch.plant.name}
                   </h3>
-                  <span className="rounded-md border border-[#C9A66B]/60 bg-[#F5E8CE] px-2 py-0.5 text-[0.8125rem] font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#2A203E] castle:text-[#E8C984]">
+                  <span className="rounded-md border border-[#C9A66B]/60 bg-[#F5E8CE] px-2 py-0.5 text-[0.8125rem] font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#2A203E] castle:text-[#E8C984] xianxia:border-[#D8B872]/60 xianxia:bg-[#193545] xianxia:text-[#F2C96B]">
                     {nearbyHistoryMatch.isLocalHost
                       ? `${countyName}境內主力電廠`
                       : `鄰近影響圈（${nearbyHistoryMatch.plant.county}）`}
@@ -965,9 +990,9 @@ export default function PollutionSourceDetective({
                 <Link
                   href={powerHref}
                   data-testid="detective-to-power-cta"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-3 py-1.5 text-sm font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] whitespace-nowrap shrink-0 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E] storybook:border-[#B24430] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#962D22]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-3 py-1.5 text-sm font-bold text-[#FCEAC6] transition-colors hover:bg-[#493222] whitespace-nowrap shrink-0 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E] storybook:border-[#B24430] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#962D22] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B] xianxia:hover:bg-[#27566E]"
                 >
-                  <Zap className="h-3.5 w-3.5 text-[#F5C76B] storybook:text-[#FBF0D9] wuxia:text-[#FAF6EE]" aria-hidden="true" />
+                  <Zap className="h-3.5 w-3.5 text-[#F5C76B] storybook:text-[#FBF0D9] wuxia:text-[#FAF6EE] xianxia:text-[#7CE0C3]" aria-hidden="true" />
                   <span>前往《島嶼電流》</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
@@ -976,39 +1001,39 @@ export default function PollutionSourceDetective({
               <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
                 {/* 累積減煤與減排 KPI */}
                 <div className="grid grid-cols-3 gap-2 lg:col-span-5">
-                  <div className="rounded-lg border border-[#E5D8C2] bg-[#FAF3E4] p-2.5 castle:border-[#3A2F50] castle:bg-[#141020] wuxia:border-[#C8BFA9] wuxia:bg-[#EFE8D9]">
-                    <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9] wuxia:text-[#4A5357]">
+                  <div className="rounded-lg border border-[#E5D8C2] bg-[#FAF3E4] p-2.5 castle:border-[#3A2F50] castle:bg-[#141020] wuxia:border-[#C8BFA9] wuxia:bg-[#EFE8D9] xianxia:border-[#26485A] xianxia:bg-[#0E1E29]">
+                    <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B4A7C9] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                       用煤高峰（{nearbyCoalSummary.peakYear}）
                     </div>
-                    <div className="mt-1 font-mono text-lg font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2] wuxia:text-[#1F2426]">
+                    <div className="mt-1 font-mono text-lg font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
                       {nearbyCoalSummary.peakCoalMt.toLocaleString()}
                     </div>
-                    <div className="text-[0.8125rem] text-[#7A6855] castle:text-[#A99CBE] wuxia:text-[#4A5357]">萬公噸／年</div>
+                    <div className="text-[0.8125rem] text-[#7A6855] castle:text-[#A99CBE] wuxia:text-[#4A5357] xianxia:text-[#9EC2C7]">萬公噸／年</div>
                   </div>
 
-                  <div className="rounded-lg border border-[#BBD9C2] bg-[#EAF5ED] p-2.5 castle:border-[#245C4B] castle:bg-[#112A24] wuxia:border-[#4D7A6E]/45 wuxia:bg-[#E4EFEA]">
-                    <div className="flex items-center gap-1 text-[0.8125rem] font-semibold text-[#1F5C38] castle:text-[#6EE7B7] wuxia:text-[#2D574C]">
+                  <div className="rounded-lg border border-[#BBD9C2] bg-[#EAF5ED] p-2.5 castle:border-[#245C4B] castle:bg-[#112A24] wuxia:border-[#4D7A6E]/45 wuxia:bg-[#E4EFEA] xianxia:border-[#47B89B]/55 xianxia:bg-[#133535]">
+                    <div className="flex items-center gap-1 text-[0.8125rem] font-semibold text-[#1F5C38] castle:text-[#6EE7B7] wuxia:text-[#2D574C] xianxia:text-[#7CE0C3]">
                       <TrendingDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>累積減煤</span>
                     </div>
-                    <div className="mt-1 font-mono text-lg font-bold text-[#1B4F30] tabular-nums castle:text-[#A7F3D0] wuxia:text-[#2D574C]">
+                    <div className="mt-1 font-mono text-lg font-bold text-[#1B4F30] tabular-nums castle:text-[#A7F3D0] wuxia:text-[#2D574C] xianxia:text-[#EFF6F6]">
                       -{nearbyCoalSummary.coalReductionPct}%
                     </div>
-                    <div className="font-mono text-[0.8125rem] text-[#2E6E47] tabular-nums castle:text-[#6EE7B7] wuxia:text-[#4D7A6E]">
+                    <div className="font-mono text-[0.8125rem] text-[#2E6E47] tabular-nums castle:text-[#6EE7B7] wuxia:text-[#4D7A6E] xianxia:text-[#7CE0C3]">
                       {nearbyCoalSummary.coalDeltaMt} 萬公噸
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-[#D4E2EC] bg-[#EEF5FA] p-2.5 castle:border-[#2D4A6E] castle:bg-[#132236] wuxia:border-[#5B7B8C]/45 wuxia:bg-[#E7EEF1]">
-                    <div className="text-[0.8125rem] font-semibold text-[#1E4B6B] castle:text-[#93C5FD] wuxia:text-[#2D4754]">
+                  <div className="rounded-lg border border-[#D4E2EC] bg-[#EEF5FA] p-2.5 castle:border-[#2D4A6E] castle:bg-[#132236] wuxia:border-[#5B7B8C]/45 wuxia:bg-[#E7EEF1] xianxia:border-[#8BD3E6]/45 xianxia:bg-[#153142]">
+                    <div className="text-[0.8125rem] font-semibold text-[#1E4B6B] castle:text-[#93C5FD] wuxia:text-[#2D4754] xianxia:text-[#8BD3E6]">
                       空污總量降幅
                     </div>
-                    <div className="mt-1 font-mono text-lg font-bold text-[#1E4B6B] tabular-nums castle:text-[#BFDBFE] wuxia:text-[#2D4754]">
+                    <div className="mt-1 font-mono text-lg font-bold text-[#1E4B6B] tabular-nums castle:text-[#BFDBFE] wuxia:text-[#2D4754] xianxia:text-[#EFF6F6]">
                       {nearbyCoalSummary.emissionReductionPct !== null
                         ? `-${nearbyCoalSummary.emissionReductionPct}%`
                         : '—'}
                     </div>
-                    <div className="text-[0.8125rem] text-[#4C6D85] castle:text-[#93C5FD] wuxia:text-[#4A5357]">
+                    <div className="text-[0.8125rem] text-[#4C6D85] castle:text-[#93C5FD] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                       含防制升級
                     </div>
                   </div>
@@ -1024,26 +1049,28 @@ export default function PollutionSourceDetective({
                         ? meta.storybookColor
                         : isWuxia
                           ? meta.wuxiaColor
-                          : meta.papercraftColor;
+                          : isXianxia
+                            ? meta.xianxiaColor
+                            : meta.papercraftColor;
                     return (
                       <div
                         key={`${ms.year}-${ms.title}`}
-                        className="flex items-start gap-2.5 rounded-lg border border-[#E6DAC5] bg-[#FAF5EA]/85 px-3 py-2 text-sm castle:border-[#3A2F50] castle:bg-[#141020]"
+                        className="flex items-start gap-2.5 rounded-lg border border-[#E6DAC5] bg-[#FAF5EA]/85 px-3 py-2 text-sm castle:border-[#3A2F50] castle:bg-[#141020] xianxia:border-[#26485A] xianxia:bg-[#0E1E29]"
                       >
-                        <span className="mt-0.5 shrink-0 font-mono text-[0.8125rem] font-bold text-[#332419] tabular-nums castle:text-[#F2D591]">
+                        <span className="mt-0.5 shrink-0 font-mono text-[0.8125rem] font-bold text-[#332419] tabular-nums castle:text-[#F2D591] xianxia:text-[#F2C96B]">
                           {ms.year}
                         </span>
                         <span
-                          className="mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[0.8125rem] font-bold text-white"
+                          className="mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[0.8125rem] font-bold text-white xianxia:text-[#0E1E29]"
                           style={{ backgroundColor: accent }}
                         >
                           {meta.shortLabel}
                         </span>
                         <div className="min-w-0">
-                          <div className="font-semibold text-[#332419] castle:text-[#F0E8D8]">
+                          <div className="font-semibold text-[#332419] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                             {ms.title}
                           </div>
-                          <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#BEB2D1]">
+                          <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
                             {ms.detail}
                           </p>
                         </div>
@@ -1068,10 +1095,10 @@ export default function PollutionSourceDetective({
       ) : (
         <div className="mt-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591]">
+            <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
               境內測站明細與屬性分類
             </h3>
-            <div className="flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">
+            <div className="flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
               <span>● 一般站</span>
               <span>▲ 交通站</span>
               <span>■ 工業站</span>
@@ -1079,10 +1106,10 @@ export default function PollutionSourceDetective({
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-[#DDD1BC] bg-[#FFFBF2] castle:border-[#4A3C63] castle:bg-[#171226]">
+          <div className="overflow-x-auto rounded-lg border border-[#DDD1BC] bg-[#FFFBF2] castle:border-[#4A3C63] castle:bg-[#171226] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E3D7C3] bg-[#F2E9D8] text-[#5C4E41] castle:border-[#3D3155] castle:bg-[#221A34] castle:text-[#D8B878]">
+                <tr className="border-b border-[#E3D7C3] bg-[#F2E9D8] text-[#5C4E41] castle:border-[#3D3155] castle:bg-[#221A34] castle:text-[#D8B878] xianxia:border-[#2E5466] xianxia:bg-[#173040] xianxia:text-[#F2C96B]">
                   <th className="px-3 py-2 font-medium">測站</th>
                   <th className="px-3 py-2 font-medium">屬性</th>
                   <th className="px-3 py-2 text-right font-mono font-medium">AQI</th>
@@ -1093,13 +1120,15 @@ export default function PollutionSourceDetective({
                   <th className="px-3 py-2 text-right font-medium">風場</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ECE3D3] castle:divide-[#2D2342]">
+              <tbody className="divide-y divide-[#ECE3D3] castle:divide-[#2D2342] xianxia:divide-[#244354]">
                 {stations.map((st) => {
                   const stReading = snapshot?.stations[st.name];
                   const meta = STATION_TYPE_META[st.type];
                   const typeColor = isCastle
                     ? CASTLE_STATION_TYPE_COLORS[st.type] ?? meta.color
-                    : meta.color;
+                    : isXianxia
+                      ? XIANXIA_STATION_TYPE_COLORS[st.type] ?? meta.color
+                      : meta.color;
                   const shapeSymbol =
                     meta.shape === 'circle'
                       ? '●'
@@ -1110,11 +1139,11 @@ export default function PollutionSourceDetective({
                           : '◆';
 
                   return (
-                    <tr key={st.id} className="hover:bg-[#F5EEE0] castle:hover:bg-[#251D38]">
-                      <td className="px-3 py-2 font-medium text-[#332419] whitespace-nowrap castle:text-[#F0E8D8]">
+                    <tr key={st.id} className="hover:bg-[#F5EEE0] castle:hover:bg-[#251D38] xianxia:hover:bg-[#173242]">
+                      <td className="px-3 py-2 font-medium text-[#332419] whitespace-nowrap castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                         <span className="inline-flex items-center gap-1.5">
                           <MapPin
-                            className="h-3 w-3 text-[#7D6C5A] castle:text-[#B4A7C9]"
+                            className="h-3 w-3 text-[#7D6C5A] castle:text-[#B4A7C9] xianxia:text-[#7CE0C3]"
                             aria-hidden="true"
                           />
                           {st.name}
@@ -1125,22 +1154,22 @@ export default function PollutionSourceDetective({
                           {shapeSymbol} {meta.label}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right font-mono font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2]">
+                      <td className="px-3 py-2 text-right font-mono font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2] xianxia:text-[#F2C96B]">
                         {formatPollutantValue('aqi', stReading?.aqi)}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE]">
+                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE] xianxia:text-[#EFF6F6]">
                         {formatPollutantValue('pm25', stReading?.pm25)}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE]">
+                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE] xianxia:text-[#EFF6F6]">
                         {formatPollutantValue('o3', stReading?.o3)}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE]">
+                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE] xianxia:text-[#EFF6F6]">
                         {formatPollutantValue('no2', stReading?.no2)}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE]">
+                      <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE] xianxia:text-[#EFF6F6]">
                         {formatPollutantValue('so2', stReading?.so2)}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-[#6D5C4B] whitespace-nowrap tabular-nums castle:text-[#B4A7C9]">
+                      <td className="px-3 py-2 text-right font-mono text-[#6D5C4B] whitespace-nowrap tabular-nums castle:text-[#B4A7C9] xianxia:text-[#B9D3D6]">
                         {stReading
                           ? `${formatWindCompass(stReading.wd)} ${stReading.ws}m/s`
                           : '—'}

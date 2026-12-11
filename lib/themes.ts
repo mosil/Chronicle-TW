@@ -134,6 +134,33 @@ export const WUXIA_SCORE_SCALE: [string, string, string, string, string, string]
   '#6F4E62', // 0-29   烏梅重瘴
 ];
 
+/**
+ * 仙俠風（內部識別碼 xianxia）青黛玄天・碧玉仙山・流金靈光 6 級空品色階：
+ * 0: 碧玉靈韻 #47B89B
+ * 1: 祥雲淡金 #D8BA68
+ * 2: 丹霞赤橘 #DF8A4A
+ * 3: 劫火赤紅 #CC4B52
+ * 4: 劫雲玄紫 #8E5CC4
+ * 5: 九天雷劫 #522B78
+ */
+export const XIANXIA_CELESTIAL_SCALE: [string, string, string, string, string, string] = [
+  '#47B89B',
+  '#D8BA68',
+  '#DF8A4A',
+  '#CC4B52',
+  '#8E5CC4',
+  '#522B78',
+];
+
+export const XIANXIA_SCORE_SCALE: [string, string, string, string, string, string] = [
+  '#3AA88D', // 90-100 碧玉清靈
+  '#47B89B', // 70-89  仙山祥雲
+  '#D8BA68', // 60-69  淡金微靄
+  '#DF8A4A', // 45-59  丹霞薄霧
+  '#CC4B52', // 30-44  劫火紅警
+  '#8E5CC4', // 0-29   玄紫雷劫
+];
+
 export const OFFICIAL_AQI_SCALE: [string, string, string, string, string, string] = [
   '#00E800',
   '#FFFF00',
@@ -252,6 +279,33 @@ export const WORLD_THEMES: Record<WorldThemeId, WorldThemeSpec> = {
     },
     noDataFill: '#E9E1D2',
   },
+  xianxia: {
+    id: 'xianxia',
+    label: '仙俠風',
+    shortLabel: '仙俠御劍',
+    galleryTagline: '青黛玄天・碧玉流金',
+    swatches: ['#0F1D28', '#47B89B', '#F2C96B'],
+    tagline: '青黛玄天雲海 × 碧玉浮空仙山、八卦玉框與御劍靈脈',
+    surfaceClass: 'xianxia-celestial-surface',
+    cardClass: 'desk-cardstock',
+    mapSheetClass: 'desk-map-sheet',
+    paletteLabel: '碧玉玄天流金色',
+    layerLabels: {
+      mountains: '碧玉仙山瓊樓',
+      wind: '御劍靈脈飛光',
+      powerPlants: '青銅煉丹八卦爐',
+      oceanDecor: '玄天星軌雲海',
+      spirits: '仙鶴道童靈符',
+    },
+    artisticScale: XIANXIA_CELESTIAL_SCALE,
+    citizenScoreScale: XIANXIA_SCORE_SCALE,
+    trafficLightFills: {
+      green: '#47B89B',
+      yellow: '#D8BA68',
+      red: '#CC4B52',
+    },
+    noDataFill: '#1B3444',
+  },
 };
 
 export const WORLD_THEME_LIST: WorldThemeSpec[] = [
@@ -259,16 +313,19 @@ export const WORLD_THEME_LIST: WorldThemeSpec[] = [
   WORLD_THEMES.castlevania,
   WORLD_THEMES.storybook,
   WORLD_THEMES.wuxia,
+  WORLD_THEMES.xianxia,
 ];
 
 /**
  * Strictly resolves incoming theme query/storage values with safe fallback to papercraft.
- * Accepts papercraft, castlevania (and ghost alias), storybook (and fairytale alias), and wuxia (and ink alias).
+ * Accepts papercraft, castlevania (and ghost alias), storybook (and fairytale alias),
+ * wuxia (and ink alias), and xianxia (and immortal alias).
  */
 export function resolveWorldTheme(raw: string | null | undefined): WorldThemeId {
   if (raw === 'castlevania' || raw === 'ghost') return 'castlevania';
   if (raw === 'storybook' || raw === 'fairytale') return 'storybook';
   if (raw === 'wuxia' || raw === 'ink') return 'wuxia';
+  if (raw === 'xianxia' || raw === 'immortal') return 'xianxia';
   return 'papercraft';
 }
 
@@ -280,7 +337,9 @@ export function isValidWorldThemeToken(raw: string | null | undefined): boolean 
     raw === 'storybook' ||
     raw === 'fairytale' ||
     raw === 'wuxia' ||
-    raw === 'ink'
+    raw === 'ink' ||
+    raw === 'xianxia' ||
+    raw === 'immortal'
   );
 }
 
@@ -332,6 +391,15 @@ export const WUXIA_LEVEL_SUBTITLES: [string, string, string, string, string, str
   '重瘴戒備',
 ];
 
+export const XIANXIA_LEVEL_SUBTITLES: [string, string, string, string, string, string] = [
+  '靈氣充盈',
+  '清雲舒朗',
+  '薄雲留意',
+  '丹火劫霧',
+  '玄紫雷劫',
+  '九天重劫',
+];
+
 export function getRpgLevelSubtitle(levelIndex: number): string {
   if (levelIndex < 0) return '迷霧未明';
   const clamped = Math.max(0, Math.min(5, levelIndex));
@@ -364,6 +432,12 @@ export function getWuxiaLevelSubtitle(levelIndex: number): string {
   if (levelIndex < 0) return '雲煙未明';
   const clamped = Math.max(0, Math.min(5, levelIndex));
   return WUXIA_LEVEL_SUBTITLES[clamped];
+}
+
+export function getXianxiaLevelSubtitle(levelIndex: number): string {
+  if (levelIndex < 0) return '雲海未明';
+  const clamped = Math.max(0, Math.min(5, levelIndex));
+  return XIANXIA_LEVEL_SUBTITLES[clamped];
 }
 
 export const CASTLEVANIA_TRAFFIC_BADGES = {
@@ -429,8 +503,30 @@ export const WUXIA_TRAFFIC_BADGES = {
   },
 } as const;
 
+export const XIANXIA_TRAFFIC_BADGES = {
+  green: {
+    badgeBg: '#10332D',
+    badgeText: '#8CEAD0',
+    border: '#47B89B',
+    dot: '#47B89B',
+  },
+  yellow: {
+    badgeBg: '#352B14',
+    badgeText: '#F7DC88',
+    border: '#D8B872',
+    dot: '#F2C96B',
+  },
+  red: {
+    badgeBg: '#3B1822',
+    badgeText: '#FFA6AC',
+    border: '#CC4B52',
+    dot: '#CC4B52',
+  },
+} as const;
+
 export type StorybookAirSpriteTier = 'good' | 'moderate' | 'sensitive' | 'unhealthy';
 export type WuxiaAirSpriteTier = 'good' | 'moderate' | 'sensitive' | 'unhealthy';
+export type XianxiaAirSpriteTier = 'good' | 'moderate' | 'sensitive' | 'unhealthy';
 
 /**
  * 依據即時空品狀態對應童話繪本 4 種小精靈造型：
@@ -501,6 +597,29 @@ export function getWuxiaAirSpriteLabel(tier: WuxiaAirSpriteTier): string {
   if (tier === 'moderate') return '紙扇過客・雲淡風輕';
   if (tier === 'sensitive') return '掩袖旅人・薄煙留意';
   return '墨霧毒瘴・高污警示';
+}
+
+/**
+ * 依據即時空品狀態對應仙俠御劍 4 級角色與靈氣意象：
+ * - good（清新）：御劍白鶴／靈氣吐納小仙童
+ * - moderate（普通）：乘祥雲小道童
+ * - sensitive（留意）：薄雲掩面丹師
+ * - unhealthy（警示）：暗紫劫雲雷霧＋赤金靈符警戒
+ */
+export function getXianxiaAirSpriteTier(input: {
+  goodAirScore?: number | null;
+  aqhi?: number | null;
+  aqi?: number | null;
+  levelIndex?: number | null;
+}): XianxiaAirSpriteTier {
+  return getStorybookAirSpriteTier(input);
+}
+
+export function getXianxiaAirSpriteLabel(tier: XianxiaAirSpriteTier): string {
+  if (tier === 'good') return '御劍白鶴・靈氣充盈';
+  if (tier === 'moderate') return '祥雲道童・清雲舒朗';
+  if (tier === 'sensitive') return '掩面丹師・薄雲留意';
+  return '雷霧劫雲・赤金靈符';
 }
 
 export type SpiritKind = 'cute-ghost' | 'fierce-wraith';

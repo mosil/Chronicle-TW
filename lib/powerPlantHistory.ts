@@ -14,6 +14,7 @@ export interface MilestoneCategoryMeta {
   castleColor: string;
   storybookColor: string;
   wuxiaColor: string;
+  xianxiaColor: string;
 }
 
 export const MILESTONE_CATEGORY_META: Record<
@@ -28,6 +29,7 @@ export const MILESTONE_CATEGORY_META: Record<
     castleColor: '#F59E0B',
     storybookColor: '#D47B47',
     wuxiaColor: '#B83B2E',
+    xianxiaColor: '#F2C96B',
   },
   coal_quality: {
     category: 'coal_quality',
@@ -37,6 +39,7 @@ export const MILESTONE_CATEGORY_META: Record<
     castleColor: '#34D399',
     storybookColor: '#4E6B58',
     wuxiaColor: '#4D7A6E',
+    xianxiaColor: '#47B89B',
   },
   equipment: {
     category: 'equipment',
@@ -46,6 +49,7 @@ export const MILESTONE_CATEGORY_META: Record<
     castleColor: '#60A5FA',
     storybookColor: '#5B8EA8',
     wuxiaColor: '#5B7B8C',
+    xianxiaColor: '#64B6C9',
   },
   gas_shift: {
     category: 'gas_shift',
@@ -55,6 +59,7 @@ export const MILESTONE_CATEGORY_META: Record<
     castleColor: '#C084FC',
     storybookColor: '#9A6B8F',
     wuxiaColor: '#4A5357',
+    xianxiaColor: '#B58CE2',
   },
 };
 

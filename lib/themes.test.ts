@@ -15,12 +15,16 @@ import {
   getWuxiaAirSpriteLabel,
   getWuxiaAirSpriteTier,
   getWuxiaLevelSubtitle,
+  getXianxiaAirSpriteLabel,
+  getXianxiaAirSpriteTier,
+  getXianxiaLevelSubtitle,
   resolveWorldTheme,
   selectRepresentativeSpirits,
   STORYBOOK_GOUACHE_SCALE,
   WORLD_THEME_LIST,
   WORLD_THEMES,
   WUXIA_INK_SCALE,
+  XIANXIA_CELESTIAL_SCALE,
   type SpiritCandidate,
 } from './themes';
 import {
@@ -31,7 +35,7 @@ import {
 } from './air-quality';
 import { getCitizenMapVisual, getGoodAirScoreColor } from './healthMetrics';
 
-test('resolveWorldTheme defaults safely to papercraft and accepts all 4 world themes & aliases', () => {
+test('resolveWorldTheme defaults safely to papercraft and accepts all 5 world themes & aliases', () => {
   assert.equal(resolveWorldTheme(undefined), 'papercraft');
   assert.equal(resolveWorldTheme(null), 'papercraft');
   assert.equal(resolveWorldTheme(''), 'papercraft');
@@ -43,17 +47,24 @@ test('resolveWorldTheme defaults safely to papercraft and accepts all 4 world th
   assert.equal(resolveWorldTheme('fairytale'), 'storybook');
   assert.equal(resolveWorldTheme('wuxia'), 'wuxia');
   assert.equal(resolveWorldTheme('ink'), 'wuxia');
-  assert.equal(WORLD_THEME_LIST.length, 4);
+  assert.equal(resolveWorldTheme('xianxia'), 'xianxia');
+  assert.equal(resolveWorldTheme('immortal'), 'xianxia');
+  assert.equal(WORLD_THEME_LIST.length, 5);
   assert.equal(WORLD_THEMES.castlevania.label, '惡靈風');
   assert.equal(WORLD_THEMES.castlevania.shortLabel, '惡靈古堡');
   assert.equal(WORLD_THEMES.storybook.label, '童話繪本');
   assert.equal(WORLD_THEMES.storybook.shortLabel, '童話繪本');
   assert.equal(WORLD_THEMES.wuxia.label, '水墨江湖');
   assert.equal(WORLD_THEMES.wuxia.shortLabel, '水墨江湖');
+  assert.equal(WORLD_THEMES.xianxia.label, '仙俠風');
+  assert.equal(WORLD_THEMES.xianxia.shortLabel, '仙俠御劍');
+  assert.deepEqual(WORLD_THEMES.xianxia.swatches, ['#0F1D28', '#47B89B', '#F2C96B']);
+  assert.equal(WORLD_THEMES.xianxia.galleryTagline, '青黛玄天・碧玉流金');
   assert.equal(WORLD_THEMES.castlevania.layerLabels.spirits, '靈體特效');
   assert.equal(WORLD_THEMES.papercraft.layerLabels.spirits, '紙雕生態特效');
   assert.equal(WORLD_THEMES.storybook.layerLabels.spirits, '繪本小精靈');
   assert.equal(WORLD_THEMES.wuxia.layerLabels.spirits, '俠影飛燕墨霧');
+  assert.equal(WORLD_THEMES.xianxia.layerLabels.spirits, '仙鶴道童靈符');
 
   // 世界觀下拉畫廊資料契約：每筆皆具 3 顆合法 Hex 色票與精簡短語（實詞 <= 8 字）
   for (const theme of WORLD_THEME_LIST) {
@@ -67,6 +78,29 @@ test('resolveWorldTheme defaults safely to papercraft and accepts all 4 world th
       `${theme.id} 畫廊短語應控制在 8 字以內，實得：${theme.galleryTagline}`
     );
   }
+});
+
+test('Xianxia celestial jade-gold palette, official override & 4-tier spirit classification work accurately', () => {
+  assert.deepEqual(WORLD_THEMES.xianxia.artisticScale, XIANXIA_CELESTIAL_SCALE);
+  assert.equal(getThemePollutantFill(0, 'watercolor', 'xianxia'), '#47B89B');
+  assert.equal(getThemePollutantFill(1, 'watercolor', 'xianxia'), '#D8BA68');
+  assert.equal(getThemePollutantFill(3, 'watercolor', 'xianxia'), '#CC4B52');
+  assert.equal(getThemePollutantFill(5, 'watercolor', 'xianxia'), '#522B78');
+  // Official MOENV palette must remain identical under xianxia theme
+  assert.equal(getPollutantColor('aqi', 35, 'official', 'xianxia'), '#00E800');
+  assert.equal(getPollutantColor('aqi', 165, 'official', 'xianxia'), '#FF0000');
+
+  assert.equal(getXianxiaAirSpriteTier({ aqi: 30, goodAirScore: 90, aqhi: 2.1, levelIndex: 0 }), 'good');
+  assert.equal(getXianxiaAirSpriteTier({ aqi: 70, goodAirScore: 67, aqhi: 4.8, levelIndex: 1 }), 'moderate');
+  assert.equal(getXianxiaAirSpriteTier({ aqi: 120, goodAirScore: 52, aqhi: 6.4, levelIndex: 2 }), 'sensitive');
+  assert.equal(getXianxiaAirSpriteTier({ aqi: 175, goodAirScore: 32, aqhi: 8.9, levelIndex: 3 }), 'unhealthy');
+
+  assert.equal(getXianxiaAirSpriteLabel('good'), '御劍白鶴・靈氣充盈');
+  assert.equal(getXianxiaAirSpriteLabel('moderate'), '祥雲道童・清雲舒朗');
+  assert.equal(getXianxiaAirSpriteLabel('sensitive'), '掩面丹師・薄雲留意');
+  assert.equal(getXianxiaAirSpriteLabel('unhealthy'), '雷霧劫雲・赤金靈符');
+  assert.equal(getXianxiaLevelSubtitle(0), '靈氣充盈');
+  assert.equal(getXianxiaLevelSubtitle(3), '丹火劫霧');
 });
 
 test('Wuxia Xuan-paper mineral palette, official override & 4-tier wuxia sprite classification work accurately', () => {

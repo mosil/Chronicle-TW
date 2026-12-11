@@ -3,6 +3,7 @@
 @custom-variant castle (&:where([data-world-theme="castlevania"], [data-world-theme="castlevania"] *));
 @custom-variant storybook (&:where([data-world-theme="storybook"], [data-world-theme="storybook"] *));
 @custom-variant wuxia (&:where([data-world-theme="wuxia"], [data-world-theme="wuxia"] *));
+@custom-variant xianxia (&:where([data-world-theme="xianxia"], [data-world-theme="xianxia"] *));
 
 :root {
   --font-serif-tc: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", Georgia, serif;
@@ -32,6 +33,15 @@
   --wx-malachite: #4D7A6E;
   --wx-azurite: #5B7B8C;
   --wx-cinnabar: #B83B2E;
+  /* 仙俠御劍（xianxia）青黛玄天・碧玉仙山・祥雲流金權杖 */
+  --xx-sky-deep: #0F1D28;
+  --xx-sky-mid: #183040;
+  --xx-panel-bg: #152936;
+  --xx-bronze-gold: #D8B872;
+  --xx-jade-emerald: #47B89B;
+  --xx-flow-gold: #F2C96B;
+  --xx-ink-primary: #EFF6F6;
+  --xx-ink-secondary: #B9D3D6;
 }
 
 @theme inline {
@@ -202,6 +212,30 @@
       linear-gradient(175deg, #F3EEE3 0%, #EFE8DA 48%, #E6DDD0 100%);
   }
 
+  /* 仙俠御劍（xianxia）：青黛玄天雲海與柔緩星軌靈氣（深邃空靈、零過曝刺眼光暈、零重濾鏡） */
+  .xianxia-celestial-surface {
+    background-color: #0F1D28;
+    background-image:
+      radial-gradient(
+        ellipse 74% 56% at 20% 8%,
+        rgba(71, 184, 155, 0.16) 0%,
+        rgba(24, 48, 64, 0.14) 44%,
+        rgba(15, 29, 40, 0) 74%
+      ),
+      radial-gradient(
+        ellipse 64% 54% at 84% 20%,
+        rgba(242, 201, 107, 0.11) 0%,
+        rgba(71, 184, 155, 0.06) 46%,
+        rgba(15, 29, 40, 0) 76%
+      ),
+      radial-gradient(
+        rgba(216, 184, 114, 0.085) 0.75px,
+        transparent 0.75px
+      ),
+      linear-gradient(165deg, #183040 0%, #122533 48%, #0F1D28 100%);
+    background-size: auto, auto, 26px 26px, auto;
+  }
+
   /* Thick Archival Cardstock Index Card resting on the Walnut Desk */
   .desk-cardstock {
     background: linear-gradient(180deg, #FBF5E8 0%, #F4EBDB 100%);
@@ -242,6 +276,16 @@
       0 8px 20px rgba(31, 36, 38, 0.08);
   }
 
+  /* 仙俠御劍（xianxia）深青玉琉璃面板（古銅流金細邊＋沉穩碧玉層次，嚴控光暈不搶數字） */
+  [data-world-theme="xianxia"] .desk-cardstock {
+    background: linear-gradient(180deg, #172D3B 0%, #132531 100%);
+    border: 1px solid rgba(216, 184, 114, 0.52);
+    box-shadow:
+      inset 0 1px 0 rgba(242, 201, 107, 0.16),
+      0 2px 0 #0B1620,
+      0 12px 28px rgba(5, 13, 19, 0.58);
+  }
+
   /* Thick Heavyweight Cotton Watercolor Map Sheet resting on the Desk */
   .desk-map-sheet {
     box-shadow:
@@ -275,6 +319,15 @@
       inset 0 0 0 2px rgba(243, 238, 227, 0.9),
       0 3px 0 #D4CBB8,
       0 12px 26px rgba(31, 36, 38, 0.12);
+  }
+
+  [data-world-theme="xianxia"] .desk-map-sheet {
+    border: 1.5px solid rgba(216, 184, 114, 0.58);
+    box-shadow:
+      inset 0 1px 0 rgba(242, 201, 107, 0.2),
+      0 3px 0 #1C3848,
+      0 6px 0 #0B1620,
+      0 20px 42px rgba(4, 12, 18, 0.72);
   }
 
 
@@ -732,6 +785,29 @@
     box-shadow: 0 2px 5px rgba(31, 36, 38, 0.28);
   }
 
+  /* 仙俠御劍（xianxia）碧玉靈脈軌與流金丹珠拉桿 */
+  [data-world-theme="xianxia"] input[type="range"].watercolor-range::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #1B3848 0%, #26565D 100%);
+    border: 1px solid #D8B872;
+  }
+
+  [data-world-theme="xianxia"] input[type="range"].watercolor-range::-webkit-slider-thumb {
+    background: radial-gradient(circle at 35% 35%, #FFF2C2 0%, #F2C96B 64%, #B58838 100%);
+    border: 2px solid #0F1D28;
+    box-shadow: 0 2px 6px rgba(5, 13, 19, 0.5);
+  }
+
+  [data-world-theme="xianxia"] input[type="range"].watercolor-range::-moz-range-track {
+    background: linear-gradient(90deg, #1B3848 0%, #26565D 100%);
+    border: 1px solid #D8B872;
+  }
+
+  [data-world-theme="xianxia"] input[type="range"].watercolor-range::-moz-range-thumb {
+    background: radial-gradient(circle at 35% 35%, #FFF2C2 0%, #F2C96B 64%, #B58838 100%);
+    border: 2px solid #0F1D28;
+    box-shadow: 0 2px 6px rgba(5, 13, 19, 0.5);
+  }
+
   /* 水墨江湖（wuxia）：飛燕掠影與淡墨煙縷緩升（純 transform/opacity，60fps 零閃爍） */
   @keyframes wuxia-swallow-glide {
     0%,
@@ -763,6 +839,35 @@
 
   .wuxia-ink-smoke {
     animation: wuxia-ink-smoke-rise 3.6s ease-out infinite;
+  }
+
+  /* 仙俠御劍（xianxia）：白鶴／仙童御劍輕飄、丹爐靈煙緩升（純 compositor 屬性，零過曝） */
+  @keyframes xianxia-celestial-float {
+    0%,
+    100% {
+      transform: translate3d(0px, 0px, 0);
+    }
+    50% {
+      transform: translate3d(1.5px, -3.5px, 0);
+    }
+  }
+
+  .xianxia-sprite-float {
+    animation: xianxia-celestial-float 4.2s ease-in-out infinite;
+  }
+
+  @keyframes xianxia-talisman-pulse {
+    0%,
+    100% {
+      opacity: 0.72;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .xianxia-talisman-glow {
+    animation: xianxia-talisman-pulse 2.6s ease-in-out infinite;
   }
 
   /* 童話繪本（storybook）：小精靈柔和漂浮、微光呼吸與小提燈暖光 */
@@ -867,6 +972,18 @@
       inset 0 0 0 1px rgba(255, 253, 248, 0.8);
   }
 
+  [data-world-theme="xianxia"] .hardcover-book-card:hover,
+  [data-world-theme="xianxia"] .hardcover-book-card:focus-within {
+    transform: translateY(-4px);
+    box-shadow:
+      4px 0 0 -1px #1B3444,
+      5px 0 0 -1px #D8B872,
+      9px 0 0 -2px #132531,
+      10px 0 0 -2px #47B89B,
+      0 18px 36px rgba(4, 12, 18, 0.74),
+      inset 0 1px 0 rgba(242, 201, 107, 0.24);
+  }
+
   @keyframes bookPageArrive {
     0% {
       opacity: 0.01;
@@ -908,6 +1025,8 @@
   .storybook-lantern-pulse,
   .wuxia-swallow-drift,
   .wuxia-ink-smoke,
+  .xianxia-sprite-float,
+  .xianxia-talisman-glow,
   .book-page-arrive {
     animation: none;
   }

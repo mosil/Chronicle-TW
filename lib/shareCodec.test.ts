@@ -157,6 +157,20 @@ test('Air #v= share codec roundtrips all tabs, supports storybook/castlevania w 
   assert.ok(decodedWuxia);
   assert.equal(decodedWuxia.theme, 'wuxia');
   assert.equal(decodedWuxia.county, '花蓮縣');
+
+  // Xianxia compact "w":"x" encoding & decoding roundtrip
+  const xianxiaToken = encodeAirShareState({
+    ...AIR_DEFAULTS,
+    theme: 'xianxia',
+    tab: 'home',
+    county: '南投縣',
+  });
+  const rawXianxiaJson = decodeBase64UrlToUtf8(xianxiaToken);
+  assert.ok(rawXianxiaJson && rawXianxiaJson.includes('"w":"x"'));
+  const decodedXianxia = decodeAirShareToken(xianxiaToken, AVAILABLE_DATES, AIR_DEFAULTS);
+  assert.ok(decodedXianxia);
+  assert.equal(decodedXianxia.theme, 'xianxia');
+  assert.equal(decodedXianxia.county, '南投縣');
 });
 
 test('Power #v= share codec roundtrips live & transition states with storybook theme and legacy compatibility', () => {
@@ -207,6 +221,23 @@ test('Power #v= share codec roundtrips live & transition states with storybook t
   assert.ok(decodedPowerWuxiaChronicle);
   assert.equal(decodedPowerWuxiaChronicle.tab, 'chronicle');
   assert.equal(decodedPowerWuxiaChronicle.theme, 'wuxia');
+
+  const powerXianxiaToken = encodePowerShareState({
+    tab: 'live',
+    hour: '18',
+    yearA: 2014,
+    yearB: 2026,
+    county: '臺東縣',
+    theme: 'xianxia',
+  });
+  const rawPowerXianxiaJson = decodeBase64UrlToUtf8(powerXianxiaToken);
+  assert.ok(rawPowerXianxiaJson && rawPowerXianxiaJson.includes('"w":"x"'));
+  const decodedPowerXianxia = decodePowerShareToken(powerXianxiaToken, POWER_DEFAULTS);
+  assert.ok(decodedPowerXianxia);
+  assert.equal(decodedPowerXianxia.tab, 'live');
+  assert.equal(decodedPowerXianxia.hour, '18');
+  assert.equal(decodedPowerXianxia.theme, 'xianxia');
+  assert.equal(decodedPowerXianxia.county, '臺東縣');
 
   const liveToken = encodePowerShareState({
     tab: 'live',

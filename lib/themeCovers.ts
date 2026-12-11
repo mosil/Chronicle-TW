@@ -15,7 +15,7 @@ export interface ThemeCoverSet {
 }
 
 /**
- * 全站四世界觀（立體紙雕／惡靈古堡／童話繪本／水墨江湖）集中式封面資源對應表。
+ * 全站五世界觀（立體紙雕／惡靈古堡／童話繪本／水墨江湖／仙俠御劍）集中式封面資源對應表。
  * 既有暖光紙雕預設封面（og-chronicle.png / og-cover.jpg / og-power.png）亦作為破圖與未知主題之安全降級基準。
  */
 export const THEME_COVERS: Record<WorldThemeId, ThemeCoverSet> = {
@@ -73,6 +73,20 @@ export const THEME_COVERS: Record<WorldThemeId, ThemeCoverSet> = {
     powerCover: {
       src: '/og-power-wuxia.png',
       alt: 'VOL. 02 島嶼電流（水墨江湖）— 宣紙古風帆布風車、山溪木水車、青綠寶塔與赤金脈絡之臺灣電力畫卷封面',
+    },
+  },
+  xianxia: {
+    chronicleHero: {
+      src: '/og-chronicle-xianxia.png',
+      alt: '島嶼編年史（仙俠御劍）— 青黛碧玉案上展開的臺灣仙山雲海畫卷、金簷瓊樓、白鶴、碧玉羅盤與青銅香爐封面大圖',
+    },
+    airCover: {
+      src: '/og-air-xianxia.png',
+      alt: 'VOL. 01 島嶼氣息（仙俠御劍）— 龍紋青玉案上展開的海外三仙島八卦玉框、青銅煉丹爐、暗紫劫雲雷霧與御劍靈脈之臺灣空品封面',
+    },
+    powerCover: {
+      src: '/og-power-xianxia.png',
+      alt: 'VOL. 02 島嶼電流（仙俠御劍）— 碧玉風靈轉輪、南部聚靈金陣、靈泉瀑布仙塔與青金靈脈電網之臺灣仙山畫卷封面',
     },
   },
 };

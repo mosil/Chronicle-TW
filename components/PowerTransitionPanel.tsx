@@ -32,6 +32,7 @@ export default function PowerTransitionPanel({
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
   const isWuxia = worldTheme === 'wuxia';
+  const isXianxia = worldTheme === 'xianxia';
   const [compareMode, setCompareMode] = useState<'swipe' | 'split'>('swipe');
   const [splitPct, setSplitPct] = useState<number>(50);
   const [isDragging, setIsDragging] = useState(false);
@@ -183,17 +184,17 @@ export default function PowerTransitionPanel({
       <section className="desk-cardstock rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E]">
+            <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E] xianxia:text-[#F2C96B]">
               能源轉型雙時空對比（2014–2026）
             </p>
-            <h2 className="mt-0.5 font-serif text-xl font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
+            <h2 className="mt-0.5 font-serif text-xl font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
               {yearA} 年 vs {yearB} 年・綠電版圖與排碳轉型
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* 左時空年份 */}
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-3 py-1.5 text-[0.875rem] font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5] storybook:border-[#D3C4AE] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426]">
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-3 py-1.5 text-[0.875rem] font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5] storybook:border-[#D3C4AE] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]">
               <span>左側年份</span>
               <select
                 aria-label="選擇左側對比年份"
@@ -203,7 +204,7 @@ export default function PowerTransitionPanel({
                 className="bg-transparent font-mono font-bold outline-none"
               >
                 {yearsList.map((yr) => (
-                  <option key={yr} value={yr} className="bg-[#FAF2E1] text-[#2B1F15]">
+                  <option key={yr} value={yr} className="bg-[#FAF2E1] text-[#2B1F15] castle:bg-[#1A1529] castle:text-[#E4D7F5] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]">
                     {yr} 年
                   </option>
                 ))}
@@ -211,7 +212,7 @@ export default function PowerTransitionPanel({
             </label>
 
             {/* 右時空年份 */}
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-3 py-1.5 text-[0.875rem] font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5] storybook:border-[#D3C4AE] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426]">
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C2A4] bg-[#FAF2E1] px-3 py-1.5 text-[0.875rem] font-bold text-[#4A3521] castle:border-[#534370] castle:bg-[#1A1529] castle:text-[#E4D7F5] storybook:border-[#D3C4AE] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]">
               <span>右側年份</span>
               <select
                 aria-label="選擇右側對比年份"
@@ -221,7 +222,7 @@ export default function PowerTransitionPanel({
                 className="bg-transparent font-mono font-bold outline-none"
               >
                 {yearsList.map((yr) => (
-                  <option key={yr} value={yr} className="bg-[#FAF2E1] text-[#2B1F15]">
+                  <option key={yr} value={yr} className="bg-[#FAF2E1] text-[#2B1F15] castle:bg-[#1A1529] castle:text-[#E4D7F5] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]">
                     {yr} 年
                   </option>
                 ))}
@@ -232,7 +233,7 @@ export default function PowerTransitionPanel({
             <div
               role="group"
               aria-label="切換對比模式"
-              className="inline-flex rounded-lg border border-[#CDBB9B] bg-[#EFE3CC] p-0.5 castle:border-[#534370] castle:bg-[#151024] storybook:border-[#D3C4AE] storybook:bg-[#EFE6D4] wuxia:border-[#CFC5B3] wuxia:bg-[#E9E1D2]"
+              className="inline-flex rounded-lg border border-[#CDBB9B] bg-[#EFE3CC] p-0.5 castle:border-[#534370] castle:bg-[#151024] storybook:border-[#D3C4AE] storybook:bg-[#EFE6D4] wuxia:border-[#CFC5B3] wuxia:bg-[#E9E1D2] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29]"
             >
               <button
                 type="button"
@@ -241,8 +242,8 @@ export default function PowerTransitionPanel({
                 data-testid="power-compare-mode-swipe"
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
                   compareMode === 'swipe'
-                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
-                    : 'text-[#614A34] hover:text-[#2B1F15] castle:text-[#B5A7CC] storybook:text-[#5B483D] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426]'
+                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                    : 'text-[#614A34] hover:text-[#2B1F15] castle:text-[#B5A7CC] storybook:text-[#5B483D] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -255,8 +256,8 @@ export default function PowerTransitionPanel({
                 data-testid="power-compare-mode-split"
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
                   compareMode === 'split'
-                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
-                    : 'text-[#614A34] hover:text-[#2B1F15] castle:text-[#B5A7CC] storybook:text-[#5B483D] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426]'
+                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                    : 'text-[#614A34] hover:text-[#2B1F15] castle:text-[#B5A7CC] storybook:text-[#5B483D] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
                 }`}
               >
                 <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -269,56 +270,56 @@ export default function PowerTransitionPanel({
         {/* 關鍵轉型摘要 4 指標卡 */}
         {comparison ? (
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225]">
-              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9]">
+            <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
+              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9] xianxia:text-[#B9D3D6]">
                 <span>燃煤發電占比</span>
-                <Flame className="h-4 w-4 text-[#8C4D36] castle:text-[#E07A5F]" />
+                <Flame className="h-4 w-4 text-[#8C4D36] castle:text-[#E07A5F] xianxia:text-[#FFAE99]" />
               </div>
-              <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+              <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] xianxia:text-[#EFF6F6]">
                 {comparison.yearA.coalPct}% ➔ {comparison.yearB.coalPct}%
               </p>
-              <p className="text-[0.875rem] font-semibold text-[#1F6F54] castle:text-[#34D399]">
+              <p className="text-[0.875rem] font-semibold text-[#1F6F54] castle:text-[#34D399] xianxia:text-[#7CE0C3]">
                 {comparison.coalDeltaPct > 0 ? '+' : ''}
                 {comparison.coalDeltaPct} 個百分點
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225]">
-              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9]">
+            <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
+              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9] xianxia:text-[#B9D3D6]">
                 <span>再生能源占比</span>
-                <Leaf className="h-4 w-4 text-[#2E7D6B] castle:text-[#34D399]" />
+                <Leaf className="h-4 w-4 text-[#2E7D6B] castle:text-[#34D399] xianxia:text-[#7CE0C3]" />
               </div>
-              <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+              <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] xianxia:text-[#EFF6F6]">
                 {comparison.yearA.renewablePct}% ➔ {comparison.yearB.renewablePct}%
               </p>
-              <p className="text-[0.875rem] font-semibold text-[#1F6F54] castle:text-[#34D399]">
+              <p className="text-[0.875rem] font-semibold text-[#1F6F54] castle:text-[#34D399] xianxia:text-[#7CE0C3]">
                 容量成長 {comparison.renewableGrowthRatio} 倍
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225]">
-              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9]">
+            <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
+              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9] xianxia:text-[#B9D3D6]">
                 <span>燃氣發電占比</span>
-                <SlidersHorizontal className="h-4 w-4 text-[#2B6E9E] castle:text-[#38BDF8]" />
+                <SlidersHorizontal className="h-4 w-4 text-[#2B6E9E] castle:text-[#38BDF8] xianxia:text-[#8BD3E6]" />
               </div>
-              <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+              <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] xianxia:text-[#EFF6F6]">
                 {comparison.yearA.gasPct}% ➔ {comparison.yearB.gasPct}%
               </p>
-              <p className="text-[0.875rem] font-semibold text-[#2B6E9E] castle:text-[#38BDF8]">
+              <p className="text-[0.875rem] font-semibold text-[#2B6E9E] castle:text-[#38BDF8] xianxia:text-[#8BD3E6]">
                 {comparison.gasDeltaPct > 0 ? '+' : ''}
                 {comparison.gasDeltaPct} 個百分點
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225]">
-              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9]">
+            <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3 castle:border-[#3D3157] castle:bg-[#171225] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
+              <div className="flex items-center justify-between text-[0.875rem] text-[#735B43] castle:text-[#B0A2C9] xianxia:text-[#B9D3D6]">
                 <span>電力排碳係數</span>
-                <TrendingDown className="h-4 w-4 text-[#2E7D6B] castle:text-[#34D399]" />
+                <TrendingDown className="h-4 w-4 text-[#2E7D6B] castle:text-[#34D399] xianxia:text-[#7CE0C3]" />
               </div>
-              <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+              <p className="mt-1 font-mono text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] xianxia:text-[#EFF6F6]">
                 {comparison.yearA.carbonFactorKgPerKwh} ➔ {comparison.yearB.carbonFactorKgPerKwh}
               </p>
-              <p className="text-[0.875rem] font-semibold text-[#1F6F54] castle:text-[#34D399]">
+              <p className="text-[0.875rem] font-semibold text-[#1F6F54] castle:text-[#34D399] xianxia:text-[#7CE0C3]">
                 每度電 {comparison.carbonDeltaPct}%（kg CO₂e）
               </p>
             </div>
@@ -401,7 +402,9 @@ export default function PowerTransitionPanel({
                           ? 'bg-gradient-to-b from-[#7A5C48] via-[#F4B956] to-[#7A5C48]'
                           : isWuxia
                             ? 'bg-gradient-to-b from-[#1F2426] via-[#B83B2E] to-[#1F2426]'
-                            : 'bg-gradient-to-b from-[#8C5B24] via-[#F0C878] to-[#8C5B24]'
+                            : isXianxia
+                              ? 'bg-gradient-to-b from-[#47B89B] via-[#F2C96B] to-[#47B89B]'
+                              : 'bg-gradient-to-b from-[#8C5B24] via-[#F0C878] to-[#8C5B24]'
                     }`}
                   />
                   <div
@@ -412,14 +415,16 @@ export default function PowerTransitionPanel({
                           ? 'border-[#FDF9F0] bg-[#4E6B58] text-[#FDF9F0]'
                           : isWuxia
                             ? 'border-[#FAF6EE] bg-[#B83B2E] text-[#FAF6EE] shadow-none'
-                            : 'border-[#F7DFAA] bg-[#3B2615] text-[#FCE6BA]'
+                            : isXianxia
+                              ? 'border-[#D8B872] bg-[#152936] text-[#F2C96B]'
+                              : 'border-[#F7DFAA] bg-[#3B2615] text-[#FCE6BA]'
                     }`}
                   >
                     ⇄
                   </div>
                 </div>
               </div>
-              <p className="mt-2.5 text-[0.875rem] leading-relaxed text-[#6B543E] castle:text-[#B1A2C9] storybook:text-[#5B483D] wuxia:text-[#4A5357]">
+              <p className="mt-2.5 text-[0.875rem] leading-relaxed text-[#6B543E] castle:text-[#B1A2C9] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                 左右拖曳拉簾對比 {yearA} 與 {yearB} 年綠電版圖，點擊縣市看細節。
               </p>
             </div>
@@ -466,15 +471,15 @@ export default function PowerTransitionPanel({
           >
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+                <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] xianxia:text-[#F2C96B]">
                   鎖定縣市再生能源變遷
                 </p>
-                <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+                <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] xianxia:text-[#EFF6F6]">
                   {activeCountyName}
                 </h3>
               </div>
               {activeCountyB ? (
-                <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 text-[0.8125rem] font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7]">
+                <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 text-[0.8125rem] font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7] xianxia:border-[#47B89B]/55 xianxia:bg-[#123736] xianxia:text-[#7CE0C3]">
                   主力：{activeCountyB.dominantSource}
                 </span>
               ) : null}
@@ -483,28 +488,28 @@ export default function PowerTransitionPanel({
             {activeCountyA && activeCountyB ? (
               <div className="mt-3 space-y-2.5">
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
-                    <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">{yearA} 年</p>
-                    <p className="font-mono text-[0.9375rem] font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
+                    <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] xianxia:text-[#B9D3D6]">{yearA} 年</p>
+                    <p className="font-mono text-[0.9375rem] font-bold text-[#2B1F15] castle:text-[#F6E8CC] xianxia:text-[#EFF6F6]">
                       {activeCountyA.totalMW.toLocaleString()} MW
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
-                    <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">{yearB} 年</p>
-                    <p className="font-mono text-[0.9375rem] font-bold text-[#1F6F54] castle:text-[#34D399]">
+                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
+                    <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] xianxia:text-[#B9D3D6]">{yearB} 年</p>
+                    <p className="font-mono text-[0.9375rem] font-bold text-[#1F6F54] castle:text-[#34D399] xianxia:text-[#7CE0C3]">
                       {activeCountyB.totalMW.toLocaleString()} MW
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225]">
-                    <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2]">淨增減</p>
-                    <p className="font-mono text-[0.9375rem] font-bold text-[#B05C19] castle:text-[#FACC15]">
+                  <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
+                    <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] xianxia:text-[#B9D3D6]">淨增減</p>
+                    <p className="font-mono text-[0.9375rem] font-bold text-[#B05C19] castle:text-[#FACC15] xianxia:text-[#F2C96B]">
                       {activeCountyB.totalMW - activeCountyA.totalMW >= 0 ? '+' : ''}
                       {(activeCountyB.totalMW - activeCountyA.totalMW).toLocaleString()} MW
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-[0.875rem] text-[#5E4732] castle:text-[#C4B7DC]">
+                <div className="grid grid-cols-3 gap-2 text-[0.875rem] text-[#5E4732] castle:text-[#C4B7DC] xianxia:text-[#CBE0E3]">
                   <div>☀️ 光電：{activeCountyB.solarMW.toLocaleString()} MW</div>
                   <div>🌬️ 風力：{activeCountyB.windMW.toLocaleString()} MW</div>
                   <div>💧 水力：{activeCountyB.hydroMW.toLocaleString()} MW</div>
@@ -520,19 +525,19 @@ export default function PowerTransitionPanel({
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <Award className="h-4 w-4 text-[#B57B20] castle:text-[#FACC15]" />
-                <h3 className="font-serif text-base font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+                <Award className="h-4 w-4 text-[#B57B20] castle:text-[#FACC15] xianxia:text-[#F2C96B]" />
+                <h3 className="font-serif text-base font-bold text-[#2B1F15] castle:text-[#F6E8CC] xianxia:text-[#EFF6F6]">
                   全臺 22 縣市綠電排行榜
                 </h3>
               </div>
-              <div className="inline-flex rounded-md border border-[#D4C2A4] bg-[#F3E7D2] p-0.5 text-[0.8125rem] castle:border-[#4D3D6B] castle:bg-[#151024] storybook:border-[#D3C4AE] storybook:bg-[#EFE6D4] wuxia:border-[#CFC5B3] wuxia:bg-[#E9E1D2]">
+              <div className="inline-flex rounded-md border border-[#D4C2A4] bg-[#F3E7D2] p-0.5 text-[0.8125rem] castle:border-[#4D3D6B] castle:bg-[#151024] storybook:border-[#D3C4AE] storybook:bg-[#EFE6D4] wuxia:border-[#CFC5B3] wuxia:bg-[#E9E1D2] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29]">
                 <button
                   type="button"
                   onClick={() => setRankingYearChoice('A')}
                   className={`rounded px-2.5 py-0.5 font-mono font-bold ${
                     rankingYearChoice === 'A'
-                      ? 'bg-[#2B1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
-                      : 'text-[#6A533C] castle:text-[#A99BC2] storybook:text-[#5B483D] wuxia:text-[#4A5357]'
+                      ? 'bg-[#2B1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                      : 'text-[#6A533C] castle:text-[#A99BC2] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]'
                   }`}
                 >
                   {yearA}
@@ -542,8 +547,8 @@ export default function PowerTransitionPanel({
                   onClick={() => setRankingYearChoice('B')}
                   className={`rounded px-2.5 py-0.5 font-mono font-bold ${
                     rankingYearChoice === 'B'
-                      ? 'bg-[#2B1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
-                      : 'text-[#6A533C] castle:text-[#A99BC2] storybook:text-[#5B483D] wuxia:text-[#4A5357]'
+                      ? 'bg-[#2B1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                      : 'text-[#6A533C] castle:text-[#A99BC2] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]'
                   }`}
                 >
                   {yearB}
@@ -564,35 +569,35 @@ export default function PowerTransitionPanel({
                     onClick={() => setFocusedCounty(item.county)}
                     className={`w-full rounded-xl border px-3 py-2 text-left transition-colors ${
                       isSelected
-                        ? 'border-[#B47024] bg-[#F7E8CC] castle:border-[#D8B878] castle:bg-[#271F3D] storybook:border-[#4E6B58] storybook:bg-[#EDF3EE] wuxia:border-[#B83B2E] wuxia:bg-[#F5EBE7]'
-                        : 'border-transparent bg-[#FAF4E7]/70 hover:border-[#D7C4A5] castle:bg-[#181326]/80 castle:hover:border-[#4B3C68] storybook:bg-[#FAF5EB] storybook:hover:border-[#C5B49C] wuxia:bg-[#FAF6EE] wuxia:hover:border-[#CFC5B3]'
+                        ? 'border-[#B47024] bg-[#F7E8CC] castle:border-[#D8B878] castle:bg-[#271F3D] storybook:border-[#4E6B58] storybook:bg-[#EDF3EE] wuxia:border-[#B83B2E] wuxia:bg-[#F5EBE7] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457]'
+                        : 'border-transparent bg-[#FAF4E7]/70 hover:border-[#D7C4A5] castle:bg-[#181326]/80 castle:hover:border-[#4B3C68] storybook:bg-[#FAF5EB] storybook:hover:border-[#C5B49C] wuxia:bg-[#FAF6EE] wuxia:hover:border-[#CFC5B3] xianxia:bg-[#10222E]/85 xianxia:hover:border-[#2E5466]'
                     }`}
                   >
                     <div className="flex items-center justify-between text-[0.875rem]">
-                      <span className="font-bold text-[#2B1F15] castle:text-[#F4E7CA] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
-                        <span className="mr-1.5 inline-block w-6 font-mono text-[#8A6D4E] castle:text-[#9D8EC0] storybook:text-[#635044] wuxia:text-[#4A5357]">
+                      <span className="font-bold text-[#2B1F15] castle:text-[#F4E7CA] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
+                        <span className="mr-1.5 inline-block w-6 font-mono text-[#8A6D4E] castle:text-[#9D8EC0] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#9EC2C7]">
                           #{idx + 1}
                         </span>
                         {item.county}
                       </span>
-                      <span className="font-mono font-bold text-[#1F6F54] castle:text-[#6EE7B7] storybook:text-[#355A44] wuxia:text-[#2D574C]">
+                      <span className="font-mono font-bold text-[#1F6F54] castle:text-[#6EE7B7] storybook:text-[#355A44] wuxia:text-[#2D574C] xianxia:text-[#7CE0C3]">
                         {item.totalMW.toLocaleString()} MW
                       </span>
                     </div>
-                    <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-[#E6DAC2] castle:bg-[#2A223E] storybook:bg-[#E7DEC9] wuxia:bg-[#E2D9C8]">
+                    <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-[#E6DAC2] castle:bg-[#2A223E] storybook:bg-[#E7DEC9] wuxia:bg-[#E2D9C8] xianxia:bg-[#1B3A4B]">
                       <div
                         style={{ width: `${solarW}%` }}
-                        className="bg-[#D69E2E] castle:bg-[#FACC15] storybook:bg-[#E8B349] wuxia:bg-[#C4A882]"
+                        className="bg-[#D69E2E] castle:bg-[#FACC15] storybook:bg-[#E8B349] wuxia:bg-[#C4A882] xianxia:bg-[#F2C96B]"
                         title={`太陽能 ${item.solarMW} MW`}
                       />
                       <div
                         style={{ width: `${windW}%` }}
-                        className="bg-[#2E7D6B] castle:bg-[#34D399] storybook:bg-[#5B9880] wuxia:bg-[#4D7A6E]"
+                        className="bg-[#2E7D6B] castle:bg-[#34D399] storybook:bg-[#5B9880] wuxia:bg-[#4D7A6E] xianxia:bg-[#47B89B]"
                         title={`風力 ${item.windMW} MW`}
                       />
                       <div
                         style={{ width: `${hydroW}%` }}
-                        className="bg-[#4B86B4] castle:bg-[#60A5FA] storybook:bg-[#6B9FC0] wuxia:bg-[#5B7B8C]"
+                        className="bg-[#4B86B4] castle:bg-[#60A5FA] storybook:bg-[#6B9FC0] wuxia:bg-[#5B7B8C] xianxia:bg-[#6BC5D8]"
                         title={`水力 ${item.hydroMW} MW`}
                       />
                     </div>
@@ -613,14 +618,14 @@ export default function PowerTransitionPanel({
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B]">
+              <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] xianxia:text-[#F2C96B]">
                 歷年發電結構演變（2014–2026）
               </p>
-              <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC]">
+              <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] xianxia:text-[#EFF6F6]">
                 核能退場・減煤增氣・綠電倍增堆疊圖
               </h3>
             </div>
-            <div className="rounded-lg border border-[#DBC9AA] bg-[#FAF2E2] px-2.5 py-1 font-mono text-[0.8125rem] text-[#3F2D1D] castle:border-[#4D3D6B] castle:bg-[#171225] castle:text-[#E7DAF8]">
+            <div className="rounded-lg border border-[#DBC9AA] bg-[#FAF2E2] px-2.5 py-1 font-mono text-[0.8125rem] text-[#3F2D1D] castle:border-[#4D3D6B] castle:bg-[#171225] castle:text-[#E7DAF8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]">
               {inspectedYearRec.year}：煤{inspectedYearRec.coalPct}% / 氣{inspectedYearRec.gasPct}% / 綠{inspectedYearRec.renewablePct}% / 核{inspectedYearRec.nuclearPct}%
             </div>
           </div>
@@ -639,7 +644,7 @@ export default function PowerTransitionPanel({
                     y1={areaChart.yOf(pct)}
                     x2={areaChart.W - areaChart.padR}
                     y2={areaChart.yOf(pct)}
-                    stroke={isCastle ? '#33284A' : isStorybook ? '#DDD0BC' : isWuxia ? '#D7CEBD' : '#E2D3B8'}
+                    stroke={isCastle ? '#33284A' : isStorybook ? '#DDD0BC' : isWuxia ? '#D7CEBD' : isXianxia ? '#224254' : '#E2D3B8'}
                     strokeDasharray="3 3"
                   />
                   <text
@@ -648,7 +653,7 @@ export default function PowerTransitionPanel({
                     textAnchor="end"
                     fontSize="11"
                     fontFamily="var(--font-mono)"
-                    fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : isWuxia ? '#4A5357' : '#7B6650'}
+                    fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : isWuxia ? '#4A5357' : isXianxia ? '#B9D3D6' : '#7B6650'}
                   >
                     {pct}%
                   </text>
@@ -657,27 +662,27 @@ export default function PowerTransitionPanel({
 
               <path
                 d={areaChart.coalPath}
-                fill={isCastle ? '#C45C4B' : isStorybook ? '#9C6D58' : isWuxia ? '#4A5357' : '#7D5446'}
+                fill={isCastle ? '#C45C4B' : isStorybook ? '#9C6D58' : isWuxia ? '#4A5357' : isXianxia ? '#C96A58' : '#7D5446'}
                 opacity="0.86"
               />
               <path
                 d={areaChart.gasPath}
-                fill={isCastle ? '#2589BD' : isStorybook ? '#5B8EA8' : isWuxia ? '#5B7B8C' : '#3574A3'}
+                fill={isCastle ? '#2589BD' : isStorybook ? '#5B8EA8' : isWuxia ? '#5B7B8C' : isXianxia ? '#4BA8C7' : '#3574A3'}
                 opacity="0.86"
               />
               <path
                 d={areaChart.nuclearPath}
-                fill={isCastle ? '#9B63CF' : isStorybook ? '#967B9B' : isWuxia ? '#7D6A7B' : '#85588A'}
+                fill={isCastle ? '#9B63CF' : isStorybook ? '#967B9B' : isWuxia ? '#7D6A7B' : isXianxia ? '#9E7CD6' : '#85588A'}
                 opacity="0.84"
               />
               <path
                 d={areaChart.renewablePath}
-                fill={isCastle ? '#26A67B' : isStorybook ? '#5B9880' : isWuxia ? '#4D7A6E' : '#32896B'}
+                fill={isCastle ? '#26A67B' : isStorybook ? '#5B9880' : isWuxia ? '#4D7A6E' : isXianxia ? '#47B89B' : '#32896B'}
                 opacity="0.9"
               />
               <path
                 d={areaChart.otherPath}
-                fill={isCastle ? '#B08938' : isStorybook ? '#C48A5A' : isWuxia ? '#C4A882' : '#C7A05D'}
+                fill={isCastle ? '#B08938' : isStorybook ? '#C48A5A' : isWuxia ? '#C4A882' : isXianxia ? '#D8B872' : '#C7A05D'}
                 opacity="0.72"
               />
 
@@ -702,14 +707,18 @@ export default function PowerTransitionPanel({
                                 ? '#C8533C'
                                 : isWuxia
                                   ? '#B83B2E'
-                                  : '#9B4812'
+                                  : isXianxia
+                                    ? '#F2C96B'
+                                    : '#9B4812'
                             : isCastle
                               ? '#9E8FBC'
                               : isStorybook
                                 ? '#635044'
                                 : isWuxia
                                   ? '#4A5357'
-                                  : '#7B6650'
+                                  : isXianxia
+                                    ? '#B9D3D6'
+                                    : '#7B6650'
                         }
                       >
                         {yr.year}
@@ -731,21 +740,21 @@ export default function PowerTransitionPanel({
             </svg>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#5F4A36] castle:text-[#B9ABD1] storybook:text-[#5B483D] wuxia:text-[#4A5357]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#5F4A36] castle:text-[#B9ABD1] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#CBE0E3]">
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#7D5446] castle:bg-[#C45C4B] storybook:bg-[#9C6D58] wuxia:bg-[#4A5357]" /> 燃煤
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#7D5446] castle:bg-[#C45C4B] storybook:bg-[#9C6D58] wuxia:bg-[#4A5357] xianxia:bg-[#C96A58]" /> 燃煤
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#3574A3] castle:bg-[#2589BD] storybook:bg-[#5B8EA8] wuxia:bg-[#5B7B8C]" /> 燃氣
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#3574A3] castle:bg-[#2589BD] storybook:bg-[#5B8EA8] wuxia:bg-[#5B7B8C] xianxia:bg-[#4BA8C7]" /> 燃氣
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#85588A] castle:bg-[#9B63CF] storybook:bg-[#967B9B] wuxia:bg-[#7D6A7B]" /> 核能
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#85588A] castle:bg-[#9B63CF] storybook:bg-[#967B9B] wuxia:bg-[#7D6A7B] xianxia:bg-[#9E7CD6]" /> 核能
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#32896B] castle:bg-[#26A67B] storybook:bg-[#5B9880] wuxia:bg-[#4D7A6E]" /> 再生能源
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#32896B] castle:bg-[#26A67B] storybook:bg-[#5B9880] wuxia:bg-[#4D7A6E] xianxia:bg-[#47B89B]" /> 再生能源
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#C7A05D] castle:bg-[#B08938] storybook:bg-[#C48A5A] wuxia:bg-[#C4A882]" /> 汽電／抽蓄其他
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#C7A05D] castle:bg-[#B08938] storybook:bg-[#C48A5A] wuxia:bg-[#C4A882] xianxia:bg-[#D8B872]" /> 汽電／抽蓄其他
             </span>
           </div>
         </section>
@@ -757,14 +766,14 @@ export default function PowerTransitionPanel({
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E]">
+              <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E] xianxia:text-[#F2C96B]">
                 每度電排碳量追蹤（kg CO₂e / kWh）
               </p>
-              <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
+              <h3 className="font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
                 電力排碳係數長期趨勢曲線
               </h3>
             </div>
-            <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 font-mono text-[0.8125rem] font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#4D7A6E]/55 wuxia:bg-[#E7F0EC] wuxia:text-[#2D574C]">
+            <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 font-mono text-[0.8125rem] font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#4D7A6E]/55 wuxia:bg-[#E7F0EC] wuxia:text-[#2D574C] xianxia:border-[#47B89B]/55 xianxia:bg-[#123736] xianxia:text-[#7CE0C3]">
               {history.years[history.years.length - 1]?.year ?? 2026} 預估{' '}
               {(history.years[history.years.length - 1]?.carbonFactorKgPerKwh ?? 0.432).toFixed(3)} kg
             </span>
@@ -784,7 +793,7 @@ export default function PowerTransitionPanel({
                     y1={carbonChart.yOf(val)}
                     x2={carbonChart.W - carbonChart.padR}
                     y2={carbonChart.yOf(val)}
-                    stroke={isCastle ? '#33284A' : isStorybook ? '#DDD0BC' : isWuxia ? '#D7CEBD' : '#E2D3B8'}
+                    stroke={isCastle ? '#33284A' : isStorybook ? '#DDD0BC' : isWuxia ? '#D7CEBD' : isXianxia ? '#224254' : '#E2D3B8'}
                     strokeDasharray="3 3"
                   />
                   <text
@@ -793,7 +802,7 @@ export default function PowerTransitionPanel({
                     textAnchor="end"
                     fontSize="11"
                     fontFamily="var(--font-mono)"
-                    fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : isWuxia ? '#4A5357' : '#7B6650'}
+                    fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : isWuxia ? '#4A5357' : isXianxia ? '#B9D3D6' : '#7B6650'}
                   >
                     {val.toFixed(2)}
                   </text>
@@ -802,13 +811,13 @@ export default function PowerTransitionPanel({
 
               <path
                 d={carbonChart.area}
-                fill={isCastle ? '#34D399' : isStorybook ? '#6F8E78' : isWuxia ? '#4D7A6E' : '#2E7D6B'}
-                opacity={isCastle ? '0.16' : '0.2'}
+                fill={isCastle ? '#34D399' : isStorybook ? '#6F8E78' : isWuxia ? '#4D7A6E' : isXianxia ? '#47B89B' : '#2E7D6B'}
+                opacity={isCastle ? '0.16' : isXianxia ? '0.18' : '0.2'}
               />
               <path
                 d={carbonChart.line}
                 fill="none"
-                stroke={isCastle ? '#34D399' : isStorybook ? '#4E6B58' : isWuxia ? '#2D574C' : '#1F6F54'}
+                stroke={isCastle ? '#34D399' : isStorybook ? '#4E6B58' : isWuxia ? '#2D574C' : isXianxia ? '#7CE0C3' : '#1F6F54'}
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -832,16 +841,20 @@ export default function PowerTransitionPanel({
                               ? '#E06B53'
                               : isWuxia
                                 ? '#B83B2E'
-                                : '#C25E1A'
+                                : isXianxia
+                                  ? '#F2C96B'
+                                  : '#C25E1A'
                           : isCastle
                             ? '#6EE7B7'
                             : isStorybook
                               ? '#4E6B58'
                               : isWuxia
                                 ? '#4D7A6E'
-                                : '#1F6F54'
+                                : isXianxia
+                                  ? '#7CE0C3'
+                                  : '#1F6F54'
                       }
-                      stroke={isCastle ? '#151024' : isWuxia ? '#FAF6EE' : '#FDF9F0'}
+                      stroke={isCastle ? '#151024' : isXianxia ? '#0E1E29' : isWuxia ? '#FAF6EE' : '#FDF9F0'}
                       strokeWidth="1.5"
                     />
                     {i % 2 === 0 || yr.year === 2026 ? (
@@ -851,7 +864,7 @@ export default function PowerTransitionPanel({
                         textAnchor="middle"
                         fontSize="11"
                         fontFamily="var(--font-mono)"
-                        fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : isWuxia ? '#4A5357' : '#7B6650'}
+                        fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : isWuxia ? '#4A5357' : isXianxia ? '#B9D3D6' : '#7B6650'}
                       >
                         {yr.year}
                       </text>
@@ -861,8 +874,8 @@ export default function PowerTransitionPanel({
               })}
             </svg>
           </div>
-          <p className="mt-2.5 text-[0.875rem] leading-relaxed text-[#5F4A36] castle:text-[#C4B7DC] storybook:text-[#5B483D] wuxia:text-[#4A5357]">
-            <strong className="text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
+          <p className="mt-2.5 text-[0.875rem] leading-relaxed text-[#5F4A36] castle:text-[#C4B7DC] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#CBE0E3]">
+            <strong className="text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
               排碳走低：
             </strong>
             減煤增氣與綠電併網，使每度電碳排逐年下降。
@@ -873,7 +886,7 @@ export default function PowerTransitionPanel({
             testId="power-carbon-note"
             className="mt-2"
           >
-            <p className="text-[0.875rem] leading-relaxed text-[#574331] castle:text-[#CEC3DE]">
+            <p className="text-[0.875rem] leading-relaxed text-[#574331] castle:text-[#CEC3DE] xianxia:text-[#CBE0E3]">
               電力排碳係數衡量每發一度電平均排放的二氧化碳當量。隨著燃煤占比從{' '}
               {history.years[0]?.year ?? 2014} 年 {history.years[0]?.coalPct ?? 46.9}% 下修至{' '}
               {history.years[history.years.length - 1]?.year ?? 2026} 年約{' '}
