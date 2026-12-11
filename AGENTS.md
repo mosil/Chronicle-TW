@@ -14,10 +14,10 @@
 - **套件鎖定檔**：`bun.lock`（亦相容 Node.js >= 20 與 npm 指令）
 - **重要目錄對照（本專案「沒有 `src/` 目錄」）**：
   - `app/`：Next.js 多專頁路由進入點（`layout.tsx`、`page.tsx`、`air/page.tsx`、`power/page.tsx`、`globals.css`）
-  - `components/`：共用麵包屑書目導覽列（`ChronicleHeader.tsx`，含三段長者友善字級切換器）、高對比凹槽托盤子分頁列（`VolumeSubTabs.tsx`）、漸進式收合說明元件（`ExpandableNote.tsx`）、系列首頁與全域持久三段式 3D 翻書轉場（`ChronicleHomeHub.tsx`、`BookFlipProvider.tsx`、`BookFlipTransition.tsx`）、《島嶼電流》三主分頁互動元件（`PowerAtlas.tsx`、`PowerTaiwanMap.tsx`、`DuckCurveChart.tsx`、`PowerTransitionPanel.tsx`、`PowerChroniclePanel.tsx`），以及《島嶼氣息》全部互動 UI 元件（三主分頁、立體紙雕地圖與動靜分離銳利向量點擊縣市居中放大聚焦、拉簾對比、任期對決、歷年年度趨勢、電廠減煤疊加、偵探面板、公式手札彈出視窗）
+  - `components/`：共用麵包屑書目導覽列（`ChronicleHeader.tsx`，含三段長者友善字級切換器與資料驅動世界觀下拉畫廊選單）、高對比凹槽托盤子分頁列（`VolumeSubTabs.tsx`）、漸進式收合說明元件（`ExpandableNote.tsx`）、系列首頁與全域持久三段式 3D 翻書轉場（`ChronicleHomeHub.tsx`、`BookFlipProvider.tsx`、`BookFlipTransition.tsx`）、主題專屬插畫（`StorybookIllustrations.tsx`、`WuxiaIllustrations.tsx`）、《島嶼電流》三主分頁互動元件（`PowerAtlas.tsx`、`PowerTaiwanMap.tsx`、`DuckCurveChart.tsx`、`PowerTransitionPanel.tsx`、`PowerChroniclePanel.tsx`），以及《島嶼氣息》全部互動 UI 元件（三主分頁、立體紙雕地圖與動靜分離銳利向量點擊縣市居中放大聚焦、拉簾對比、任期對決、歷年年度趨勢、電廠減煤疊加、偵探面板、公式手札彈出視窗）
   - `hooks/`：共用 React Hooks（`useWorldTheme.ts`、`useFontScale.ts`、`use-mobile.ts`）
-  - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`bookFlip.ts`、`preferences.ts`、`shareCodec.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`powerPlantHistory.ts`、`power.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
-  - `public/`：品牌與分享圖（`og-chronicle.png`、`chronicle-icon.png`、`og-cover.jpg`、`app-icon.jpg`、`og-power.png`）、`robots.txt`、`sitemap.xml`，以及 `public/data/` 靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`、`events/`、`power/`）
+  - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`themeCovers.ts`、`bookFlip.ts`、`preferences.ts`、`shareCodec.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`powerPlantHistory.ts`、`power.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
+  - `public/`：品牌與四世界觀動態封面／分享圖（`og-chronicle*.png`、`og-cover.jpg`、`og-air-*.png`、`og-power*.png`、`chronicle-icon.png`、`app-icon.jpg`）、`robots.txt`、`sitemap.xml`，以及 `public/data/` 靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`、`events/`、`power/`）
   - `scripts/`：離線資料建置、官方歷年 CSV 清洗轉檔、真實連結查核、每週新聞採集與歷史回補升級程式（`build-seed-data.mjs`、`build-terms-data.mjs`、`import-moenv-history.mjs`、`import-power-history.mjs`、`verify-advocacy-links.mjs`、`scout-advocacy-news.mjs`、`backfill-advocacy-events.mjs`）
   - `workers/air-cron/`：獨立純 Cloudflare Workers 定期排程子專案（同步環境部空品與台電即時電力雙管線，採獨立錯誤隔離；含 `wrangler.toml`、`wrangler.toml.example`、`src/index.ts`；已於根目錄 `tsconfig.json` `exclude` 隔離，不影響 Next.js 建置）
   - `docs/spec/`：分階段與分主題之完整系統規格書（含 `seo.md` 長期 SEO 規範與 `accessibility.md` 長期無障礙／長者友善／低認知負荷規範）
@@ -68,6 +68,7 @@
 | 維護預設主題 A（復古木桌立體書紙雕） | `docs/spec/themes/01-papercraft.md` |
 | 維護主題 B（惡靈風・暗黑古堡古墓） | `docs/spec/themes/02-castlevania.md` |
 | 維護主題 C（童話繪本・2D 霧面水粉插畫與繪本小精靈） | `docs/spec/theme-storybook.md` |
+| 維護主題 D（水墨江湖・宋明宣紙青綠山水與世界觀下拉畫廊選單） | `docs/spec/theme-wuxia.md` |
 | 檢視已完成之 Step 1 / Step 2 / Step 2.5 規格 | `docs/spec/steps/step-1-core-map.md`、`step-2-terms-detective.md`、`step-2.5-home-ux.md` |
 | 維運 Step 3（純 Cloudflare Workers 排程、R2 與歷年 CSV 轉檔） | `docs/spec/steps/step-3-etl-cloudflare.md` |
 | 維運 Step 4（多世界觀主題引擎與生態／靈體特效） | `docs/spec/steps/step-4-world-themes.md` |

@@ -17,7 +17,11 @@ import {
   TRAFFIC_LIGHT_COLORS,
   type CitizenHealthSummary,
 } from '@/lib/healthMetrics';
-import { CASTLEVANIA_TRAFFIC_BADGES, STORYBOOK_TRAFFIC_BADGES } from '@/lib/themes';
+import {
+  CASTLEVANIA_TRAFFIC_BADGES,
+  STORYBOOK_TRAFFIC_BADGES,
+  WUXIA_TRAFFIC_BADGES,
+} from '@/lib/themes';
 import {
   CHARACTER_POPOVER_PAGES,
   DEFAULT_CHARACTER_POPOVER_PAGE,
@@ -66,6 +70,7 @@ export default function CharacterSensoryPopover({
 
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
+  const isWuxia = worldTheme === 'wuxia';
   const pageMeta = getPopoverPageMeta(page);
 
   // 隨三段字級顯著同步放大的純 rem 字級階層（避免任何固定 px 鎖死字體）
@@ -138,17 +143,17 @@ export default function CharacterSensoryPopover({
       onKeyDown={handleKeyDown}
     >
       {/* Header：縣市名稱、目前頁別副標與角色狀態徽章 */}
-      <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155] storybook:border-[#C9B9A6]">
+      <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155] storybook:border-[#C9B9A6] wuxia:border-[#CFC5B3]">
         <div className="min-w-0">
           <div
-            className={`inline-flex items-center gap-1.5 font-semibold text-[#8A5A1E] castle:text-[#E5C17B] storybook:text-[#4E6B58] ${badgeTextClass}`}
+            className={`inline-flex items-center gap-1.5 font-semibold text-[#8A5A1E] castle:text-[#E5C17B] storybook:text-[#4E6B58] wuxia:text-[#B83B2E] ${badgeTextClass}`}
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{characterLabel}</span>
           </div>
           <h3
             data-testid="character-popover-title"
-            className={`mt-0.5 font-serif font-bold leading-snug text-[#2C2017] castle:text-[#F6E2B3] storybook:text-[#3D2E25] ${titleTextClass}`}
+            className={`mt-0.5 font-serif font-bold leading-snug text-[#2C2017] castle:text-[#F6E2B3] storybook:text-[#3D2E25] wuxia:text-[#1F2426] ${titleTextClass}`}
           >
             {countyName}・{pageMeta.subtitle}
           </h3>
@@ -161,7 +166,7 @@ export default function CharacterSensoryPopover({
           }}
           data-testid="map-detail-popover-close"
           aria-label="關閉詳情氣泡卡"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#635044] storybook:hover:bg-[#EFE7D8]"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#5C4936] hover:bg-[#EFE4CF] castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#D5C9E2] castle:hover:bg-[#31254D] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#635044] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C5BBA8] wuxia:bg-[#F3EEE3] wuxia:text-[#4A5357] wuxia:hover:bg-[#E9E1D2]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -171,7 +176,7 @@ export default function CharacterSensoryPopover({
       <div
         role="tablist"
         aria-label="縣市體感雙頁切換"
-        className="grid grid-cols-2 gap-1 rounded-lg border border-[#DCCBB0] bg-[#EFE5D2] p-1 castle:border-[#43365E] castle:bg-[#120D1F] storybook:border-[#C9B9A6] storybook:bg-[#EFE7D8]"
+        className="grid grid-cols-2 gap-1 rounded-lg border border-[#DCCBB0] bg-[#EFE5D2] p-1 castle:border-[#43365E] castle:bg-[#120D1F] storybook:border-[#C9B9A6] storybook:bg-[#EFE7D8] wuxia:border-[#C5BBA8] wuxia:bg-[#E7E0D0]"
       >
         {CHARACTER_POPOVER_PAGES.map((tab) => {
           const isSelected = page === tab.index;
@@ -190,8 +195,8 @@ export default function CharacterSensoryPopover({
               }}
               className={`rounded-md px-2.5 py-1.5 font-semibold transition-colors ${badgeTextClass} ${
                 isSelected
-                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                  : 'text-[#5A4735] hover:bg-[#E5D7BF] castle:text-[#BEB2D1] castle:hover:bg-[#231B38] storybook:text-[#635044] storybook:hover:bg-[#E5DBCA]'
+                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                  : 'text-[#5A4735] hover:bg-[#E5D7BF] castle:text-[#BEB2D1] castle:hover:bg-[#231B38] storybook:text-[#635044] storybook:hover:bg-[#E5DBCA] wuxia:text-[#3A4347] wuxia:hover:bg-[#F3EEE3]'
               }`}
             >
               {tab.tabLabel}
@@ -227,21 +232,28 @@ export default function CharacterSensoryPopover({
                 const paperStyle = TRAFFIC_LIGHT_COLORS[adv.light];
                 const castleStyle = CASTLEVANIA_TRAFFIC_BADGES[adv.light];
                 const storybookStyle = STORYBOOK_TRAFFIC_BADGES[adv.light];
+                const wuxiaStyle = WUXIA_TRAFFIC_BADGES[adv.light];
                 const badgeBg = isCastle
                   ? castleStyle.badgeBg
                   : isStorybook
                     ? storybookStyle.badgeBg
-                    : paperStyle.badgeBg;
+                    : isWuxia
+                      ? wuxiaStyle.badgeBg
+                      : paperStyle.badgeBg;
                 const badgeText = isCastle
                   ? castleStyle.badgeText
                   : isStorybook
                     ? storybookStyle.badgeText
-                    : paperStyle.badgeText;
+                    : isWuxia
+                      ? wuxiaStyle.badgeText
+                      : paperStyle.badgeText;
                 const dotColor = isCastle
                   ? castleStyle.dot
                   : isStorybook
                     ? storybookStyle.dot
-                    : paperStyle.watercolor;
+                    : isWuxia
+                      ? wuxiaStyle.dot
+                      : paperStyle.watercolor;
                 const isSelected = activeActivityKey === meta.key;
 
                 return (
@@ -257,17 +269,17 @@ export default function CharacterSensoryPopover({
                     }}
                     className={`flex flex-col rounded-lg border px-2.5 py-2 text-left transition-all ${
                       isSelected
-                        ? 'border-[#352418] bg-[#FBF1DF] ring-2 ring-[#C59B5F]/70 castle:border-[#E5C17B] castle:bg-[#291E40] castle:ring-[#E5C17B]/60 storybook:border-[#4E6B58] storybook:bg-[#EDF4EF] storybook:ring-[#6F8E78]/60'
-                        : 'border-[#E2D4BC] bg-[#FFFBF2] hover:border-[#C5A46B] castle:border-[#3E3257] castle:bg-[#1E1730] castle:hover:border-[#9E8254] storybook:border-[#D6C8B6] storybook:bg-[#FDF9F0] storybook:hover:border-[#6F8E78]'
+                        ? 'border-[#352418] bg-[#FBF1DF] ring-2 ring-[#C59B5F]/70 castle:border-[#E5C17B] castle:bg-[#291E40] castle:ring-[#E5C17B]/60 storybook:border-[#4E6B58] storybook:bg-[#EDF4EF] storybook:ring-[#6F8E78]/60 wuxia:border-[#B83B2E] wuxia:bg-[#F5EBE6] wuxia:ring-[#B83B2E]/45'
+                        : 'border-[#E2D4BC] bg-[#FFFBF2] hover:border-[#C5A46B] castle:border-[#3E3257] castle:bg-[#1E1730] castle:hover:border-[#9E8254] storybook:border-[#D6C8B6] storybook:bg-[#FDF9F0] storybook:hover:border-[#6F8E78] wuxia:border-[#D4CBB8] wuxia:bg-[#FAF6EE] wuxia:hover:border-[#4D7A6E]'
                     }`}
                   >
                     <div className="flex items-center gap-1.5">
                       <Icon
-                        className="h-4 w-4 shrink-0 text-[#6E5338] castle:text-[#E5C17B] storybook:text-[#4E6B58]"
+                        className="h-4 w-4 shrink-0 text-[#6E5338] castle:text-[#E5C17B] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E]"
                         aria-hidden="true"
                       />
                       <span
-                        className={`font-serif font-bold leading-snug whitespace-nowrap text-[#2C2017] castle:text-[#F0E8D8] ${labelTextClass}`}
+                        className={`font-serif font-bold leading-snug whitespace-nowrap text-[#2C2017] castle:text-[#F0E8D8] wuxia:text-[#1F2426] ${labelTextClass}`}
                       >
                         {adv.title}
                       </span>
@@ -358,9 +370,9 @@ export default function CharacterSensoryPopover({
             </div>
 
             <p
-              className={`rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-3 py-2.5 leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#3D2E25] ${bodyTextClass}`}
+              className={`rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-3 py-2.5 leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] ${bodyTextClass}`}
             >
-              <strong className="font-bold text-[#2C2017] castle:text-[#F6E2B3] storybook:text-[#3D2E25]">
+              <strong className="font-bold text-[#2C2017] castle:text-[#F6E2B3] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
                 {health.plainConclusion}
               </strong>
               ：{health.plainAction}
@@ -370,7 +382,7 @@ export default function CharacterSensoryPopover({
       </div>
 
       {/* 底部頁碼指示點 ＋ 左右切換箭頭 */}
-      <div className="flex items-center justify-between gap-2 border-t border-[#E3D5BC] pt-2 castle:border-[#3D3155] storybook:border-[#C9B9A6]">
+      <div className="flex items-center justify-between gap-2 border-t border-[#E3D5BC] pt-2 castle:border-[#3D3155] storybook:border-[#C9B9A6] wuxia:border-[#CFC5B3]">
         <button
           type="button"
           disabled={page === 0}
@@ -380,7 +392,7 @@ export default function CharacterSensoryPopover({
           }}
           data-testid="popover-prev-page"
           aria-label="上一頁：生活行動建議"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#4E3D2E] transition-colors hover:bg-[#EFE4CF] disabled:cursor-not-allowed disabled:opacity-40 castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#E2D6F0] castle:hover:bg-[#31254D] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#4E3D2E] transition-colors hover:bg-[#EFE4CF] disabled:cursor-not-allowed disabled:opacity-40 castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#E2D6F0] castle:hover:bg-[#31254D] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C5BBA8] wuxia:bg-[#F7F3EA] wuxia:text-[#1F2426] wuxia:hover:bg-[#E9E1D2]"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -401,14 +413,14 @@ export default function CharacterSensoryPopover({
                 aria-current={active ? 'page' : undefined}
                 className={`h-2.5 rounded-full transition-all ${
                   active
-                    ? 'w-6 bg-[#352418] castle:bg-[#E5C17B] storybook:bg-[#4E6B58]'
-                    : 'w-2.5 bg-[#CBB99B] hover:bg-[#9C8461] castle:bg-[#524372] castle:hover:bg-[#7A67A1] storybook:bg-[#C9B9A6] storybook:hover:bg-[#8FA996]'
+                    ? 'w-6 bg-[#352418] castle:bg-[#E5C17B] storybook:bg-[#4E6B58] wuxia:bg-[#B83B2E]'
+                    : 'w-2.5 bg-[#CBB99B] hover:bg-[#9C8461] castle:bg-[#524372] castle:hover:bg-[#7A67A1] storybook:bg-[#C9B9A6] storybook:hover:bg-[#8FA996] wuxia:bg-[#C5BBA8] wuxia:hover:bg-[#8D989C]'
                 }`}
               />
             );
           })}
           <span
-            className={`ml-1 font-mono font-semibold tabular-nums text-[#6D5C4B] castle:text-[#BEB2D1] storybook:text-[#635044] ${labelTextClass}`}
+            className={`ml-1 font-mono font-semibold tabular-nums text-[#6D5C4B] castle:text-[#BEB2D1] storybook:text-[#635044] wuxia:text-[#4A5357] ${labelTextClass}`}
           >
             {page + 1} / 2
           </span>
@@ -423,7 +435,7 @@ export default function CharacterSensoryPopover({
           }}
           data-testid="popover-next-page"
           aria-label="下一頁：即時空氣體感"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#4E3D2E] transition-colors hover:bg-[#EFE4CF] disabled:cursor-not-allowed disabled:opacity-40 castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#E2D6F0] castle:hover:bg-[#31254D] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#D4C3A6] bg-[#FFFBF2] text-[#4E3D2E] transition-colors hover:bg-[#EFE4CF] disabled:cursor-not-allowed disabled:opacity-40 castle:border-[#4F406B] castle:bg-[#221A36] castle:text-[#E2D6F0] castle:hover:bg-[#31254D] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C5BBA8] wuxia:bg-[#F7F3EA] wuxia:text-[#1F2426] wuxia:hover:bg-[#E9E1D2]"
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>

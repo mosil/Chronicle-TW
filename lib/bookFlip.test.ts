@@ -199,6 +199,16 @@ test('3D 翻書轉場依目前世界觀主題傳遞一致封面並保留 papercr
   assert.equal(powerStory.coverSrc, '/og-power-storybook.png');
   assert.equal(powerStory.fallbackCoverSrc, '/og-power.png');
 
+  const airWuxia = getBookVolumeSpec('air', 'wuxia');
+  assert.equal(airWuxia.coverSrc, '/og-air-wuxia.png');
+  assert.equal(airWuxia.fallbackCoverSrc, '/og-cover.jpg');
+  assert.ok(airWuxia.coverAlt.includes('水墨江湖'));
+
+  const powerWuxia = getBookVolumeSpec('power', 'wuxia');
+  assert.equal(powerWuxia.coverSrc, '/og-power-wuxia.png');
+  assert.equal(powerWuxia.fallbackCoverSrc, '/og-power.png');
+  assert.ok(powerWuxia.coverAlt.includes('水墨江湖'));
+
   // 未知主題安全降級回傳暖光紙雕預設封面
   const unknownPower = resolveBookFlipCover('power', 'unknown-mode');
   assert.equal(unknownPower.src, '/og-power.png');

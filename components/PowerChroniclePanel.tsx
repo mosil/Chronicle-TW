@@ -33,6 +33,7 @@ export default function PowerChroniclePanel({
 }: PowerChroniclePanelProps) {
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
+  const isWuxia = worldTheme === 'wuxia';
   const [energyFilter, setEnergyFilter] = useState<'all' | PowerEnergyCategory>('all');
   const [eventTypeFilter, setEventTypeFilter] = useState<'all' | 'commission' | 'decommission'>(
     'all'
@@ -67,19 +68,19 @@ export default function PowerChroniclePanel({
       <section className="desk-cardstock rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58]">
+            <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E]">
               機組除役與新商轉編年史（2016–2026）
             </p>
-            <h2 className="mt-0.5 font-serif text-xl font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
+            <h2 className="mt-0.5 font-serif text-xl font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
               臺灣重大發電機組退場與併網里程碑
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-[0.875rem]">
-            <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 font-mono font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38]">
+            <span className="rounded-lg border border-[#2E7D6B]/45 bg-[#E6F4EE] px-2.5 py-1 font-mono font-bold text-[#1B5C49] castle:border-[#34D399]/50 castle:bg-[#13332B] castle:text-[#6EE7B7] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#4D7A6E]/55 wuxia:bg-[#E7F0EC] wuxia:text-[#2D574C]">
               商轉新增 +{stats.commissionMW.toLocaleString()} MW
             </span>
-            <span className="rounded-lg border border-[#B05C2E]/45 bg-[#FDEEE6] px-2.5 py-1 font-mono font-bold text-[#8E3A14] castle:border-[#FB923C]/50 castle:bg-[#351B14] castle:text-[#FDBA74] storybook:border-[#DF9482] storybook:bg-[#FCECE7] storybook:text-[#8E3321]">
+            <span className="rounded-lg border border-[#B05C2E]/45 bg-[#FDEEE6] px-2.5 py-1 font-mono font-bold text-[#8E3A14] castle:border-[#FB923C]/50 castle:bg-[#351B14] castle:text-[#FDBA74] storybook:border-[#DF9482] storybook:bg-[#FCECE7] storybook:text-[#8E3321] wuxia:border-[#B83B2E]/50 wuxia:bg-[#F7E8E5] wuxia:text-[#962D22]">
               除役退場 -{stats.decommissionMW.toLocaleString()} MW
             </span>
           </div>
@@ -88,7 +89,7 @@ export default function PowerChroniclePanel({
         {/* 篩選按鈕群組 */}
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 text-[0.875rem] font-bold text-[#6A533E] castle:text-[#B3A5CC] storybook:text-[#5B483D]">
+            <span className="mr-1 inline-flex items-center gap-1 text-[0.875rem] font-bold text-[#6A533E] castle:text-[#B3A5CC] storybook:text-[#5B483D] wuxia:text-[#4A5357]">
               <Filter className="h-3.5 w-3.5" aria-hidden="true" />
               能源別：
             </span>
@@ -103,8 +104,8 @@ export default function PowerChroniclePanel({
                   aria-pressed={active}
                   className={`rounded-lg border px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
                     active
-                      ? 'border-[#9B6323] bg-[#2D1F14] text-[#FCE6BA] castle:border-[#D8B878] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                      : 'border-[#D8C7AB] bg-[#FAF2E2] text-[#5B4531] hover:bg-[#EFE2C8] castle:border-[#4B3C66] castle:bg-[#171225] castle:text-[#B9ABD1] storybook:border-[#D3C4AE] storybook:bg-[#FAF5EB] storybook:text-[#5B483D] storybook:hover:bg-[#EFE6D4]'
+                      ? 'border-[#9B6323] bg-[#2D1F14] text-[#FCE6BA] castle:border-[#D8B878] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                      : 'border-[#D8C7AB] bg-[#FAF2E2] text-[#5B4531] hover:bg-[#EFE2C8] castle:border-[#4B3C66] castle:bg-[#171225] castle:text-[#B9ABD1] storybook:border-[#D3C4AE] storybook:bg-[#FAF5EB] storybook:text-[#5B483D] storybook:hover:bg-[#EFE6D4] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#4A5357] wuxia:hover:bg-[#EFE8D9] wuxia:hover:text-[#1F2426]'
                   }`}
                 >
                   {opt.label}
@@ -113,7 +114,7 @@ export default function PowerChroniclePanel({
             })}
           </div>
 
-          <div className="inline-flex rounded-lg border border-[#D4C2A4] bg-[#F2E5CE] p-0.5 text-[0.875rem] castle:border-[#4D3D6B] castle:bg-[#151024] storybook:border-[#D3C4AE] storybook:bg-[#EFE6D4]">
+          <div className="inline-flex rounded-lg border border-[#D4C2A4] bg-[#F2E5CE] p-0.5 text-[0.875rem] castle:border-[#4D3D6B] castle:bg-[#151024] storybook:border-[#D3C4AE] storybook:bg-[#EFE6D4] wuxia:border-[#CFC5B3] wuxia:bg-[#E9E1D2]">
             {[
               { id: 'all' as const, label: '全部事件' },
               { id: 'commission' as const, label: '新機組商轉' },
@@ -127,8 +128,8 @@ export default function PowerChroniclePanel({
                 aria-pressed={eventTypeFilter === item.id}
                 className={`rounded-md px-3 py-1.5 font-bold transition-colors ${
                   eventTypeFilter === item.id
-                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                    : 'text-[#614A34] castle:text-[#B5A7CC] storybook:text-[#5B483D]'
+                    ? 'bg-[#2C1E14] text-[#FCE6BA] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                    : 'text-[#614A34] castle:text-[#B5A7CC] storybook:text-[#5B483D] wuxia:text-[#4A5357]'
                 }`}
               >
                 {item.label}
@@ -140,11 +141,11 @@ export default function PowerChroniclePanel({
 
       {/* 時間軸事件卡片清單 */}
       {filteredEvents.length === 0 ? (
-        <div className="desk-cardstock rounded-2xl p-8 text-center text-sm text-[#6C5540] castle:text-[#B5A7CC]">
+        <div className="desk-cardstock rounded-2xl p-8 text-center text-sm text-[#6C5540] castle:text-[#B5A7CC] wuxia:text-[#4A5357]">
           目前篩選條件下尚無對應機組事件，請切換能源別或事件類型檢視。
         </div>
       ) : (
-        <ol className="relative space-y-4 before:absolute before:top-4 before:bottom-4 before:left-5 before:w-0.5 before:bg-[#D4C0A1] castle:before:bg-[#463761] storybook:before:bg-[#CBBBA3]">
+        <ol className="relative space-y-4 before:absolute before:top-4 before:bottom-4 before:left-5 before:w-0.5 before:bg-[#D4C0A1] castle:before:bg-[#463761] storybook:before:bg-[#CBBBA3] wuxia:before:bg-[#CFC5B3]">
           {filteredEvents.map((ev) => {
             const meta = POWER_ENERGY_META[ev.energyType];
             const isCommission = ev.eventType === 'commission';
@@ -159,8 +160,8 @@ export default function PowerChroniclePanel({
                   aria-hidden="true"
                   className={`absolute top-5 left-2.5 flex h-5 w-5 items-center justify-center rounded-full border-2 shadow-xs ${
                     isCommission
-                      ? 'border-[#FAF2E1] bg-[#2E7D6B] text-white castle:border-[#151024] castle:bg-[#34D399] castle:text-[#0F1B17] storybook:border-[#FAF5EB] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                      : 'border-[#FAF2E1] bg-[#B05C2E] text-white castle:border-[#151024] castle:bg-[#FB923C] castle:text-[#1F120A] storybook:border-[#FAF5EB] storybook:bg-[#E06B53] storybook:text-[#FDF9F0]'
+                      ? 'border-[#FAF2E1] bg-[#2E7D6B] text-white castle:border-[#151024] castle:bg-[#34D399] castle:text-[#0F1B17] storybook:border-[#FAF5EB] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#FAF6EE] wuxia:bg-[#4D7A6E] wuxia:text-[#FAF6EE]'
+                      : 'border-[#FAF2E1] bg-[#B05C2E] text-white castle:border-[#151024] castle:bg-[#FB923C] castle:text-[#1F120A] storybook:border-[#FAF5EB] storybook:bg-[#E06B53] storybook:text-[#FDF9F0] wuxia:border-[#FAF6EE] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE]'
                   }`}
                 >
                   {isCommission ? (
@@ -173,7 +174,7 @@ export default function PowerChroniclePanel({
                 <article className="desk-cardstock rounded-2xl p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-md border border-[#D8C6A7] bg-[#FAF2E1] px-2.5 py-0.5 font-mono text-[0.8125rem] font-bold text-[#4B3623] castle:border-[#4D3D6B] castle:bg-[#191428] castle:text-[#E5D8F6] storybook:border-[#D5C6AE] storybook:bg-[#F5EFE2] storybook:text-[#3D2E25]">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#D8C6A7] bg-[#FAF2E1] px-2.5 py-0.5 font-mono text-[0.8125rem] font-bold text-[#4B3623] castle:border-[#4D3D6B] castle:bg-[#191428] castle:text-[#E5D8F6] storybook:border-[#D5C6AE] storybook:bg-[#F5EFE2] storybook:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426]">
                         <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                         {ev.date}
                       </span>
@@ -184,21 +185,27 @@ export default function PowerChroniclePanel({
                             ? meta.castleColor
                             : isStorybook
                               ? meta.storybookColor
-                              : meta.papercraftColor,
+                              : isWuxia
+                                ? meta.wuxiaColor
+                                : meta.papercraftColor,
                           color: isCastle
                             ? '#110D1B'
                             : isStorybook && ev.energyType === 'solar'
                               ? '#3D2E25'
-                              : '#FDF9F0',
+                              : isWuxia && ev.energyType === 'solar'
+                                ? '#1F2426'
+                                : '#FDF9F0',
                         }}
                       >
                         {isCastle
                           ? meta.castleLabel
                           : isStorybook
                             ? meta.storybookLabel
-                            : meta.label}
+                            : isWuxia
+                              ? meta.wuxiaLabel
+                              : meta.label}
                       </span>
-                      <span className="rounded-md border border-[#DFCEB2] bg-[#F5ECDB] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[#5E4732] castle:border-[#44355E] castle:bg-[#1F1830] castle:text-[#C5B8DC] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] storybook:text-[#5B483D]">
+                      <span className="rounded-md border border-[#DFCEB2] bg-[#F5ECDB] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[#5E4732] castle:border-[#44355E] castle:bg-[#1F1830] castle:text-[#C5B8DC] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] storybook:text-[#5B483D] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] wuxia:text-[#4A5357]">
                         {ev.county}
                       </span>
                     </div>
@@ -206,8 +213,8 @@ export default function PowerChroniclePanel({
                     <span
                       className={`font-mono text-[0.875rem] font-bold ${
                         isCommission
-                          ? 'text-[#1F6F54] castle:text-[#34D399] storybook:text-[#355A44]'
-                          : 'text-[#A2431A] castle:text-[#FB923C] storybook:text-[#C8533C]'
+                          ? 'text-[#1F6F54] castle:text-[#34D399] storybook:text-[#355A44] wuxia:text-[#2D574C]'
+                          : 'text-[#A2431A] castle:text-[#FB923C] storybook:text-[#C8533C] wuxia:text-[#B83B2E]'
                       }`}
                     >
                       {isCommission ? '新商轉 ' : '除役 '}
@@ -216,27 +223,27 @@ export default function PowerChroniclePanel({
                     </span>
                   </div>
 
-                  <h3 className="mt-2 font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
+                  <h3 className="mt-2 font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
                     {ev.title}
                   </h3>
-                  <p className="mt-0.5 text-[0.875rem] font-semibold text-[#7A6148] castle:text-[#B3A4CC] storybook:text-[#635044]">
+                  <p className="mt-0.5 text-[0.875rem] font-semibold text-[#7A6148] castle:text-[#B3A4CC] storybook:text-[#635044] wuxia:text-[#4A5357]">
                     {ev.plantName}・{ev.unitLabel}
                   </p>
-                  <p className="mt-2 text-[0.9375rem] leading-relaxed text-[#4C3928] castle:text-[#D5CBE8] storybook:text-[#5B483D]">
+                  <p className="mt-2 text-[0.9375rem] leading-relaxed text-[#4C3928] castle:text-[#D5CBE8] storybook:text-[#5B483D] wuxia:text-[#3A4347]">
                     {ev.detail}
                   </p>
 
                   {/* 火力電廠專屬一鍵跳轉至《島嶼氣息》空品歷年趨勢 */}
                   {ev.airCounty ? (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4D4B9] pt-3 castle:border-[#3A2E52] storybook:border-[#DFD2BE]">
-                      <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-[#6E5640] castle:text-[#B5A7CC] storybook:text-[#5B483D]">
-                        <Wind className="h-4 w-4 text-[#2E7D6B] castle:text-[#6EE7B7] storybook:text-[#4E6B58]" />
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4D4B9] pt-3 castle:border-[#3A2E52] storybook:border-[#DFD2BE] wuxia:border-[#CFC5B3]">
+                      <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-[#6E5640] castle:text-[#B5A7CC] storybook:text-[#5B483D] wuxia:text-[#4A5357]">
+                        <Wind className="h-4 w-4 text-[#2E7D6B] castle:text-[#6EE7B7] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E]" />
                         對照 {ev.airCounty} 歷年 PM2.5 減煤趨勢
                       </span>
                       <Link
                         href={buildAirTrendHref(ev.airCounty)}
                         data-testid={`power-to-air-link-${ev.id}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#B07A33] bg-[#2D1F14] px-3 py-1.5 text-[0.875rem] font-bold text-[#FCE6BA] transition-colors hover:bg-[#3F2C1D] castle:border-[#C9A66B] castle:bg-[#342450] castle:text-[#F8E2B0] castle:hover:bg-[#443066] storybook:border-[#C8533C] storybook:bg-[#E06B53] storybook:text-[#FDF9F0] storybook:hover:bg-[#C8533C]"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#B07A33] bg-[#2D1F14] px-3 py-1.5 text-[0.875rem] font-bold text-[#FCE6BA] transition-colors hover:bg-[#3F2C1D] castle:border-[#C9A66B] castle:bg-[#342450] castle:text-[#F8E2B0] castle:hover:bg-[#443066] storybook:border-[#C8533C] storybook:bg-[#E06B53] storybook:text-[#FDF9F0] storybook:hover:bg-[#C8533C] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#962D22]"
                       >
                         <span>查看該區空品趨勢</span>
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

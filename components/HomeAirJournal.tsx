@@ -46,6 +46,7 @@ import {
   getThemePollutantFill,
   STORYBOOK_TRAFFIC_BADGES,
   WORLD_THEMES,
+  WUXIA_TRAFFIC_BADGES,
 } from '@/lib/themes';
 import type {
   ActivityKey,
@@ -154,6 +155,7 @@ export default function HomeAirJournal({
 
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
+  const isWuxia = worldTheme === 'wuxia';
   const activeCounty = normalizeCountyName(hoveredCounty ?? selectedCounty);
   const activeReading = snapshotA?.counties[activeCounty];
   const activeReadingB = snapshotB?.counties[activeCounty];
@@ -237,8 +239,8 @@ export default function HomeAirJournal({
                   data-testid={`citizen-mode-${opt.id}`}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                      : 'border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
+                      ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                      : 'border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#EFE8D9]'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -251,7 +253,7 @@ export default function HomeAirJournal({
           {/* Right: Minimalist Single vs Curtain Comparison Switch */}
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] storybook:border-[#C9B9A6] storybook:bg-[#EFE7D8]"
+              className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] storybook:border-[#C9B9A6] storybook:bg-[#EFE7D8] wuxia:border-[#CFC5B3] wuxia:bg-[#E9E1D2]"
               role="group"
               aria-label="切換單一時段或拉簾對比"
             >
@@ -262,8 +264,8 @@ export default function HomeAirJournal({
                 data-testid="home-mode-single"
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                   !compareCurtain
-                    ? 'border-transparent bg-[#FFFBF2] text-[#332419] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25]'
-                    : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
+                    ? 'border-transparent bg-[#FFFBF2] text-[#332419] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426]'
+                    : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426]'
                 }`}
               >
                 <MapIcon className="h-4 w-4" aria-hidden="true" />
@@ -276,8 +278,8 @@ export default function HomeAirJournal({
                 data-testid="home-mode-curtain"
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                   compareCurtain
-                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                    : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
+                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE]'
+                    : 'border-transparent text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426]'
                 }`}
               >
                 <Columns2 className="h-4 w-4" aria-hidden="true" />
@@ -310,8 +312,8 @@ export default function HomeAirJournal({
                     data-testid={`activity-sub-${act.key}`}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-[#3B6253] text-[#FAF5E8] castle:border castle:border-[#5FD9A6]/70 castle:bg-[#193A31] castle:text-[#9AF0C9] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                        : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
+                        ? 'bg-[#3B6253] text-[#FAF5E8] castle:border castle:border-[#5FD9A6]/70 castle:bg-[#193A31] castle:text-[#9AF0C9] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#4D7A6E] wuxia:text-[#FAF6EE]'
+                        : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#EFE8D9]'
                     }`}
                   >
                     <ActIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -320,16 +322,16 @@ export default function HomeAirJournal({
                 );
               })}
             </div>
-            <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1]">
+            <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] wuxia:text-[#4A5357]">
               {activeActivityMeta.ruleHint}
             </span>
           </div>
         ) : (
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5D9C4] pt-2.5 text-sm text-[#5E4E3F] castle:border-[#3D3155] castle:text-[#CFC3E2]">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5D9C4] pt-2.5 text-sm text-[#5E4E3F] castle:border-[#3D3155] castle:text-[#CFC3E2] wuxia:border-[#CFC5B3] wuxia:text-[#4A5357]">
             <span>{activeModeMeta.subtitle}</span>
             <span>
               全臺平均：
-              <strong className="ml-1 font-mono text-sm font-bold text-[#332419] tabular-nums castle:text-[#F2D591]">
+              <strong className="ml-1 font-mono text-sm font-bold text-[#332419] tabular-nums castle:text-[#F2D591] wuxia:text-[#1F2426]">
                 {islandCitizenRank.avgScore} 分
               </strong>
             </span>
@@ -346,9 +348,9 @@ export default function HomeAirJournal({
             <div className="flex flex-wrap items-center gap-1.5">
               {bookmarks.length > 0 ? (
                 <>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#E5D4BB] castle:text-[#D9CEE6] storybook:text-[#3D2E25]">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#E5D4BB] castle:text-[#D9CEE6] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
                     <Bookmark
-                      className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878] storybook:text-[#C8533C]"
+                      className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878] storybook:text-[#C8533C] wuxia:text-[#B83B2E]"
                       aria-hidden="true"
                     />
                     早晚變化書籤：
@@ -358,14 +360,14 @@ export default function HomeAirJournal({
                       key={bm.id}
                       type="button"
                       onClick={() => handleApplyHomeBookmark(bm)}
-                      className="rounded-lg border border-[#6E533D] bg-[#2D2017]/90 px-2.5 py-1 text-xs font-medium text-[#F5E6CC] hover:border-[#E6B85C] hover:text-white transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#181226]/90 castle:text-[#EAE0F2] castle:hover:border-[#D8B878] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/95 storybook:text-[#3D2E25] storybook:hover:border-[#4E6B58] storybook:hover:bg-[#FDF9F0] storybook:hover:text-[#3D2E25]"
+                      className="rounded-lg border border-[#6E533D] bg-[#2D2017]/90 px-2.5 py-1 text-xs font-medium text-[#F5E6CC] hover:border-[#E6B85C] hover:text-white transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#181226]/90 castle:text-[#EAE0F2] castle:hover:border-[#D8B878] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/95 storybook:text-[#3D2E25] storybook:hover:border-[#4E6B58] storybook:hover:bg-[#FDF9F0] storybook:hover:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE]/95 wuxia:text-[#1F2426] wuxia:hover:border-[#B83B2E] wuxia:hover:bg-[#EFE8D9] wuxia:hover:text-[#1F2426]"
                     >
                       {bm.title}
                     </button>
                   ))}
                 </>
               ) : (
-                <span className="text-sm font-medium text-[#E5D4BB] castle:text-[#D2C6E6] storybook:text-[#3D2E25]">
+                <span className="text-sm font-medium text-[#E5D4BB] castle:text-[#D2C6E6] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
                   點選縣市放大，再點測站或電廠看詳情
                 </span>
               )}
@@ -387,9 +389,13 @@ export default function HomeAirJournal({
                         ? (layers.spirits ?? true)
                           ? 'border-[#4E6B58] bg-[#4E6B58] text-[#FDF9F0] shadow-xs'
                           : 'border-[#C9B9A6] bg-[#FAF5EB]/95 text-[#635044] hover:text-[#3D2E25]'
-                        : (layers.spirits ?? true)
-                          ? 'border-[#D4A653] bg-[#3B2A1C] text-[#FBE7BC] shadow-[0_1px_4px_rgba(24,14,6,0.3)]'
-                          : 'border-[#5B4330] bg-[#251A13]/85 text-[#CBB89E] hover:text-[#FAF0DD]'
+                        : isWuxia
+                          ? (layers.spirits ?? true)
+                            ? 'border-[#1F2426] bg-[#1F2426] text-[#FAF6EE]'
+                            : 'border-[#CFC5B3] bg-[#FAF6EE]/95 text-[#4A5357] hover:text-[#1F2426]'
+                          : (layers.spirits ?? true)
+                            ? 'border-[#D4A653] bg-[#3B2A1C] text-[#FBE7BC] shadow-[0_1px_4px_rgba(24,14,6,0.3)]'
+                            : 'border-[#5B4330] bg-[#251A13]/85 text-[#CBB89E] hover:text-[#FAF0DD]'
                   }`}
                 >
                   {isCastle ? (
@@ -476,10 +482,18 @@ export default function HomeAirJournal({
                     ? '點擊任一縣市或離島古墓石碑框，居中放大聚焦並檢視魔導手札'
                     : isStorybook
                       ? '點擊任一縣市或離島繪本郵票，居中放大聚焦並檢視童話手札'
-                      : '點擊任一縣市或離島立體郵票卡，居中放大聚焦並檢視生活手札'
+                      : isWuxia
+                        ? '點擊任一縣市或離島朱砂方印框，居中放大聚焦並檢視江湖手札'
+                        : '點擊任一縣市或離島立體郵票卡，居中放大聚焦並檢視生活手札'
                 }
                 mapAriaLabel={`臺灣今日空氣手札${
-                  isCastle ? '惡靈風魔導古卷' : isStorybook ? '童話繪本插畫' : '立體紙雕'
+                  isCastle
+                    ? '惡靈風魔導古卷'
+                    : isStorybook
+                      ? '童話繪本插畫'
+                      : isWuxia
+                        ? '水墨江湖山水畫卷'
+                        : '立體紙雕'
                 }地圖 (${activeModeMeta.label})`}
               />
             </div>
@@ -534,7 +548,9 @@ export default function HomeAirJournal({
                     ? '左右拖曳古銀權杖拉簾，點擊縣市可同步放大比較早晚變化'
                     : isStorybook
                       ? '左右拖曳暖木書籤拉簾，點擊縣市可同步放大比較早晚變化'
-                      : '左右拖曳黃銅拉簾，點擊縣市可同步放大比較早晚變化'
+                      : isWuxia
+                        ? '左右拖曳畫軸墨線拉簾，點擊縣市可同步放大比較早晚變化'
+                        : '左右拖曳黃銅拉簾，點擊縣市可同步放大比較早晚變化'
                 }
               />
             </div>
@@ -738,6 +754,27 @@ export default function HomeAirJournal({
                   <span className="text-[#635044]">空污警戒</span>
                 </span>
               </div>
+            ) : isWuxia ? (
+              <div
+                data-testid="home-spirit-legend-strip"
+                className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#CFC5B3] bg-[#F7F3EA] px-3 py-1.5 text-[0.8125rem] text-[#1F2426]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-[#FAF6EE] bg-[#4D7A6E]" aria-hidden="true" />
+                  <strong className="font-medium text-[#2D574C]">竹笠飛燕</strong>
+                  <span className="text-[#4A5357]">山嵐清朗</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-[#FAF6EE] bg-[#C4A882]" aria-hidden="true" />
+                  <strong className="font-medium text-[#5C4528]">掩袖旅人</strong>
+                  <span className="text-[#4A5357]">敏感留意</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-[#FAF6EE] bg-[#B83B2E]" aria-hidden="true" />
+                  <strong className="font-medium text-[#962D22]">毒瘴墨印</strong>
+                  <span className="text-[#4A5357]">空污警戒</span>
+                </span>
+              </div>
             ) : (
               <div
                 data-testid="home-spirit-legend-strip"
@@ -833,9 +870,13 @@ export default function HomeAirJournal({
                               ? healthA.score >= 30
                                 ? '#2C2017'
                                 : '#FDF9F0'
-                              : !isCastle && healthA.score >= 60
-                                ? '#24301E'
-                                : '#FAF4E6',
+                              : isWuxia
+                                ? healthA.score >= 60
+                                  ? '#1F2426'
+                                  : '#FAF6EE'
+                                : !isCastle && healthA.score >= 60
+                                  ? '#24301E'
+                                  : '#FAF4E6',
                       }}
                     >
                       {healthA.scoreBand}
@@ -970,21 +1011,28 @@ export default function HomeAirJournal({
                     const paperStyle = TRAFFIC_LIGHT_COLORS[advice.light];
                     const castleStyle = CASTLEVANIA_TRAFFIC_BADGES[advice.light];
                     const storybookStyle = STORYBOOK_TRAFFIC_BADGES[advice.light];
+                    const wuxiaStyle = WUXIA_TRAFFIC_BADGES[advice.light];
                     const badgeBg = isCastle
                       ? castleStyle.badgeBg
                       : isStorybook
                         ? storybookStyle.badgeBg
-                        : paperStyle.badgeBg;
+                        : isWuxia
+                          ? wuxiaStyle.badgeBg
+                          : paperStyle.badgeBg;
                     const badgeText = isCastle
                       ? castleStyle.badgeText
                       : isStorybook
                         ? storybookStyle.badgeText
-                        : paperStyle.badgeText;
+                        : isWuxia
+                          ? wuxiaStyle.badgeText
+                          : paperStyle.badgeText;
                     const dotColor = isCastle
                       ? castleStyle.dot
                       : isStorybook
                         ? storybookStyle.dot
-                        : paperStyle.watercolor;
+                        : isWuxia
+                          ? wuxiaStyle.dot
+                          : paperStyle.watercolor;
                     const selectedOnMap = citizenMode === 'activity' && activityKey === meta.key;
 
                     return (
@@ -998,14 +1046,14 @@ export default function HomeAirJournal({
                         }}
                         className={`rounded-xl border p-3.5 text-left transition-colors ${
                           selectedOnMap
-                            ? 'border-[#3B6253] bg-[#F2F7F3] castle:border-[#5FD9A6]/80 castle:bg-[#19332C] storybook:border-[#4E6B58] storybook:bg-[#EDF4EF]'
-                            : 'border-[#DFD1B8] bg-[#FFFBF2] hover:border-[#B68438] hover:bg-[#FAF2E2] castle:border-[#4A3C63] castle:bg-[#191426] castle:hover:border-[#C9A66B] castle:hover:bg-[#231B36] storybook:border-[#D6C8B6] storybook:bg-[#FDF9F0] storybook:hover:border-[#6F8E78] storybook:hover:bg-[#F5EFE3]'
+                            ? 'border-[#3B6253] bg-[#F2F7F3] castle:border-[#5FD9A6]/80 castle:bg-[#19332C] storybook:border-[#4E6B58] storybook:bg-[#EDF4EF] wuxia:border-[#4D7A6E] wuxia:bg-[#EAF1EE]'
+                            : 'border-[#DFD1B8] bg-[#FFFBF2] hover:border-[#B68438] hover:bg-[#FAF2E2] castle:border-[#4A3C63] castle:bg-[#191426] castle:hover:border-[#C9A66B] castle:hover:bg-[#231B36] storybook:border-[#D6C8B6] storybook:bg-[#FDF9F0] storybook:hover:border-[#6F8E78] storybook:hover:bg-[#F5EFE3] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:hover:border-[#4D7A6E] wuxia:hover:bg-[#EFE8D9]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-bold text-[#332419] castle:text-[#F0E8D8]">
+                          <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-bold text-[#332419] castle:text-[#F0E8D8] wuxia:text-[#1F2426]">
                             <ActIcon
-                              className="h-4 w-4 text-[#6D5C4B] castle:text-[#C5B4D9]"
+                              className="h-4 w-4 text-[#6D5C4B] castle:text-[#C5B4D9] wuxia:text-[#4A5357]"
                               aria-hidden="true"
                             />
                             <span>{advice.title}</span>
@@ -1025,7 +1073,7 @@ export default function HomeAirJournal({
                             {advice.statusLabel}
                           </span>
                         </div>
-                        <p className="mt-2 text-[0.9375rem] leading-snug font-medium text-[#4E3E30] castle:text-[#D5CBE4]">
+                        <p className="mt-2 text-[0.9375rem] leading-snug font-medium text-[#4E3E30] castle:text-[#D5CBE4] wuxia:text-[#3A4347]">
                           {advice.reason}
                         </p>
                       </button>
@@ -1035,15 +1083,15 @@ export default function HomeAirJournal({
               </div>
 
               {/* Action Footer: Formula Help + Direct Jump to Tab 2 Expert Detective */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#DFD1B8] pt-3.5 castle:border-[#3D3155]">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#DFD1B8] pt-3.5 castle:border-[#3D3155] wuxia:border-[#CFC5B3]">
                 <button
                   type="button"
                   onClick={onOpenSourcesModal}
                   data-testid="open-formula-modal-btn"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-3.5 py-2 text-sm font-medium text-[#4E3E30] hover:border-[#9A3412] hover:text-[#332419] transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#D5C9E2] castle:hover:border-[#D8B878] castle:hover:text-[#F6E2B3]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-3.5 py-2 text-sm font-medium text-[#4E3E30] hover:border-[#9A3412] hover:text-[#332419] transition-colors whitespace-nowrap castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#D5C9E2] castle:hover:border-[#D8B878] castle:hover:text-[#F6E2B3] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:border-[#B83B2E] wuxia:hover:text-[#B83B2E]"
                 >
                   <HelpCircle
-                    className="h-4 w-4 text-[#8C5E22] castle:text-[#D8B878]"
+                    className="h-4 w-4 text-[#8C5E22] castle:text-[#D8B878] wuxia:text-[#4D7A6E]"
                     aria-hidden="true"
                   />
                   <span>公式怎麼算</span>
@@ -1053,10 +1101,10 @@ export default function HomeAirJournal({
                   type="button"
                   onClick={() => onInspectExpert(activeCounty)}
                   data-testid="jump-to-expert-detective-btn"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#352418] px-4 py-2 text-sm font-semibold text-[#FCEAC6] shadow-xs hover:bg-[#4B3423] transition-colors whitespace-nowrap castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#49326B] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430]"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#352418] px-4 py-2 text-sm font-semibold text-[#FCEAC6] shadow-xs hover:bg-[#4B3423] transition-colors whitespace-nowrap castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#49326B] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] wuxia:shadow-none wuxia:hover:bg-[#962D22]"
                 >
                   <Microscope
-                    className="h-4 w-4 text-[#F6C869] castle:text-[#F2D591] storybook:text-[#FBF0D9]"
+                    className="h-4 w-4 text-[#F6C869] castle:text-[#F2D591] storybook:text-[#FBF0D9] wuxia:text-[#FAF6EE]"
                     aria-hidden="true"
                   />
                   <span>查看詳細參數與成因</span>

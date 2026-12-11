@@ -36,39 +36,39 @@ const STATUS_STYLES: Record<
   }
 > = {
   seed: {
-    dot: 'bg-[#F0BE58] castle:bg-[#E5C17B] storybook:bg-[#D18B28]',
-    pill: 'border-[#C79A4B]/60 bg-[#463119]/80 text-[#FBE1A8] castle:border-[#B89962]/65 castle:bg-[#2B2040] castle:text-[#F2D591] storybook:border-[#D3A762] storybook:bg-[#FDF5E4] storybook:text-[#5B3D12]',
+    dot: 'bg-[#F0BE58] castle:bg-[#E5C17B] storybook:bg-[#D18B28] wuxia:bg-[#9A6B2F]',
+    pill: 'border-[#C79A4B]/60 bg-[#463119]/80 text-[#FBE1A8] castle:border-[#B89962]/65 castle:bg-[#2B2040] castle:text-[#F2D591] storybook:border-[#D3A762] storybook:bg-[#FDF5E4] storybook:text-[#5B3D12] wuxia:border-[#B5A183] wuxia:bg-[#F5EFE1] wuxia:text-[#4F3B1A]',
     banner:
-      'border-[#C79A4B]/55 bg-[#3A2814]/85 text-[#FBE1A8] castle:border-[#B89962]/60 castle:bg-[#241B36]/92 castle:text-[#F2D591] storybook:border-[#D3A762] storybook:bg-[#FDF5E4] storybook:text-[#5B3D12]',
-    iconColor: 'text-[#F4C462] castle:text-[#E3C27A] storybook:text-[#9A6212]',
+      'border-[#C79A4B]/55 bg-[#3A2814]/85 text-[#FBE1A8] castle:border-[#B89962]/60 castle:bg-[#241B36]/92 castle:text-[#F2D591] storybook:border-[#D3A762] storybook:bg-[#FDF5E4] storybook:text-[#5B3D12] wuxia:border-[#B5A183] wuxia:bg-[#F5EFE1] wuxia:text-[#4F3B1A]',
+    iconColor: 'text-[#F4C462] castle:text-[#E3C27A] storybook:text-[#9A6212] wuxia:text-[#8A5D1E]',
   },
   fresh: {
-    dot: 'bg-[#52C48A] castle:bg-[#5FD9A6] storybook:bg-[#3B8257]',
-    pill: 'border-[#5E9E6E]/60 bg-[#1F3A26]/80 text-[#D4F3DB] castle:border-[#49B58C]/65 castle:bg-[#143329] castle:text-[#9AF0CB] storybook:border-[#7EA48A] storybook:bg-[#EAF4ED] storybook:text-[#234C35]',
+    dot: 'bg-[#52C48A] castle:bg-[#5FD9A6] storybook:bg-[#3B8257] wuxia:bg-[#4D7A6E]',
+    pill: 'border-[#5E9E6E]/60 bg-[#1F3A26]/80 text-[#D4F3DB] castle:border-[#49B58C]/65 castle:bg-[#143329] castle:text-[#9AF0CB] storybook:border-[#7EA48A] storybook:bg-[#EAF4ED] storybook:text-[#234C35] wuxia:border-[#4D7A6E]/65 wuxia:bg-[#EBF2EE] wuxia:text-[#21453C]',
     banner:
-      'border-[#5E9E6E]/60 bg-[#1D3523]/85 text-[#D4F3DB] castle:border-[#49B58C]/60 castle:bg-[#132E25]/92 castle:text-[#9AF0CB] storybook:border-[#7EA48A] storybook:bg-[#EAF4ED] storybook:text-[#234C35]',
-    iconColor: 'text-[#7FB685] castle:text-[#5FD9A6] storybook:text-[#356347]',
+      'border-[#5E9E6E]/60 bg-[#1D3523]/85 text-[#D4F3DB] castle:border-[#49B58C]/60 castle:bg-[#132E25]/92 castle:text-[#9AF0CB] storybook:border-[#7EA48A] storybook:bg-[#EAF4ED] storybook:text-[#234C35] wuxia:border-[#4D7A6E]/65 wuxia:bg-[#EBF2EE] wuxia:text-[#21453C]',
+    iconColor: 'text-[#7FB685] castle:text-[#5FD9A6] storybook:text-[#356347] wuxia:text-[#356156]',
   },
   delayed: {
-    dot: 'bg-[#F59E0B] castle:bg-[#FBBF24] storybook:bg-[#C97B18]',
-    pill: 'border-[#D9822B]/70 bg-[#4A2E12]/88 text-[#FFE4B5] castle:border-[#E0A338]/70 castle:bg-[#3A2714] castle:text-[#FDE68A] storybook:border-[#D69B46] storybook:bg-[#FEF3DF] storybook:text-[#663E0B]',
+    dot: 'bg-[#F59E0B] castle:bg-[#FBBF24] storybook:bg-[#C97B18] wuxia:bg-[#B26B27]',
+    pill: 'border-[#D9822B]/70 bg-[#4A2E12]/88 text-[#FFE4B5] castle:border-[#E0A338]/70 castle:bg-[#3A2714] castle:text-[#FDE68A] storybook:border-[#D69B46] storybook:bg-[#FEF3DF] storybook:text-[#663E0B] wuxia:border-[#C28E56] wuxia:bg-[#F7EFE2] wuxia:text-[#5E3A12]',
     banner:
-      'border-[#D9822B]/75 bg-[#442910]/92 text-[#FFE8BF] castle:border-[#E0A338]/75 castle:bg-[#332212]/95 castle:text-[#FDE68A] storybook:border-[#D69B46] storybook:bg-[#FEF3DF] storybook:text-[#663E0B]',
-    iconColor: 'text-[#F6B24C] castle:text-[#FBBF24] storybook:text-[#A65E0E]',
+      'border-[#D9822B]/75 bg-[#442910]/92 text-[#FFE8BF] castle:border-[#E0A338]/75 castle:bg-[#332212]/95 castle:text-[#FDE68A] storybook:border-[#D69B46] storybook:bg-[#FEF3DF] storybook:text-[#663E0B] wuxia:border-[#C28E56] wuxia:bg-[#F7EFE2] wuxia:text-[#5E3A12]',
+    iconColor: 'text-[#F6B24C] castle:text-[#FBBF24] storybook:text-[#A65E0E] wuxia:text-[#9B5C1B]',
   },
   stale: {
-    dot: 'bg-[#EF4444] castle:bg-[#FB7185] storybook:bg-[#C84A38]',
-    pill: 'border-[#D14B4B]/75 bg-[#4C1A1A]/90 text-[#FFD8D8] castle:border-[#E1586F]/75 castle:bg-[#3C1423] castle:text-[#FECDD3] storybook:border-[#DA7B6B] storybook:bg-[#FCECE8] storybook:text-[#7A271C]',
+    dot: 'bg-[#EF4444] castle:bg-[#FB7185] storybook:bg-[#C84A38] wuxia:bg-[#B83B2E]',
+    pill: 'border-[#D14B4B]/75 bg-[#4C1A1A]/90 text-[#FFD8D8] castle:border-[#E1586F]/75 castle:bg-[#3C1423] castle:text-[#FECDD3] storybook:border-[#DA7B6B] storybook:bg-[#FCECE8] storybook:text-[#7A271C] wuxia:border-[#B83B2E]/65 wuxia:bg-[#F7E9E6] wuxia:text-[#8A241A]',
     banner:
-      'border-[#D14B4B]/80 bg-[#451717]/94 text-[#FFE0E0] castle:border-[#E1586F]/80 castle:bg-[#361220]/96 castle:text-[#FECDD3] storybook:border-[#DA7B6B] storybook:bg-[#FCECE8] storybook:text-[#7A271C]',
-    iconColor: 'text-[#F87171] castle:text-[#FB7185] storybook:text-[#B53D2D]',
+      'border-[#D14B4B]/80 bg-[#451717]/94 text-[#FFE0E0] castle:border-[#E1586F]/80 castle:bg-[#361220]/96 castle:text-[#FECDD3] storybook:border-[#DA7B6B] storybook:bg-[#FCECE8] storybook:text-[#7A271C] wuxia:border-[#B83B2E]/65 wuxia:bg-[#F7E9E6] wuxia:text-[#8A241A]',
+    iconColor: 'text-[#F87171] castle:text-[#FB7185] storybook:text-[#B53D2D] wuxia:text-[#B83B2E]',
   },
   fallback: {
-    dot: 'bg-[#A8A29E] castle:bg-[#9CA3AF] storybook:bg-[#7A6B5E]',
-    pill: 'border-[#8C7B6B]/65 bg-[#2F2822]/88 text-[#E7DED1] castle:border-[#6B6380]/70 castle:bg-[#231E33] castle:text-[#DDD6EA] storybook:border-[#BCAEA0] storybook:bg-[#F2ECE2] storybook:text-[#4A3B31]',
+    dot: 'bg-[#A8A29E] castle:bg-[#9CA3AF] storybook:bg-[#7A6B5E] wuxia:bg-[#6D777A]',
+    pill: 'border-[#8C7B6B]/65 bg-[#2F2822]/88 text-[#E7DED1] castle:border-[#6B6380]/70 castle:bg-[#231E33] castle:text-[#DDD6EA] storybook:border-[#BCAEA0] storybook:bg-[#F2ECE2] storybook:text-[#4A3B31] wuxia:border-[#B8B0A0] wuxia:bg-[#EFEAE0] wuxia:text-[#3A4347]',
     banner:
-      'border-[#8C7B6B]/70 bg-[#2C251F]/92 text-[#EFE7DC] castle:border-[#6B6380]/70 castle:bg-[#201B2F]/95 castle:text-[#E5DFF0] storybook:border-[#BCAEA0] storybook:bg-[#F2ECE2] storybook:text-[#4A3B31]',
-    iconColor: 'text-[#D0C3B2] castle:text-[#B8AFC8] storybook:text-[#635044]',
+      'border-[#8C7B6B]/70 bg-[#2C251F]/92 text-[#EFE7DC] castle:border-[#6B6380]/70 castle:bg-[#201B2F]/95 castle:text-[#E5DFF0] storybook:border-[#BCAEA0] storybook:bg-[#F2ECE2] storybook:text-[#4A3B31] wuxia:border-[#B8B0A0] wuxia:bg-[#EFEAE0] wuxia:text-[#3A4347]',
+    iconColor: 'text-[#D0C3B2] castle:text-[#B8AFC8] storybook:text-[#635044] wuxia:text-[#4A5357]',
   },
 };
 

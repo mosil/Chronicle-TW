@@ -18,10 +18,10 @@ export interface UseWorldThemeOptions {
 }
 
 /**
- * 全站共用的三世界觀主題 Hook（papercraft / castlevania / storybook）：
+ * 全站共用的四世界觀主題 Hook（papercraft / castlevania / storybook / wuxia）：
  * - 個人主題偏好一律儲存於 localStorage，絕不寫入網址列（維持乾淨路徑 /、/air、/power）
  * - 掛載時安全讀取 localStorage，避免 SSR Hydration 差異
- * - 向下相容舊版帶 ?theme=castlevania|ghost|storybook 之分享網址：套用並寫入偏好後隨即清理網址列
+ * - 向下相容舊版帶 ?theme=castlevania|ghost|storybook|wuxia 之分享網址：套用並寫入偏好後隨即清理網址列
  */
 export function useWorldTheme(options: UseWorldThemeOptions = {}) {
   const { cleanLegacyQueryOnMount = true } = options;
@@ -81,6 +81,7 @@ export function useWorldTheme(options: UseWorldThemeOptions = {}) {
     worldTheme,
     isCastle: worldTheme === 'castlevania',
     isStorybook: worldTheme === 'storybook',
+    isWuxia: worldTheme === 'wuxia',
     handleChangeWorldTheme,
   };
 }

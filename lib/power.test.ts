@@ -136,6 +136,14 @@ test('2014–2026 能源轉型比較與 22 縣市再生能源分布完整正規�
     getCountyRenewableColor(4000, 'storybook'),
     getCountyRenewableColor(4000, 'papercraft')
   );
+  assert.notEqual(
+    getCountyRenewableColor(4000, 'wuxia'),
+    getCountyRenewableColor(4000, 'castlevania')
+  );
+  assert.notEqual(
+    getCountyRenewableColor(4000, 'wuxia'),
+    getCountyRenewableColor(4000, 'papercraft')
+  );
 });
 
 test('編年史事件包含火力電廠連動 /air 縣市與電力資料網址安全解析', () => {

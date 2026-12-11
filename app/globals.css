@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @custom-variant castle (&:where([data-world-theme="castlevania"], [data-world-theme="castlevania"] *));
 @custom-variant storybook (&:where([data-world-theme="storybook"], [data-world-theme="storybook"] *));
+@custom-variant wuxia (&:where([data-world-theme="wuxia"], [data-world-theme="wuxia"] *));
 
 :root {
   --font-serif-tc: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", Georgia, serif;
@@ -22,6 +23,15 @@
   --sb-lantern-yellow: #F4B956;
   --sb-coral-accent: #E06B53;
   --sb-ground-shadow: rgba(78, 62, 50, 0.18);
+  /* 水墨江湖（wuxia）宣紙墨韻與硃砂印泥權杖 */
+  --wx-paper-bg: #F3EEE3;
+  --wx-paper-aged: #E9E1D2;
+  --wx-ink-primary: #1F2426;
+  --wx-ink-secondary: #4A5357;
+  --wx-ink-mist: #8D989C;
+  --wx-malachite: #4D7A6E;
+  --wx-azurite: #5B7B8C;
+  --wx-cinnabar: #B83B2E;
 }
 
 @theme inline {
@@ -166,6 +176,32 @@
     background-size: auto, auto, 18px 18px, auto;
   }
 
+  /* 水墨江湖（wuxia）：宋明古宣紙留白與極淡山嵐墨韻（純 CSS 單層極輕宣紙纖紋，零重濾鏡、零霓虹） */
+  .wuxia-scroll-surface {
+    background-color: #E9E1D2;
+    background-image:
+      radial-gradient(
+        ellipse 76% 54% at 16% 10%,
+        rgba(248, 244, 235, 0.76) 0%,
+        rgba(77, 122, 110, 0.05) 45%,
+        rgba(233, 225, 210, 0) 76%
+      ),
+      radial-gradient(
+        ellipse 64% 58% at 86% 22%,
+        rgba(91, 123, 140, 0.09) 0%,
+        rgba(141, 152, 156, 0.05) 46%,
+        rgba(233, 225, 210, 0) 78%
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgba(31, 36, 38, 0.014) 0px,
+        rgba(31, 36, 38, 0.014) 1px,
+        transparent 1px,
+        transparent 22px
+      ),
+      linear-gradient(175deg, #F3EEE3 0%, #EFE8DA 48%, #E6DDD0 100%);
+  }
+
   /* Thick Archival Cardstock Index Card resting on the Walnut Desk */
   .desk-cardstock {
     background: linear-gradient(180deg, #FBF5E8 0%, #F4EBDB 100%);
@@ -196,6 +232,16 @@
       0 10px 24px rgba(78, 62, 50, 0.12);
   }
 
+  /* 水墨江湖（wuxia）宣紙裝裱卷冊卡片（松煙墨細邊＋平靜陰影，絕無霓虹或塑膠高光） */
+  [data-world-theme="wuxia"] .desk-cardstock {
+    background: linear-gradient(180deg, #F6F2E8 0%, #EFE8DA 100%);
+    border: 1px solid rgba(74, 83, 87, 0.28);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 253, 248, 0.68),
+      0 2px 0 rgba(173, 163, 146, 0.52),
+      0 8px 20px rgba(31, 36, 38, 0.08);
+  }
+
   /* Thick Heavyweight Cotton Watercolor Map Sheet resting on the Desk */
   .desk-map-sheet {
     box-shadow:
@@ -221,6 +267,14 @@
       0 0 0 1.5px rgba(122, 92, 72, 0.28),
       0 4px 0 #E5DAC6,
       0 14px 32px rgba(78, 62, 50, 0.16);
+  }
+
+  [data-world-theme="wuxia"] .desk-map-sheet {
+    border: 1.5px solid #C8BFA9;
+    box-shadow:
+      inset 0 0 0 2px rgba(243, 238, 227, 0.9),
+      0 3px 0 #D4CBB8,
+      0 12px 26px rgba(31, 36, 38, 0.12);
   }
 
 
@@ -655,6 +709,62 @@
     box-shadow: 0 2px 6px rgba(78, 62, 50, 0.26);
   }
 
+  /* 水墨江湖（wuxia）松煙墨軌與硃砂印點拉桿 */
+  [data-world-theme="wuxia"] input[type="range"].watercolor-range::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #E2DACB 0%, #C9D2CE 100%);
+    border: 1px solid #8D989C;
+  }
+
+  [data-world-theme="wuxia"] input[type="range"].watercolor-range::-webkit-slider-thumb {
+    background: #B83B2E;
+    border: 2.5px solid #F3EEE3;
+    box-shadow: 0 2px 5px rgba(31, 36, 38, 0.28);
+  }
+
+  [data-world-theme="wuxia"] input[type="range"].watercolor-range::-moz-range-track {
+    background: linear-gradient(90deg, #E2DACB 0%, #C9D2CE 100%);
+    border: 1px solid #8D989C;
+  }
+
+  [data-world-theme="wuxia"] input[type="range"].watercolor-range::-moz-range-thumb {
+    background: #B83B2E;
+    border: 2.5px solid #F3EEE3;
+    box-shadow: 0 2px 5px rgba(31, 36, 38, 0.28);
+  }
+
+  /* 水墨江湖（wuxia）：飛燕掠影與淡墨煙縷緩升（純 transform/opacity，60fps 零閃爍） */
+  @keyframes wuxia-swallow-glide {
+    0%,
+    100% {
+      transform: translate3d(-2px, 0.5px, 0);
+    }
+    50% {
+      transform: translate3d(2.5px, -3px, 0);
+    }
+  }
+
+  .wuxia-swallow-drift {
+    animation: wuxia-swallow-glide 4.4s ease-in-out infinite;
+  }
+
+  @keyframes wuxia-ink-smoke-rise {
+    0% {
+      transform: translate3d(0px, 0px, 0) scale(0.88);
+      opacity: 0.25;
+    }
+    45% {
+      opacity: 0.72;
+    }
+    100% {
+      transform: translate3d(4px, -11px, 0) scale(1.16);
+      opacity: 0;
+    }
+  }
+
+  .wuxia-ink-smoke {
+    animation: wuxia-ink-smoke-rise 3.6s ease-out infinite;
+  }
+
   /* 童話繪本（storybook）：小精靈柔和漂浮、微光呼吸與小提燈暖光 */
   @keyframes storybook-bob {
     0%,
@@ -745,6 +855,18 @@
       inset 0 0 0 1.5px #FDF9F0;
   }
 
+  [data-world-theme="wuxia"] .hardcover-book-card:hover,
+  [data-world-theme="wuxia"] .hardcover-book-card:focus-within {
+    transform: translateY(-4px);
+    box-shadow:
+      4px 0 0 -1px #F3EEE3,
+      5px 0 0 -1px #8D989C,
+      9px 0 0 -2px #E9E1D2,
+      10px 0 0 -2px #4D7A6E,
+      0 14px 28px rgba(31, 36, 38, 0.14),
+      inset 0 0 0 1px rgba(255, 253, 248, 0.8);
+  }
+
   @keyframes bookPageArrive {
     0% {
       opacity: 0.01;
@@ -784,6 +906,8 @@
   .storybook-sprite-float,
   .storybook-glint-twinkle,
   .storybook-lantern-pulse,
+  .wuxia-swallow-drift,
+  .wuxia-ink-smoke,
   .book-page-arrive {
     animation: none;
   }

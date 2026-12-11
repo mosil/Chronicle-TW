@@ -43,7 +43,7 @@ export default function ExpandableNote({
     <div className={`text-left ${className}`} data-testid={testId}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         {summary ? (
-          <div className="min-w-0 flex-1 text-[0.9375rem] leading-relaxed tracking-[0.02em] text-[#4F4336] castle:text-[#CFC6DE] storybook:text-[#635044]">
+          <div className="min-w-0 flex-1 text-[0.9375rem] leading-relaxed tracking-[0.02em] text-[#4F4336] castle:text-[#CFC6DE] storybook:text-[#635044] wuxia:text-[#3A4347]">
             {summary}
           </div>
         ) : null}
@@ -53,7 +53,7 @@ export default function ExpandableNote({
           aria-controls={panelId}
           data-testid={testId ? `${testId}-toggle` : undefined}
           onClick={() => setOpen((prev) => !prev)}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#D4C3A5] bg-[#FFFBF2] px-2.5 py-1 text-sm font-semibold text-[#6E481A] transition-colors hover:border-[#B88B44] hover:bg-[#F5EBD6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#4D3F6B] castle:bg-[#211936] castle:text-[#E8C984] castle:hover:border-[#B89962] castle:hover:bg-[#2C2147] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#355E47] storybook:hover:border-[#8FA996] storybook:hover:bg-[#EAF1EC] storybook:focus-visible:outline-[#4E6B58]"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#D4C3A5] bg-[#FFFBF2] px-2.5 py-1 text-sm font-semibold text-[#6E481A] transition-colors hover:border-[#B88B44] hover:bg-[#F5EBD6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#4D3F6B] castle:bg-[#211936] castle:text-[#E8C984] castle:hover:border-[#B89962] castle:hover:bg-[#2C2147] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#355E47] storybook:hover:border-[#8FA996] storybook:hover:bg-[#EAF1EC] storybook:focus-visible:outline-[#4E6B58] wuxia:border-[#C5BBA8] wuxia:bg-[#F7F3EA] wuxia:text-[#2D574C] wuxia:hover:border-[#4D7A6E] wuxia:hover:bg-[#EBE5D6] wuxia:focus-visible:outline-[#B83B2E]"
         >
           <span>{open ? collapseLabel : expandLabel}</span>
           {open ? (
@@ -68,7 +68,7 @@ export default function ExpandableNote({
         <div
           id={panelId}
           data-testid={testId ? `${testId}-content` : undefined}
-          className={`mt-2.5 rounded-lg border border-[#E2D4BC] bg-[#FBF6EB] p-3.5 text-left text-[0.9375rem] leading-relaxed tracking-[0.02em] text-[#3B3026] castle:border-[#3D3156] castle:bg-[#19132A] castle:text-[#DDD4EB] storybook:border-[#D9CCB7] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] ${contentClassName}`}
+          className={`mt-2.5 rounded-lg border border-[#E2D4BC] bg-[#FBF6EB] p-3.5 text-left text-[0.9375rem] leading-relaxed tracking-[0.02em] text-[#3B3026] castle:border-[#3D3156] castle:bg-[#19132A] castle:text-[#DDD4EB] storybook:border-[#D9CCB7] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] ${contentClassName}`}
         >
           {children}
         </div>

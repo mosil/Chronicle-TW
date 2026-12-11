@@ -41,6 +41,7 @@ export default function BookFlipTransition({
   const shouldReduceMotion = useReducedMotion();
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
+  const isWuxia = worldTheme === 'wuxia';
 
   if (shouldReduceMotion || !volume || phase === 'idle') {
     return null;
@@ -91,7 +92,9 @@ export default function BookFlipTransition({
               ? 'bg-[radial-gradient(circle_at_50%_45%,rgba(34,21,58,0.82)_0%,rgba(10,7,18,0.92)_64%,rgba(5,3,10,0.96)_100%)]'
               : isStorybook
                 ? 'bg-[radial-gradient(circle_at_50%_45%,rgba(220,232,238,0.86)_0%,rgba(191,211,220,0.92)_64%,rgba(162,188,200,0.96)_100%)]'
-                : 'bg-[radial-gradient(circle_at_50%_45%,rgba(66,46,28,0.78)_0%,rgba(26,17,11,0.9)_64%,rgba(14,9,5,0.95)_100%)]'
+                : isWuxia
+                  ? 'bg-[radial-gradient(circle_at_50%_45%,rgba(243,238,227,0.9)_0%,rgba(233,225,210,0.94)_64%,rgba(218,208,191,0.97)_100%)]'
+                  : 'bg-[radial-gradient(circle_at_50%_45%,rgba(66,46,28,0.78)_0%,rgba(26,17,11,0.9)_64%,rgba(14,9,5,0.95)_100%)]'
           }`}
         />
 
@@ -136,7 +139,9 @@ export default function BookFlipTransition({
                     ? 'border-[#8D7144]/70 bg-[repeating-linear-gradient(90deg,#2D233F_0px,#2D233F_1px,#181226_1px,#181226_3px)] shadow-[8px_16px_34px_rgba(3,1,10,0.88)]'
                     : isStorybook
                       ? 'border-[#C9B9A6] bg-[repeating-linear-gradient(90deg,#FDF9F0_0px,#FDF9F0_1px,#EFE4D0_1px,#EFE4D0_3px)] shadow-[8px_14px_28px_rgba(78,62,50,0.26)]'
-                      : 'border-[#C9B38C] bg-[repeating-linear-gradient(90deg,#FFFBF1_0px,#FFFBF1_1px,#E5D6BC_1px,#E5D6BC_3px)] shadow-[10px_18px_36px_rgba(14,8,4,0.68)]'
+                      : isWuxia
+                        ? 'border-[#C5BBA8] bg-[repeating-linear-gradient(90deg,#F7F3EA_0px,#F7F3EA_1px,#E5DDCD_1px,#E5DDCD_3px)] shadow-[8px_12px_24px_rgba(31,36,38,0.18)]'
+                        : 'border-[#C9B38C] bg-[repeating-linear-gradient(90deg,#FFFBF1_0px,#FFFBF1_1px,#E5D6BC_1px,#E5D6BC_3px)] shadow-[10px_18px_36px_rgba(14,8,4,0.68)]'
                 }`}
               />
               <div
@@ -146,7 +151,9 @@ export default function BookFlipTransition({
                     ? 'border-[#735B3A]/65 bg-[#1B142B]'
                     : isStorybook
                       ? 'border-[#C9B9A6] bg-[#EFE4D0]'
-                      : 'border-[#C5AF88] bg-[#E8DAC0]'
+                      : isWuxia
+                        ? 'border-[#C5BBA8] bg-[#E5DDCD]'
+                        : 'border-[#C5AF88] bg-[#E8DAC0]'
                 }`}
               />
 
@@ -159,7 +166,9 @@ export default function BookFlipTransition({
                     ? 'border-[#B89962]/80 bg-gradient-to-br from-[#231A38] via-[#171126] to-[#110C1D] text-[#F4E6C8] shadow-[0_24px_56px_rgba(3,2,10,0.88)]'
                     : isStorybook
                       ? 'border-[#8FA996] bg-gradient-to-br from-[#FDF9F0] via-[#FAF5EB] to-[#F2E9D8] text-[#3D2E25] shadow-[0_20px_48px_rgba(78,62,50,0.22)]'
-                      : 'border-[#D1BE9D] bg-gradient-to-br from-[#FFFDF7] via-[#FAF2E1] to-[#EFE2C8] text-[#2E2015] shadow-[0_24px_56px_rgba(16,10,5,0.62)]'
+                      : isWuxia
+                        ? 'border-[#4A5357]/60 bg-gradient-to-br from-[#FAF6EE] via-[#F3EEE3] to-[#E9E1D2] text-[#1F2426] shadow-[0_18px_40px_rgba(31,36,38,0.18)]'
+                        : 'border-[#D1BE9D] bg-gradient-to-br from-[#FFFDF7] via-[#FAF2E1] to-[#EFE2C8] text-[#2E2015] shadow-[0_24px_56px_rgba(16,10,5,0.62)]'
                 }`}
               >
                 <div
@@ -169,7 +178,9 @@ export default function BookFlipTransition({
                       ? 'bg-[radial-gradient(circle_at_68%_32%,rgba(201,166,107,0.18)_0%,rgba(139,92,246,0.12)_42%,transparent_72%)]'
                       : isStorybook
                         ? 'bg-[radial-gradient(circle_at_30%_22%,rgba(220,232,238,0.5)_0%,transparent_64%)]'
-                        : 'bg-[radial-gradient(circle_at_30%_22%,rgba(255,232,184,0.46)_0%,transparent_64%)]'
+                        : isWuxia
+                          ? 'bg-[radial-gradient(circle_at_72%_24%,rgba(77,122,110,0.1)_0%,transparent_62%)]'
+                          : 'bg-[radial-gradient(circle_at_30%_22%,rgba(255,232,184,0.46)_0%,transparent_64%)]'
                   }`}
                 />
                 <div
@@ -179,7 +190,9 @@ export default function BookFlipTransition({
                       ? 'border-[#C9A66B]/48 shadow-[inset_0_0_24px_rgba(201,166,107,0.12)]'
                       : isStorybook
                         ? 'border-[#8FA996]/65'
-                        : 'border-[#C7AE82]/55'
+                        : isWuxia
+                          ? 'border-[#B83B2E]/42'
+                          : 'border-[#C7AE82]/55'
                   }`}
                 />
 
@@ -248,13 +261,19 @@ export default function BookFlipTransition({
                 <div className="relative z-10 flex items-center justify-between font-mono text-[0.8125rem] tracking-widest">
                   <span
                     className={`inline-flex items-center gap-1.5 font-semibold ${
-                      isCastle ? 'text-[#DFBE7B]' : isStorybook ? 'text-[#4E6B58]' : 'text-[#8C5E22]'
+                      isCastle
+                        ? 'text-[#DFBE7B]'
+                        : isStorybook
+                          ? 'text-[#4E6B58]'
+                          : isWuxia
+                            ? 'text-[#B83B2E]'
+                            : 'text-[#8C5E22]'
                     }`}
                   >
                     <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>CHRONICLE-TW</span>
                   </span>
-                  <span className={isCastle ? 'text-[#9F91B8]' : isStorybook ? 'text-[#635044]' : 'text-[#8B755E]'}>
+                  <span className={isCastle ? 'text-[#9F91B8]' : isStorybook ? 'text-[#635044]' : isWuxia ? 'text-[#4A5357]' : 'text-[#8B755E]'}>
                     {volume.spineCode}
                   </span>
                 </div>
@@ -266,7 +285,9 @@ export default function BookFlipTransition({
                         ? 'border-[#C9A66B]/65 bg-[#2A1E44] text-[#F1D18A] shadow-[0_0_18px_rgba(201,166,107,0.28)]'
                         : isStorybook
                           ? 'border-[#8FA996] bg-[#E8F1EB] text-[#4E6B58]'
-                          : 'border-[#D4B684] bg-[#F5E8CE] text-[#7D4F18]'
+                          : isWuxia
+                            ? 'border-[#B83B2E]/65 bg-[#F5EAE6] text-[#B83B2E]'
+                            : 'border-[#D4B684] bg-[#F5E8CE] text-[#7D4F18]'
                     }`}
                   >
                     {volume.id === 'air' ? (
@@ -277,14 +298,26 @@ export default function BookFlipTransition({
                   </div>
                   <p
                     className={`font-mono text-[0.8125rem] font-bold tracking-[0.2em] ${
-                      isCastle ? 'text-[#C9A66B]' : isStorybook ? 'text-[#4E6B58]' : 'text-[#9A6826]'
+                      isCastle
+                        ? 'text-[#C9A66B]'
+                        : isStorybook
+                          ? 'text-[#4E6B58]'
+                          : isWuxia
+                            ? 'text-[#4D7A6E]'
+                            : 'text-[#9A6826]'
                     }`}
                   >
                     {volume.editionNote}
                   </p>
                   <h2
                     className={`mt-2 font-serif text-2xl font-bold tracking-wide sm:text-[26px] ${
-                      isCastle ? 'text-[#FAF0D7]' : isStorybook ? 'text-[#3D2E25]' : 'text-[#2B1D12]'
+                      isCastle
+                        ? 'text-[#FAF0D7]'
+                        : isStorybook
+                          ? 'text-[#3D2E25]'
+                          : isWuxia
+                            ? 'text-[#1F2426]'
+                            : 'text-[#2B1D12]'
                     }`}
                   >
                     {volume.titlePageHeading}
@@ -296,12 +329,20 @@ export default function BookFlipTransition({
                         ? 'bg-gradient-to-r from-transparent via-[#C9A66B] to-transparent'
                         : isStorybook
                           ? 'bg-gradient-to-r from-transparent via-[#8FA996] to-transparent'
-                          : 'bg-gradient-to-r from-transparent via-[#B8935B] to-transparent'
+                          : isWuxia
+                            ? 'bg-gradient-to-r from-transparent via-[#B83B2E] to-transparent'
+                            : 'bg-gradient-to-r from-transparent via-[#B8935B] to-transparent'
                     }`}
                   />
                   <p
                     className={`mx-auto max-w-[240px] text-xs leading-relaxed ${
-                      isCastle ? 'text-[#C8BCDC]' : isStorybook ? 'text-[#635044]' : 'text-[#5E4C3B]'
+                      isCastle
+                        ? 'text-[#C8BCDC]'
+                        : isStorybook
+                          ? 'text-[#635044]'
+                          : isWuxia
+                            ? 'text-[#4A5357]'
+                            : 'text-[#5E4C3B]'
                     }`}
                   >
                     {volume.subtitle}
@@ -310,7 +351,13 @@ export default function BookFlipTransition({
 
                 <div
                   className={`relative z-10 flex items-center justify-center gap-1.5 text-[0.8125rem] font-medium ${
-                    isCastle ? 'text-[#B4A3CF]' : isStorybook ? 'text-[#4E6B58]' : 'text-[#7C6853]'
+                    isCastle
+                      ? 'text-[#B4A3CF]'
+                      : isStorybook
+                        ? 'text-[#4E6B58]'
+                        : isWuxia
+                          ? 'text-[#4D7A6E]'
+                          : 'text-[#7C6853]'
                   }`}
                 >
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -366,7 +413,9 @@ export default function BookFlipTransition({
                       ? 'border-[#C9A66B]/85 bg-[#151024] shadow-[0_18px_42px_rgba(2,1,8,0.82)]'
                       : isStorybook
                         ? 'border-[#FDF9F0] bg-[#DCE8EE] shadow-[0_16px_36px_rgba(78,62,50,0.28)]'
-                        : 'border-[#C7A162]/85 bg-[#2A1D14] shadow-[0_18px_42px_rgba(14,8,4,0.62)]'
+                        : isWuxia
+                          ? 'border-[#4A5357]/75 bg-[#E9E1D2] shadow-[0_14px_32px_rgba(31,36,38,0.22)]'
+                          : 'border-[#C7A162]/85 bg-[#2A1D14] shadow-[0_18px_42px_rgba(14,8,4,0.62)]'
                   }`}
                 >
                   <Image
@@ -391,7 +440,9 @@ export default function BookFlipTransition({
                         ? 'bg-gradient-to-t from-[#0D0819]/88 via-[#1E1336]/24 to-[#120B22]/32'
                         : isStorybook
                           ? 'bg-gradient-to-t from-[#3D2E25]/62 via-transparent to-[#FDF9F0]/14'
-                          : 'bg-gradient-to-t from-[#1E130B]/88 via-transparent to-[#2A1A0E]/22'
+                          : isWuxia
+                            ? 'bg-gradient-to-t from-[#1F2426]/65 via-transparent to-[#F3EEE3]/14'
+                            : 'bg-gradient-to-t from-[#1E130B]/88 via-transparent to-[#2A1A0E]/22'
                     }`}
                   />
                   {/* 左側書脊裝幀壓痕 */}
@@ -402,7 +453,9 @@ export default function BookFlipTransition({
                         ? 'bg-gradient-to-r from-[#090612]/90 via-[#C9A66B]/28 to-transparent'
                         : isStorybook
                           ? 'bg-gradient-to-r from-[#7A5C48]/42 via-[#FDF9F0]/38 to-transparent'
-                          : 'bg-gradient-to-r from-[#1A1009]/78 via-[#F7DFA8]/28 to-transparent'
+                          : isWuxia
+                            ? 'bg-gradient-to-r from-[#1F2426]/42 via-[#F3EEE3]/34 to-transparent'
+                            : 'bg-gradient-to-r from-[#1A1009]/78 via-[#F7DFA8]/28 to-transparent'
                     }`}
                   />
                   {isCastle ? (
@@ -414,6 +467,11 @@ export default function BookFlipTransition({
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-2.5 rounded-lg border border-[#FDF9F0]/80"
+                    />
+                  ) : isWuxia ? (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-2.5 rounded-sm border border-[#B83B2E]/55"
                     />
                   ) : null}
 
@@ -432,7 +490,9 @@ export default function BookFlipTransition({
                         ? 'bg-gradient-to-r from-transparent via-[#F1D59B]/36 to-transparent'
                         : isStorybook
                           ? 'bg-gradient-to-r from-transparent via-[#FDF9F0]/58 to-transparent'
-                          : 'bg-gradient-to-r from-transparent via-[#FFF4D6]/48 to-transparent'
+                          : isWuxia
+                            ? 'bg-gradient-to-r from-transparent via-[#FAF6EE]/44 to-transparent'
+                            : 'bg-gradient-to-r from-transparent via-[#FFF4D6]/48 to-transparent'
                     }`}
                   />
 
@@ -444,7 +504,9 @@ export default function BookFlipTransition({
                             ? 'border-[#C9A66B]/80 bg-[#140E24]/88 text-[#F2D591]'
                             : isStorybook
                               ? 'border-[#FDF9F0] bg-[#FAF5EB]/94 text-[#3D2E25] shadow-[0_2px_8px_rgba(78,62,50,0.16)]'
-                              : 'border-[#E2B765]/75 bg-[#231810]/85 text-[#F8D68D]'
+                              : isWuxia
+                                ? 'border-[#B83B2E] bg-[#F7F3EA]/95 text-[#B83B2E]'
+                                : 'border-[#E2B765]/75 bg-[#231810]/85 text-[#F8D68D]'
                         }`}
                       >
                         {volume.volumeTag}
@@ -456,7 +518,9 @@ export default function BookFlipTransition({
                           ? 'border-[#C9A66B]/65 bg-[#120C20]/86 text-[#F7E8C5]'
                           : isStorybook
                             ? 'border-[#FDF9F0] bg-[#FAF5EB]/92 text-[#3D2E25] shadow-[0_4px_14px_rgba(78,62,50,0.18)]'
-                            : 'border-[#DFBA78]/65 bg-[#24170F]/84 text-[#FCF0D8]'
+                            : isWuxia
+                              ? 'border-[#B83B2E]/55 bg-[#F7F3EA]/94 text-[#1F2426]'
+                              : 'border-[#DFBA78]/65 bg-[#24170F]/84 text-[#FCF0D8]'
                       }`}
                     >
                       <p className="font-serif text-base font-bold tracking-wide sm:text-lg">
@@ -468,7 +532,9 @@ export default function BookFlipTransition({
                             ? 'text-[#C9BCDD]'
                             : isStorybook
                               ? 'text-[#635044]'
-                              : 'text-[#DFCBB0]'
+                              : isWuxia
+                                ? 'text-[#4A5357]'
+                                : 'text-[#DFCBB0]'
                         }`}
                       >
                         {volume.editionNote}
@@ -489,7 +555,9 @@ export default function BookFlipTransition({
                       ? 'border-[#9F824F]/75 bg-gradient-to-bl from-[#221838] via-[#161026] to-[#110C1D]'
                       : isStorybook
                         ? 'border-[#C9B9A6] bg-gradient-to-bl from-[#FDF9F0] via-[#FAF5EB] to-[#F2E9D8]'
-                        : 'border-[#C7B089] bg-gradient-to-bl from-[#F4E8D1] via-[#EADAC0] to-[#DFCCA9]'
+                        : isWuxia
+                          ? 'border-[#C5BBA8] bg-gradient-to-bl from-[#FAF6EE] via-[#F3EEE3] to-[#E9E1D2]'
+                          : 'border-[#C7B089] bg-gradient-to-bl from-[#F4E8D1] via-[#EADAC0] to-[#DFCCA9]'
                   }`}
                 >
                   <div
@@ -498,7 +566,9 @@ export default function BookFlipTransition({
                         ? 'border-[#C9A66B]/40'
                         : isStorybook
                           ? 'border-[#8FA996]/60'
-                          : 'border-[#A68859]/45'
+                          : isWuxia
+                            ? 'border-[#B83B2E]/40'
+                            : 'border-[#A68859]/45'
                     }`}
                   />
                 </div>
@@ -531,7 +601,9 @@ export default function BookFlipTransition({
                 ? 'bg-[radial-gradient(circle_at_50%_42%,#241B3B_0%,#151024_52%,#0D0917_100%)] text-[#F5E8CC]'
                 : isStorybook
                   ? 'bg-[radial-gradient(circle_at_50%_38%,#FDF9F0_0%,#FAF5EB_52%,#DCE8EE_100%)] text-[#3D2E25]'
-                  : 'bg-[radial-gradient(circle_at_50%_38%,#FFFDF7_0%,#F8EFE0_54%,#ECE0C8_100%)] text-[#2E2015]'
+                  : isWuxia
+                    ? 'bg-[radial-gradient(circle_at_50%_38%,#FAF6EE_0%,#F3EEE3_56%,#E5DDCD_100%)] text-[#1F2426]'
+                    : 'bg-[radial-gradient(circle_at_50%_38%,#FFFDF7_0%,#F8EFE0_54%,#ECE0C8_100%)] text-[#2E2015]'
             }`}
           >
             {/* 滿版典雅內框線 */}
@@ -542,7 +614,9 @@ export default function BookFlipTransition({
                   ? 'border-[#C9A66B]/32'
                   : isStorybook
                     ? 'border-[#8FA996]/60'
-                    : 'border-[#C9B38C]/55'
+                    : isWuxia
+                      ? 'border-[#B83B2E]/38'
+                      : 'border-[#C9B38C]/55'
               }`}
             />
 
@@ -554,7 +628,9 @@ export default function BookFlipTransition({
                     ? 'border-[#C9A66B]/70 bg-[#271C40] text-[#F2D591] shadow-[0_0_28px_rgba(201,166,107,0.24)]'
                     : isStorybook
                       ? 'border-[#8FA996] bg-[#E8F1EB] text-[#4E6B58] shadow-[0_4px_14px_rgba(78,62,50,0.12)]'
-                      : 'border-[#D4B684] bg-[#F5E8CE] text-[#7D4F18] shadow-[0_4px_16px_rgba(110,74,28,0.12)]'
+                      : isWuxia
+                        ? 'border-[#B83B2E]/70 bg-[#F5EAE6] text-[#B83B2E]'
+                        : 'border-[#D4B684] bg-[#F5E8CE] text-[#7D4F18] shadow-[0_4px_16px_rgba(110,74,28,0.12)]'
                 }`}
               >
                 {volume.id === 'air' ? (
@@ -566,7 +642,13 @@ export default function BookFlipTransition({
 
               <p
                 className={`font-mono text-[0.8125rem] font-bold tracking-[0.22em] ${
-                  isCastle ? 'text-[#C9A66B]' : isStorybook ? 'text-[#4E6B58]' : 'text-[#9A6826]'
+                  isCastle
+                    ? 'text-[#C9A66B]'
+                    : isStorybook
+                      ? 'text-[#4E6B58]'
+                      : isWuxia
+                        ? 'text-[#4D7A6E]'
+                        : 'text-[#9A6826]'
                 }`}
               >
                 CHRONICLE-TW · {volume.spineCode}
@@ -574,7 +656,13 @@ export default function BookFlipTransition({
 
               <h2
                 className={`mt-2.5 font-serif text-3xl font-bold tracking-wide sm:text-4xl ${
-                  isCastle ? 'text-[#FAF0D7]' : isStorybook ? 'text-[#3D2E25]' : 'text-[#2B1D12]'
+                  isCastle
+                    ? 'text-[#FAF0D7]'
+                    : isStorybook
+                      ? 'text-[#3D2E25]'
+                      : isWuxia
+                        ? 'text-[#1F2426]'
+                        : 'text-[#2B1D12]'
                 }`}
               >
                 {volume.titlePageHeading}
@@ -587,13 +675,21 @@ export default function BookFlipTransition({
                     ? 'bg-gradient-to-r from-transparent via-[#C9A66B] to-transparent'
                     : isStorybook
                       ? 'bg-gradient-to-r from-transparent via-[#8FA996] to-transparent'
-                      : 'bg-gradient-to-r from-transparent via-[#B8935B] to-transparent'
+                      : isWuxia
+                        ? 'bg-gradient-to-r from-transparent via-[#B83B2E] to-transparent'
+                        : 'bg-gradient-to-r from-transparent via-[#B8935B] to-transparent'
                 }`}
               />
 
               <p
                 className={`text-sm leading-relaxed ${
-                  isCastle ? 'text-[#C8BCDC]' : isStorybook ? 'text-[#635044]' : 'text-[#5E4C3B]'
+                  isCastle
+                    ? 'text-[#C8BCDC]'
+                    : isStorybook
+                      ? 'text-[#635044]'
+                      : isWuxia
+                        ? 'text-[#4A5357]'
+                        : 'text-[#5E4C3B]'
                 }`}
               >
                 {volume.subtitle}
@@ -603,7 +699,13 @@ export default function BookFlipTransition({
                 animate={{ opacity: [0.45, 0.95, 0.45] }}
                 transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
                 className={`mt-6 inline-flex items-center gap-1.5 text-xs font-medium tracking-wider ${
-                  isCastle ? 'text-[#D9BD82]' : isStorybook ? 'text-[#4E6B58]' : 'text-[#8C6126]'
+                  isCastle
+                    ? 'text-[#D9BD82]'
+                    : isStorybook
+                      ? 'text-[#4E6B58]'
+                      : isWuxia
+                        ? 'text-[#B83B2E]'
+                        : 'text-[#8C6126]'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />

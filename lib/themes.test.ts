@@ -12,11 +12,15 @@ import {
   getStorybookAirSpriteLabel,
   getStorybookAirSpriteTier,
   getThemePollutantFill,
+  getWuxiaAirSpriteLabel,
+  getWuxiaAirSpriteTier,
+  getWuxiaLevelSubtitle,
   resolveWorldTheme,
   selectRepresentativeSpirits,
   STORYBOOK_GOUACHE_SCALE,
   WORLD_THEME_LIST,
   WORLD_THEMES,
+  WUXIA_INK_SCALE,
   type SpiritCandidate,
 } from './themes';
 import {
@@ -27,7 +31,7 @@ import {
 } from './air-quality';
 import { getCitizenMapVisual, getGoodAirScoreColor } from './healthMetrics';
 
-test('resolveWorldTheme defaults safely to papercraft and accepts castlevania, ghost, and storybook', () => {
+test('resolveWorldTheme defaults safely to papercraft and accepts all 4 world themes & aliases', () => {
   assert.equal(resolveWorldTheme(undefined), 'papercraft');
   assert.equal(resolveWorldTheme(null), 'papercraft');
   assert.equal(resolveWorldTheme(''), 'papercraft');
@@ -37,14 +41,54 @@ test('resolveWorldTheme defaults safely to papercraft and accepts castlevania, g
   assert.equal(resolveWorldTheme('ghost'), 'castlevania');
   assert.equal(resolveWorldTheme('storybook'), 'storybook');
   assert.equal(resolveWorldTheme('fairytale'), 'storybook');
-  assert.equal(WORLD_THEME_LIST.length, 3);
+  assert.equal(resolveWorldTheme('wuxia'), 'wuxia');
+  assert.equal(resolveWorldTheme('ink'), 'wuxia');
+  assert.equal(WORLD_THEME_LIST.length, 4);
   assert.equal(WORLD_THEMES.castlevania.label, '惡靈風');
   assert.equal(WORLD_THEMES.castlevania.shortLabel, '惡靈古堡');
   assert.equal(WORLD_THEMES.storybook.label, '童話繪本');
   assert.equal(WORLD_THEMES.storybook.shortLabel, '童話繪本');
+  assert.equal(WORLD_THEMES.wuxia.label, '水墨江湖');
+  assert.equal(WORLD_THEMES.wuxia.shortLabel, '水墨江湖');
   assert.equal(WORLD_THEMES.castlevania.layerLabels.spirits, '靈體特效');
   assert.equal(WORLD_THEMES.papercraft.layerLabels.spirits, '紙雕生態特效');
   assert.equal(WORLD_THEMES.storybook.layerLabels.spirits, '繪本小精靈');
+  assert.equal(WORLD_THEMES.wuxia.layerLabels.spirits, '俠影飛燕墨霧');
+
+  // 世界觀下拉畫廊資料契約：每筆皆具 3 顆合法 Hex 色票與精簡短語（實詞 <= 8 字）
+  for (const theme of WORLD_THEME_LIST) {
+    assert.equal(theme.swatches.length, 3, `${theme.id} 必須提供 3 顆色票圓點`);
+    for (const hex of theme.swatches) {
+      assert.match(hex, /^#[0-9A-Fa-f]{6}$/, `${theme.id} 色票格式應為 6 碼 Hex：${hex}`);
+    }
+    const cleanWordCount = theme.galleryTagline.replace(/[・\s]/g, '').length;
+    assert.ok(
+      cleanWordCount >= 4 && cleanWordCount <= 8,
+      `${theme.id} 畫廊短語應控制在 8 字以內，實得：${theme.galleryTagline}`
+    );
+  }
+});
+
+test('Wuxia Xuan-paper mineral palette, official override & 4-tier wuxia sprite classification work accurately', () => {
+  assert.deepEqual(WORLD_THEMES.wuxia.artisticScale, WUXIA_INK_SCALE);
+  assert.equal(getThemePollutantFill(0, 'watercolor', 'wuxia'), '#6F9A8B');
+  assert.equal(getThemePollutantFill(3, 'watercolor', 'wuxia'), '#B83B2E');
+  assert.equal(getThemePollutantFill(5, 'watercolor', 'wuxia'), '#3E3336');
+  // Official MOENV palette must remain identical under wuxia theme
+  assert.equal(getPollutantColor('aqi', 35, 'official', 'wuxia'), '#00E800');
+  assert.equal(getPollutantColor('aqi', 165, 'official', 'wuxia'), '#FF0000');
+
+  assert.equal(getWuxiaAirSpriteTier({ aqi: 32, goodAirScore: 88, aqhi: 2.3, levelIndex: 0 }), 'good');
+  assert.equal(getWuxiaAirSpriteTier({ aqi: 74, goodAirScore: 66, aqhi: 4.9, levelIndex: 1 }), 'moderate');
+  assert.equal(getWuxiaAirSpriteTier({ aqi: 122, goodAirScore: 51, aqhi: 6.5, levelIndex: 2 }), 'sensitive');
+  assert.equal(getWuxiaAirSpriteTier({ aqi: 172, goodAirScore: 34, aqhi: 8.8, levelIndex: 3 }), 'unhealthy');
+
+  assert.equal(getWuxiaAirSpriteLabel('good'), '竹笠飛燕・清風拂林');
+  assert.equal(getWuxiaAirSpriteLabel('moderate'), '紙扇過客・雲淡風輕');
+  assert.equal(getWuxiaAirSpriteLabel('sensitive'), '掩袖旅人・薄煙留意');
+  assert.equal(getWuxiaAirSpriteLabel('unhealthy'), '墨霧毒瘴・高污警示');
+  assert.equal(getWuxiaLevelSubtitle(0), '清風拂林');
+  assert.equal(getWuxiaLevelSubtitle(3), '墨霧毒瘴');
 });
 
 test('Storybook mineral gouache palette & 4-tier chibi sprite classification work accurately', () => {

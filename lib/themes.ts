@@ -6,6 +6,10 @@ export interface WorldThemeSpec {
   id: WorldThemeId;
   label: string;
   shortLabel: string;
+  /** 世界觀下拉畫廊選單專用 8 字內短語 */
+  galleryTagline: string;
+  /** 世界觀下拉畫廊選單 3 顆代表色票圓點 */
+  swatches: [string, string, string];
   tagline: string;
   surfaceClass: string;
   cardClass: string;
@@ -103,6 +107,33 @@ export const STORYBOOK_SCORE_SCALE: [string, string, string, string, string, str
   '#9A6B8F', // 0-29   薰衣草紫粉
 ];
 
+/**
+ * 水墨江湖（內部識別碼 wuxia）宋明宣紙礦物青綠與硃砂 6 級空品色階：
+ * 0: 石綠清嵐 #6F9A8B
+ * 1: 宣黃淡楮 #D5BD7E
+ * 2: 赭石暮煙 #CE8C57
+ * 3: 硃砂紅警 #B83B2E
+ * 4: 烏梅墨紫 #6F4E62
+ * 5: 焦墨重瘴 #3E3336
+ */
+export const WUXIA_INK_SCALE: [string, string, string, string, string, string] = [
+  '#6F9A8B',
+  '#D5BD7E',
+  '#CE8C57',
+  '#B83B2E',
+  '#6F4E62',
+  '#3E3336',
+];
+
+export const WUXIA_SCORE_SCALE: [string, string, string, string, string, string] = [
+  '#4D7A6E', // 90-100 石綠清風
+  '#6F9A8B', // 70-89  青綠山嵐
+  '#D5BD7E', // 60-69  宣黃微雲
+  '#CE8C57', // 45-59  赭石薄煙
+  '#B83B2E', // 30-44  硃砂紅警
+  '#6F4E62', // 0-29   烏梅重瘴
+];
+
 export const OFFICIAL_AQI_SCALE: [string, string, string, string, string, string] = [
   '#00E800',
   '#FFFF00',
@@ -117,6 +148,8 @@ export const WORLD_THEMES: Record<WorldThemeId, WorldThemeSpec> = {
     id: 'papercraft',
     label: '暖光紙雕',
     shortLabel: '立體紙雕',
+    galleryTagline: '木桌暖燈・立體紙雕',
+    swatches: ['#3A2A1E', '#FBF5E8', '#C89643'],
     tagline: '復古木桌立體書紙雕 × 暖光桌燈',
     surfaceClass: 'walnut-desk-surface',
     cardClass: 'desk-cardstock',
@@ -142,6 +175,8 @@ export const WORLD_THEMES: Record<WorldThemeId, WorldThemeSpec> = {
     id: 'castlevania',
     label: '惡靈風',
     shortLabel: '惡靈古堡',
+    galleryTagline: '暗黑古堡・靈體異象',
+    swatches: ['#151020', '#8B42D6', '#C9A66B'],
     tagline: '暗黑古堡古墓 × 惡靈風靈體異象',
     surfaceClass: 'castle-stone-surface',
     cardClass: 'desk-cardstock',
@@ -167,6 +202,8 @@ export const WORLD_THEMES: Record<WorldThemeId, WorldThemeSpec> = {
     id: 'storybook',
     label: '童話繪本',
     shortLabel: '童話繪本',
+    galleryTagline: '霧面水粉・繪本精靈',
+    swatches: ['#DCE8EE', '#6F8E78', '#E06B53'],
     tagline: '2D 霧面水粉插畫 × 奶油白描邊與繪本小精靈',
     surfaceClass: 'storybook-meadow-surface',
     cardClass: 'desk-cardstock',
@@ -188,21 +225,50 @@ export const WORLD_THEMES: Record<WorldThemeId, WorldThemeSpec> = {
     },
     noDataFill: '#E9E4D8',
   },
+  wuxia: {
+    id: 'wuxia',
+    label: '水墨江湖',
+    shortLabel: '水墨江湖',
+    galleryTagline: '宣紙青綠・枯筆硃砂',
+    swatches: ['#F3EEE3', '#4D7A6E', '#B83B2E'],
+    tagline: '宋明宣紙水墨畫卷 × 青綠疊嶂與硃砂落印',
+    surfaceClass: 'wuxia-scroll-surface',
+    cardClass: 'desk-cardstock',
+    mapSheetClass: 'desk-map-sheet',
+    paletteLabel: '青綠水墨硃砂色',
+    layerLabels: {
+      mountains: '青綠潑墨疊嶂',
+      wind: '枯筆飛白氣流',
+      powerPlants: '江湖鑄劍打鐵坊',
+      oceanDecor: '宣紙波紋方印',
+      spirits: '俠影飛燕墨霧',
+    },
+    artisticScale: WUXIA_INK_SCALE,
+    citizenScoreScale: WUXIA_SCORE_SCALE,
+    trafficLightFills: {
+      green: '#6F9A8B',
+      yellow: '#D5BD7E',
+      red: '#B83B2E',
+    },
+    noDataFill: '#E9E1D2',
+  },
 };
 
 export const WORLD_THEME_LIST: WorldThemeSpec[] = [
   WORLD_THEMES.papercraft,
   WORLD_THEMES.castlevania,
   WORLD_THEMES.storybook,
+  WORLD_THEMES.wuxia,
 ];
 
 /**
  * Strictly resolves incoming theme query/storage values with safe fallback to papercraft.
- * Accepts papercraft, castlevania (and ghost alias), and storybook (and fairytale alias).
+ * Accepts papercraft, castlevania (and ghost alias), storybook (and fairytale alias), and wuxia (and ink alias).
  */
 export function resolveWorldTheme(raw: string | null | undefined): WorldThemeId {
   if (raw === 'castlevania' || raw === 'ghost') return 'castlevania';
   if (raw === 'storybook' || raw === 'fairytale') return 'storybook';
+  if (raw === 'wuxia' || raw === 'ink') return 'wuxia';
   return 'papercraft';
 }
 
@@ -212,7 +278,9 @@ export function isValidWorldThemeToken(raw: string | null | undefined): boolean 
     raw === 'castlevania' ||
     raw === 'ghost' ||
     raw === 'storybook' ||
-    raw === 'fairytale'
+    raw === 'fairytale' ||
+    raw === 'wuxia' ||
+    raw === 'ink'
   );
 }
 
@@ -255,6 +323,15 @@ export const STORYBOOK_LEVEL_SUBTITLES: [string, string, string, string, string,
   '深霧守護',
 ];
 
+export const WUXIA_LEVEL_SUBTITLES: [string, string, string, string, string, string] = [
+  '清風拂林',
+  '雲淡風輕',
+  '薄煙留意',
+  '墨霧毒瘴',
+  '烏雲蔽天',
+  '重瘴戒備',
+];
+
 export function getRpgLevelSubtitle(levelIndex: number): string {
   if (levelIndex < 0) return '迷霧未明';
   const clamped = Math.max(0, Math.min(5, levelIndex));
@@ -281,6 +358,12 @@ export function getStorybookLevelSubtitle(levelIndex: number): string {
   if (levelIndex < 0) return '雲霧未明';
   const clamped = Math.max(0, Math.min(5, levelIndex));
   return STORYBOOK_LEVEL_SUBTITLES[clamped];
+}
+
+export function getWuxiaLevelSubtitle(levelIndex: number): string {
+  if (levelIndex < 0) return '雲煙未明';
+  const clamped = Math.max(0, Math.min(5, levelIndex));
+  return WUXIA_LEVEL_SUBTITLES[clamped];
 }
 
 export const CASTLEVANIA_TRAFFIC_BADGES = {
@@ -325,7 +408,29 @@ export const STORYBOOK_TRAFFIC_BADGES = {
   },
 } as const;
 
+export const WUXIA_TRAFFIC_BADGES = {
+  green: {
+    badgeBg: '#E6EFEA',
+    badgeText: '#1F473E',
+    border: '#4D7A6E',
+    dot: '#4D7A6E',
+  },
+  yellow: {
+    badgeBg: '#F5EEDB',
+    badgeText: '#614815',
+    border: '#A98A47',
+    dot: '#A98A47',
+  },
+  red: {
+    badgeBg: '#F9E5E3',
+    badgeText: '#8E261C',
+    border: '#B83B2E',
+    dot: '#B83B2E',
+  },
+} as const;
+
 export type StorybookAirSpriteTier = 'good' | 'moderate' | 'sensitive' | 'unhealthy';
+export type WuxiaAirSpriteTier = 'good' | 'moderate' | 'sensitive' | 'unhealthy';
 
 /**
  * 依據即時空品狀態對應童話繪本 4 種小精靈造型：
@@ -373,6 +478,29 @@ export function getStorybookAirSpriteLabel(tier: StorybookAirSpriteTier): string
   if (tier === 'moderate') return '風車小精靈・微風漫步';
   if (tier === 'sensitive') return '薄霧小精靈・敏感留意';
   return '提燈小霧怪・空污警戒';
+}
+
+/**
+ * 依據即時空品狀態對應水墨江湖 4 級角色與墨霧意象：
+ * - good（清新）：竹笠飛燕／竹林獨行俠
+ * - moderate（普通）：紙扇過客
+ * - sensitive（留意）：掩袖旅人
+ * - unhealthy（警示）：烏雲墨霧＋硃砂「毒瘴」小印
+ */
+export function getWuxiaAirSpriteTier(input: {
+  goodAirScore?: number | null;
+  aqhi?: number | null;
+  aqi?: number | null;
+  levelIndex?: number | null;
+}): WuxiaAirSpriteTier {
+  return getStorybookAirSpriteTier(input);
+}
+
+export function getWuxiaAirSpriteLabel(tier: WuxiaAirSpriteTier): string {
+  if (tier === 'good') return '竹笠飛燕・清風拂林';
+  if (tier === 'moderate') return '紙扇過客・雲淡風輕';
+  if (tier === 'sensitive') return '掩袖旅人・薄煙留意';
+  return '墨霧毒瘴・高污警示';
 }
 
 export type SpiritKind = 'cute-ghost' | 'fierce-wraith';

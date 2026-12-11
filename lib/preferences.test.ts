@@ -117,12 +117,21 @@ test('readUserPreferences migrates legacy island-breath-world-theme and handles 
   const memoryFallback = writeUserPreferences({ theme: 'castlevania' }, createThrowingStorage());
   assert.equal(memoryFallback.theme, 'castlevania');
 
-  // Storybook third world theme persists & unknown strings safely fall back to papercraft
+  // Storybook & Wuxia world themes persist & unknown strings safely fall back to papercraft
   const storybookStore = createMemoryStorage();
   const savedStorybook = writeUserPreferences({ theme: 'storybook' }, storybookStore);
   assert.equal(savedStorybook.theme, 'storybook');
   assert.equal(readUserPreferences(storybookStore).theme, 'storybook');
   assert.equal(storybookStore.getItem(WORLD_THEME_STORAGE_KEY), 'storybook');
+
+  const wuxiaStore = createMemoryStorage();
+  const savedWuxia = writeUserPreferences({ theme: 'wuxia' }, wuxiaStore);
+  assert.equal(savedWuxia.theme, 'wuxia');
+  assert.equal(readUserPreferences(wuxiaStore).theme, 'wuxia');
+  assert.equal(wuxiaStore.getItem(WORLD_THEME_STORAGE_KEY), 'wuxia');
+
+  const legacyInkStore = createMemoryStorage({ [WORLD_THEME_STORAGE_KEY]: 'ink' });
+  assert.equal(readUserPreferences(legacyInkStore).theme, 'wuxia');
 
   const invalidThemeStore = createMemoryStorage({
     [USER_PREFERENCES_STORAGE_KEY]: JSON.stringify({ theme: 'neon_invalid' }),

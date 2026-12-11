@@ -15,7 +15,7 @@ export interface ThemeCoverSet {
 }
 
 /**
- * 全站三世界觀（立體紙雕／惡靈古堡／童話繪本）集中式封面資源對應表。
+ * 全站四世界觀（立體紙雕／惡靈古堡／童話繪本／水墨江湖）集中式封面資源對應表。
  * 既有暖光紙雕預設封面（og-chronicle.png / og-cover.jpg / og-power.png）亦作為破圖與未知主題之安全降級基準。
  */
 export const THEME_COVERS: Record<WorldThemeId, ThemeCoverSet> = {
@@ -59,6 +59,20 @@ export const THEME_COVERS: Record<WorldThemeId, ThemeCoverSet> = {
     powerCover: {
       src: '/og-power-storybook.png',
       alt: 'VOL. 02 島嶼電流（童話繪本）— 離岸奶油風車、向日葵太陽能小屋與水車燈塔之臺灣電力繪本封面',
+    },
+  },
+  wuxia: {
+    chronicleHero: {
+      src: '/og-chronicle-wuxia.png',
+      alt: '島嶼編年史（水墨江湖）— 古木書案上展開的青綠山水臺灣宣紙畫卷、毛筆硯台與硃砂方印封面大圖',
+    },
+    airCover: {
+      src: '/og-air-wuxia.png',
+      alt: 'VOL. 01 島嶼氣息（水墨江湖）— 宣紙青綠潑墨臺灣山海、西岸濃墨煙嵐、東岸飛燕與硃砂方印封面',
+    },
+    powerCover: {
+      src: '/og-power-wuxia.png',
+      alt: 'VOL. 02 島嶼電流（水墨江湖）— 宣紙古風帆布風車、山溪木水車、青綠寶塔與赤金脈絡之臺灣電力畫卷封面',
     },
   },
 };

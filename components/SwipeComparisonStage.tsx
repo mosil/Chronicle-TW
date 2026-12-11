@@ -64,6 +64,7 @@ export default function SwipeComparisonStage({
 }: SwipeComparisonStageProps) {
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
+  const isWuxia = worldTheme === 'wuxia';
   const [splitPct, setSplitPct] = useState<number>(50);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -185,11 +186,11 @@ export default function SwipeComparisonStage({
           type="button"
           onClick={onResetFocus}
           data-testid={`map-reset-zoom-btn-${mapIdPrefix}`}
-          className="absolute top-3 left-3 z-40 inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2.5 py-1.5 text-sm font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042] storybook:border-[#8FA996] storybook:bg-[#FAF5EB]/96 storybook:text-[#3D2E25] storybook:shadow-[0_4px_12px_rgba(78,62,50,0.16)] storybook:hover:bg-[#FDF9F0]"
+          className="absolute top-3 left-3 z-40 inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA]/96 px-2.5 py-1.5 text-sm font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B,0_6px_14px_rgba(24,14,6,0.28)] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B]/96 castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F,0_6px_16px_rgba(0,0,0,0.68)] castle:hover:bg-[#2A2042] storybook:border-[#8FA996] storybook:bg-[#FAF5EB]/96 storybook:text-[#3D2E25] storybook:shadow-[0_4px_12px_rgba(78,62,50,0.16)] storybook:hover:bg-[#FDF9F0] wuxia:border-[#C5BBA8] wuxia:bg-[#F7F3EA]/96 wuxia:text-[#1F2426] wuxia:shadow-[0_3px_10px_rgba(31,36,38,0.14)] wuxia:hover:bg-[#FAF6EE]"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>返回全臺總覽</span>
-          <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984] storybook:bg-[#E7F1E9] storybook:text-[#2F523B]">
+          <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984] storybook:bg-[#E7F1E9] storybook:text-[#2F523B] wuxia:bg-[#EFE8D9] wuxia:text-[#B83B2E]">
             {focusedCounty}
           </span>
         </button>
@@ -197,14 +198,14 @@ export default function SwipeComparisonStage({
 
       {/* Bottom Corner Timestamp Tags（聚焦放大時上移避開底部摘要條） */}
       <div
-        className={`pointer-events-none absolute left-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold text-[#35261A] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/95 storybook:text-[#3D2E25] storybook:shadow-[0_3px_10px_rgba(78,62,50,0.14)] ${
+        className={`pointer-events-none absolute left-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold text-[#35261A] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#9A7C4C] castle:bg-[#161221]/95 castle:text-[#F0E2C4] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/95 storybook:text-[#3D2E25] storybook:shadow-[0_3px_10px_rgba(78,62,50,0.14)] wuxia:border-[#C5BBA8] wuxia:bg-[#F7F3EA]/95 wuxia:text-[#1F2426] wuxia:shadow-[0_2px_8px_rgba(31,36,38,0.12)] ${
           focusedHudSummary ? 'bottom-18' : 'bottom-3'
         }`}
       >
         {labelA}
       </div>
       <div
-        className={`pointer-events-none absolute right-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold text-[#9A3412] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#B8293D]/80 castle:bg-[#221224]/95 castle:text-[#FF9EAA] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)] storybook:border-[#DF9E8E] storybook:bg-[#FAF5EB]/95 storybook:text-[#A33D28] storybook:shadow-[0_3px_10px_rgba(78,62,50,0.14)] ${
+        className={`pointer-events-none absolute right-3 z-20 rounded-md border border-[#CEBC9D] bg-[#FBF6EA]/95 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold text-[#9A3412] tabular-nums shadow-[0_2px_0_#C7B596,0_4px_10px_rgba(20,12,5,0.24)] castle:border-[#B8293D]/80 castle:bg-[#221224]/95 castle:text-[#FF9EAA] castle:shadow-[0_2px_0_#09070F,0_6px_14px_rgba(0,0,0,0.65)] storybook:border-[#DF9E8E] storybook:bg-[#FAF5EB]/95 storybook:text-[#A33D28] storybook:shadow-[0_3px_10px_rgba(78,62,50,0.14)] wuxia:border-[#B83B2E]/50 wuxia:bg-[#F7F3EA]/95 wuxia:text-[#B83B2E] wuxia:shadow-[0_2px_8px_rgba(31,36,38,0.12)] ${
           focusedHudSummary ? 'bottom-18' : 'bottom-3'
         }`}
       >
@@ -216,13 +217,13 @@ export default function SwipeComparisonStage({
         <div
           data-testid={`map-bottom-hud-${mapIdPrefix}`}
           onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-2.5 bottom-2.5 z-40 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/96 px-3 py-2.5 text-[0.8125rem] text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/96 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/96 storybook:text-[#3D2E25] storybook:shadow-[0_6px_16px_rgba(78,62,50,0.16)]"
+          className="absolute inset-x-2.5 bottom-2.5 z-40 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A264]/90 bg-[#FBF6EA]/96 px-3 py-2.5 text-[0.8125rem] text-[#2C2017] shadow-[0_6px_18px_rgba(24,14,6,0.28)] backdrop-blur-sm castle:border-[#B89962]/85 castle:bg-[#171226]/96 castle:text-[#F0E8D8] castle:shadow-[0_8px_22px_rgba(0,0,0,0.72)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/96 storybook:text-[#3D2E25] storybook:shadow-[0_6px_16px_rgba(78,62,50,0.16)] wuxia:border-[#C5BBA8] wuxia:bg-[#F7F3EA]/96 wuxia:text-[#1F2426] wuxia:shadow-[0_4px_14px_rgba(31,36,38,0.14)]"
         >
           <div className="min-w-0 flex-1 leading-snug text-left">
-            <strong className="font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3] storybook:text-[#3D2E25]">
+            <strong className="font-serif text-sm font-bold text-[#2C2017] castle:text-[#F6E2B3] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
               {normalizedFocus}
             </strong>
-            <span className="mx-1 text-[#A48B68] castle:text-[#6D5B8A] storybook:text-[#B8A692]">｜</span>
+            <span className="mx-1 text-[#A48B68] castle:text-[#6D5B8A] storybook:text-[#B8A692] wuxia:text-[#8D989C]">｜</span>
             <span className="font-mono font-semibold tabular-nums">
               好空氣 {focusedHudSummary.score} 分・AQHI {focusedHudSummary.aqhi.toFixed(1)}・≈{' '}
               {focusedHudSummary.cigsPerDay.toFixed(1)} 支菸/日
@@ -236,7 +237,7 @@ export default function SwipeComparisonStage({
                 onScrollToDetails();
               }}
               data-testid={`map-hud-details-btn-${mapIdPrefix}`}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-3 py-1.5 text-[0.8125rem] font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3D5746]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#352418] px-3 py-1.5 text-[0.8125rem] font-semibold text-[#FCEAC6] transition-colors hover:bg-[#4B3423] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A3270] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3D5746] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#343C40]"
             >
               <span>詳細建議</span>
               <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -257,7 +258,9 @@ export default function SwipeComparisonStage({
               ? 'bg-gradient-to-r from-[#050308]/65 via-[#090612]/25 to-transparent'
               : isStorybook
                 ? 'bg-gradient-to-r from-[#4E3E32]/20 via-[#4E3E32]/8 to-transparent'
-                : 'bg-gradient-to-r from-[#241508]/36 via-[#241508]/14 to-transparent'
+                : isWuxia
+                  ? 'bg-gradient-to-r from-[#1F2426]/18 via-[#1F2426]/6 to-transparent'
+                  : 'bg-gradient-to-r from-[#241508]/36 via-[#241508]/14 to-transparent'
           }`}
         />
         <div
@@ -267,10 +270,12 @@ export default function SwipeComparisonStage({
               ? 'bg-gradient-to-r from-[#261E38] via-[#D6D0E8] to-[#584972] shadow-[0_0_10px_rgba(157,107,255,0.45)]'
               : isStorybook
                 ? 'bg-gradient-to-r from-[#7A5C48] via-[#FDF9F0] to-[#6F8E78]'
-                : 'bg-gradient-to-r from-[#4E351B] via-[#F2D184] to-[#6E4D24] shadow-[0_0_8px_rgba(245,200,104,0.35)]'
+                : isWuxia
+                  ? 'bg-gradient-to-r from-[#1F2426] via-[#C8BFA9] to-[#4A5357]'
+                  : 'bg-gradient-to-r from-[#4E351B] via-[#F2D184] to-[#6E4D24] shadow-[0_0_8px_rgba(245,200,104,0.35)]'
           }`}
         />
-        {/* Top & Bottom Finials (Brass Spheres vs Gothic Diamonds vs Storybook Warm Lantern Dots) */}
+        {/* Top & Bottom Finials (Brass Spheres vs Gothic Diamonds vs Storybook Dots vs Wuxia Cinnabar Seal Squares) */}
         <div
           aria-hidden="true"
           className={
@@ -278,7 +283,9 @@ export default function SwipeComparisonStage({
               ? 'absolute top-2.5 left-0 h-3 w-3 -translate-x-1/2 rotate-45 border border-[#F0E2C4] bg-gradient-to-br from-[#D8B878] via-[#8B42D6] to-[#1D152C] shadow-sm'
               : isStorybook
                 ? 'absolute top-2 left-0 h-3 w-3 -translate-x-1/2 rounded-full border-2 border-[#FDF9F0] bg-[#F4B956] shadow-xs'
-                : 'absolute top-2 left-0 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-[#FFF7DF] bg-gradient-to-br from-[#FCE29F] to-[#8C6123] shadow-sm'
+                : isWuxia
+                  ? 'absolute top-2 left-0 h-3 w-3 -translate-x-1/2 rounded-[2px] border border-[#FAF6EE] bg-[#B83B2E]'
+                  : 'absolute top-2 left-0 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-[#FFF7DF] bg-gradient-to-br from-[#FCE29F] to-[#8C6123] shadow-sm'
           }
         />
         <div
@@ -288,7 +295,9 @@ export default function SwipeComparisonStage({
               ? 'absolute bottom-2.5 left-0 h-3 w-3 -translate-x-1/2 rotate-45 border border-[#F0E2C4] bg-gradient-to-br from-[#D8B878] via-[#8B42D6] to-[#1D152C] shadow-sm'
               : isStorybook
                 ? 'absolute bottom-2 left-0 h-3 w-3 -translate-x-1/2 rounded-full border-2 border-[#FDF9F0] bg-[#F4B956] shadow-xs'
-                : 'absolute bottom-2 left-0 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-[#FFF7DF] bg-gradient-to-br from-[#FCE29F] to-[#8C6123] shadow-sm'
+                : isWuxia
+                  ? 'absolute bottom-2 left-0 h-3 w-3 -translate-x-1/2 rounded-[2px] border border-[#FAF6EE] bg-[#B83B2E]'
+                  : 'absolute bottom-2 left-0 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-[#FFF7DF] bg-gradient-to-br from-[#FCE29F] to-[#8C6123] shadow-sm'
           }
         />
 
@@ -301,7 +310,9 @@ export default function SwipeComparisonStage({
               ? '拖曳古銀黑曜哥德權杖拉桿對比時間 A 與時間 B'
               : isStorybook
                 ? '拖曳童話繪本暖木拉簾拉桿對比時間 A 與時間 B'
-                : '拖曳復古黃銅拉簾拉桿對比時間 A 與時間 B'
+                : isWuxia
+                  ? '拖曳水墨卷軸墨桿拉手對比時間 A 與時間 B'
+                  : '拖曳復古黃銅拉簾拉桿對比時間 A 與時間 B'
           }
           aria-valuemin={6}
           aria-valuemax={94}
@@ -322,11 +333,15 @@ export default function SwipeComparisonStage({
                 ? `border-[#FDF9F0] bg-[#4E6B58] text-[#FDF9F0] shadow-[0_0_0_2px_rgba(122,92,72,0.45),0_6px_14px_rgba(78,62,50,0.24)] focus-visible:outline-[#4E6B58] ${
                     isDragging ? 'scale-110 bg-[#3D5746]' : 'hover:scale-105 hover:bg-[#3D5746]'
                   }`
-                : `border-[#F8DF9C] bg-gradient-to-br from-[#4D3624] via-[#342317] to-[#21150D] text-[#F9DF96] shadow-[0_0_0_2px_rgba(140,97,35,0.65),0_6px_16px_rgba(14,8,3,0.55)] focus-visible:outline-[#F5C76B] ${
-                    isDragging
-                      ? 'scale-110 shadow-[0_0_20px_rgba(246,200,105,0.65),0_8px_20px_rgba(14,8,3,0.65)]'
-                      : 'hover:scale-105'
-                  }`
+                : isWuxia
+                  ? `border-[#FAF6EE] bg-[#1F2426] text-[#FAF6EE] shadow-[0_0_0_2px_rgba(184,59,46,0.55),0_4px_12px_rgba(31,36,38,0.22)] focus-visible:outline-[#B83B2E] ${
+                      isDragging ? 'scale-110 bg-[#B83B2E]' : 'hover:scale-105 hover:bg-[#2F373A]'
+                    }`
+                  : `border-[#F8DF9C] bg-gradient-to-br from-[#4D3624] via-[#342317] to-[#21150D] text-[#F9DF96] shadow-[0_0_0_2px_rgba(140,97,35,0.65),0_6px_16px_rgba(14,8,3,0.55)] focus-visible:outline-[#F5C76B] ${
+                      isDragging
+                        ? 'scale-110 shadow-[0_0_20px_rgba(246,200,105,0.65),0_8px_20px_rgba(14,8,3,0.65)]'
+                        : 'hover:scale-105'
+                    }`
           }`}
         >
           <MoveHorizontal className="h-5 w-5" />

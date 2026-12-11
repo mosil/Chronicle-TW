@@ -22,18 +22,20 @@ import type {
   WorldThemeId,
 } from './types';
 
-type ShareThemeCode = 'p' | 'c' | 's';
+type ShareThemeCode = 'p' | 'c' | 's' | 'w';
 
 const THEME_TO_SHARE_CODE: Record<WorldThemeId, ShareThemeCode> = {
   papercraft: 'p',
   castlevania: 'c',
   storybook: 's',
+  wuxia: 'w',
 };
 
 function decodeShareThemeCode(raw: unknown): WorldThemeId | null {
   if (raw === 'p' || raw === 'papercraft') return 'papercraft';
   if (raw === 'c' || raw === 'castlevania' || raw === 'ghost') return 'castlevania';
   if (raw === 's' || raw === 'storybook' || raw === 'fairytale') return 'storybook';
+  if (raw === 'w' || raw === 'wuxia' || raw === 'ink') return 'wuxia';
   return null;
 }
 

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {
   BookOpen,
+  Brush,
   Check,
   ChevronDown,
   Ghost,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useFontScale } from '@/hooks/useFontScale';
 import { FONT_SCALE_OPTIONS } from '@/lib/preferences';
+import { WORLD_THEMES, WORLD_THEME_LIST } from '@/lib/themes';
 import type { WorldThemeId } from '@/lib/types';
 
 export type ChronicleRouteId = 'home' | 'air' | 'power';
@@ -52,15 +54,12 @@ export const CHRONICLE_VOLUMES: ChronicleVolumeItem[] = [
   },
 ];
 
-const THEME_OPTIONS: ReadonlyArray<{
-  id: WorldThemeId;
-  label: string;
-  icon: typeof ScrollText;
-}> = [
-  { id: 'papercraft', label: '立體紙雕', icon: ScrollText },
-  { id: 'castlevania', label: '惡靈古堡', icon: Ghost },
-  { id: 'storybook', label: '童話繪本', icon: Sparkles },
-];
+const THEME_ICONS: Record<WorldThemeId, typeof ScrollText> = {
+  papercraft: ScrollText,
+  castlevania: Ghost,
+  storybook: Sparkles,
+  wuxia: Brush,
+};
 
 interface ChronicleHeaderProps {
   activeRoute: ChronicleRouteId;
@@ -77,22 +76,30 @@ export default function ChronicleHeader({
 }: ChronicleHeaderProps) {
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
+  const isWuxia = worldTheme === 'wuxia';
   const { fontScale, setFontScale, cycleFontScale } = useFontScale();
   const activeFontOption =
     FONT_SCALE_OPTIONS.find((opt) => opt.id === fontScale) ?? FONT_SCALE_OPTIONS[0];
   const [iconStage, setIconStage] = useState<'primary' | 'fallback' | 'lucide'>('primary');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
 
   const switcherRef = useRef<HTMLDivElement | null>(null);
   const triggerBtnRef = useRef<HTMLButtonElement | null>(null);
   const menuListRef = useRef<HTMLDivElement | null>(null);
 
+  const themeSwitcherRef = useRef<HTMLDivElement | null>(null);
+  const themeTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const themeListboxRef = useRef<HTMLDivElement | null>(null);
+
   const activeVolume = CHRONICLE_VOLUMES.find((v) => v.id === activeRoute) ?? null;
   const ActiveVolumeIcon = activeVolume ? activeVolume.icon : Library;
+  const activeThemeSpec = WORLD_THEMES[worldTheme] ?? WORLD_THEMES.papercraft;
+  const ActiveThemeIcon = THEME_ICONS[activeThemeSpec.id] ?? ScrollText;
 
   const iconSrc = iconStage === 'primary' ? '/chronicle-icon.png' : '/app-icon.jpg';
 
-  // 點擊外部或按下 Escape 關閉書目下拉選單
+  // 點擊外部或按下鍵盤關閉書目下拉選單
   useEffect(() => {
     if (!menuOpen) return;
 
@@ -133,10 +140,73 @@ export default function ChronicleHeader({
     };
   }, [menuOpen]);
 
+  // 世界觀下拉畫廊選單：鍵盤上下鍵、Home/End、Esc 與點擊外部關閉
+  useEffect(() => {
+    if (!themeMenuOpen) return;
+
+    // 展開後自動將鍵盤焦點移至目前選中的主題選項，方便上下鍵立即瀏覽
+    const rafId = window.requestAnimationFrame(() => {
+      const selectedEl = themeListboxRef.current?.querySelector<HTMLElement>(
+        '[role="option"][aria-selected="true"]'
+      );
+      selectedEl?.focus();
+    });
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (themeSwitcherRef.current && target && !themeSwitcherRef.current.contains(target)) {
+        setThemeMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setThemeMenuOpen(false);
+        themeTriggerRef.current?.focus();
+        return;
+      }
+      if (
+        event.key === 'ArrowDown' ||
+        event.key === 'ArrowUp' ||
+        event.key === 'Home' ||
+        event.key === 'End'
+      ) {
+        const options = themeListboxRef.current?.querySelectorAll<HTMLElement>('[role="option"]');
+        if (!options || options.length === 0) return;
+        event.preventDefault();
+        const activeIdx = Array.from(options).findIndex((el) => el === document.activeElement);
+        if (event.key === 'Home') {
+          options[0]?.focus();
+          return;
+        }
+        if (event.key === 'End') {
+          options[options.length - 1]?.focus();
+          return;
+        }
+        const nextIdx =
+          event.key === 'ArrowDown'
+            ? (activeIdx + 1) % options.length
+            : (activeIdx - 1 + options.length) % options.length;
+        options[nextIdx]?.focus();
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [themeMenuOpen]);
+
   return (
     <header
       data-testid="chronicle-family-header"
-      className="sticky top-0 z-40 border-b border-[#533D2B] bg-[#231912] shadow-[0_6px_22px_rgba(8,4,2,0.5)] castle:border-[#5D4937] castle:bg-[#110D1B] castle:shadow-[0_6px_26px_rgba(0,0,0,0.75)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/96 storybook:shadow-[0_4px_18px_rgba(78,62,50,0.12)] storybook:backdrop-blur-xs"
+      className="sticky top-0 z-40 border-b border-[#533D2B] bg-[#231912] shadow-[0_6px_22px_rgba(8,4,2,0.5)] castle:border-[#5D4937] castle:bg-[#110D1B] castle:shadow-[0_6px_26px_rgba(0,0,0,0.75)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/96 storybook:shadow-[0_4px_18px_rgba(78,62,50,0.12)] storybook:backdrop-blur-xs wuxia:border-[#C8BFA9] wuxia:bg-[#F3EEE3]/96 wuxia:shadow-[0_4px_16px_rgba(31,36,38,0.08)] wuxia:backdrop-blur-xs"
     >
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:py-2.5">
         {/* 左側麵包屑導覽：[品牌縮圖] 島嶼編年史 / [書目下拉切換器] */}
@@ -148,10 +218,10 @@ export default function ChronicleHeader({
           <Link
             href="/"
             data-testid="family-brand-link"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg py-1 font-serif text-base font-bold tracking-wide text-[#F9EBD2] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap shrink-0 sm:text-lg castle:text-[#F6E8CC] castle:hover:text-white castle:focus-visible:outline-[#E5C17B] storybook:text-[#3D2E25] storybook:hover:text-[#1F1611] storybook:focus-visible:outline-[#4E6B58]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg py-1 font-serif text-base font-bold tracking-wide text-[#F9EBD2] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap shrink-0 sm:text-lg castle:text-[#F6E8CC] castle:hover:text-white castle:focus-visible:outline-[#E5C17B] storybook:text-[#3D2E25] storybook:hover:text-[#1F1611] storybook:focus-visible:outline-[#4E6B58] wuxia:text-[#1F2426] wuxia:hover:text-[#0F1314] wuxia:focus-visible:outline-[#B83B2E]"
           >
             {iconStage !== 'lucide' ? (
-              <span className="relative inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-lg border border-[#E2B765]/75 bg-[#2A1D14] shadow-[0_2px_6px_rgba(0,0,0,0.42)] castle:border-[#C9A66B]/80 castle:bg-[#1B152A] storybook:border-[#FDF9F0] storybook:bg-[#DCE8EE] storybook:ring-1 storybook:ring-[#7A5C48]/35 storybook:shadow-[0_2px_6px_rgba(78,62,50,0.16)]">
+              <span className="relative inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-lg border border-[#E2B765]/75 bg-[#2A1D14] shadow-[0_2px_6px_rgba(0,0,0,0.42)] castle:border-[#C9A66B]/80 castle:bg-[#1B152A] storybook:border-[#FDF9F0] storybook:bg-[#DCE8EE] storybook:ring-1 storybook:ring-[#7A5C48]/35 storybook:shadow-[0_2px_6px_rgba(78,62,50,0.16)] wuxia:border-[#B83B2E]/65 wuxia:bg-[#E9E1D2] wuxia:shadow-[0_2px_5px_rgba(31,36,38,0.12)]">
                 <Image
                   src={iconSrc}
                   alt="島嶼編年史品牌圖示"
@@ -169,6 +239,8 @@ export default function ChronicleHeader({
               <Ghost className="h-5 w-5 text-[#D8B878]" aria-hidden="true" />
             ) : isStorybook ? (
               <Sparkles className="h-5 w-5 text-[#E06B53]" aria-hidden="true" />
+            ) : isWuxia ? (
+              <Brush className="h-5 w-5 text-[#B83B2E]" aria-hidden="true" />
             ) : (
               <BookOpen className="h-5 w-5 text-[#E6B85C]" aria-hidden="true" />
             )}
@@ -177,7 +249,7 @@ export default function ChronicleHeader({
 
           <span
             aria-hidden="true"
-            className="select-none font-mono text-sm font-light text-[#8D745B] castle:text-[#665682] storybook:text-[#9A8575]"
+            className="select-none font-mono text-sm font-light text-[#8D745B] castle:text-[#665682] storybook:text-[#9A8575] wuxia:text-[#8D989C]"
           >
             /
           </span>
@@ -192,20 +264,23 @@ export default function ChronicleHeader({
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-controls="volume-switcher-menu"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              className={`inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap sm:px-3 castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] ${
+              onClick={() => {
+                setThemeMenuOpen(false);
+                setMenuOpen((prev) => !prev);
+              }}
+              className={`inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap sm:px-3 castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:focus-visible:outline-[#B83B2E] ${
                 menuOpen
-                  ? 'border-[#E6BC6A] bg-[#3B2A1C] text-[#FFFDF8] shadow-[0_2px_10px_rgba(0,0,0,0.38)] castle:border-[#E5C17B] castle:bg-[#2E2048] castle:text-[#FFF7E6] storybook:border-[#4E6B58] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] storybook:shadow-[0_2px_8px_rgba(78,62,50,0.14)]'
-                  : 'border-[#6E533B]/85 bg-[#312217] text-[#F9EBD2] hover:border-[#D4A75A] hover:bg-[#3C2B1D] hover:text-white castle:border-[#5D4C7A] castle:bg-[#1E1730] castle:text-[#F5E6C8] castle:hover:border-[#C9A66B] castle:hover:bg-[#291F40] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#3D2E25] storybook:hover:border-[#7A5C48] storybook:hover:bg-[#ECE1CC]'
+                  ? 'border-[#E6BC6A] bg-[#3B2A1C] text-[#FFFDF8] shadow-[0_2px_10px_rgba(0,0,0,0.38)] castle:border-[#E5C17B] castle:bg-[#2E2048] castle:text-[#FFF7E6] storybook:border-[#4E6B58] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] storybook:shadow-[0_2px_8px_rgba(78,62,50,0.14)] wuxia:border-[#B83B2E] wuxia:bg-[#E9E1D2] wuxia:text-[#1F2426]'
+                  : 'border-[#6E533B]/85 bg-[#312217] text-[#F9EBD2] hover:border-[#D4A75A] hover:bg-[#3C2B1D] hover:text-white castle:border-[#5D4C7A] castle:bg-[#1E1730] castle:text-[#F5E6C8] castle:hover:border-[#C9A66B] castle:hover:bg-[#291F40] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#3D2E25] storybook:hover:border-[#7A5C48] storybook:hover:bg-[#ECE1CC] wuxia:border-[#C2B9A6] wuxia:bg-[#E9E1D2] wuxia:text-[#1F2426] wuxia:hover:border-[#4D7A6E] wuxia:hover:bg-[#E2D8C7]'
               }`}
             >
               <ActiveVolumeIcon
-                className="h-4 w-4 shrink-0 text-[#F2C66D] castle:text-[#E5C17B] storybook:text-[#4E6B58]"
+                className="h-4 w-4 shrink-0 text-[#F2C66D] castle:text-[#E5C17B] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E]"
                 aria-hidden="true"
               />
               {activeVolume ? (
                 <span className="inline-flex items-center gap-1.5 truncate">
-                  <span className="hidden font-mono text-[0.8125rem] font-semibold tracking-wider text-[#E6BC6A] sm:inline castle:text-[#D8B878] storybook:text-[#7A5C48]">
+                  <span className="hidden font-mono text-[0.8125rem] font-semibold tracking-wider text-[#E6BC6A] sm:inline castle:text-[#D8B878] storybook:text-[#7A5C48] wuxia:text-[#B83B2E]">
                     {activeVolume.volumeCode}
                   </span>
                   <span className="truncate">{activeVolume.title}</span>
@@ -214,14 +289,14 @@ export default function ChronicleHeader({
                 <span>系列目錄</span>
               )}
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-[#DEC397] transition-transform duration-150 castle:text-[#D1C2E6] storybook:text-[#635044] ${
+                className={`h-4 w-4 shrink-0 text-[#DEC397] transition-transform duration-150 castle:text-[#D1C2E6] storybook:text-[#635044] wuxia:text-[#4A5357] ${
                   menuOpen ? 'rotate-180' : ''
                 }`}
                 aria-hidden="true"
               />
             </button>
 
-            {/* 浮起式書冊目錄彈出選單（暖光厚卡紙 / 惡靈風黑曜石 / 童話繪本奶油水粉紙） */}
+            {/* 浮起式書冊目錄彈出選單 */}
             {menuOpen ? (
               <div
                 ref={menuListRef}
@@ -229,10 +304,10 @@ export default function ChronicleHeader({
                 role="menu"
                 aria-labelledby="volume-switcher-button"
                 data-testid="volume-switcher-menu"
-                className="absolute left-0 top-full z-50 mt-2 w-[300px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-[#C6A770] bg-[#FBF5E8] text-[#2B1F16] shadow-[0_18px_42px_rgba(12,7,3,0.52)] sm:w-[340px] castle:border-[#B89962] castle:bg-[#181226] castle:text-[#F0E8D8] castle:shadow-[0_20px_48px_rgba(0,0,0,0.78)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:shadow-[0_14px_34px_rgba(78,62,50,0.18)]"
+                className="absolute left-0 top-full z-50 mt-2 w-[300px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-[#C6A770] bg-[#FBF5E8] text-[#2B1F16] shadow-[0_18px_42px_rgba(12,7,3,0.52)] sm:w-[340px] castle:border-[#B89962] castle:bg-[#181226] castle:text-[#F0E8D8] castle:shadow-[0_20px_48px_rgba(0,0,0,0.78)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:shadow-[0_14px_34px_rgba(78,62,50,0.18)] wuxia:border-[#B9B09E] wuxia:bg-[#F3EEE3] wuxia:text-[#1F2426] wuxia:shadow-[0_14px_32px_rgba(31,36,38,0.16)]"
               >
-                <div className="border-b border-[#DFCEB2] bg-[#F3E9D4] px-3.5 py-2 castle:border-[#392D52] castle:bg-[#120D1E] storybook:border-[#DFD2BE] storybook:bg-[#F2E9D8]">
-                  <p className="text-[0.8125rem] font-bold tracking-wider text-[#73573A] castle:text-[#D8B878] storybook:text-[#635044]">
+                <div className="border-b border-[#DFCEB2] bg-[#F3E9D4] px-3.5 py-2 castle:border-[#392D52] castle:bg-[#120D1E] storybook:border-[#DFD2BE] storybook:bg-[#F2E9D8] wuxia:border-[#D4CBB8] wuxia:bg-[#E9E1D2]">
+                  <p className="text-[0.8125rem] font-bold tracking-wider text-[#73573A] castle:text-[#D8B878] storybook:text-[#635044] wuxia:text-[#4A5357]">
                     《島嶼編年史》專冊目錄
                   </p>
                 </div>
@@ -249,17 +324,17 @@ export default function ChronicleHeader({
                         aria-current={isCurrent ? 'page' : undefined}
                         data-testid={`volume-menu-item-${vol.id}`}
                         onClick={() => setMenuOpen(false)}
-                        className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] ${
+                        className={`flex min-h-[44px] items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:focus-visible:outline-[#B83B2E] ${
                           isCurrent
-                            ? 'border-[#C69B4D] bg-[#EFE3CA] text-[#24180F] castle:border-[#C9A66B] castle:bg-[#2C1F45] castle:text-[#FFF7E6] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38]'
-                            : 'border-transparent text-[#35261A] hover:bg-[#F3EADB] castle:text-[#E6DCF3] castle:hover:bg-[#231A38] storybook:text-[#3D2E25] storybook:hover:bg-[#F2E9D8]'
+                            ? 'border-[#C69B4D] bg-[#EFE3CA] text-[#24180F] castle:border-[#C9A66B] castle:bg-[#2C1F45] castle:text-[#FFF7E6] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#4D7A6E] wuxia:bg-[#E4ECE8] wuxia:text-[#1F2426]'
+                            : 'border-transparent text-[#35261A] hover:bg-[#F3EADB] castle:text-[#E6DCF3] castle:hover:bg-[#231A38] storybook:text-[#3D2E25] storybook:hover:bg-[#F2E9D8] wuxia:text-[#1F2426] wuxia:hover:bg-[#E9E1D2]'
                         }`}
                       >
                         <span
                           className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
                             isCurrent
-                              ? 'border-[#B88435] bg-[#2D1F14] text-[#F7CA6E] castle:border-[#E5C17B] castle:bg-[#3F2C63] castle:text-[#FFE3A3] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                              : 'border-[#D7C5A5] bg-[#FFFBF2] text-[#7A5934] castle:border-[#493B66] castle:bg-[#1E1730] castle:text-[#D8B878] storybook:border-[#D5C7B4] storybook:bg-[#FDF9F0] storybook:text-[#6F8E78]'
+                              ? 'border-[#B88435] bg-[#2D1F14] text-[#F7CA6E] castle:border-[#E5C17B] castle:bg-[#3F2C63] castle:text-[#FFE3A3] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#F3EEE3]'
+                              : 'border-[#D7C5A5] bg-[#FFFBF2] text-[#7A5934] castle:border-[#493B66] castle:bg-[#1E1730] castle:text-[#D8B878] storybook:border-[#D5C7B4] storybook:bg-[#FDF9F0] storybook:text-[#6F8E78] wuxia:border-[#C7BEAE] wuxia:bg-[#F8F4EB] wuxia:text-[#4D7A6E]'
                           }`}
                         >
                           <VolIcon className="h-4 w-4" aria-hidden="true" />
@@ -267,19 +342,19 @@ export default function ChronicleHeader({
                         <span className="min-w-0 flex-1 text-left">
                           <span className="flex items-center justify-between gap-2">
                             <span className="flex items-center gap-1.5 font-serif text-[0.9375rem] font-bold">
-                              <span className="font-mono text-[0.8125rem] font-semibold text-[#8A6434] castle:text-[#E5C17B] storybook:text-[#7A5C48]">
+                              <span className="font-mono text-[0.8125rem] font-semibold text-[#8A6434] castle:text-[#E5C17B] storybook:text-[#7A5C48] wuxia:text-[#B83B2E]">
                                 {vol.volumeCode}
                               </span>
                               <span>{vol.title}</span>
                             </span>
                             {isCurrent ? (
-                              <span className="inline-flex items-center gap-1 text-[0.8125rem] font-bold text-[#7C531D] castle:text-[#F5D68E] storybook:text-[#3A5A46]">
+                              <span className="inline-flex items-center gap-1 text-[0.8125rem] font-bold text-[#7C531D] castle:text-[#F5D68E] storybook:text-[#3A5A46] wuxia:text-[#4D7A6E]">
                                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>閱讀中</span>
                               </span>
                             ) : null}
                           </span>
-                          <span className="mt-0.5 block text-[0.8125rem] leading-snug text-[#5B4938] castle:text-[#C5B8DC] storybook:text-[#635044]">
+                          <span className="mt-0.5 block text-[0.8125rem] leading-snug text-[#5B4938] castle:text-[#C5B8DC] storybook:text-[#635044] wuxia:text-[#4A5357]">
                             {vol.subtitle}
                           </span>
                         </span>
@@ -288,29 +363,29 @@ export default function ChronicleHeader({
                   })}
                 </div>
 
-                <div className="border-t border-[#DFCEB2] bg-[#F5ECDB] p-1.5 castle:border-[#392D52] castle:bg-[#130E20] storybook:border-[#DFD2BE] storybook:bg-[#F2E9D8]">
+                <div className="border-t border-[#DFCEB2] bg-[#F5ECDB] p-1.5 castle:border-[#392D52] castle:bg-[#130E20] storybook:border-[#DFD2BE] storybook:bg-[#F2E9D8] wuxia:border-[#D4CBB8] wuxia:bg-[#E9E1D2]">
                   <Link
                     href="/"
                     role="menuitem"
                     aria-current={activeRoute === 'home' ? 'page' : undefined}
                     data-testid="volume-menu-item-home"
                     onClick={() => setMenuOpen(false)}
-                    className={`flex items-center justify-between rounded-xl px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] ${
+                    className={`flex min-h-[44px] items-center justify-between rounded-xl px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:focus-visible:outline-[#B83B2E] ${
                       activeRoute === 'home'
-                        ? 'bg-[#E9DAC0] text-[#24180F] castle:bg-[#2C1F45] castle:text-[#FFF7E6] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38]'
-                        : 'text-[#4B3624] hover:bg-[#EDE0C8] hover:text-[#1F150D] castle:text-[#DCD1EE] castle:hover:bg-[#221A36] castle:hover:text-white storybook:text-[#3D2E25] storybook:hover:bg-[#E9DEC9]'
+                        ? 'bg-[#E9DAC0] text-[#24180F] castle:bg-[#2C1F45] castle:text-[#FFF7E6] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:bg-[#E0EAE5] wuxia:text-[#1F2426]'
+                        : 'text-[#4B3624] hover:bg-[#EDE0C8] hover:text-[#1F150D] castle:text-[#DCD1EE] castle:hover:bg-[#221A36] castle:hover:text-white storybook:text-[#3D2E25] storybook:hover:bg-[#E9DEC9] wuxia:text-[#1F2426] wuxia:hover:bg-[#E1D8C6]'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
                       <BookOpen
-                        className="h-4 w-4 text-[#8A6434] castle:text-[#E5C17B] storybook:text-[#4E6B58]"
+                        className="h-4 w-4 text-[#8A6434] castle:text-[#E5C17B] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E]"
                         aria-hidden="true"
                       />
                       <span>返回《島嶼編年史》總書架</span>
                     </span>
                     {activeRoute === 'home' ? (
                       <Check
-                        className="h-4 w-4 text-[#7C531D] castle:text-[#F5D68E] storybook:text-[#3A5A46]"
+                        className="h-4 w-4 text-[#7C531D] castle:text-[#F5D68E] storybook:text-[#3A5A46] wuxia:text-[#B83B2E]"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -321,24 +396,24 @@ export default function ChronicleHeader({
           </div>
         </nav>
 
-        {/* 右側長者友善字級切換鈕 + 三世界觀切換器 + 選配專頁按鈕 */}
+        {/* 右側長者友善字級切換鈕 + 世界觀下拉畫廊選單 + 選配專頁按鈕 */}
         <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:gap-2 lg:flex-nowrap lg:shrink-0">
           {/* 字級切換：寬螢幕顯示三段（標準 / 大字 / 特大），窄螢幕顯示精巧循環鈕 */}
           <div
             data-testid="font-scale-switcher"
             role="group"
             aria-label="調整全站字級大小"
-            className="inline-flex items-center rounded-xl border border-[#5E4632] bg-[#1A120C] p-0.5 castle:border-[#5D4C7A] castle:bg-[#191326] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8]"
+            className="inline-flex items-center rounded-xl border border-[#5E4632] bg-[#1A120C] p-0.5 castle:border-[#5D4C7A] castle:bg-[#191326] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] wuxia:border-[#C2B9A6] wuxia:bg-[#E9E1D2]"
           >
             <button
               type="button"
               onClick={cycleFontScale}
               data-testid="font-scale-cycle-btn"
               aria-label={`目前字級：${activeFontOption.label}，點擊切換字級`}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 py-1 text-[0.8125rem] font-semibold text-[#F9EBD2] transition-colors hover:bg-[#312217] whitespace-nowrap shrink-0 xl:hidden castle:text-[#F6E2B3] castle:hover:bg-[#2B1F44] storybook:text-[#3D2E25] storybook:hover:bg-[#E6DAC4]"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 py-1 text-[0.8125rem] font-semibold text-[#F9EBD2] transition-colors hover:bg-[#312217] whitespace-nowrap shrink-0 xl:hidden castle:text-[#F6E2B3] castle:hover:bg-[#2B1F44] storybook:text-[#3D2E25] storybook:hover:bg-[#E6DAC4] wuxia:text-[#1F2426] wuxia:hover:bg-[#DED5C3]"
             >
               <Type
-                className="h-3.5 w-3.5 shrink-0 text-[#E6BC6A] castle:text-[#D8B878] storybook:text-[#4E6B58]"
+                className="h-3.5 w-3.5 shrink-0 text-[#E6BC6A] castle:text-[#D8B878] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E]"
                 aria-hidden="true"
               />
               <span>{activeFontOption.label}</span>
@@ -359,12 +434,16 @@ export default function ChronicleHeader({
                           ? 'border-[#C9A66B]/80 bg-[#3A2857] text-[#F6E2B3] shadow-xs'
                           : isStorybook
                             ? 'border-[#4E6B58] bg-[#4E6B58] text-[#FDF9F0] shadow-xs'
-                            : 'border-transparent bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#24160B] shadow-xs'
+                            : isWuxia
+                              ? 'border-[#1F2426] bg-[#1F2426] text-[#F3EEE3] shadow-xs'
+                              : 'border-transparent bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#24160B] shadow-xs'
                         : isCastle
                           ? 'border-transparent text-[#C7B9DD] hover:text-[#FFF7E6]'
                           : isStorybook
                             ? 'border-transparent text-[#635044] hover:bg-[#E7DCC7] hover:text-[#3D2E25]'
-                            : 'border-transparent text-[#D9C7AE] hover:text-[#FFFDF8]'
+                            : isWuxia
+                              ? 'border-transparent text-[#4A5357] hover:bg-[#DFD6C5] hover:text-[#1F2426]'
+                              : 'border-transparent text-[#D9C7AE] hover:text-[#FFFDF8]'
                     }`}
                   >
                     {opt.label}
@@ -374,43 +453,131 @@ export default function ChronicleHeader({
             </div>
           </div>
 
-          {/* 三世界觀切換器（立體紙雕 / 惡靈古堡 / 童話繪本） */}
+          {/* 世界觀下拉畫廊選單（單一固定寬度觸發鈕 ＋ 資料驅動風格畫廊清單，輕鬆擴充至 5 種以上主題） */}
           <div
+            ref={themeSwitcherRef}
             data-testid="world-theme-switcher"
-            role="radiogroup"
-            aria-label="切換世界觀主題"
-            className="inline-flex items-center rounded-xl border border-[#5E4632] bg-[#1A120C] p-0.5 castle:border-[#5D4C7A] castle:bg-[#191326] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8]"
+            className="sm:relative"
           >
-            {THEME_OPTIONS.map((option) => {
-              const Icon = option.icon;
-              const isSelected = worldTheme === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  data-testid={`theme-btn-${option.id}`}
-                  onClick={() => onChangeWorldTheme(option.id)}
-                  className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 rounded-lg border px-2 py-1 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E5B85B] storybook:focus-visible:outline-[#4E6B58] ${
-                    isSelected
-                      ? option.id === 'castlevania'
-                        ? 'border-[#C9A66B]/80 bg-[#3A2857] text-[#F6E2B3] shadow-xs'
-                        : option.id === 'storybook'
-                          ? 'border-[#FDF9F0] bg-[#E06B53] text-[#FDF9F0] shadow-[0_2px_6px_rgba(224,107,83,0.32)]'
-                          : 'border-transparent bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#24160B] shadow-xs'
-                      : isCastle
-                        ? 'border-transparent text-[#C7B9DD] hover:text-[#FFF7E6]'
-                        : isStorybook
-                          ? 'border-transparent text-[#5B483D] hover:bg-[#E7DCC7] hover:text-[#3D2E25]'
-                          : 'border-transparent text-[#D9C7AE] hover:text-[#FFFDF8]'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{option.label}</span>
-                </button>
-              );
-            })}
+            <button
+              ref={themeTriggerRef}
+              type="button"
+              id="world-theme-button"
+              data-testid="world-theme-trigger"
+              aria-haspopup="listbox"
+              aria-expanded={themeMenuOpen}
+              aria-controls="world-theme-listbox"
+              aria-label={`目前世界觀風格：${activeThemeSpec.shortLabel}，點擊展開畫廊選單`}
+              onClick={() => {
+                setMenuOpen(false);
+                setThemeMenuOpen((prev) => !prev);
+              }}
+              className={`inline-flex min-h-[44px] w-[8.75rem] sm:w-[9.25rem] items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap shrink-0 castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:focus-visible:outline-[#B83B2E] ${
+                themeMenuOpen
+                  ? 'border-[#E6BC6A] bg-[#3B2A1C] text-[#FFFDF8] shadow-[0_2px_10px_rgba(0,0,0,0.38)] castle:border-[#E5C17B] castle:bg-[#2E2048] castle:text-[#FFF7E6] storybook:border-[#E06B53] storybook:bg-[#FCEBE4] storybook:text-[#3D2E25] wuxia:border-[#B83B2E] wuxia:bg-[#E9E1D2] wuxia:text-[#1F2426]'
+                  : 'border-[#6E533B]/85 bg-[#312217] text-[#F9EBD2] hover:border-[#D4A75A] hover:bg-[#3C2B1D] hover:text-white castle:border-[#5D4C7A] castle:bg-[#1E1730] castle:text-[#F5E6C8] castle:hover:border-[#C9A66B] castle:hover:bg-[#291F40] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#3D2E25] storybook:hover:border-[#E06B53] storybook:hover:bg-[#ECE1CC] wuxia:border-[#C2B9A6] wuxia:bg-[#E9E1D2] wuxia:text-[#1F2426] wuxia:hover:border-[#B83B2E] wuxia:hover:bg-[#E2D8C7]'
+              }`}
+            >
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <ActiveThemeIcon
+                  className="h-4 w-4 shrink-0 text-[#F2C66D] castle:text-[#E5C17B] storybook:text-[#E06B53] wuxia:text-[#B83B2E]"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{activeThemeSpec.shortLabel}</span>
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-[#DEC397] transition-transform duration-150 castle:text-[#D1C2E6] storybook:text-[#635044] wuxia:text-[#4A5357] ${
+                  themeMenuOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {themeMenuOpen ? (
+              <div
+                ref={themeListboxRef}
+                id="world-theme-listbox"
+                role="listbox"
+                aria-labelledby="world-theme-button"
+                data-testid="world-theme-listbox"
+                className="absolute left-3 right-3 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[#C6A770] bg-[#FBF5E8] text-[#2B1F16] shadow-[0_18px_42px_rgba(12,7,3,0.52)] sm:left-auto sm:right-0 sm:w-[336px] sm:max-w-[calc(100vw-1.5rem)] castle:border-[#B89962] castle:bg-[#181226] castle:text-[#F0E8D8] castle:shadow-[0_20px_48px_rgba(0,0,0,0.78)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:shadow-[0_14px_34px_rgba(78,62,50,0.18)] wuxia:border-[#B9B09E] wuxia:bg-[#F3EEE3] wuxia:text-[#1F2426] wuxia:shadow-[0_14px_32px_rgba(31,36,38,0.16)]"
+              >
+                <div className="border-b border-[#DFCEB2] bg-[#F3E9D4] px-3.5 py-2 castle:border-[#392D52] castle:bg-[#120D1E] storybook:border-[#DFD2BE] storybook:bg-[#F2E9D8] wuxia:border-[#D4CBB8] wuxia:bg-[#E9E1D2]">
+                  <p className="text-[0.8125rem] font-bold tracking-wider text-[#73573A] castle:text-[#D8B878] storybook:text-[#635044] wuxia:text-[#4A5357]">
+                    世界觀風格畫廊
+                  </p>
+                </div>
+
+                <div className="p-1.5 space-y-1">
+                  {WORLD_THEME_LIST.map((spec) => {
+                    const OptionIcon = THEME_ICONS[spec.id] ?? ScrollText;
+                    const isSelected = worldTheme === spec.id;
+                    return (
+                      <button
+                        key={spec.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        data-testid={`theme-btn-${spec.id}`}
+                        onClick={() => {
+                          onChangeWorldTheme(spec.id);
+                          setThemeMenuOpen(false);
+                          themeTriggerRef.current?.focus();
+                        }}
+                        className={`flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:focus-visible:outline-[#B83B2E] ${
+                          isSelected
+                            ? 'border-[#C69B4D] bg-[#EFE3CA] text-[#24180F] castle:border-[#C9A66B] castle:bg-[#2C1F45] castle:text-[#FFF7E6] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#B83B2E] wuxia:bg-[#E9E1D2] wuxia:text-[#1F2426]'
+                            : 'border-transparent text-[#35261A] hover:bg-[#F3EADB] castle:text-[#E6DCF3] castle:hover:bg-[#231A38] storybook:text-[#3D2E25] storybook:hover:bg-[#F2E9D8] wuxia:text-[#1F2426] wuxia:hover:bg-[#EAE2D3]'
+                        }`}
+                      >
+                        {/* 3 顆代表色票圓點 */}
+                        <span
+                          className="inline-flex shrink-0 items-center -space-x-1"
+                          aria-hidden="true"
+                          data-testid={`theme-swatches-${spec.id}`}
+                        >
+                          {spec.swatches.map((hex, idx) => (
+                            <span
+                              key={`${spec.id}-swatch-${idx}`}
+                              className="inline-block h-3.5 w-3.5 rounded-full border border-[#2B1F16]/30 castle:border-[#F0E8D8]/35"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </span>
+
+                        {/* 圖示與主題名 ＋ 8 字內風格短語 */}
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5 font-serif text-[0.9375rem] font-bold leading-snug">
+                            <OptionIcon
+                              className={`h-4 w-4 shrink-0 ${
+                                isSelected
+                                  ? 'text-[#9A6920] castle:text-[#F5D68E] storybook:text-[#4E6B58] wuxia:text-[#B83B2E]'
+                                  : 'text-[#7A5934] castle:text-[#C5B8DC] storybook:text-[#7A5C48] wuxia:text-[#4D7A6E]'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{spec.shortLabel}</span>
+                          </span>
+                          <span className="block truncate text-[0.8125rem] leading-snug text-[#5B4938] castle:text-[#C5B8DC] storybook:text-[#635044] wuxia:text-[#4A5357]">
+                            {spec.galleryTagline}
+                          </span>
+                        </span>
+
+                        {/* 選中打勾 */}
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                          {isSelected ? (
+                            <Check
+                              className="h-4 w-4 text-[#7C531D] castle:text-[#F5D68E] storybook:text-[#3A5A46] wuxia:text-[#B83B2E]"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </div>
 
           {rightSlot}

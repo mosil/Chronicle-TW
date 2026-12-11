@@ -82,10 +82,10 @@ export default function TimeControlBar({
       >
         {/* 獨立上方標題列：左側卡片名稱 + 右側目前選取時段 */}
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <span className="min-w-0 truncate font-serif text-sm font-bold text-[#332419] castle:text-[#F0E8D8]">
+          <span className="min-w-0 truncate font-serif text-sm font-bold text-[#332419] castle:text-[#F0E8D8] wuxia:text-[#1F2426]">
             {label}
           </span>
-          <span className="shrink-0 font-mono text-[0.8125rem] font-semibold tabular-nums text-[#6B5744] castle:text-[#D5C4E8]">
+          <span className="shrink-0 font-mono text-[0.8125rem] font-semibold tabular-nums text-[#6B5744] castle:text-[#D5C4E8] wuxia:text-[#4A5357]">
             {slot.date.replace(/-/g, '/')} {slot.hour}:00
           </span>
         </div>
@@ -105,8 +105,8 @@ export default function TimeControlBar({
                   data-testid={`time-year-btn-${yr}`}
                   className={`rounded-md border px-2 py-0.5 font-mono text-[0.8125rem] font-semibold tabular-nums transition-colors ${
                     active
-                      ? 'border-transparent bg-[#352418] text-[#FCEAC6] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                      : 'border-[#DCCCB1] bg-[#F7EFE0] text-[#5B4837] hover:bg-[#EBDFCA] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#CFC5DF] castle:hover:bg-[#2C2144] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
+                      ? 'border-transparent bg-[#352418] text-[#FCEAC6] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                      : 'border-[#DCCCB1] bg-[#F7EFE0] text-[#5B4837] hover:bg-[#EBDFCA] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#CFC5DF] castle:hover:bg-[#2C2144] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C8BFA9] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#ECE4D5]'
                   }`}
                 >
                   {yr}年{isLoadingThis ? '…' : ''}
@@ -123,7 +123,7 @@ export default function TimeControlBar({
             title={fullScenarioTooltip}
             value={slot.date}
             onChange={(e) => handleDateChange(e.target.value)}
-            className="w-full min-w-0 max-w-full truncate rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2 py-1.5 text-[0.8125rem] font-mono text-[#332419] focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
+            className="w-full min-w-0 max-w-full truncate rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2 py-1.5 text-[0.8125rem] font-mono text-[#332419] focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878] wuxia:border-[#C8BFA9] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:focus:border-[#4D7A6E]"
           >
             {datesMeta.map((d) => (
               <option key={d.date} value={d.date} title={`${d.label}・${d.scenarioTitle}`}>
@@ -136,7 +136,7 @@ export default function TimeControlBar({
             aria-label={`${label} 選擇有效小時`}
             value={slot.hour}
             onChange={(e) => onChangeSlot({ date: slot.date, hour: e.target.value })}
-            className="w-full min-w-0 max-w-full truncate rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2 py-1.5 text-[0.8125rem] font-mono font-semibold text-[#332419] tabular-nums focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878]"
+            className="w-full min-w-0 max-w-full truncate rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2 py-1.5 text-[0.8125rem] font-mono font-semibold text-[#332419] tabular-nums focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:focus:border-[#D8B878] wuxia:border-[#C8BFA9] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:focus:border-[#4D7A6E]"
           >
             {ALL_24_HOURS.map((hh) => {
               const valid = validHourSet.has(hh);
@@ -153,7 +153,7 @@ export default function TimeControlBar({
         {activeDateMeta?.scenarioTitle ? (
           <p
             title={fullScenarioTooltip}
-            className="mt-1.5 truncate text-left text-[0.8125rem] text-[#6B5947] castle:text-[#BEB2D1]"
+            className="mt-1.5 truncate text-left text-[0.8125rem] text-[#6B5947] castle:text-[#BEB2D1] wuxia:text-[#4A5357]"
           >
             {activeDateMeta.scenarioTitle}
           </p>
@@ -175,8 +175,8 @@ export default function TimeControlBar({
                 aria-pressed={active}
                 className={`rounded-md border px-2 py-1 font-mono text-[0.8125rem] tabular-nums transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] font-semibold shadow-2xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                    : 'border-[#DCCCB1] bg-[#EFE6D5] text-[#4F4032] hover:bg-[#E4D7BE] castle:border-[#4A3C63] castle:bg-[#221A34] castle:text-[#CFC5DF] castle:hover:bg-[#302447] storybook:border-[#D4C5B2] storybook:bg-[#F5EFE3] storybook:text-[#3D2E25] storybook:hover:bg-[#EAE1D0]'
+                    ? 'border-transparent bg-[#352418] text-[#FCEAC6] font-semibold shadow-2xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                    : 'border-[#DCCCB1] bg-[#EFE6D5] text-[#4F4032] hover:bg-[#E4D7BE] castle:border-[#4A3C63] castle:bg-[#221A34] castle:text-[#CFC5DF] castle:hover:bg-[#302447] storybook:border-[#D4C5B2] storybook:bg-[#F5EFE3] storybook:text-[#3D2E25] storybook:hover:bg-[#EAE1D0] wuxia:border-[#C8BFA9] wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] wuxia:hover:bg-[#E5DCCB]'
                 }`}
               >
                 {hh}
@@ -196,7 +196,7 @@ export default function TimeControlBar({
       {/* Top Row: Year & Date selector + Current timestamp + Playback controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-serif text-sm font-bold text-[#2C2825] castle:text-[#F0E8D8] whitespace-nowrap">
+          <span className="font-serif text-sm font-bold text-[#2C2825] castle:text-[#F0E8D8] wuxia:text-[#1F2426] whitespace-nowrap">
             {label}
           </span>
           {sortedYears.length > 1 ? (
@@ -204,7 +204,7 @@ export default function TimeControlBar({
               aria-label="切換觀測年份"
               value={currentYear}
               onChange={(e) => handleYearSwitch(Number(e.target.value))}
-              className="rounded-lg border border-[#CEBC9D] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-[0.8125rem] font-semibold text-[#332419] focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8]"
+              className="rounded-lg border border-[#CEBC9D] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-[0.8125rem] font-semibold text-[#332419] focus:border-[#B3833A] focus:outline-none castle:border-[#6A5842] castle:bg-[#1E172E] castle:text-[#F0E8D8] wuxia:border-[#C8BFA9] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:focus:border-[#4D7A6E]"
             >
               {sortedYears.map((yr) => (
                 <option key={yr} value={yr}>
@@ -224,8 +224,8 @@ export default function TimeControlBar({
                   aria-pressed={active}
                   className={`rounded-lg px-2.5 py-1.5 text-[0.8125rem] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-[#2C2825] text-[#FAF6EE] castle:border castle:border-[#C9A66B]/80 castle:bg-[#372552] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                      : 'border border-[#D4CAB8] bg-[#FAF6EE] text-[#4E463E] hover:bg-[#EFE9DC] castle:border-[#55466E] castle:bg-[#1E172E] castle:text-[#D1C6DF] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
+                      ? 'bg-[#2C2825] text-[#FAF6EE] castle:border castle:border-[#C9A66B]/80 castle:bg-[#372552] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                      : 'border border-[#D4CAB8] bg-[#FAF6EE] text-[#4E463E] hover:bg-[#EFE9DC] castle:border-[#55466E] castle:bg-[#1E172E] castle:text-[#D1C6DF] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C8BFA9] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#ECE4D5]'
                   }`}
                 >
                   <span className="font-mono tabular-nums">{d.label}</span>
@@ -243,7 +243,7 @@ export default function TimeControlBar({
               type="button"
               onClick={() => onStep(-1)}
               aria-label="上一個有效時段"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D4CAB8] bg-[#FAF6EE] text-[#2C2825] hover:bg-[#EFE9DC] transition-colors castle:border-[#5C4D75] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:hover:bg-[#2D2345] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D4CAB8] bg-[#FAF6EE] text-[#2C2825] hover:bg-[#EFE9DC] transition-colors castle:border-[#5C4D75] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:hover:bg-[#2D2345] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C8BFA9] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#ECE4D5]"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -256,8 +256,8 @@ export default function TimeControlBar({
               aria-label={isPlaying ? '暫停逐時播放' : '播放逐時變化'}
               className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 isPlaying
-                  ? 'bg-[#B4533C] text-[#FAF6EE] hover:bg-[#9C4430] castle:bg-[#B8293D] castle:hover:bg-[#9B2032] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430]'
-                  : 'bg-[#3E6B5C] text-[#FAF6EE] hover:bg-[#32574A] castle:border castle:border-[#3C9D78] castle:bg-[#1B4A3A] castle:text-[#D5FAEB] castle:hover:bg-[#235D49] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3D5746]'
+                  ? 'bg-[#B4533C] text-[#FAF6EE] hover:bg-[#9C4430] castle:bg-[#B8293D] castle:hover:bg-[#9B2032] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#962D22]'
+                  : 'bg-[#3E6B5C] text-[#FAF6EE] hover:bg-[#32574A] castle:border castle:border-[#3C9D78] castle:bg-[#1B4A3A] castle:text-[#D5FAEB] castle:hover:bg-[#235D49] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3D5746] wuxia:bg-[#4D7A6E] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#3C6258]'
               }`}
             >
               {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -270,7 +270,7 @@ export default function TimeControlBar({
               type="button"
               onClick={() => onStep(1)}
               aria-label="下一個有效時段"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D4CAB8] bg-[#FAF6EE] text-[#2C2825] hover:bg-[#EFE9DC] transition-colors castle:border-[#5C4D75] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:hover:bg-[#2D2345]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D4CAB8] bg-[#FAF6EE] text-[#2C2825] hover:bg-[#EFE9DC] transition-colors castle:border-[#5C4D75] castle:bg-[#1E172E] castle:text-[#F0E8D8] castle:hover:bg-[#2D2345] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C8BFA9] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#ECE4D5]"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -279,9 +279,9 @@ export default function TimeControlBar({
       </div>
 
       {/* Scenario note + active timestamp */}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-[#5E5247] castle:text-[#C8BCD9]">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-[#5E5247] castle:text-[#C8BCD9] wuxia:text-[#4A5357]">
         <p className="text-left leading-relaxed">{activeDateMeta?.scenarioNote}</p>
-        <span className="font-mono font-semibold text-[#2C2825] castle:text-[#E6C687] tabular-nums whitespace-nowrap">
+        <span className="font-mono font-semibold text-[#2C2825] castle:text-[#E6C687] wuxia:text-[#1F2426] tabular-nums whitespace-nowrap">
           {slot.date.replace(/-/g, '/')} {slot.hour}:00 ({validHours.length} 時段)
         </span>
       </div>
@@ -319,10 +319,10 @@ export default function TimeControlBar({
               aria-pressed={active}
               className={`rounded-md py-1.5 font-mono text-[0.8125rem] tabular-nums transition-colors ${
                 active
-                  ? 'bg-[#2C2825] font-semibold text-[#FAF6EE] castle:border castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
+                  ? 'bg-[#2C2825] font-semibold text-[#FAF6EE] castle:border castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
                   : available
-                    ? 'border border-[#D4CAB8] bg-[#FAF6EE] text-[#2C2825] hover:bg-[#EAE3D4] castle:border-[#4D3F66] castle:bg-[#1E172E] castle:text-[#E5DDF0] castle:hover:bg-[#2C2242] storybook:border-[#D4C5B2] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
-                    : 'cursor-not-allowed border border-dashed border-[#DDD5C7] bg-[#F1ECE0]/50 text-[#B8AFA1] line-through castle:border-[#362C4A] castle:bg-[#130E1E]/60 castle:text-[#5B4F72] storybook:border-[#D8CCC0] storybook:bg-[#F2ECE0]/60 storybook:text-[#A39382]'
+                    ? 'border border-[#D4CAB8] bg-[#FAF6EE] text-[#2C2825] hover:bg-[#EAE3D4] castle:border-[#4D3F66] castle:bg-[#1E172E] castle:text-[#E5DDF0] castle:hover:bg-[#2C2242] storybook:border-[#D4C5B2] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C8BFA9] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#ECE4D5]'
+                    : 'cursor-not-allowed border border-dashed border-[#DDD5C7] bg-[#F1ECE0]/50 text-[#B8AFA1] line-through castle:border-[#362C4A] castle:bg-[#130E1E]/60 castle:text-[#5B4F72] storybook:border-[#D8CCC0] storybook:bg-[#F2ECE0]/60 storybook:text-[#A39382] wuxia:border-[#D4CCBC] wuxia:bg-[#EFE8D9]/50 wuxia:text-[#969E9F]'
               }`}
             >
               {hh}

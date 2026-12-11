@@ -66,6 +66,7 @@ export default function YearlyTrendsPanel({
 }: YearlyTrendsPanelProps) {
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
+  const isWuxia = worldTheme === 'wuxia';
 
   const [metric, setMetric] = useState<YearlyMetricKey>('pm25');
   const [rangeMode, setRangeMode] = useState<YearlyRangeMode>('recent_terms');
@@ -346,35 +347,65 @@ export default function YearlyTrendsPanel({
           bandOdd: 'rgba(143, 169, 150, 0.22)',
           bandBorder: '#C9B9A6',
         }
-      : {
-          grid: 'rgba(138, 116, 92, 0.22)',
-          axisText: '#6D5C4B',
-          yearText: '#332419',
-          barTop: '#C97B4B',
-          barBottom: '#F1DAB6',
-          barStroke: '#A85C30',
-          bestTop: '#4E8D66',
-          bestBottom: '#CEE6D4',
-          bestStroke: '#3E7A56',
-          trendLine: '#8A3B1E',
-          dotFill: '#FFFBF2',
-          natLine: '#3C6E91',
-          miniBg: '#FFFDF7',
-          miniBorder: '#CBB694',
-          miniText: '#332419',
-          bestMiniBg: '#E4F3E8',
-          bestMiniBorder: '#4E8D66',
-          bestMiniText: '#1D5636',
-          hoverCol: 'rgba(180, 130, 74, 0.10)',
-          stdCurr: '#C23B2B',
-          stdLeg: '#B4691E',
-          partialBg: '#F3E5CA',
-          partialBorder: '#C08D42',
-          partialText: '#7A4913',
-          bandEven: 'rgba(184, 142, 92, 0.16)',
-          bandOdd: 'rgba(116, 152, 128, 0.16)',
-          bandBorder: '#D5C3A5',
-        };
+      : isWuxia
+        ? {
+            grid: 'rgba(141, 152, 156, 0.28)',
+            axisText: '#4A5357',
+            yearText: '#1F2426',
+            barTop: '#5B7B8C',
+            barBottom: '#DFE5E7',
+            barStroke: '#466170',
+            bestTop: '#4D7A6E',
+            bestBottom: '#D6E5E0',
+            bestStroke: '#2D574C',
+            trendLine: '#B83B2E',
+            dotFill: '#FAF6EE',
+            natLine: '#4A5357',
+            miniBg: '#FAF6EE',
+            miniBorder: '#C5BBA8',
+            miniText: '#1F2426',
+            bestMiniBg: '#E4EFEA',
+            bestMiniBorder: '#4D7A6E',
+            bestMiniText: '#2D574C',
+            hoverCol: 'rgba(91, 123, 140, 0.12)',
+            stdCurr: '#B83B2E',
+            stdLeg: '#8C6239',
+            partialBg: '#EFE8D9',
+            partialBorder: '#8D989C',
+            partialText: '#1F2426',
+            bandEven: 'rgba(141, 152, 156, 0.16)',
+            bandOdd: 'rgba(77, 122, 110, 0.14)',
+            bandBorder: '#C5BBA8',
+          }
+        : {
+            grid: 'rgba(138, 116, 92, 0.22)',
+            axisText: '#6D5C4B',
+            yearText: '#332419',
+            barTop: '#C97B4B',
+            barBottom: '#F1DAB6',
+            barStroke: '#A85C30',
+            bestTop: '#4E8D66',
+            bestBottom: '#CEE6D4',
+            bestStroke: '#3E7A56',
+            trendLine: '#8A3B1E',
+            dotFill: '#FFFBF2',
+            natLine: '#3C6E91',
+            miniBg: '#FFFDF7',
+            miniBorder: '#CBB694',
+            miniText: '#332419',
+            bestMiniBg: '#E4F3E8',
+            bestMiniBorder: '#4E8D66',
+            bestMiniText: '#1D5636',
+            hoverCol: 'rgba(180, 130, 74, 0.10)',
+            stdCurr: '#C23B2B',
+            stdLeg: '#B4691E',
+            partialBg: '#F3E5CA',
+            partialBorder: '#C08D42',
+            partialText: '#7A4913',
+            bandEven: 'rgba(184, 142, 92, 0.16)',
+            bandOdd: 'rgba(116, 152, 128, 0.16)',
+            bandBorder: '#D5C3A5',
+          };
 
   const rangeImproved = isDeltaImproved(series.rangeDelta, metric);
   const activeYoyImproved = isDeltaImproved(activePoint?.yoyDelta, metric);
@@ -410,7 +441,7 @@ export default function YearlyTrendsPanel({
             onClick={handleExportPng}
             disabled={exportState === 'exporting'}
             data-testid="trends-export-png-btn"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#C6B18E] bg-[#352418] px-3.5 py-2 text-xs font-semibold text-[#FCEAC6] shadow-xs transition-colors hover:bg-[#493222] disabled:opacity-60 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E] storybook:border-[#B24430] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#C6B18E] bg-[#352418] px-3.5 py-2 text-xs font-semibold text-[#FCEAC6] shadow-xs transition-colors hover:bg-[#493222] disabled:opacity-60 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E] storybook:border-[#B24430] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#962D22]"
           >
             {exportState === 'done' ? (
               <>
@@ -432,9 +463,9 @@ export default function YearlyTrendsPanel({
         </div>
 
         {/* Row 2: County Selector + Dynamic Year Range + 4 Annual Metrics */}
-        <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-[#DFD1B8] pt-3.5 castle:border-[#3D3152]">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-[#DFD1B8] pt-3.5 castle:border-[#3D3152] wuxia:border-[#D4CBB8]">
           {/* 22-County Select */}
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C4B3B] castle:text-[#CFC3E0]">
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C4B3B] castle:text-[#CFC3E0] wuxia:text-[#1F2426]">
             <span className="whitespace-nowrap">縣市</span>
             <select
               value={series.county}
@@ -444,7 +475,7 @@ export default function YearlyTrendsPanel({
               }}
               aria-label="選擇歷年趨勢縣市"
               data-testid="trends-county-select"
-              className="rounded-lg border border-[#D4C4A8] bg-[#FFFBF2] px-2.5 py-1.5 text-xs font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4F3F6B] castle:bg-[#191326] castle:text-[#F5EFE2] castle:focus:border-[#E5C17A]"
+              className="rounded-lg border border-[#D4C4A8] bg-[#FFFBF2] px-2.5 py-1.5 text-xs font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4F3F6B] castle:bg-[#191326] castle:text-[#F5EFE2] castle:focus:border-[#E5C17A] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:focus:border-[#4D7A6E]"
             >
               {ORDERED_COUNTIES.map((group) => (
                 <optgroup key={group.zoneLabel} label={`${group.zoneLabel}空品區`}>
@@ -460,7 +491,7 @@ export default function YearlyTrendsPanel({
 
           {/* Dynamic Year Range Switcher */}
           <div
-            className="inline-flex flex-wrap rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020]"
+            className="inline-flex flex-wrap rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] wuxia:border-[#C5BBA8] wuxia:bg-[#E9E1D2]"
             role="group"
             aria-label="切換歷年年份區間"
             data-testid="trends-range-switch"
@@ -475,8 +506,8 @@ export default function YearlyTrendsPanel({
               data-testid="trends-range-recent"
               className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                 rangeMode === 'recent_terms'
-                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                  : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
+                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                  : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426]'
               }`}
             >
               {series.defaultRangeStart}–{series.allEndYear}（近三屆完整區間）
@@ -491,8 +522,8 @@ export default function YearlyTrendsPanel({
               data-testid="trends-range-all"
               className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                 rangeMode === 'all'
-                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                  : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25]'
+                  ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                  : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426]'
               }`}
             >
               全部可用年份（{series.allStartYear}–{series.allEndYear}）
@@ -1377,7 +1408,9 @@ export default function YearlyTrendsPanel({
                     ? meta.castleColor
                     : isStorybook
                       ? meta.storybookColor
-                      : meta.papercraftColor;
+                      : isWuxia
+                        ? meta.wuxiaColor
+                        : meta.papercraftColor;
                   const isSelected = activeMilestoneEntry?.key === entry.key;
                   return (
                     <g
@@ -1480,17 +1513,19 @@ export default function YearlyTrendsPanel({
                       ? meta.castleColor
                       : isStorybook
                         ? meta.storybookColor
-                        : meta.papercraftColor;
+                        : isWuxia
+                          ? meta.wuxiaColor
+                          : meta.papercraftColor;
                     const isSelected = activeMilestoneEntry?.key === entry.key;
                     return (
                       <button
                         key={entry.key}
                         type="button"
                         onClick={() => setActiveMilestoneKey(entry.key)}
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[0.8125rem] font-semibold transition-colors ${
                           isSelected
-                            ? 'border-[#332419] bg-[#352418] text-[#FCEAC6] castle:border-[#E5C17A] castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                            : 'border-[#D8C8AE] bg-[#FFFBF2] text-[#4B3A2C] hover:bg-[#F1E6D2] castle:border-[#493B61] castle:bg-[#151021] castle:text-[#CFC4DF] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8]'
+                            ? 'border-[#332419] bg-[#352418] text-[#FCEAC6] castle:border-[#E5C17A] castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                            : 'border-[#D8C8AE] bg-[#FFFBF2] text-[#4B3A2C] hover:bg-[#F1E6D2] castle:border-[#493B61] castle:bg-[#151021] castle:text-[#CFC4DF] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#ECE4D5]'
                         }`}
                       >
                         <span

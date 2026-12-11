@@ -14,7 +14,7 @@ import {
 
 const ALL_SLOTS: ThemeCoverSlot[] = ['chronicleHero', 'airCover', 'powerCover'];
 
-test('三種世界觀各自對應正確的 3 張封面圖檔路徑與臺灣正體中文 alt 替代文字', () => {
+test('四種世界觀各自對應正確的 3 張封面圖檔路徑與臺灣正體中文 alt 替代文字', () => {
   assert.equal(THEME_COVERS.papercraft.chronicleHero.src, '/og-chronicle.png');
   assert.equal(THEME_COVERS.papercraft.airCover.src, '/og-cover.jpg');
   assert.equal(THEME_COVERS.papercraft.powerCover.src, '/og-power.png');
@@ -27,7 +27,11 @@ test('三種世界觀各自對應正確的 3 張封面圖檔路徑與臺灣正�
   assert.equal(THEME_COVERS.storybook.airCover.src, '/og-air-storybook.png');
   assert.equal(THEME_COVERS.storybook.powerCover.src, '/og-power-storybook.png');
 
-  for (const theme of ['papercraft', 'castlevania', 'storybook'] as const) {
+  assert.equal(THEME_COVERS.wuxia.chronicleHero.src, '/og-chronicle-wuxia.png');
+  assert.equal(THEME_COVERS.wuxia.airCover.src, '/og-air-wuxia.png');
+  assert.equal(THEME_COVERS.wuxia.powerCover.src, '/og-power-wuxia.png');
+
+  for (const theme of ['papercraft', 'castlevania', 'storybook', 'wuxia'] as const) {
     const set = getThemeCovers(theme);
     for (const slot of ALL_SLOTS) {
       const asset = getThemeCoverAsset(theme, slot);
@@ -53,8 +57,9 @@ test('未知、空值或異常主題識別碼安全降級回傳暖光紙雕預�
     assert.equal(getThemeCoverAsset(invalid, 'powerCover').src, '/og-power.png');
   }
 
-  // 向下相容舊版 ghost 別名；其餘未支援字串皆安全降級至 papercraft
+  // 向下相容舊版 ghost 與 ink 別名；其餘未支援字串皆安全降級至 papercraft
   assert.equal(getThemeCoverAsset('ghost', 'chronicleHero').src, '/og-chronicle-castlevania.png');
+  assert.equal(getThemeCoverAsset('ink', 'chronicleHero').src, '/og-chronicle-wuxia.png');
   assert.equal(getThemeCoverAsset('fairy', 'powerCover').src, '/og-power.png');
 });
 
@@ -73,4 +78,12 @@ test('破圖安全降級基準與專冊封面槽位映射皆維持一致', () =>
   const storyPower = getVolumeCoverForTheme('power', 'storybook');
   assert.equal(storyPower.src, '/og-power-storybook.png');
   assert.equal(storyPower.fallbackSrc, '/og-power.png');
+
+  const wuxiaAir = getVolumeCoverForTheme('air', 'wuxia');
+  assert.equal(wuxiaAir.src, '/og-air-wuxia.png');
+  assert.equal(wuxiaAir.fallbackSrc, '/og-cover.jpg');
+
+  const wuxiaPower = getVolumeCoverForTheme('power', 'wuxia');
+  assert.equal(wuxiaPower.src, '/og-power-wuxia.png');
+  assert.equal(wuxiaPower.fallbackSrc, '/og-power.png');
 });

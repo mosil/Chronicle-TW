@@ -40,6 +40,7 @@ export default function DuckCurveChart({
 }: DuckCurveChartProps) {
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
+  const isWuxia = worldTheme === 'wuxia';
   const metrics = useMemo(() => computeDuckCurveMetrics(daily.hours), [daily.hours]);
   const selectedIndex = Math.max(
     0,
@@ -136,10 +137,10 @@ export default function DuckCurveChart({
       {/* 頂部標題與 24h 播放控制 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58]">
+          <p className="text-[0.8125rem] font-bold tracking-wider text-[#8C6842] castle:text-[#C9A66B] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E]">
             24 小時日夜鴨子曲線（{daily.date}）
           </p>
-          <h2 className="mt-0.5 font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
+          <h2 className="mt-0.5 font-serif text-lg font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
             {daily.scenarioTitle}
           </h2>
         </div>
@@ -152,8 +153,8 @@ export default function DuckCurveChart({
             aria-label={isPlaying ? '暫停 24 小時電力演變' : '播放 24 小時電力演變'}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
               isPlaying
-                ? 'border-[#B86320] bg-[#D6822F] text-[#FFFDF8] castle:border-[#FACC15] castle:bg-[#7A5714] castle:text-[#FEF08A] storybook:border-[#C8533C] storybook:bg-[#E06B53] storybook:text-[#FDF9F0]'
-                : 'border-[#C5AF8E] bg-[#FFF8EB] text-[#45311F] hover:bg-[#F3E5CA] castle:border-[#5D4C7A] castle:bg-[#221B36] castle:text-[#E8DBFA] castle:hover:bg-[#2D2347] storybook:border-[#C5B49C] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE6D4]'
+                ? 'border-[#B86320] bg-[#D6822F] text-[#FFFDF8] castle:border-[#FACC15] castle:bg-[#7A5714] castle:text-[#FEF08A] storybook:border-[#C8533C] storybook:bg-[#E06B53] storybook:text-[#FDF9F0] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE]'
+                : 'border-[#C5AF8E] bg-[#FFF8EB] text-[#45311F] hover:bg-[#F3E5CA] castle:border-[#5D4C7A] castle:bg-[#221B36] castle:text-[#E8DBFA] castle:hover:bg-[#2D2347] storybook:border-[#C5B49C] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE6D4] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#EFE8D9]'
             }`}
           >
             {isPlaying ? (
@@ -180,8 +181,8 @@ export default function DuckCurveChart({
                   data-testid={`duck-preset-${hour}`}
                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors ${
                     active
-                      ? 'border-[#A66A24] bg-[#2D1F14] text-[#FCE6BA] castle:border-[#D8B878] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0]'
-                      : 'border-[#D5C3A5] bg-[#FAF2E2] text-[#5B4531] hover:bg-[#EFE2C8] castle:border-[#493A63] castle:bg-[#191426] castle:text-[#BDB0D4] castle:hover:text-[#F3E9D8] storybook:border-[#D6C7B2] storybook:bg-[#FAF5EB] storybook:text-[#5B483D] storybook:hover:bg-[#EFE6D4]'
+                      ? 'border-[#A66A24] bg-[#2D1F14] text-[#FCE6BA] castle:border-[#D8B878] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE]'
+                      : 'border-[#D5C3A5] bg-[#FAF2E2] text-[#5B4531] hover:bg-[#EFE2C8] castle:border-[#493A63] castle:bg-[#191426] castle:text-[#BDB0D4] castle:hover:text-[#F3E9D8] storybook:border-[#D6C7B2] storybook:bg-[#FAF5EB] storybook:text-[#5B483D] storybook:hover:bg-[#EFE6D4] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#4A5357] wuxia:hover:bg-[#EFE8D9] wuxia:hover:text-[#1F2426]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -196,41 +197,41 @@ export default function DuckCurveChart({
 
       {/* 四項關鍵鴨子曲線指標條 */}
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2]">
-          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044]">
+        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9]">
+          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044] wuxia:text-[#4A5357]">
             目前檢視時段
           </p>
-          <p className="font-mono text-base font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
+          <p className="font-mono text-base font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
             {currentRec.hour}:00
-            <span className="ml-1.5 text-[0.875rem] font-normal text-[#6F5740] castle:text-[#B8A9D1] storybook:text-[#635044]">
+            <span className="ml-1.5 text-[0.875rem] font-normal text-[#6F5740] castle:text-[#B8A9D1] storybook:text-[#635044] wuxia:text-[#4A5357]">
               {(currentRec.totalLoadMW / 1000).toFixed(1)} GW
             </span>
           </p>
         </div>
-        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2]">
-          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044]">
+        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9]">
+          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044] wuxia:text-[#4A5357]">
             午間光電最高峰
           </p>
-          <p className="font-mono text-base font-bold text-[#B37812] castle:text-[#FACC15] storybook:text-[#9A6A18]">
+          <p className="font-mono text-base font-bold text-[#B37812] castle:text-[#FACC15] storybook:text-[#9A6A18] wuxia:text-[#7D5E24]">
             {metrics.peakSolarMW.toLocaleString()} MW
             <span className="ml-1 text-[0.8125rem] font-normal opacity-85">
               ({metrics.peakSolarHour}:00)
             </span>
           </p>
         </div>
-        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2]">
-          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044]">
+        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9]">
+          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044] wuxia:text-[#4A5357]">
             傍晚淨負載爬坡
           </p>
-          <p className="font-mono text-base font-bold text-[#B04922] castle:text-[#FB923C] storybook:text-[#C8533C]">
+          <p className="font-mono text-base font-bold text-[#B04922] castle:text-[#FB923C] storybook:text-[#C8533C] wuxia:text-[#B83B2E]">
             +{metrics.eveningRampMW.toLocaleString()} MW
           </p>
         </div>
-        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2]">
-          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044]">
+        <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9]">
+          <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044] wuxia:text-[#4A5357]">
             抽蓄水力狀態
           </p>
-          <p className="text-[0.9375rem] font-bold text-[#25638A] castle:text-[#60A5FA] storybook:text-[#3B6D8C]">
+          <p className="text-[0.9375rem] font-bold text-[#25638A] castle:text-[#60A5FA] storybook:text-[#3B6D8C] wuxia:text-[#4A697A]">
             {currentRec.pumpedMode === 'charging'
               ? '午間抽水蓄能'
               : currentRec.pumpedMode === 'discharging'
@@ -248,15 +249,15 @@ export default function DuckCurveChart({
           aria-label="臺灣單日 24 小時總用電負載與扣除風光後淨負載鴨子曲線圖"
           className="h-auto w-full min-w-[540px]"
         >
-          {isStorybook ? (
+          {isStorybook || isWuxia ? (
             <rect
               x={padL}
               y={padT - 4}
               width={plotW}
               height={plotH + 4}
-              rx="8"
-              fill="#FAF5EB"
-              stroke="#DDD0BC"
+              rx={isWuxia ? '4' : '8'}
+              fill={isWuxia ? '#FAF6EE' : '#FAF5EB'}
+              stroke={isWuxia ? '#CFC5B3' : '#DDD0BC'}
               strokeWidth="1"
             />
           ) : null}
@@ -270,7 +271,7 @@ export default function DuckCurveChart({
                   y1={y}
                   x2={W - padR}
                   y2={y}
-                  stroke={isCastle ? '#342A4C' : isStorybook ? '#DDD0BC' : '#E0D1B8'}
+                  stroke={isCastle ? '#342A4C' : isStorybook ? '#DDD0BC' : isWuxia ? '#D7CEBD' : '#E0D1B8'}
                   strokeWidth="1"
                   strokeDasharray={val === 0 ? undefined : '3 3'}
                 />
@@ -280,7 +281,7 @@ export default function DuckCurveChart({
                   textAnchor="end"
                   fontSize="11.5"
                   fontFamily="var(--font-mono)"
-                  fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : '#7B6650'}
+                  fill={isCastle ? '#9E8FBC' : isStorybook ? '#635044' : isWuxia ? '#4A5357' : '#7B6650'}
                 >
                   {val / 1000}GW
                 </text>
@@ -291,22 +292,22 @@ export default function DuckCurveChart({
           {/* 太陽光電削峰面積帶 */}
           <path
             d={solarRibbonPath}
-            fill={isCastle ? '#FACC15' : isStorybook ? '#F4B956' : '#E5A931'}
-            opacity={isCastle ? '0.32' : isStorybook ? '0.42' : '0.36'}
+            fill={isCastle ? '#FACC15' : isStorybook ? '#F4B956' : isWuxia ? '#C4A882' : '#E5A931'}
+            opacity={isCastle ? '0.32' : isStorybook ? '0.42' : isWuxia ? '0.44' : '0.36'}
           />
 
           {/* 風電面積帶 */}
           <path
             d={windRibbonPath}
-            fill={isCastle ? '#34D399' : isStorybook ? '#6F8E78' : '#2E7D6B'}
-            opacity={isCastle ? '0.28' : isStorybook ? '0.34' : '0.3'}
+            fill={isCastle ? '#34D399' : isStorybook ? '#6F8E78' : isWuxia ? '#4D7A6E' : '#2E7D6B'}
+            opacity={isCastle ? '0.28' : isStorybook ? '0.34' : isWuxia ? '0.32' : '0.3'}
           />
 
           {/* 總用電負載虛線 */}
           <path
             d={totalLoadPath}
             fill="none"
-            stroke={isCastle ? '#D8C9EC' : isStorybook ? '#7A5C48' : '#6A533E'}
+            stroke={isCastle ? '#D8C9EC' : isStorybook ? '#7A5C48' : isWuxia ? '#4A5357' : '#6A533E'}
             strokeWidth="2"
             strokeDasharray="5 4"
           />
@@ -315,7 +316,7 @@ export default function DuckCurveChart({
           <path
             d={netLoadPath}
             fill="none"
-            stroke={isCastle ? '#38BDF8' : isStorybook ? '#4E7E9C' : '#1E5B88'}
+            stroke={isCastle ? '#38BDF8' : isStorybook ? '#4E7E9C' : isWuxia ? '#1F2426' : '#1E5B88'}
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -327,7 +328,7 @@ export default function DuckCurveChart({
             y1={padT}
             x2={cursorX}
             y2={padT + plotH}
-            stroke={isCastle ? '#FACC15' : isStorybook ? '#E06B53' : '#B55D1B'}
+            stroke={isCastle ? '#FACC15' : isStorybook ? '#E06B53' : isWuxia ? '#B83B2E' : '#B55D1B'}
             strokeWidth="1.8"
             strokeDasharray="3 2"
           />
@@ -337,16 +338,16 @@ export default function DuckCurveChart({
                 cx={cursorX}
                 cy={yOf(activePoint.totalLoadMW)}
                 r="4.5"
-                fill={isCastle ? '#F8E7C0' : isStorybook ? '#635044' : '#4E3724'}
-                stroke={isCastle ? '#151024' : '#FDF9F0'}
+                fill={isCastle ? '#F8E7C0' : isStorybook ? '#635044' : isWuxia ? '#4A5357' : '#4E3724'}
+                stroke={isCastle ? '#151024' : isWuxia ? '#FAF6EE' : '#FDF9F0'}
                 strokeWidth="1.5"
               />
               <circle
                 cx={cursorX}
                 cy={yOf(activePoint.netLoadMW)}
                 r="5.5"
-                fill={isCastle ? '#38BDF8' : isStorybook ? '#E06B53' : '#1E5B88'}
-                stroke="#FDF9F0"
+                fill={isCastle ? '#38BDF8' : isStorybook ? '#E06B53' : isWuxia ? '#B83B2E' : '#1E5B88'}
+                stroke={isWuxia ? '#FAF6EE' : '#FDF9F0'}
                 strokeWidth="2"
               />
             </>
@@ -371,12 +372,16 @@ export default function DuckCurveChart({
                           ? '#FACC15'
                           : isStorybook
                             ? '#C8533C'
-                            : '#9B4812'
+                            : isWuxia
+                              ? '#B83B2E'
+                              : '#9B4812'
                         : isCastle
                           ? '#9E8FBC'
                           : isStorybook
                             ? '#635044'
-                            : '#7B6650'
+                            : isWuxia
+                              ? '#4A5357'
+                              : '#7B6650'
                     }
                     fontWeight={pt.hour === selectedHour ? '700' : '500'}
                   >
@@ -403,7 +408,7 @@ export default function DuckCurveChart({
         <div className="flex flex-1 items-center gap-3">
           <label
             htmlFor="duck-hour-slider"
-            className="text-[0.875rem] font-bold whitespace-nowrap text-[#4B3623] castle:text-[#E4D7F5] storybook:text-[#3D2E25]"
+            className="text-[0.875rem] font-bold whitespace-nowrap text-[#4B3623] castle:text-[#E4D7F5] storybook:text-[#3D2E25] wuxia:text-[#1F2426]"
           >
             拉動時段：
           </label>
@@ -420,28 +425,28 @@ export default function DuckCurveChart({
               const target = daily.hours[idx];
               if (target) onSelectHour(target.hour);
             }}
-            className="h-2 flex-1 cursor-pointer accent-[#B87424] castle:accent-[#D8B878] storybook:accent-[#4E6B58]"
+            className="h-2 flex-1 cursor-pointer accent-[#B87424] castle:accent-[#D8B878] storybook:accent-[#4E6B58] wuxia:accent-[#B83B2E]"
           />
-          <span className="w-16 text-right font-mono text-[0.875rem] font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25]">
+          <span className="w-16 text-right font-mono text-[0.875rem] font-bold text-[#2B1F15] castle:text-[#F6E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
             {currentRec.hour}:00
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#66503B] castle:text-[#B9ABD1] storybook:text-[#5B483D]">
+        <div className="flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#66503B] castle:text-[#B9ABD1] storybook:text-[#5B483D] wuxia:text-[#4A5357]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#6A533E] castle:border-[#D8C9EC] storybook:border-[#7A5C48]" />
+            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#6A533E] castle:border-[#D8C9EC] storybook:border-[#7A5C48] wuxia:border-[#4A5357]" />
             總用電負載
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#E5A931]/65 castle:bg-[#FACC15]/60 storybook:bg-[#F4B956]/75" />
+            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#E5A931]/65 castle:bg-[#FACC15]/60 storybook:bg-[#F4B956]/75 wuxia:bg-[#C4A882]/80" />
             太陽光電削峰
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#2E7D6B]/60 castle:bg-[#34D399]/60 storybook:bg-[#6F8E78]/70" />
+            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#2E7D6B]/60 castle:bg-[#34D399]/60 storybook:bg-[#6F8E78]/70 wuxia:bg-[#4D7A6E]/80" />
             風電出力
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-[#1E5B88] castle:bg-[#38BDF8] storybook:bg-[#4E7E9C]" />
+            <span className="inline-block h-0.5 w-4 bg-[#1E5B88] castle:bg-[#38BDF8] storybook:bg-[#4E7E9C] wuxia:bg-[#1F2426]" />
             淨負載（鴨子曲線）
           </span>
         </div>

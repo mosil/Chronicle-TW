@@ -46,6 +46,7 @@ export default function LegendBar({
 }: LegendBarProps) {
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
+  const isWuxia = worldTheme === 'wuxia';
   const paletteDesc =
     palette === 'watercolor' ? WORLD_THEMES[worldTheme].paletteLabel : '環境部官方標準色階';
   const cfg = POLLUTANT_CONFIGS[metric];
@@ -136,6 +137,24 @@ export default function LegendBar({
               <span className="text-[#635044]">（空污警戒）</span>
             </span>
           </div>
+        ) : isWuxia ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#CFC5B3] bg-[#F7F3EA] px-2.5 py-1.5 text-[0.8125rem] text-[#1F2426]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#F3EEE3] bg-[#4D7A6E]" aria-hidden="true" />
+              <strong className="font-medium text-[#2D574C]">竹笠飛燕</strong>
+              <span className="text-[#4A5357]">（空氣清新）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#F3EEE3] bg-[#8D989C]" aria-hidden="true" />
+              <strong className="font-medium text-[#3A4347]">掩袖旅人</strong>
+              <span className="text-[#4A5357]">（敏感留意）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#F3EEE3] bg-[#B83B2E]" aria-hidden="true" />
+              <strong className="font-medium text-[#962D22]">毒瘴墨印</strong>
+              <span className="text-[#4A5357]">（空污警戒）</span>
+            </span>
+          </div>
         ) : (
           <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[0.8125rem] text-[#4E3D2E]">
             <span className="inline-flex items-center gap-1.5">
@@ -150,7 +169,7 @@ export default function LegendBar({
             </span>
           </div>
         )}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0] wuxia:border-[#CFC5B3] wuxia:text-[#4A5357]">
           <span>好空氣分數依加拿大 AQHI 多污染物健康模型換算</span>
           <span>資料來源：環境部歷年監測資料・加拿大 AQHI 模型</span>
         </div>
@@ -234,6 +253,24 @@ export default function LegendBar({
               <span className="text-[#635044]">（空污警戒）</span>
             </span>
           </div>
+        ) : isWuxia ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#CFC5B3] bg-[#F7F3EA] px-2.5 py-1.5 text-[0.8125rem] text-[#1F2426]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#F3EEE3] bg-[#4D7A6E]" aria-hidden="true" />
+              <strong className="font-medium text-[#2D574C]">竹笠飛燕</strong>
+              <span className="text-[#4A5357]">（空氣清新）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#F3EEE3] bg-[#8D989C]" aria-hidden="true" />
+              <strong className="font-medium text-[#3A4347]">掩袖旅人</strong>
+              <span className="text-[#4A5357]">（敏感留意）</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#F3EEE3] bg-[#B83B2E]" aria-hidden="true" />
+              <strong className="font-medium text-[#962D22]">毒瘴墨印</strong>
+              <span className="text-[#4A5357]">（空污警戒）</span>
+            </span>
+          </div>
         ) : (
           <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#DFD1B8] bg-[#FFFBF2]/90 px-2.5 py-1.5 text-[0.8125rem] text-[#4E3D2E]">
             <span className="inline-flex items-center gap-1.5">
@@ -248,7 +285,7 @@ export default function LegendBar({
             </span>
           </div>
         )}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0] wuxia:border-[#CFC5B3] wuxia:text-[#4A5357]">
           <span>等效吸菸支數屬 24 小時群體暴露科普換算，非個人醫療診斷</span>
           <span>資料來源：環境部歷年監測資料・Berkeley Earth 換算係數</span>
         </div>
@@ -334,6 +371,27 @@ export default function LegendBar({
             <span className="text-[#635044]">（空污警戒）</span>
           </span>
         </div>
+      ) : isWuxia ? (
+        <div
+          data-testid="legend-wuxia-sprite-strip"
+          className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#CFC5B3] bg-[#F7F3EA] px-2.5 py-1.5 text-[0.8125rem] text-[#1F2426]"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#F3EEE3] bg-[#4D7A6E]" aria-hidden="true" />
+            <strong className="font-medium text-[#2D574C]">竹笠飛燕</strong>
+            <span className="text-[#4A5357]">（空氣清新）</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#F3EEE3] bg-[#8D989C]" aria-hidden="true" />
+            <strong className="font-medium text-[#3A4347]">掩袖旅人</strong>
+            <span className="text-[#4A5357]">（敏感留意）</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#F3EEE3] bg-[#B83B2E]" aria-hidden="true" />
+            <strong className="font-medium text-[#962D22]">毒瘴墨印</strong>
+            <span className="text-[#4A5357]">（空污警戒）</span>
+          </span>
+        </div>
       ) : (
         <div
           data-testid="legend-papercraft-eco-strip"
@@ -351,7 +409,7 @@ export default function LegendBar({
           </span>
         </div>
       )}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0]">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DAC4] pt-2 text-[0.8125rem] text-[#7A6855] castle:border-[#493D63] castle:text-[#A89CC0] wuxia:border-[#CFC5B3] wuxia:text-[#4A5357]">
         <span>色階基準依環境部空氣品質分級標準設定</span>
         <span>資料來源：環境部監測站・台電發電機組</span>
       </div>

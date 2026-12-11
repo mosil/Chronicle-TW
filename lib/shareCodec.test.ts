@@ -143,6 +143,20 @@ test('Air #v= share codec roundtrips all tabs, supports storybook/castlevania w 
   assert.equal(decodedTerms.termView, 'citizen');
   assert.equal(decodedTerms.county, '澎湖縣');
   assert.equal(decodedTerms.theme, 'castlevania');
+
+  // Wuxia compact "w":"w" encoding & decoding roundtrip
+  const wuxiaToken = encodeAirShareState({
+    ...AIR_DEFAULTS,
+    theme: 'wuxia',
+    tab: 'home',
+    county: '花蓮縣',
+  });
+  const rawWuxiaJson = decodeBase64UrlToUtf8(wuxiaToken);
+  assert.ok(rawWuxiaJson && rawWuxiaJson.includes('"w":"w"'));
+  const decodedWuxia = decodeAirShareToken(wuxiaToken, AVAILABLE_DATES, AIR_DEFAULTS);
+  assert.ok(decodedWuxia);
+  assert.equal(decodedWuxia.theme, 'wuxia');
+  assert.equal(decodedWuxia.county, '花蓮縣');
 });
 
 test('Power #v= share codec roundtrips live & transition states with storybook theme and legacy compatibility', () => {
@@ -165,6 +179,34 @@ test('Power #v= share codec roundtrips live & transition states with storybook t
   assert.equal(decoded.yearA, 2018);
   assert.equal(decoded.yearB, 2025);
   assert.equal(decoded.theme, 'storybook');
+
+  const powerWuxiaLiveToken = encodePowerShareState({
+    tab: 'live',
+    hour: '15',
+    yearA: 2014,
+    yearB: 2026,
+    county: '臺南市',
+    theme: 'wuxia',
+  });
+  const decodedPowerWuxiaLive = decodePowerShareToken(powerWuxiaLiveToken, POWER_DEFAULTS);
+  assert.ok(decodedPowerWuxiaLive);
+  assert.equal(decodedPowerWuxiaLive.tab, 'live');
+  assert.equal(decodedPowerWuxiaLive.hour, '15');
+  assert.equal(decodedPowerWuxiaLive.theme, 'wuxia');
+  assert.equal(decodedPowerWuxiaLive.county, '臺南市');
+
+  const powerWuxiaChronicleToken = encodePowerShareState({
+    tab: 'chronicle',
+    hour: '13',
+    yearA: 2014,
+    yearB: 2026,
+    county: null,
+    theme: 'wuxia',
+  });
+  const decodedPowerWuxiaChronicle = decodePowerShareToken(powerWuxiaChronicleToken, POWER_DEFAULTS);
+  assert.ok(decodedPowerWuxiaChronicle);
+  assert.equal(decodedPowerWuxiaChronicle.tab, 'chronicle');
+  assert.equal(decodedPowerWuxiaChronicle.theme, 'wuxia');
 
   const liveToken = encodePowerShareState({
     tab: 'live',

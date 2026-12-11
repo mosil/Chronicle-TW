@@ -69,7 +69,7 @@ export default function DataSourcesModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#140D08]/75 p-4 castle:bg-[#06040C]/82 storybook:bg-[#3D525E]/45"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#140D08]/75 p-4 castle:bg-[#06040C]/82 storybook:bg-[#3D525E]/45 wuxia:bg-[#1F2426]/55"
       role="dialog"
       aria-modal="true"
       aria-labelledby="data-sources-modal-title"
@@ -78,20 +78,20 @@ export default function DataSourcesModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="desk-cardstock relative max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl p-5 sm:p-6 text-[#2C241D] castle:text-[#F0E8D8] storybook:text-[#3D2E25]">
+      <div className="desk-cardstock relative max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl p-5 sm:p-6 text-[#2C241D] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426]">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#DFD1B8] pb-3.5 castle:border-[#53446D] storybook:border-[#D7C8B4]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#DFD1B8] pb-3.5 castle:border-[#53446D] storybook:border-[#D7C8B4] wuxia:border-[#CFC5B3]">
           <div>
             <div className="flex items-center gap-2">
-              <BookOpen className="h-4.5 w-4.5 text-[#9A3412] castle:text-[#E6C687] storybook:text-[#4E6B58]" aria-hidden="true" />
+              <BookOpen className="h-4.5 w-4.5 text-[#9A3412] castle:text-[#E6C687] storybook:text-[#4E6B58] wuxia:text-[#B83B2E]" aria-hidden="true" />
               <h2
                 id="data-sources-modal-title"
-                className="font-serif text-lg font-bold text-[#332419] castle:text-[#F5EAD5] storybook:text-[#3D2E25]"
+                className="font-serif text-lg font-bold text-[#332419] castle:text-[#F5EAD5] storybook:text-[#3D2E25] wuxia:text-[#1F2426]"
               >
                 關於島嶼氣息・資料來源與科學公式手札
               </h2>
             </div>
-            <p className="mt-1 text-sm leading-relaxed text-[#6D5C4B] castle:text-[#C4B8D4] storybook:text-[#635044]">
+            <p className="mt-1 text-sm leading-relaxed text-[#6D5C4B] castle:text-[#C4B8D4] storybook:text-[#635044] wuxia:text-[#4A5357]">
               公開專案授權、官方開放資料與健康風險換算公式。
             </p>
           </div>
@@ -99,7 +99,7 @@ export default function DataSourcesModal({
             type="button"
             onClick={onClose}
             aria-label="關閉資料來源與公式手札"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#CBBBA0] bg-[#FFFBF2] text-[#332419] hover:bg-[#EFE5D3] transition-colors castle:border-[#6A5842] castle:bg-[#221A34] castle:text-[#F0E8D8] castle:hover:bg-[#312649] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#E7F0EA]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#CBBBA0] bg-[#FFFBF2] text-[#332419] hover:bg-[#EFE5D3] transition-colors castle:border-[#6A5842] castle:bg-[#221A34] castle:text-[#F0E8D8] castle:hover:bg-[#312649] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#E7F0EA] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#EFE8D9]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -107,8 +107,8 @@ export default function DataSourcesModal({
 
         <div className="mt-4 space-y-5 text-left text-sm leading-relaxed tracking-[0.02em]">
           {/* Project Cover Banner & MIT Open-Source Introduction */}
-          <div className="overflow-hidden rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] shadow-xs castle:border-[#5B4B77] castle:bg-[#1B152A] storybook:border-[#D7C8B4] storybook:bg-[#FAF5EB]">
-            <div className="relative aspect-[1200/520] w-full overflow-hidden border-b border-[#E5D8C0] bg-[#241A13] castle:border-[#493D63] castle:bg-[#100C1A] storybook:border-[#D7C8B4] storybook:bg-[#DCE8EE]">
+          <div className="overflow-hidden rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] shadow-xs castle:border-[#5B4B77] castle:bg-[#1B152A] storybook:border-[#D7C8B4] storybook:bg-[#FAF5EB] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:shadow-none">
+            <div className="relative aspect-[1200/520] w-full overflow-hidden border-b border-[#E5D8C0] bg-[#241A13] castle:border-[#493D63] castle:bg-[#100C1A] storybook:border-[#D7C8B4] storybook:bg-[#DCE8EE] wuxia:border-[#CFC5B3] wuxia:bg-[#E9E1D2]">
               <ThemeCoverImage
                 worldTheme={worldTheme}
                 slot="airCover"
@@ -116,12 +116,12 @@ export default function DataSourcesModal({
                 imageClassName="object-cover object-center"
                 testId="modal-og-cover-img"
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#19110B]/88 via-[#19110B]/45 to-transparent px-4 py-3 text-[#FAF1DF] castle:from-[#0C0817]/90 castle:via-[#0C0817]/48 storybook:from-[#3D2E25]/82 storybook:via-[#3D2E25]/36">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#19110B]/88 via-[#19110B]/45 to-transparent px-4 py-3 text-[#FAF1DF] castle:from-[#0C0817]/90 castle:via-[#0C0817]/48 storybook:from-[#3D2E25]/82 storybook:via-[#3D2E25]/36 wuxia:from-[#1F2426]/86 wuxia:via-[#1F2426]/42">
                 <div className="font-serif text-base font-bold tracking-wide sm:text-lg">
                   島嶼氣息（Chronicle-TW）
                 </div>
-                <div className="mt-0.5 text-[0.8125rem] text-[#EBD9B7] storybook:text-[#FAF5EB]">
-                  臺灣空品立體紙雕視覺化・立體紙雕・惡靈古堡・童話繪本三世界觀
+                <div className="mt-0.5 text-[0.8125rem] text-[#EBD9B7] storybook:text-[#FAF5EB] wuxia:text-[#F3EEE3]">
+                  臺灣空品立體紙雕視覺化・暖光紙雕・惡靈古堡・童話繪本・水墨江湖四世界觀
                 </div>
               </div>
             </div>
@@ -287,15 +287,15 @@ export default function DataSourcesModal({
         </div>
 
         {/* Footer Close */}
-        <div className="mt-5 flex items-center justify-between border-t border-[#DFD1B8] pt-3.5 castle:border-[#53446D] storybook:border-[#D7C8B4]">
-          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BDB2CD] storybook:text-[#635044]">
-            <Info className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878] storybook:text-[#4E6B58]" aria-hidden="true" />
+        <div className="mt-5 flex items-center justify-between border-t border-[#DFD1B8] pt-3.5 castle:border-[#53446D] storybook:border-[#D7C8B4] wuxia:border-[#CFC5B3]">
+          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BDB2CD] storybook:text-[#635044] wuxia:text-[#4A5357]">
+            <Info className="h-3.5 w-3.5 text-[#8C5E22] castle:text-[#D8B878] storybook:text-[#4E6B58] wuxia:text-[#B83B2E]" aria-hidden="true" />
             按 ESC 或點擊背景皆可關閉視窗
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-[#352418] px-4 py-2 text-sm font-semibold text-[#FCEAC6] hover:bg-[#493424] transition-colors castle:border castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4B346E] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3D5746]"
+            className="rounded-lg bg-[#352418] px-4 py-2 text-sm font-semibold text-[#FCEAC6] hover:bg-[#493424] transition-colors castle:border castle:border-[#C9A66B]/85 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4B346E] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3D5746] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#B83B2E]"
           >
             我瞭解了
           </button>
