@@ -10,6 +10,7 @@ import workerHandler, {
   parseTaipowerPlantLoads,
   parseTaipowerPowerSnapshot,
   parseTaipowerReservePayload,
+  readJsonResponse,
   pickMoenvField,
   runHourlySync,
   runMonthlyRollup,
@@ -278,6 +279,13 @@ test('parseTaipowerPowerSnapshot 支援台電現行物件格式，新機組、�
   assert.ok(facility('gas-hsinta').note.includes('含 1 部尚未公告裝置容量'));
   assert.ok(facility('coal-mailiao').note.includes('未列出此電廠'));
   assert.equal(facility('nuclear-npp2').status, 'decommissioned');
+});
+
+test('readJsonResponse 移除台電檔案開頭的 BOM（Workers 執行環境不會自動略過）', async () => {
+  // Node.js 的 Response 會自行去除 BOM，因此直接模擬 Workers 回傳保留 BOM 的文字
+  const withBom = { text: async () => '\uFEFF{"DateTime":"2026-12-25T12:00:00","aaData":[]}' };
+  assert.deepEqual(await readJsonResponse(withBom), { DateTime: '2026-12-25T12:00:00', aaData: [] });
+  assert.deepEqual(await readJsonResponse({ text: async () => '[1]' }), [1]);
 });
 
 test('parseTaipowerReservePayload 可解析台電開放平台 d006020 的多筆 records 格式', () => {

@@ -1142,6 +1142,14 @@ function assertAllowedHttpsUrl(rawUrl: string): URL {
   return parsed;
 }
 
+/**
+ * 讀取 JSON 回應並移除開頭的 BOM。台電檔案帶有 BOM，Cloudflare Workers 的 res.json() 不會自動略過
+ *（Node.js 會），直接解析會拋出 SyntaxError。
+ */
+export async function readJsonResponse<T>(res: Pick<Response, 'text'>): Promise<T> {
+  return JSON.parse((await res.text()).replace(/^\uFEFF/, '')) as T;
+}
+
 async function fetchJsonWithRetry<T>(
   rawUrl: string,
   maxRetries = 3,
@@ -1165,7 +1173,7 @@ async function fetchJsonWithRetry<T>(
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      const data = (await res.json()) as T;
+      const data = await readJsonResponse<T>(res);
       return { data, status: res.status };
     } catch (err) {
       clearTimeout(timer);
@@ -1481,7 +1489,7 @@ async function fetchMoenvSupplementalJson(
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
-    const data = (await res.json()) as unknown;
+    const data = await readJsonResponse<unknown>(res);
     return { data, status: res.status };
   } catch (err) {
     console.warn(
