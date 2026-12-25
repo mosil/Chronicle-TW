@@ -13,7 +13,7 @@ assignees: ""
   - [ ] 跨屆首長任期統計或執政起迄日期（`aggregates/terms_monthly.json`）
   - [ ] 歷年年度趨勢統計（`aggregates/yearly_trends.json`）
   - [ ] 測站屬性、火力電廠或 TEDS 排放比例（`factors/sources_and_plants.json`）
-- **所屬縣市**（請以「臺」字開頭，如臺北市、臺中市、臺南市、臺東縣）：
+- **所屬縣市**（使用正式縣市名稱；臺北、臺中、臺南、臺東用『臺』）：
 - **日期或年份／任期區間**：
 
 ## 目前顯示與建議修正內容

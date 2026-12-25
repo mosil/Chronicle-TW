@@ -1,255 +1,240 @@
 # 靜態 JSON 資料結構規格與健康換算公式
 
-> **維護原則**：本平台所有前端視覺化皆讀取靜態預聚合 JSON，不需仰賴即時資料庫查詢即可秒開互動；所有科學換算皆封裝於獨立純函式模組 `lib/healthMetrics.ts` 與 `lib/analytics.ts` 並附單元測試驗證。
+各資料集分別判斷來源。內建空品日檔是示範資料，任期與年度統計來自環境部歷年觀測。電力與電廠歷史另有示範值和推估值。
 
----
+生活體感換算見 `lib/healthMetrics.ts`，任期分析見 `lib/analytics.ts`，歷年統計見 `scripts/air-history-stats.mjs`，年度趨勢與分區歸因分別見 `lib/yearlyTrends.ts`、`lib/regional-attribution.ts`。
 
 ## 1. 靜態資料目錄結構（`public/data/`）
 
 ```text
 public/data/
-├── index.json                        # 全站索引、資料模式、有效日期時段、書籤與任期定義
-├── daily/
-│   └── YYYY-MM-DD.json               # 單日逐時 22 縣市與測站空品、風場與電廠運轉率快照
+├── index.json                       # 空品熱索引、書籤、任期
+├── index/YYYY.json                  # 空品年度冷索引
+├── daily/YYYY-MM-DD.json            # 逐時縣市、測站、風場與電廠負載
 ├── aggregates/
-│   ├── terms_monthly.json            # 2014–2026 跨三屆任期月報、季節與全國／空品區基準
-│   └── yearly_trends.json            # 2008–2026（支援動態往前擴充至 2006／1993）22 縣市與全臺平均年度趨勢
+│   ├── terms_monthly.json           # 任期、全臺與空品區基準、月序列
+│   └── yearly_trends.json           # 全臺與縣市年度趨勢
+├── air/
+│   ├── forecast.json                # 分區預報與沙塵公告
+│   └── cems-summary.json            # 煙道與廢氣燃燒塔摘要
 ├── factors/
-│   ├── sources_and_plants.json       # 50 座測站座標屬性、7 座火力電廠與 22 縣市 TEDS 13.0 比例
-│   └── power_plant_history.json      # Step 6：5 座主要火力電廠 2014–2026 用煤量、排放量與減煤／煤質里程碑
-├── events/                           # 臺灣各縣市環團空污發聲與抗議事件時間軸
-│   └── advocacy_events.json          # 經事實查核並附原始新聞網址之倡議事件清單
-└── power/                            # Step 7：VOL. 02《島嶼電流》全臺電力結構與轉型資料
-    ├── live.json                     # 即時總發電量、備轉容量燈號、8 大能源別占比與 21 座代表設施
-    ├── daily/
-    │   └── YYYY-MM-DD.json           # 單日 24 小時（00–23）逐時發電結構與日夜鴨子曲線
-    └── history_mix.json              # 2014–2026 歷年發電配比、電力排碳係數、22 縣市綠電與機組編年史
+│   ├── sources_and_plants.json      # 測站、電廠、TEDS 年度排放結構
+│   └── power_plant_history.json     # 電廠用煤、排放與里程碑
+├── events/advocacy_events.json      # 環團倡議事件
+├── ticker.json                      # 島嶼短訊
+└── power/
+    ├── live.json                    # 電力快照
+    ├── daily/YYYY-MM-DD.json        # 逐時發電結構與淨負載曲線
+    └── history_mix.json             # 發電配比、排碳係數、綠電容量與機組事件
 ```
 
-> **正規化規則**：所有縣市名稱一律以「**臺**」字開頭正規化（臺北市、臺中市、臺南市、臺東縣），不得混用「台」字造成索引對不上的問題。
+縣市名稱中的「台」一律正規化為「臺」（如臺北市、臺中市），不得混用。下列 JSON 只節錄部分欄位與紀錄，電廠名稱保留檔案原文。
 
----
+`air/` 兩份內建檔均為 `seed`。Worker 另產生遠端彙整檔，CEMS 摘要尚未串接畫面。詳見[空品成因與 CEMS](air-attribution-and-cems.md)及[島嶼短訊](news-ticker.md)。
 
 ## 2. 各類 JSON 檔案結構規格
 
 ### 2.1 `public/data/index.json`
 
-控制全站有效時段防呆、精選事件書籤、首長任期清單，以及目前運行模式標示（`seed` 示範資料模式或 `live` 即時同步模式）。
+空品 `dataMode` 只區分這份索引的示範（`seed`）與即時同步（`live`）模式。`availableDates` 列出日期與有效小時。正式熱索引採 90 日視窗，內建示範保留全部代表日。依 `availableYears` 讀取 `index/YYYY.json` 可補齊歷史時段。另有 `bookmarks` 與 `mayorTerms`。雙時間戳記見[新鮮度規格](data-freshness-and-tiering.md)。
 
 ```json
 {
+  "schemaVersion": 2,
+  "hotWindowDays": 90,
+  "availableYears": [2026, 2025],
+  "fetchedAt": "2026-11-30T13:00:00.000Z",
+  "sourceUpdatedAt": "2026-11-30T13:00:00.000Z",
   "dataMode": "seed",
   "lastUpdated": "2026-11-30T21:00:00+08:00",
   "availableDates": {
     "2025-12-10": ["00", "03", "06", "09", "12", "15", "18", "21"],
     "2026-07-18": ["06", "08", "10", "12", "14", "16", "18", "20"],
     "2026-11-30": ["00", "02", "06", "07", "08", "09", "10", "12", "15", "17", "18", "19", "21"]
-  },
-  "bookmarks": [
-    {
-      "id": "monsoon-2025",
-      "title": "東北季風境外移入前後",
-      "subtitle": "2025/12/10 06時 ➔ 18時 · 強東北風南下與背風累積",
-      "timeA": "2025-12-10_06",
-      "timeB": "2025-12-10_18",
-      "recommendedMetric": "pm25",
-      "recommendedMode": "split"
-    }
-  ],
-  "mayorTerms": [
-    { "termId": "2014-2018", "label": "2014–2018 任期", "start": "2014-12-25", "end": "2018-12-24" },
-    { "termId": "2018-2022", "label": "2018–2022 任期", "start": "2018-12-25", "end": "2022-12-24" },
-    { "termId": "2022-2026", "label": "2022–2026 任期", "start": "2022-12-25", "end": "2026-12-24" }
-  ]
+  }
 }
 ```
 
 ### 2.2 `public/data/daily/YYYY-MM-DD.json`
 
-收納單日各有效小時的全臺 22 縣市平均數值、代表測站即時數值與該小時火力電廠運轉負載覆寫值。
+內建日檔由情境產生。下例只節錄 2025-12-10 示範日 18 時的部分縣市、測站與電廠。
 
 ```json
 {
   "date": "2025-12-10",
   "scenarioTitle": "東北季風境外移入前後",
-  "scenarioNote": "強勁東北季風自北部與外島南下，西半部背風側逐步累積細懸浮微粒。",
+  "scenarioNote": "清晨全臺空氣清新，上午強東北季風挾帶境外微粒南下，午後受中央山脈阻擋於西半部背風側持續累積，花東維持良好。",
   "hours": {
     "18": {
       "counties": {
-        "臺北市": {
-          "aqi": 108,
-          "pm25": 46.2,
-          "pm10": 81,
-          "o3": 38,
-          "no2": 29.5,
-          "so2": 3.2,
-          "co": 0.62,
-          "wd": 45,
-          "ws": 6.3
-        }
+        "臺北市": {"aqi": 128, "pm25": 45.8, "pm10": 101, "o3": 41, "no2": 31.6, "so2": 4.6, "co": 0.7, "wd": 44, "ws": 6.3}
       },
       "stations": {
-        "中山": { "aqi": 112, "pm25": 48.1, "pm10": 84, "o3": 36, "no2": 32.1, "so2": 3.4, "co": 0.68, "wd": 45, "ws": 6.0 }
+        "中山": {"aqi": 128, "pm25": 46.1, "pm10": 95, "o3": 42, "no2": 31.8, "so2": 4.7, "co": 0.71, "wd": 47, "ws": 6.4}
       },
-      "plantLoads": {
-        "linkou": 89,
-        "datan": 91,
-        "taichung": 56
-      }
+      "plantLoads": {"linkou": 89, "datan": 91, "taichung": 56}
     }
   }
 }
 ```
 
-- **風向 `wd` 定義**：氣象學來風方向角度（`0`＝北風、`45`＝東北風、`90`＝東風、`180`＝南風、`270`＝西風）；繪製地圖流線時會加 180 度轉為順風去向。縣市風向為轄內測站的向量平均，規則見 `air-attribution-and-cems.md` §2.1。
-- **缺值清單 `missing`（選填）**：上游缺值的測項鍵名陣列（例：`["wd", "ws"]`）。這些測項的數值仍為 `0`，僅為相容既有前端，不得當成實測值。
-- **無效值過濾規則**：原始監測資料中若出現 `-999`、`ND`、`x`、空白、負值或設備維護標記，一律於資料前處理階段剔除，不得混入縣市平均計算；若單一測站缺值則改以同縣市有效測站均值補齊。
+- Worker 略過缺縣市或站名的紀錄。AQI、PM2.5、PM10、O3 全部缺值時也略過該站。至少 10 個有效縣市才寫入當小時資料。`plantLoads` 只列成功配對的電廠，無配對時省略。
+- 空白、負值、`-999`、`ND`、`x`、設備維護標記與超出範圍的值一律排除，不得混入縣市平均。各測項分別取有效值平均，資料檔不用縣市平均補站值（地圖氣泡卡缺站值時會改顯示縣市讀數）。缺值列在選填陣列 `missing`，為相容而填的 0 不得當成實測值。**前端換算與排行目前尚未排除 `missing`**，見[已知落差](./README.md#53-已知落差程式尚未做到)。
+- `wd` 為來風角度（北風 0°、東風 90°），順風方向為 `(wd + 180) % 360`。縣市代表風向只採風向有效且風速 `ws` ≥ 0.5 m/s 的測站，取等權單位向量平均。一致度 < 0.3 改採風速最大站。全縣靜風不判代表風向，`wd` 記 0。完全沒有成對風向、風速才把 `wd` 列入 `missing`。
 
 ### 2.3 `public/data/aggregates/terms_monthly.json`
 
-支撐分頁三「首長任期對決」與「編年史」曲線。由 `scripts/import-moenv-history.mjs` 從環境部歷年監測資料計算，計算規則見 `steps/step-3-etl-cloudflare.md` §3。進行中的 `2026-2030` 任期不寫入本檔，由 `lib/currentTerm.ts` 依日期索引計算累積進度。
+任期統計自 2014-12-25 起，2022–2026 任期只統計至 2025-12-31。本檔沒有 `dataMode`。`lib/currentTerm.ts` 只把 `generatedFrom` 為 `scripts/import-moenv-history.mjs` 的彙整檔視為觀測資料，其他來源一律視為示範。
 
 ```json
 {
   "generatedFrom": "scripts/import-moenv-history.mjs",
   "referenceStart": "2014-12-25",
   "termsMeta": [
-    { "termId": "2022-2026", "label": "2022–2026 任期", "shortLabel": "2022–26", "start": "2022-12-25", "end": "2026-12-24", "dataEnd": "2025-12-31" }
-  ],
-  "nationalBaseline": { "2022-2026": { "...": "TermBaselineMetrics" } },
-  "zoneBaselines": { "kaoping": { "2022-2026": { "...": "TermBaselineMetrics" } } },
-  "counties": {
-    "高雄市": {
-      "zone": "kaoping",
-      "terms": { "2018-2022": { "mayor": "2018–2022 執政任期（含補選）", "start": "2018-12-25", "end": "2022-12-24", "...": "TermBaselineMetrics" } },
-      "subPeriods": [
-        { "id": "kh-2020-acting", "parentTermId": "2018-2022", "label": "2020 代理過渡期", "start": "2020-06-12", "end": "2020-08-23", "observedMonths": [6, 7, 8], "...": "TermBaselineMetrics" }
-      ]
+    {
+      "termId": "2022-2026",
+      "label": "2022–2026 任期",
+      "shortLabel": "2022–26",
+      "start": "2022-12-25",
+      "end": "2026-12-24",
+      "dataEnd": "2025-12-31"
     }
-  },
+  ],
   "monthlySeries": {
     "months": ["2014-12", "2015-01"],
-    "national": { "pm25": [32.6, 34.5], "over100Days": [16.3, 18.3] },
-    "counties": { "高雄市": { "pm25": [48.8, 46.3], "over100Days": [28.9, 29.8] } }
+    "national": {"pm25": [32.6, 34.5], "over100Days": [16.3, 18.3]},
+    "counties": {"高雄市": {"pm25": [48.8, 46.3], "over100Days": [28.9, 29.8]}}
   }
 }
 ```
 
-- **`dataEnd`**：統計實際涵蓋的最後一天。早於 `end` 時，畫面須標明「資料到 …」。
-- **`o3Avg`／`monthlyO3`**：每日最大 8 小時平均，用於畫面顯示。**`o3HourlyAvg`／`monthlyO3Hourly`**：全日平均，只用於 AQHI 換算。兩者不可混用。
-- **`aqiOver100Days`**：期間總天數（平均每站）。跨任期比較須用 **`monthlyOver100Days`／`monthlyOver150Days`**（各月平均天數，12 個月加總為每年天數），避免未滿四年的任期看起來像改善。
-- **`observedMonths`**：子期間實際有資料的月份。其他月份的值以期間平均代入，所選月份不在清單內時不可比較。
-- **`monthlySeries`**：逐月實測值。有效日數不足 20 天的月份為 `null`，不補值、不推估。
+- `counties`、`nationalBaseline`、`zoneBaselines` 分別列縣市、全臺、空品區統計。任期與年度只採歷年清單中的一般測站，依有效測站日平均。彰化縣未納入大城、員林。萬里因 2025 年 5 月撤站而排除，清單見 `scripts/air-history-stats.mjs`。歷年日 AQI 一律按 2025 年分段重算，可能與當年公告不同。
+- 計算 `dataEnd` 時，從任期起日逐月統計全臺一般站有紀錄的天數。若不足該月任期內日數的 75%，統計就停在上月底。`dataEnd` 早於 `end` 時，畫面須標明「資料到 …」。
+- `o3Avg`、`monthlyO3` 用每日最大 8 小時平均供畫面顯示。`o3HourlyAvg`、`monthlyO3Hourly` 用全日平均換算 AQHI，兩者不可混用。
+- 超標天數為超標站日數除以有效 AQI 站日數，再乘期間天數。`aqiOver100Days` 涵蓋全期。跨任期須加總所選月份的 `monthlyOver100Days` 或 `monthlyOver150Days`（AQI > 100 或 > 150，2 月按 28.25 天），比較平均每站每年天數。
+- `subPeriods[].observedMonths` 列出子期間有紀錄的月份。缺月以期間平均代入，所選月份不在清單內時不可比較。
+- `monthlySeries` 按完整日曆月統計，首月為 2014 年 12 月。各縣市與全臺分別計算 PM2.5 有效觀測日數，同日只算一次，不足 20 日則該月 `pm25`、`over100Days` 均為 `null`，不補值、不推估。
+- 2026–2030 任期不寫入本檔。自 2026-12-25 起只計算即時索引中有時段的相異日期，檢查 2027 年 1 至 3 月是否各達 20 日，暫不計分或排名。
 
 ### 2.4 `public/data/aggregates/yearly_trends.json`（Step 5.5 歷年年度趨勢）
 
-支撐分頁三「歷年年度趨勢」複合圖，年份完全由資料決定。四季有效日數都達 75% 才輸出年度值，否則為 `null`；全國不足以計算年平均的年份（例如進行中的今年）不列入。
+目前涵蓋 2008–2025 年，預設從 2014 年顯示。`live` 在這裡指歷年觀測彙整。每項分季計算覆蓋率，分子為該項有效測站日數，分母為該季日數乘以該年度在該範圍內出現的測站數。四季都達 75% 才輸出該項年度值，否則填 `null`。全臺 PM2.5 不合格的年份整年不收錄。
 
 ```json
 {
   "schemaVersion": "1.1",
   "dataMode": "live",
-  "dataNotice": "由環境部歷年監測資料計算，只採一般測站。…",
+  "dataNotice": "由環境部歷年監測資料計算，只採一般測站。超標天數一律用 2025 年新標準，和當年公布的數字不同。2013 年以前的 PM2.5 未經校正，不和之後比較。",
   "generatedFrom": "scripts/import-moenv-history.mjs",
   "defaultRangeStart": 2014,
   "pm25CalibratedSince": 2014,
-  "national": [{ "year": 2025, "pm25Avg": 13.3, "o3Avg": 30.4, "no2Avg": 8.9, "aqiOver100Days": 31 }],
-  "counties": { "高雄市": { "zone": "kaoping", "years": [{ "year": 2025, "pm25Avg": 17.4, "o3Avg": 28.9, "no2Avg": 10.8, "aqiOver100Days": 49 }] } }
+  "national": [{"year": 2025, "pm25Avg": 13.3, "o3Avg": 30.4, "no2Avg": 8.9, "aqiOver100Days": 31}],
+  "counties": {
+    "高雄市": {
+      "zone": "kaoping",
+      "years": [{"year": 2025, "pm25Avg": 17.4, "o3Avg": 28.9, "no2Avg": 10.8, "aqiOver100Days": 49}]
+    }
+  }
 }
 ```
 
-- **`pm25CalibratedSince`**：這一年起 PM2.5 才以標準方法校正。之前的年份照常顯示，但不計算跨越分界的年增減、區間變化與最佳值，趨勢線在此斷開。
-- **`o3Avg`**：全日平均，只用於換算好空氣分數。
-- **缺值**：`null` 的年份顯示「該年有效資料不足」。
+- `pm25CalibratedSince` 為 2014。更早的 PM2.5 未經校正，只供查閱。趨勢線在分界處斷開，不計跨界年增減。最佳值與區間變化只用分界年起的有效值。
+- 缺值依指標判斷。好空氣分數需要 PM2.5、O3 全日平均與 NO2，等效吸菸支數只需要 PM2.5。其他有效指標仍可使用。
 
 ### 2.4.1 R2 `data/aggregates/station_days/YYYY-MM.json`
 
-Worker 每月 1 日寫入上個月各測站的日統計（`{ month, stationDays: [{ station, date, pm25, o3, o3Max8h, no2, aqi, aqiLegacy }] }`），供匯入腳本以 `--live` 併入歷年資料重算。網站不讀取這個檔。
+Worker 每月 1 日彙整上月日檔，根欄位為 `month`、`stationDays`，每列含 `station`、`date`、`pm25`、`o3`、`o3Max8h`、`no2`、`aqi`、`aqiLegacy`。月結排除標記缺值及非正值。網站不直接讀取。匯入腳本用 `--live` 只併入官方歷年檔末日之後的紀錄，再重算任期及年度統計。
+
+`summarizeStationDay()` 逐項要求每天至少 16 小時有效。O3、CO 的 8 小時移動平均限當日，視窗內至少 6 小時有效。日 AQI 取有效副指標最大值再四捨五入，`aqiLegacy` 採 2024 年以前的分段，僅供核對。
 
 ### 2.5 `public/data/factors/sources_and_plants.json`
 
-收納 50 座代表測站（含一般、交通、工業、背景屬性）、7 座主要火力發電廠（林口、大潭、通霄、台中、麥寮、興達、大林）及 22 縣市 TEDS 13.0 點／線／面源排放比例（三者總和恆為 100%）。
+測站與電廠主檔記錄座標和屬性。電廠缺當時負載時採 `defaultLoadPct`。`tedsShares` 是縣市點源、線源、面源的年度比例，合計 100%，不得當成單一時段的污染來源占比。
 
 ```json
 {
-  "stations": [
-    { "id": "st-zhongshan", "name": "中山", "county": "臺北市", "type": "general", "lon": 121.5265, "lat": 25.0624 }
-  ],
+  "stations": [{"id": "zhongshan", "name": "中山", "county": "臺北市", "type": "general", "lon": 121.5265, "lat": 25.0624}],
   "powerPlants": [
-    { "id": "taichung", "name": "台中火力發電廠", "shortName": "台中", "county": "臺中市", "fuel": "燃煤", "capacityMW": 5500, "defaultLoadPct": 58, "lon": 120.481, "lat": 24.212 }
+    {
+      "id": "taichung",
+      "name": "台中電廠",
+      "shortName": "台中",
+      "county": "臺中市",
+      "fuel": "燃煤",
+      "capacityMW": 5500,
+      "defaultLoadPct": 68,
+      "lon": 120.4819,
+      "lat": 24.2127
+    }
   ],
-  "tedsShares": {
-    "高雄市": { "point": 52, "line": 24, "area": 24 }
-  }
+  "tedsShares": {"高雄市": {"point": 47, "line": 31, "area": 22}}
 }
 ```
 
 ### 2.6 `public/data/events/advocacy_events.json`（Step 5 環團空污與護樹事件，Schema v2.0）
 
-供 `/air` 分頁三「環團發聲與空品編年史」使用（目前已收錄 2015–2026 年跨 12 縣市、52 筆真實事件與 22 個指標環團／護樹團體）。為徹底杜絕模型憑空推估文章編號造成錯誤導向，**強制採用雙層查證欄位 `linkVerified` 與 `verifyKeywords`**：
+原始收錄筆數為 `events` 長度。畫面筆數只計格式正確且有可用連結的事件。涵蓋縣市依 `county` 排除重複值。`groups` 可能包含別名或未具名團體，不能直接換算組織數。回補程式的 `NGO_MATCH_RULES` 只供比對。編年史對照事件當月的縣市空品，缺值不以其他月份代替。
 
 ```json
 {
   "schemaVersion": "2.0",
   "dataMode": "curated_verified_search",
-  "dataNotice": "本編年史收錄 2015–2026 年全臺 12 縣市、52 筆民間環保與護樹團體公開倡議事件，採雙層查證機制...",
-  "lastReviewed": "2026-12-01",
+  "lastReviewed": "2026-12-25",
   "events": [
     {
       "id": "evt-2017-1217-taichung-kaohsiung",
       "date": "2017-12-17",
       "county": "高雄市",
-      "title": "1217 南部反空污大遊行高雄場要求興達燃煤除役",
+      "title": "1217 南部反空污大遊行，要求國營事業帶頭減污",
       "eventType": "protest",
-      "groups": ["南部反空污大聯盟", "地球公民基金會", "要健康婆婆媽媽團", "台灣健康空氣行動聯盟"],
-      "targets": ["central_gov", "local_gov", "facility"],
+      "groups": ["南部反空污大聯盟"],
+      "targets": ["central_gov", "facility"],
       "isPreElection": false,
-      "summary": "高雄同步舉辦 1217 南部反空污大遊行，提出興達燃煤電廠除役期程、中鋼煤礦砂室內堆置與國營企業排放減量等具體訴求。",
-      "sourceName": "公視新聞／中央社檢索",
-      "sourceUrl": "https://www.google.com/search?q=(site%3Ae-info.org.tw%20OR%20site%3Anews.pts.org.tw%20OR%20site%3Acoolloud.org.tw%20OR%20site%3Acna.com.tw)%202017%20%E9%AB%98%E9%9B%84%E5%B8%82%201217%20%E5%8D%97%E9%83%A8%E5%8F%8D%E7%A9%BA%E6%B1%A1%20%E8%88%88%E9%81%94",
-      "linkVerified": false,
-      "verifyKeywords": ["1217", "南部反空污", "興達"]
+      "summary": "近 3,000 人參加；團體指中油、中鋼、台電是南部主要污染源，反對政府把空污歸因於境外。",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/200103",
+      "linkVerified": true,
+      "verifyKeywords": ["反空污", "遊行"]
     }
   ]
 }
 ```
 
-- **`linkVerified: boolean`（必填）**：
-  - `true`：僅限已經實際查核且通過 `npm run verify:links`（HTTP `200` ＋ `<title>` 包含至少一個 `verifyKeywords`）之單篇公開新聞直連網址。
-  - `false`：採精準媒體站內檢索連結（鎖定 `e-info.org.tw`、`news.pts.org.tw`、`coolloud.org.tw`、`cna.com.tw`），**嚴禁填入未實測的 `/node/<id>` 或 `/article/<id>` 推測網址**。
-- **`verifyKeywords?: string[]`（選填，建議必填）**：供 `scripts/verify-advocacy-links.mjs` 驗證新聞網頁標題相關性，亦供前端 `buildMediaSearchUrl()` 組合精準檢索詞。
+- **必須查核原文與標題**。`linkVerified` 必填。候選直連須先另行實測 HTTP 200，且網頁 `<title>` 至少符合一個關鍵詞，才能在暫存資料標為 `true`。提交前必須再通過 `npm run verify:links`。未查證一律填 `false`，使用 `buildMediaSearchUrl()` 限定環境資訊中心、公視新聞、苦勞網及中央社檢索。**嚴禁填入未實測的推測網址**。
+- `verifyKeywords?: string[]` 選填，建議提供。未填或陣列為空時，驗證程式用內建關鍵詞。媒體檢索取前三個關鍵詞，沒有時取事件標題前 18 字。
+- `linkDead?: boolean` 為真時優先使用 `archiveUrl?: string` 的 Wayback Machine 備份（`https://web.archive.org/web/<4–14 位數字>/<原始網址>`，其他備份網站無效），沒有備份就隱藏。查核程式略過已標失效的原文，由每週流程複查。
 
 ### 2.7 `public/data/factors/power_plant_history.json`（Step 6 火力電廠減煤與煤質改善）
 
-支撐 `/air` 分頁三「歷年年度趨勢」之電廠用煤量次 Y 軸疊加，以及分頁二「污染成因偵探」之鄰近火力電廠減煤與煤質改善手札卡：
+內建 2014–2026 年資料整份為 `seed`，供年度用煤曲線與偵探面板對照。各電廠 2026 年另標 `isEstimate: true`（推估）。`PowerPlantHistoryFile` 含 `dataNotice`、來源清單及電廠紀錄，以下節錄臺中電廠。
 
 ```json
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.0.0",
   "dataMode": "seed",
-  "sourceAttribution": "依據台灣電力公司歷年環境保護報告書與環境部固定污染源公開資訊整理之對照基準",
-  "dataNotice": "各電廠年度用煤量單位為「萬公噸」、推估空污排放總量為「千公噸」，僅供與縣市空品歷年趨勢客觀並置參考。",
+  "sources": [
+    {"name": "台灣電力公司環境保護資訊揭露年報與減煤實績", "url": "https://www.taipower.com.tw/"},
+    {"name": "中華民國環境部固定污染源與空品監測公開資料", "url": "https://data.moenv.gov.tw/"}
+  ],
   "plants": [
     {
       "id": "taichung",
-      "name": "台中火力發電廠",
-      "shortName": "台中電廠",
+      "name": "台中電廠",
+      "shortName": "台中",
       "county": "臺中市",
-      "fuel": "燃煤（新建燃氣機組接棒中）",
+      "affectedCounties": ["臺中市", "彰化縣", "南投縣"],
+      "fuelSummary": "燃煤主機（逐步以燃氣新機組銜接）",
       "capacityMW": 5500,
-      "lon": 120.481,
-      "lat": 24.212,
-      "summary": "2014 年高點約 1,839 萬公噸逐步降至近年約 1,180–1,220 萬公噸，同步導入空污防制設備升級、低硫低灰環保煤與燃氣複循環新機組工程。",
-      "records": [
-        { "year": 2014, "annualCoalMt": 1839, "annualEmissionKt": 38.9 },
-        { "year": 2025, "annualCoalMt": 1190, "annualEmissionKt": 11.1 }
+      "years": [
+        {"year": 2025, "annualCoalMt": 1138, "annualEmissionKt": 9.5},
+        {"year": 2026, "annualCoalMt": 1045, "annualEmissionKt": 8.4, "isEstimate": true}
       ],
       "milestones": [
         {
           "year": 2017,
-          "category": "coal_cut",
-          "title": "生煤使用許可首度大幅核減",
-          "detail": "臺中市政府核減全廠生煤許可上限，啟動秋冬空品不良季擴大降載調度機制。"
+          "category": "coal_quality",
+          "title": "加嚴低硫低灰燃煤採購規範",
+          "detail": "逐步調降入廠燃煤含硫量與灰分上限，搭配空污季降載調度降低粒狀物與硫氧化物生成。"
         }
       ]
     }
@@ -257,67 +242,71 @@ Worker 每月 1 日寫入上個月各測站的日統計（`{ month, stationDays:
 }
 ```
 
-- **里程碑分類（`category`）**：固定為 `coal_cut`（減煤降載）、`coal_quality`（煤質改善）、`equipment`（環保設備）、`gas_shift`（以氣代煤）四類。
-- **缺值相容**：`annualCoalMt` 與 `annualEmissionKt` 均允許 `null`，若未來年度軸往前延伸早於電廠統計起點，次 Y 軸折線會自動斷點不報錯。
+- `plants[]`（`PowerPlantHistoryRecord`）以 `affectedCounties` 列對照縣市，`fuelSummary` 說明燃料。`years[]`（`PowerPlantAnnualRecord`）的 `annualCoalMt` 單位為萬公噸，`annualEmissionKt` 為千公噸，兩者均可為 `null`。`isEstimate` 選填。
+- 里程碑 `category` 限 `coal_cut`（減煤降載）、`coal_quality`（煤質改善）、`equipment`（環保設備）、`gas_shift`（以氣代煤）。
 
 ### 2.8 `public/data/power/`（Step 7 VOL. 02《島嶼電流》電力與轉型資料）
 
-1. **`public/data/power/live.json`**：提供全臺即時發電總量（`totalGenerationMW`）、總負載（`totalLoadMW`）、備轉容量率（`reserveMarginPct`）、燈號（`green`／`yellow`／`orange`／`red`）、8 大能源別陣列（`gas`、`coal`、`solar`、`wind`、`hydro_pumped`、`cogen`、`storage`、`nuclear`），以及 21 座代表電力設施（含經緯度、`county`、`status`、`capacityMW`、`currentMW`、`loadPct` 與選配 `airLinkCounty`）。
-2. **`public/data/power/daily/YYYY-MM-DD.json`**：收納單日 24 筆逐時紀錄（`hour`: `"00"`..`"23"`），每筆涵蓋 `totalLoadMW`、`reserveMarginPct`、8 類能源 MW 與抽蓄水力狀態（`pumpedMode`: `"charging" | "discharging" | "standby"`），供前端計算淨負載（`totalLoadMW - solarMW - windMW`）並繪製臺灣日夜鴨子曲線。
-3. **`public/data/power/history_mix.json`**：收納 2014–2026 年全臺發電結構占比（`nuclearPct`、`coalPct`、`gasPct`、`renewablePct`、`otherPct`）、電力排碳係數（`carbonFactorKgPerKwh`）、`countyRenewables2014` 與 `countyRenewables2026`（全臺 22 縣市「臺」字正規化之光電／風力／水力 MW），以及 16 筆 `unitEvents`（含 `eventType`: `"commission" | "decommission"`、`capacityDeltaMW` 與火力電廠專屬 `airCounty` 跨冊連結）。
+內建快照、日檔和歷年結構檔都是 `seed`。Worker 另寫入遠端快照及日檔。即時資料也可能含推估值。
 
----
+1. **`live.json`** 記錄 `lastUpdated`、`fetchedAt`、`sourceUpdatedAt`、發電總量 `totalGenerationMW`、總負載 `totalLoadMW`、備轉容量率 `reserveMarginPct`、本站燈號 `reserveStatus`、能源別 `energyMix` 與設施 `facilities`。
+   - 備轉容量率由高到低判定，≥ 10% 為 `green`，≥ 6% 為 `yellow`，≥ 3% 為 `orange`，其餘為 `red`。
+   - 總負載缺值或不大於 0 時，以發電量減抽蓄與儲能充電功率估算，最低為 0。缺備轉容量率且裝置容量 > 負載 > 0 時，用 `clamp((裝置容量 × 0.82 − 負載) / 負載 × 100, 5.5, 28)`，四捨五入至小數一位。若不符合推估條件，缺值採 10.5%。部分設施按能源別總出力乘區域權重推估。
+   - 能源別為 `gas`、`coal`、`solar`、`wind`、`hydro_pumped`、`cogen`、`storage`、`nuclear`。設施列出位置、狀態、容量、出力、負載率與選填的 `airLinkCounty`。
+2. **`daily/YYYY-MM-DD.json`** 的 `hours` 按排程的臺北小時（`00`–`23`）合併，同小時覆寫，每日最多 24 筆。每筆含負載、備轉容量率、各能源出力與 `pumpedMode`（`charging`、`discharging`、`standby`）。淨負載為 `max(0, totalLoadMW − solarMW − windMW)`。日檔讀取失敗或沒有時段時，`fetchPowerDaily()` 回傳內建 2026-12-01 示範日，即使快照已是即時資料。
+3. **`history_mix.json`** 含 2014–2026 年 `years`（發電占比、`carbonFactorKgPerKwh`、再生能源總裝置容量 `totalRenewableMW`）、縣市基準與機組商轉、除役事件 `unitEvents`。內建 2026 年為累計推估（`isPartialYear: true`）。
+   - 2015–2025 年縣市裝置容量（MW）由 `countyRenewables2014`、`countyRenewables2026` 內插。以 R 表示各年全臺 `totalRenewableMW`，進度 `t = clamp((R當年 − R2014) / max(1, R2026 − R2014), 0, 1)`。太陽能、水力用 t，風力用 t 的 1.35 次方。各項取 `round(起值 + (終值 − 起值) × 進度)` 再加總。
+   - `scripts/import-power-history.mjs` 缺縣市或事件資料時可沿用基準檔。即使輸出標為 `live`，也可能含示範值。
 
 ## 3. 公開透明的民眾體感與科學換算公式（`lib/healthMetrics.ts`）
 
 ### 3.1 加拿大官方健康風險指標（AQHI, Air Quality Health Index）
 
-不同於傳統 AQI 僅取單一最高副指標，AQHI 採用流行病學超額死亡風險模型，同時累加臭氧（$\text{O}_3$，單位 ppb）、二氧化氮（$\text{NO}_2$，單位 ppb）與細懸浮微粒（$\text{PM}_{2.5}$，單位 $\mu\text{g/m}^3$）之複合衝擊：
+本站以 O3、NO2（ppb）與 PM2.5（µg/m³）換算。各項濃度若為負值，先以 0 代入。
 
-$$\text{AQHI}_{\text{raw}} = \frac{1000}{10.4} \times \left[ \left(e^{0.000537 \times \text{O}_3} - 1\right) + \left(e^{0.000871 \times \text{NO}_2} - 1\right) + \left(e^{0.000487 \times \text{PM}_{2.5}} - 1\right) \right]$$
+`AQHI_raw = (1000 / 10.4) × [(exp(0.000537 × O3) − 1) + (exp(0.000871 × NO2) − 1) + (exp(0.000487 × PM2.5) − 1)]`
 
-- **顯示值**：$\text{AQHI} = \max(1.0,\ \text{round}(\text{AQHI}_{\text{raw}}, 1))$（保留一位小數；若超過 10.0 則標示為 `10+`）。
-- **風險分級**：`1–3` 低風險、`4–6` 中風險、`7–9` 高風險、`10+` 極高風險。
+`AQHI = round(AQHI_raw, 1)`。畫面顯示一位小數，不設最低 1 或最高 10 的限制。低於 3.5 為低風險，3.5 至未滿 6.5 為中風險，6.5 至未滿 9.5 為高風險，9.5 以上為極高風險。
 
 ### 3.2 好空氣分數（0–100 分，越高越清新）
 
-將 AQHI 轉換為大眾直覺的百分制分數，以 **60 分為及格線**：
+代入已四捨五入至小數一位的 AQHI，計算 `Score = clamp(round(108 − AQHI × 8.2), 0, 100)`。
 
-$$\text{Score} = \text{clamp}\left(\text{round}(108 - \text{AQHI}_{\text{raw}} \times 8.2),\ 0,\ 100\right)$$
+| 分數 | 90–100 | 70–89 | 60–69 | 0–59 |
+| :--- | :--- | :--- | :--- | :--- |
+| 文字等級 | 森林清新 | 舒適宜人 | 尚可留意 | 空污警戒 |
 
-| 分數區間 | 體感等級 | 地圖色彩語意 |
-| :--- | :--- | :--- |
-| **90–100 分** | 森林清新 | 深森林綠／清朗水彩綠 |
-| **70–89 分** | 舒適宜人 | 鼠尾草暖綠 |
-| **60–69 分** | 尚可留意 | 柔和暖黃 |
-| **45–59 分** | 敏感警示 | 暖橘警告 |
-| **25–44 分** | 空污警戒 | 赭紅警戒 |
-| **0–24 分** | 嚴重危害 | 深紫紅危害 |
+| 分數 | 90–100 | 70–89 | 60–69 | 45–59 | 30–44 | 0–29 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 地圖填色索引 | 0 | 1 | 2 | 3 | 4 | 5 |
 
 ### 3.3 Berkeley Earth 等效吸菸支數（科普風險溝通）
 
-依據 Berkeley Earth 研究之群體暴露等效係數（持續 24 小時暴露於 $22\ \mu\text{g/m}^3$ 之 $\text{PM}_{2.5}$ 大致相當於每日吸食 1 支香菸的長期健康風險）：
+本站採 Berkeley Earth 的群體風險比喻。PM2.5 濃度以 µg/m³ 計，負值以 0 計。
 
-- **單日估算**：$\text{cigsPerDay} = \text{round}\left(\frac{\text{PM}_{2.5}}{22},\ 1\right)$
-- **任期年累積估算（分頁三）**：$\text{annualCigs} = \text{round}\left(\frac{\text{PM}_{2.5,\text{avg}}}{22} \times 365\right)$
+- 生活手札以目前濃度持續 24 小時估算，`cigsPerDay = round(PM2.5 / 22, 1)`。
+- 歷年趨勢以年均濃度換算每日支數，`round(PM2.5 年均值 / 22, 2)`。
+- 任期比較換算每年支數，`annualCigs = round(PM2.5 平均值 / 22 × 365)`。
 
-> **科普免責附註**：此換算屬流行病學群體統計之風險溝通比喻，並非個人醫療診斷，亦不代表吸入空污與主動吸菸具有完全相同之化學成分或致病機制。
+此估算僅供科普，不能用於個人醫療診斷，也不代表空污與主動吸菸有相同成分或致病機制。
 
 ### 3.4 四大生活行動紅綠燈判定規則
 
-| 生活行動 | 綠燈（適合／推薦） | 黃燈（普通／斟酌） | 紅燈（不建議） |
-| :--- | :--- | :--- | :--- |
-| **戶外慢跑** | $\text{AQHI} \le 3$ 且 $\text{PM}_{2.5} \le 15$ 且 $\text{O}_3 \le 50$ | $\text{AQHI} \le 6$ 且 $\text{PM}_{2.5} \le 35$ 且 $\text{O}_3 \le 70$ | 超過黃燈門檻 |
-| **開窗通風** | $\text{PM}_{2.5} \le 15$ 且 $\text{PM}_{10} \le 45$ | $\text{PM}_{2.5} \le 35$ 且 $\text{PM}_{10} \le 75$ | 超過黃燈門檻 |
-| **孩童與過敏族** | $\text{AQHI} \le 3$ 且 $\text{PM}_{2.5} \le 15$ 且 $\text{NO}_2 \le 25$ | $\text{AQHI} \le 5$ 且 $\text{PM}_{2.5} \le 30$ | 超過黃燈門檻 |
-| **戶外曬衣** | $\text{PM}_{2.5} \le 15$ 且 $\text{PM}_{10} \le 45$ | $\text{PM}_{2.5} \le 35$ 且 $\text{PM}_{10} \le 75$ | 超過黃燈門檻 |
+以下為程式的燈號判定。先判綠燈，其餘再判黃燈，兩者皆不符合即為紅燈。O3 單位為 ppb，PM2.5、PM10 為 µg/m³。
 
----
+| 生活行動 | 綠燈 | 黃燈 |
+| :--- | :--- | :--- |
+| 戶外慢跑 | AQHI ≤ 4 且 O3 ≤ 65 | AQHI ≤ 6.5 且 O3 ≤ 85 |
+| 開窗通風 | PM2.5 ≤ 20 且 AQHI ≤ 4.5 | PM2.5 ≤ 35 且 AQHI ≤ 6.5 |
+| 孩童與過敏族 | AQHI ≤ 3.5 | AQHI ≤ 5.5 |
+| 戶外曬衣 | PM2.5 ≤ 25 且 PM10 ≤ 65 | PM2.5 ≤ 45 且 PM10 ≤ 110 |
 
 ## 4. 官方資料來源清冊
 
-1. **環境部環境資料開放平臺 — 空氣品質指標即時監測（`aqx_p_432`）**：每小時更新，提供全臺 70 餘座監測站 7 項污染物與風向風速。
-2. **環境部空氣品質監測網 — 歷年逐時與月報監測資料（2014–2026）**：支撐跨三屆任期統計、超標天數與全國／同空品區基準線。
-3. **環境部空氣污染物排放清冊（TEDS 13.0）**：提供各縣市點源（電廠／工廠）、線源（汽機車／柴油車）、面源（餐飲／營建／揚塵）之排放結構比例。
-4. **台灣電力公司 — 各機組即時發電量開放資料（`d006001/001.json`）與今日電力資訊**：免金鑰公開資料，每 10 分鐘更新，用於計算火力電廠運轉負載率、全臺發電結構與備轉容量燈號。
-5. **經濟部能源署 — 能源統計年報與電力排碳係數公開統計**：支撐《島嶼電流》2014–2026 歷年發電結構演變、電力排碳係數（`kg CO₂e/kWh`）與各縣市再生能源裝置容量統計。
+政府開放資料依「政府資料開放授權條款-第 1 版（OGDL 1.0）」標明出處。本站每小時第 15 分同步空品與電力，來源發布時間另見 `sourceUpdatedAt`。
+
+1. 環境部環境資料開放平臺 `aqx_p_432` 提供 AQI、六項污染物濃度及風向風速。預報、沙塵、煙道與燃燒塔來源見[空品成因規格 §2](air-attribution-and-cems.md)。
+2. 環境部空氣品質監測網歷年資料供任期與年度統計使用。年度涵蓋 2008–2025 年，任期自 2014-12-25 起，目前統計至 2025-12-31。
+3. 環境部空氣污染物排放清冊（TEDS 13.0）供縣市年度排放結構對照。
+4. 台電各機組發電量（`d006001/001.json`）與今日電力資訊（`d006020/001.json`）供電廠負載、發電結構及備轉容量率計算。
+5. 經濟部能源署能源統計年報、電力排碳係數公告與台電公開統計為歷年電力轉檔來源。內建示範資料與推估方式見 §2.7、§2.8。

@@ -1,52 +1,73 @@
 # Step 8：《島嶼電流》即時電力與能源轉型資料自動化管線（Cloudflare Workers + R2）
 
-> **目前狀態**：**已完成**
-> **前置依賴**：Step 3（`workers/air-cron/` Cloudflare Workers ＋ R2 基礎建設）與 Step 7（VOL. 02《島嶼電流》前端與 `public/data/power/` Schema）
-
----
-
 ## 1. 階段目標
 
-在不增加任何額外雲端費用與新 Worker 資源的前提下，直接擴充現有 `workers/air-cron/` 定期排程與既有 R2 儲存桶（`AIR_DATA`），讓 VOL. 02《島嶼電流》（`/power`）在設定 `NEXT_PUBLIC_DATA_BASE_URL` 後無縫升級為「**R2 即時同步模式**」，並提供經濟部能源署歷年電力統計離線轉檔程式，讓能源轉型資料可隨年度長期更新。
+沿用 Step 3 的 Worker，透過 `AIR_DATA` 綁定存取 R2，以不增加雲端費用為目標。`/power` 透過 `NEXT_PUBLIC_DATA_BASE_URL` 讀取快照與日檔。歷年資料另行轉檔。
 
 ---
 
 ## 2. 已完成實作項目
 
 ### 2.1 擴充現有 Cloudflare Worker 雙管線寫入 `data/power/`（嚴格錯誤隔離）
-- 檔案：`workers/air-cron/src/index.ts`、`workers/air-cron/wrangler.toml`、`workers/air-cron/wrangler.toml.example`
-- **單次上游擷取、雙專冊共用**：每小時排程（`15 * * * *`）僅抓取一次台電開放資料 `d006001/001.json`（`aaData`），透過 `parseTaipowerPowerSnapshot()` 同步產出：
-  1. 供 `/air` 使用的 7 座主要火力發電廠運轉負載率（`plantLoads`）。
-  2. 供 `/power` 使用的全臺 8 大能源別（`gas`、`coal`、`solar`、`wind`、`hydro_pumped`、`cogen`、`storage`、`nuclear`）即時發電量（MW）與占比、抽蓄水力抽水／放水狀態（`pumpedMode`），以及 21 座代表電力設施即時出力與負載率。
-  3. 嚴格過濾所有含 `小計`、`總計`、`合計`、`Subtotal`、`Total` 的彙總列，徹底杜絕重複加總。
-  4. `aaData` 同時支援舊版陣列列與現行中文欄名物件列（`normalizeTaipowerRow()`）；收到資料卻沒有任何一列能解析時會寫入錯誤紀錄。台電檔案開頭帶有 BOM，外部 JSON 一律經 `readJsonResponse()` 移除後再解析。
-  5. 裝置容量為 `-` 的新機組仍計入發電量，但不計入 `/air` 負載率；「儲能」中的明潭與大觀二歸入水力與抽蓄；「儲能負載」區分抽蓄抽水與電池充電，兩者都自系統負載扣除。
-- **前端設施縮放基準**：即時模式以 `live.energyMix` 為基準換算其他時段（`getFacilityBaselineMW()`），示範模式沿用示範基準；當日尚無資料的時段不可選取，也不以其他時段頂替。
-- **選配備轉容量擷取與安全降級**：透過白名單主機 `service.taipower.com.tw` 獨立 `try / catch` 抓取開放平台 `d006020/001.json` 取得即時備轉容量率與系統負載（自動將萬瓩換算為 MW）；若上游暫時逾時，自動安全推估備轉率與供電燈號（綠／黃／橘／紅），絕不中斷主流程。
-- **R2 輸出路徑與快取策略**：
-  - `data/power/live.json`（`dataMode: "live"`、`Cache-Control: public, max-age=300`）
-  - `data/power/daily/YYYY-MM-DD.json`（`dataMode: "live"`、逐時合併排序 `"00"`–`"23"`、`Cache-Control: public, max-age=300`）
-- **完全獨立錯誤隔離**：`runHourlySync` 將「區塊 A：環境部空品管線（`data/daily/`、`data/index.json`、`data/factors/sources_and_plants.json`）」與「區塊 B：台電電力管線（`data/power/live.json`、`data/power/daily/YYYY-MM-DD.json`）」分別包覆於獨立 `try / catch`，確保任一官方 API 維護或逾時絕不影響另一專冊正常寫入，並保留 `[observability] enabled = true` 與結構化 `console.log`／`console.error` 紀錄。
-- **前端即時日期自動同步**：`components/PowerAtlas.tsx` 於讀取到遠端 `live.dataMode === 'live'` 時，自動依 `live.lastUpdated.slice(0, 10)` 讀取當日 `data/power/daily/YYYY-MM-DD.json` 並對齊最新小時。
+
+**共用擷取與配對**（`workers/air-cron/src/index.ts`）
+
+`runHourlySync` 每小時第 15 分（`15 * * * *`）擷取台電 `d006001/001.json`，最多兩次，等待回應每次限 12 秒。移除檔頭 BOM 後，兩冊共用 `parseTaipowerPowerSnapshot()` 的解析結果。
+
+- `aaData` 每列可為陣列或中文欄名物件。前四欄含「小計」、「總計」、「合計」、`Subtotal` 或獨立單字 `Total` 的彙總列必須排除。有資料卻無有效機組時記錄錯誤。
+- `/air` 比對七座火力電廠，只採配對成功、容量 > 0 且淨發電量 ≥ 0 的發電機組。各廠 `plantLoads` 為淨發電量合計 ÷ 容量合計，取整數百分比，限 0–100%。有結果才寫入空品日檔並更新既有因子檔。
+- `/power` 按 `gas`、`coal`、`solar`、`wind`、`hydro_pumped`、`cogen`、`storage`、`nuclear` 彙總發電量。各類先四捨五入至整數 MW 再加總，占比取小數一位。容量為 `-` 的機組仍計入發電量。明潭與大觀二抽蓄歸水力，燃料油歸 `cogen`。
+- 21 座代表設施優先加總配對機組出力，容量未公告時暫以出力代替。無法直讀時以全臺同類出力乘下表權重，四捨五入至整數 MW。無法配對且無權重時，出力與負載率填 0。
+
+| 推估類別 | 區域權重 |
+| --- | --- |
+| 風力 | 彰化 68%、苗栗 16%、雲林 16% |
+| 太陽能 | 臺南 43%、彰濱 23%、嘉義 18%、屏東 16% |
+| 電池儲能 | 龍潭 54%、路北 46% |
+
+**抽蓄、系統負載與備轉**
+
+- 抽水與電池充電分開累計。日檔 `pumpedMode` 優先判定抽水（≥ 80 MW），其次為放水（水力與抽蓄發電合計 ≥ 600 MW），其餘待命。
+- `d006020/001.json` 另取一次，等待回應限 8 秒。優先採台電負載（> 0 且 ≤ 100,000）與備轉率（0–100%）。負載小於 10,000 視為萬瓩，乘 10 轉為 MW。缺少有效負載時取 `max(0, 總發電量 − 抽蓄抽水 − 電池充電)`。
+- 缺少備轉率且 0 < 負載 < 總裝置容量時，本站推估 `(總裝置容量 × 0.82 − 負載) ÷ 負載 × 100%`，限制在 5.5%–28%，取小數一位。無法推估時用 10.5%。輸出未另設推估標記，程式註解寫「並標明」與實際不符。
+- 本站供電提示依備轉率分級。綠燈 ≥ 10%，黃燈 6% 至未滿 10%，橘燈 3% 至未滿 6%，紅燈 < 3%。
+
+**R2 寫入與快取**
+
+未綁定 `AIR_DATA` 時中止排程。兩冊須各自處理錯誤，互不阻斷。無快照或總發電量 ≤ 0 時略過電力寫入。備轉擷取失敗不影響寫入。兩檔均標為 `live`，依臺灣時間分日、分時。
+
+| 預設路徑 | 寫入內容 | `Cache-Control` |
+| --- | --- | --- |
+| `data/power/live.json` | 先寫快照。`lastUpdated` 取整點，`fetchedAt` 為排程時間，`sourceUpdatedAt` 為台電發布時間，無法解析則填 `null` | `public, max-age=300, stale-while-revalidate=60` |
+| `data/power/daily/YYYY-MM-DD.json` | 同小時覆寫，按小時排序，不補缺漏時段 | `public, max-age=300` |
+
+**前端選時與設施換算**
+
+1. `PowerAtlas.tsx` 依快照 `lastUpdated` 讀日檔，預設日期為 2026-12-01。日檔讀取失敗或無時段時，`fetchPowerDaily()` 改用該示範日檔，保留快照。
+2. 分享碼指定有效小時或舊網址帶 `hour` 時，不自動切換。否則即時快照載入後選日檔最後一筆。沒有資料的時段必須停用。連結指定的小時查無資料時，畫面顯示最後一筆，目前沒有提示，應補上。
+3. 太陽能、風力、燃氣、燃煤、水力與抽蓄、儲能六類才換算，其餘維持原出力。`getFacilityBaselineMW()` 在即時模式使用快照 `energyMix`，示範模式使用內建基準。換算出力為「設施出力 × 所選時段同類出力 ÷ 同類基準」，基準不大於 0 時不縮放。結果取整數並限制在 0 至裝置容量，除役設施歸零。
 
 ### 2.2 經濟部能源署歷年電力統計離線轉檔腳本
-- 檔案：`scripts/import-power-history.mjs`（純 Node.js ESM，零額外第三方相依套件）
-- 支援讀取本機 `raw_data/power/`（已由 `.gitignore` 排除）內之：
-  - `generation_mix.csv`（必備）：歷年發電結構占比、電力排碳係數（`kg CO₂e/kWh`）與再生能源總裝置容量（MW）。
-  - `county_renewables.csv`（選配）：各縣市太陽能、風力、水力裝置容量（MW），自動執行縣市「台」➔「臺」正規化與主導綠能判定。
-  - `unit_events.json`（選配）：機組除役與新商轉編年史清單（未提供時自動沿用既有基準檔案）。
-- 支援動態年份區間（不寫死年份），產出完全符合 `lib/power.ts` `PowerHistoryMixFile` Schema 的 JSON：
-  ```bash
-  node scripts/import-power-history.mjs --input raw_data/power --output public/data/power/history_mix.json
-  ```
+
+```bash
+node scripts/import-power-history.mjs --input raw_data/power --output public/data/power/history_mix.json
+```
+
+**正式站優先讀 R2 的 `data/power/history_mix.json`，讀不到才用隨網站部署的檔案。** R2 目前已有這個檔，Worker 不會更新它。轉檔後除了合併 PR，還要把同一份檔案上傳到 R2，畫面才會更新。
+
+- `generation_mix.csv` 必備。全臺資料接受 1990–2100 的整數年份，無有效年份即停止。缺少核能、燃煤、燃氣、再生能源占比或再生能源總容量時填 0。其他占比缺值時用 100% 減前四類，最低為 0。排碳係數缺值用 0.49 kg CO₂e/kWh。
+- `county_renewables.csv` 選填。縣市「台」轉「臺」，容量以 MW 計。最早、最新年度分別寫入 `countyRenewables2014`、`countyRenewables2026`。前端固定以 2014、2026 年內插。缺列或無有效年度時沿用基準。無基準時，缺列填 0，整檔無資料則用空物件。
+- `unit_events.json` 選填。缺檔或解析後非陣列時沿用基準事件，無基準則用空陣列。
+- `--baseline` 預設讀取 `public/data/power/history_mix.json`。轉檔結果一律標為 `live`，縣市容量與事件仍可能沿用示範資料。
 
 ### 2.3 單元測試覆蓋
-- `workers/air-cron/src/index.test.ts`：完整涵蓋台電 8 大能源別彙總、小計／總計嚴格過濾、抽蓄負載判定、備轉萬瓩換算、24h 鴨子曲線逐時排序合併，以及「環境部失敗時電力仍寫入 R2」與「台電失敗時空品仍寫入 R2」雙向錯誤隔離測試。
-- `lib/import-power-history.test.ts`：完整驗證縣市「臺」字正規化、動態年份 CSV 轉換與 22 縣市再生能源補齊邏輯。
+
+- `workers/air-cron/src/index.test.ts` 驗證機組分類、彙總列排除、抽蓄與儲能、備轉換算、逐時合併、時間戳記、快取與兩冊錯誤隔離。
+- `lib/import-power-history.test.ts` 驗證縣市正規化、年度範圍、排碳係數及縣市容量補齊。
 
 ---
 
 ## 3. 資安與授權守則
 
-- `workers/air-cron/wrangler.toml` 維持零 `account_id` 與零機密金鑰原則（僅設定公開無敏網址與 `[observability] enabled = true`）；`MOENV_API_KEY` 僅於 Cloudflare 後台以加密 Secret 注入。
-- 所有產出 JSON 均標註「台灣電力公司開放資料」與「經濟部能源署能源統計年報」出處，遵守政府資料開放授權條款-第 1 版（OGDL 1.0）。
+- `workers/air-cron/wrangler.toml` 嚴禁寫入帳號 ID 或金鑰。台電來源限允許清單內的 HTTPS 主機。正式環境的環境部金鑰僅能透過 Cloudflare 加密 Secret 注入。保留 `[observability]` 的 `enabled = true` 與錯誤紀錄。
+- 所有產出須註明來源並遵守政府資料開放授權條款第 1 版（OGDL 1.0）。快照 `sourceAttribution` 與日檔 `scenarioNote` 標示台電，歷年檔列能源署年報、排碳係數公告與台電統計。

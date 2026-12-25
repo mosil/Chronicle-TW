@@ -1,100 +1,104 @@
 ---
 name: env-check
 description: >-
-  跨電腦安全透明環境檢查與啟動指南：協助開發者或 AI 助理於新電腦下載「島嶼氣息」專案後，先執行純唯讀檢查，再以透明確認單經使用者同意後安全安裝套件與啟動開發伺服器。
+  檢查《島嶼編年史（Chronicle-TW）》開發環境。先做唯讀檢查，列出完整計畫，經使用者明確同意後才可安裝、測試或啟動。
 ---
 
-# 「島嶼氣息」跨電腦安全透明環境檢查 Skill
+# 《島嶼編年史（Chronicle-TW）》跨電腦安全透明環境檢查指南
 
-> **核心安全立場**：本檔案為純文字操作指南，**不包含任何隱藏執行程式或背景自動安裝流程**。所有動作皆採「先唯讀回報、後徵詢同意」兩階段模式，確保開發者在任何新電腦上都能完全掌控每一行執行的指令。
-
----
+本指南是純文字，不含隱藏程式或背景安裝流程。所有操作一律先唯讀回報，再徵詢同意。
 
 ## 階段一：純唯讀環境檢查（不修改任何檔案、不連網、不安裝）
 
-當使用者於新電腦要求檢查環境或準備啟動本專案時，AI 助理**只允許先執行以下唯讀偵測指令**，並將檢查結果彙整成清楚的表格回報給使用者：
+只能先在專案根目錄執行以下唯讀指令，並以表格回報結果。
 
-### 1. 檢查執行環境（Node.js >= 20 或 Bun）
+### 1. 檢查執行環境（Node.js、npm 與 Bun）
 ```bash
 node -v 2>/dev/null || echo "Node.js 未安裝"
 npm -v 2>/dev/null || echo "npm 未安裝"
 bun -v 2>/dev/null || echo "Bun 未安裝（選配，但專案備有 bun.lock）"
 ```
-- **檢查標準**：系統至少具備 `Node.js >= 20.x` 或 `Bun >= 1.1`。
+前端可用 Bun 或 Node.js 搭配 npm。完整開發建議用 Node.js 22.x（Wrangler 至少需 22.12.0）及 CI 指定的 Bun 1.5.0。
 
 ### 2. 檢查專案套件清單與 `node_modules/` 安裝狀態
 ```bash
-test -f package.json && echo "package.json 存在" || echo "缺少 package.json"
-test -f bun.lock && echo "bun.lock 存在" || echo "缺少 bun.lock"
-test -d node_modules && echo "node_modules 已存在" || echo "尚未安裝相依套件（缺少 node_modules）"
+for f in package.json bun.lock workers/air-cron/package.json workers/air-cron/package-lock.json workers/air-cron/tsconfig.json; do
+  test -f "$f" && echo "存在 $f" || echo "缺少 $f"
+done
+for d in node_modules workers/air-cron/node_modules; do
+  test -d "$d" && echo "存在 $d" || echo "缺少 $d"
+done
 ```
+
+只瀏覽前端不必安裝 Worker 套件。目錄存在不代表套件齊全。
 
 ### 3. 檢查環境變數範本與本機設定檔（僅檢查欄位名稱，絕不印出金鑰內容）
 ```bash
 test -f .env.example && echo ".env.example 存在" || echo "缺少 .env.example"
-test -f .env.local && echo ".env.local 已存在（不顯示內容以保安全）" || echo ".env.local 尚未建立（純前端示範模式可省略）"
+test -f .env.local && echo ".env.local 已存在" || echo "使用內建資料可省略 .env.local"
+test -f workers/air-cron/.dev.vars && echo "Worker 本機設定已存在" || echo "未建立 Worker 本機設定"
 grep -E '^[A-Z0-9_]+=' .env.example | cut -d= -f1
 ```
-- **安全提醒**：絕對不可使用 `cat .env` 或 `cat .env.local` 印出任何機密數值。
 
-### 4. 檢查內建示範靜態資料是否齊全（免 API Key 開箱即用）
+嚴禁印出 `.env`、`.env.local` 或 `.dev.vars` 的內容。
+
+### 4. 檢查內建資料是否齊全（免金鑰）
+
+`lib/dataset.ts` 在建置時直接匯入第一組檔案，缺少時須先回報。
+
 ```bash
-test -f public/data/index.json && echo "public/data/index.json 存在" || echo "缺少 index.json"
-ls -1 public/data/daily public/data/aggregates public/data/factors 2>/dev/null
+for f in index.json factors/sources_and_plants.json factors/power_plant_history.json \
+  aggregates/terms_monthly.json aggregates/yearly_trends.json events/advocacy_events.json \
+  daily/2025-12-10.json daily/2026-07-18.json daily/2026-11-30.json \
+  power/live.json power/daily/2026-12-01.json power/history_mix.json; do
+  test -f "public/data/$f" || echo "缺少建置必要檔案 $f"
+done
+for f in index/2025.json index/2026.json air/forecast.json ticker.json; do
+  test -f "public/data/$f" || echo "缺少執行時讀取的資料 $f"
+done
+test -f public/data/air/cems-summary.json || echo "缺少示範監測摘要（畫面尚未串接）"
 ```
-- **預期存在的示範檔案**：
-  - `public/data/index.json`
-  - `public/data/daily/2025-12-10.json`、`2026-07-18.json`、`2026-11-30.json`
-  - `public/data/aggregates/terms_monthly.json`
-  - `public/data/factors/sources_and_plants.json`
-
----
 
 ## 階段二：透明安裝與執行確認單（須經使用者明確同意才可執行）
 
-完成階段一唯讀檢查後，若發現缺少相依套件或準備啟動開發伺服器，AI 助理必須**先向使用者呈報以下確認單，並停下來等待使用者明確點頭同意後，才可執行任何安裝或啟動指令**：
+必須先列出缺項、完整計畫、每條指令、執行目錄、連線與檔案異動，再停下來等待明確同意。
 
 ### 1. 預計安裝的公開開源套件說明
-若缺少 `node_modules/`，安裝指令**只會依據本專案 `package.json` 與 `bun.lock`** 安裝已列明之公開開源前端套件（全數符合 MIT 相容授權），主要包含：
-- 核心框架：`next`、`react`、`react-dom`、`typescript`
-- 樣式與介面：`tailwindcss`、`@tailwindcss/postcss`、`tw-animate-css`、`clsx`、`tailwind-merge`、`class-variance-authority`、`lucide-react`、`motion`
-- 地理投影與手繪紙雕：`taiwan-atlas`、`d3-geo`、`topojson-client`、`roughjs`（搭配 `@types/d3-geo`、`@types/topojson-client`）
+
+根目錄包含前端、開發、測試及工具套件。Bun 依 `bun.lock` 安裝，npm 依 `package.json` 解析，可能新增鎖定檔。Worker 另依 `workers/air-cron/package-lock.json` 安裝。完整清單與版本以各自的套件設定與鎖定檔為準。
 
 ### 2. 即將執行的確切指令（依本機已安裝之工具二選一）
-- **若本機已安裝 Bun（優先對齊 `bun.lock`）**：
-  1. 安裝相依套件：`bun install`
-  2. 啟動本機開發伺服器：`bun run dev`（預設監聽 `http://localhost:3000`）
-  3. 選配驗證測試：`npx --yes tsx --test lib/air-quality.test.ts lib/map-geometry.test.ts lib/analytics.test.ts lib/healthMetrics.test.ts`
-- **若本機使用 Node.js / npm**：
-  1. 安裝相依套件：`npm install`
-  2. 啟動本機開發伺服器：`npm run dev`（預設監聽 `http://localhost:3000`）
-  3. 選配驗證測試：`npx --yes tsx --test lib/air-quality.test.ts lib/map-geometry.test.ts lib/analytics.test.ts lib/healthMetrics.test.ts`
 
-> **強制停頓閘門**：**未經使用者明確回覆「同意執行」前，嚴禁自動執行 `bun install`、`npm install`、`bun run dev`、`npm run dev` 或任何會變更磁碟與開啟網路連線的指令。**
+- 前端優先用 `bun install --frozen-lockfile`、`bun run dev`。使用 npm 則執行 `npm install`、`npm run dev`。
+- 快速抽查只涵蓋部分前端邏輯。安裝完成後可選用 `npx --no-install tsx --test lib/air-quality.test.ts lib/map-geometry.test.ts lib/analytics.test.ts lib/healthMetrics.test.ts`。
+- 完整驗證依 `.github/workflows/ci-quality.yml` 執行。連結查核需對外連線，與 ESLint 同為專案另列的必要檢查。
 
----
+```bash
+npx --no-install tsx --test lib/*.test.ts workers/air-cron/src/index.test.ts scripts/check-freshness.test.ts
+npx --no-install tsc --noEmit
+(cd workers/air-cron && npm ci --ignore-scripts && npm run typecheck)
+npm run build
+test -f out/index.html && test -f out/air.html && test -f out/power.html
+npm run verify:links
+npm run lint
+```
+
+**未經使用者明確回覆「同意執行」前，嚴禁自動安裝、啟動、測試、建置或執行任何會寫入磁碟或連線的指令。**
 
 ## 三、絕不執行清單（安全承諾）
 
-為確保任何開發者在個人或公司電腦上使用本 Skill 皆能百分百安心，本指南白紙黑字承諾以下四項**絕對禁止行為**：
-
-1. **絕不執行遠端下載並直接執行的未知程式**：嚴禁執行 `curl ... | sh`、`wget ... | bash` 或任何來源不明之線上自動安裝指令。
-2. **絕不修改作業系統全域設定或提權操作**：嚴禁執行 `sudo`、修改系統 PATH、變更作業系統防火牆、或寫入專案資料夾外之系統全域設定。
-3. **絕不存取專案目錄以外的個人檔案**：所有唯讀檢查與操作範圍嚴格限定於目前「島嶼氣息」專案根目錄內，絕不讀取使用者家目錄、SSH 金鑰、瀏覽器紀錄或其他專案資料。
-4. **絕不讀取或外傳任何 `.env` 金鑰與憑證**：絕不印出 `.env`、`.env.local`、Firebase 服務帳號金鑰或 Cloudflare R2 金鑰之實際內容，亦不將任何環境設定傳送至外部伺服器。
-
----
+1. 嚴禁執行 `curl ... | sh`、`wget ... | bash` 或任何來源不明的線上安裝指令。
+2. 嚴禁提升權限、執行 `sudo`、修改系統 PATH、防火牆或專案外的全域設定。
+3. 操作範圍限於本專案。嚴禁存取專案外的個人檔案，包括家目錄、SSH 金鑰、瀏覽紀錄或其他專案資料。
+4. 嚴禁讀取、印出或外傳任何金鑰與憑證，亦不得將環境設定傳送至外部伺服器。
 
 ## 四、跨電腦快速啟動指引
 
-### 1. 開箱即用模式（內建示範資料，完全不需要 API Key）
-- 只要 `node_modules/` 安裝完成且 `public/data/` 示範檔案齊全，直接啟動開發伺服器即可瀏覽 `http://localhost:3000`。
-- 系統會自動以 `dataMode: "seed"`（擬真示範資料模式）完整呈現三主分頁（今日空氣手札、專業參數與成因偵探、首長任期對決）、立體紙雕地圖、雙色階、拉簾對比與科學換算公式，**不需申請任何外部金鑰，也不必建立 `.env.local`**。
+### 1. 開箱即用模式（內建資料，免金鑰）
 
-### 2. 選配：未來切換為真實開放資料（Step 3 啟用後）
-待完成 Step 3 雲端排程部署後，若需讓本機前端改讀遠端即時靜態 JSON，僅需複製 `.env.example` 為本機未入版的 `.env.local`，並依需求填入對應欄位：
-- **前端公開資料來源（選配）**：`NEXT_PUBLIC_DATA_BASE_URL`（指向 Firebase Storage 或 Cloudflare R2 公開靜態 JSON 根網址；留空則自動回退至本機 `public/data/`）。
-- **雲端排程後端專用（僅部署 Firebase Functions 時設於雲端 Secret，切勿加 `NEXT_PUBLIC_` 前綴）**：
-  - `MOENV_API_KEY`：環境部環境資料開放平臺 API 金鑰
-  - `DATA_STORAGE_PROVIDER`：`firebase`（預設）或 `r2`
-  - 若選擇 Cloudflare R2，另設 `R2_ACCOUNT_ID`、`R2_BUCKET_NAME`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_PUBLIC_BASE_URL`
+啟動後從 `http://localhost:3000` 進入 `/air` 或 `/power`，不必建立 `.env.local`。空品第三分頁「首長任期與事件編年史」包含任期、年度趨勢與倡議事件。任期與年度空品由環境部歷年資料重算。內建逐時空品、預報、減煤與電力資料供示範，含年度推估與縣市裝置容量內插值。
+
+### 2. 選配：讀取正式公開資料
+
+- 前端預設用 `/data`。要讀取遠端空品與電力資料，才將 `.env.example` 複製成 `.env.local`，設定 `NEXT_PUBLIC_DATA_BASE_URL=https://air-data.chronicle.tw/data`。任期與年度空品仍在建置時匯入，短訊固定讀取同站 `/data/ticker.json`。
+- 正式排程由 Cloudflare Workers 執行，透過 `AIR_DATA` 綁定 R2。`MOENV_API_KEY` 只供 Worker 使用，本機放在 `workers/air-cron/.dev.vars`，正式環境使用 Worker Secret。嚴禁加上 `NEXT_PUBLIC_` 前綴或寫入已納入版控的 `wrangler.toml`。
