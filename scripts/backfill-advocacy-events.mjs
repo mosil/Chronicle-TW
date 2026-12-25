@@ -182,11 +182,11 @@ export function normalizeCounty(name) {
 }
 
 /**
- * 從新聞標題與內文推論正規化（臺字開頭）縣市名稱。
+ * 從文字中辨識縣市；沒有任何線索時回傳 null，供呼叫端標示「待人工確認」。
  * @param {string} text
- * @returns {string}
+ * @returns {string | null}
  */
-export function inferCountyFromText(text) {
+export function detectCountyFromText(text) {
   const norm = String(text || '').replace(/台/g, '臺');
   for (const county of CANONICAL_COUNTIES) {
     const short = county.replace(/[市縣]$/, '');
@@ -205,7 +205,16 @@ export function inferCountyFromText(text) {
   if (norm.includes('松菸') || norm.includes('大巨蛋')) return '臺北市';
   if (norm.includes('亞泥') || norm.includes('和平電廠')) return '花蓮縣';
   if (norm.includes('台化') || norm.includes('臺化')) return '彰化縣';
-  return '臺北市';
+  return null;
+}
+
+/**
+ * 從新聞標題與內文推論正規化（臺字開頭）縣市名稱；查無線索時預設臺北市。
+ * @param {string} text
+ * @returns {string}
+ */
+export function inferCountyFromText(text) {
+  return detectCountyFromText(text) ?? '臺北市';
 }
 
 /**
@@ -462,6 +471,7 @@ export async function verifyDirectArticleUrl(url, verifyKeywords, options = {}) 
       finalUrl,
       pageTitle,
       matchedKeyword: check.matchedKeyword,
+      html,
     };
   } catch (err) {
     return {

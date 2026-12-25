@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADVOCACY_EVENTS_DATA, TERMS_AGGREGATE } from './dataset';
@@ -9,6 +10,7 @@ import {
   collectAdvocacyGroups,
   computeAdvocacyCoverageStats,
   computeDaysBeforeNearestElection,
+  TAIWAN_ELECTION_DATES,
   computeEventAirQualityCrossRef,
   computeTermAdvocacyDensity,
   filterAdvocacyEvents,
@@ -24,11 +26,19 @@ import {
   verifyTitleAgainstKeywords,
 } from '../scripts/verify-advocacy-links.mjs';
 import {
+  SCOUT_SOURCES,
+  collectScoutItems,
   dedupeAndFilterCandidates,
+  extractArticleText,
   formatScoutIssueMarkdown,
   formatWeeklyPrMarkdown,
+  isNewsDigestTitle,
+  parseEinfoListItems,
   parseRssItems,
+  refreshDataNotice,
   scoutAndVerifyNewEvents,
+  selectAdvocacyItems,
+  stringifyEventsPayload,
 } from '../scripts/scout-advocacy-news.mjs';
 import {
   backfillYearEvents,
@@ -116,6 +126,11 @@ test('advocacy_events.json contains 45+ valid events across 12 counties, 3 terms
 
     // Ensure isPreElection strictly matches <= 90 days before Taiwan election dates
     const proximity = computeDaysBeforeNearestElection(ev.date);
+    // 最後一場已公告選舉之後的事件，沒有下一場投票日可比較
+    if (!proximity && ev.date > TAIWAN_ELECTION_DATES[TAIWAN_ELECTION_DATES.length - 1].date) {
+      assert.equal(ev.isPreElection, false);
+      continue;
+    }
     assert.ok(proximity, `Expected election proximity for ${ev.date}`);
     assert.equal(
       ev.isPreElection,
@@ -382,9 +397,10 @@ test('scout-advocacy-news.mjs parses RSS XML, deduplicates existing records, and
 test('computeAdvocacyCoverageStats computes accurate total, verified, fallback, county, and NGO counts', () => {
   const stats = computeAdvocacyCoverageStats(ADVOCACY_EVENTS_DATA.events);
   assert.equal(stats.totalEvents, ADVOCACY_EVENTS_DATA.events.length);
-  assert.equal(stats.totalEvents, 52);
+  // 每週採集會持續新增事件，只檢查不得少於基準筆數
+  assert.ok(stats.totalEvents >= 52);
   assert.equal(stats.directVerifiedCount + stats.searchFallbackCount, stats.totalEvents);
-  assert.equal(stats.countiesCount, 12);
+  assert.ok(stats.countiesCount >= 12);
   assert.ok(stats.groupsCount >= 22);
 
   const mixed = computeAdvocacyCoverageStats([
@@ -634,4 +650,94 @@ test('backfillYearEvents and scoutAndVerifyNewEvents strictly verify articles an
   });
   assert.ok(weeklyMd.includes('每週環團空污與護樹公開報導自動補登'));
   assert.ok(weeklyMd.includes('https://e-info.org.tw/node/verified-2024-tree'));
+});
+
+const EINFO_CARD = (node: number, day: string, title: string, summary: string) =>
+  `<li class="x"><article class="card"><a href="/node/${node}"><span></span></a><time class="date">${day}</time><div class="title"><p>${title}</p></div><div class="summary"><p>${summary}</p></div></article></li>`;
+
+test('每週採集來源不使用 Google News，且一律為 https', () => {
+  for (const source of SCOUT_SOURCES) {
+    const url = new URL(source.url);
+    assert.equal(url.protocol, 'https:');
+    assert.ok(!url.hostname.endsWith('google.com'), source.label);
+  }
+});
+
+test('標題只寫「環團」時從文章內文找出團體，並略過多則彙整頁與舊聞', async () => {
+  const items = parseEinfoListItems(
+    [
+      EINFO_CARD(900001, '2026年12月21日', '協和電廠擬增建燃氣機組 環團公布研究報告', '台電規劃汰換基隆協和電廠燃油機組，環團召開記者會說明空污影響。後續'),
+      EINFO_CARD(900002, '2026年12月20日', '某市府規劃新資料中心、某國連日豪雨釀災、某城市低排放區減排有成', '環團籲改善空品。'),
+      EINFO_CARD(900003, '2026年1月5日', '中火減煤 環團記者會', '環團要求減煤。'),
+      EINFO_CARD(900004, '2026年12月19日', '空污科普：什麼是懸浮微粒', '介紹懸浮微粒的來源。'),
+      EINFO_CARD(900005, '2026年12月18日', '高雄空污加嚴標準上路 環團呼籲擴大', '環團呼籲。'),
+    ].join('')
+  ).map((item) => ({ ...item, topicImplied: true }));
+  assert.equal(items.length, 5);
+  assert.equal(items[0].link, 'https://e-info.org.tw/node/900001');
+  assert.equal(items[2].date, '2026-01-05');
+
+  const selected = selectAdvocacyItems([...items, items[0]], { sinceIso: '2026-11-25' });
+  assert.deepEqual(
+    selected.map((item) => item.link.slice(-6)),
+    ['900001', '900002', '900005']
+  );
+
+  const pages: Record<string, string> = {
+    '900001': '<title>協和電廠擬增建燃氣機組 環團公布研究報告</title><article>蠻野心足生態協會召開記者會</article>',
+    '900005':
+      '<title>高雄空污加嚴標準上路 環團呼籲擴大</title><nav>地球公民基金會</nav><article>內文沒有寫出團體名稱</article>',
+  };
+  const fetchImpl = (async (url: string) => {
+    const resp = new Response(pages[url.slice(-6)] ?? '', { status: pages[url.slice(-6)] ? 200 : 404 });
+    Object.defineProperty(resp, 'url', { value: url });
+    return resp;
+  }) as unknown as typeof fetch;
+
+  const result = await scoutAndVerifyNewEvents(selected, [], { fetchImpl, throttleMs: 0 });
+  assert.equal(result.addedEvents.length, 1);
+  const [added] = result.addedEvents;
+  assert.deepEqual(added.groups, ['台灣蠻野心足生態協會']);
+  assert.equal(added.county, '基隆市');
+  assert.equal(added.linkVerified, true);
+  assert.equal(added.groupsNeedReview, true);
+  assert.ok(added.summary.endsWith('。'));
+  assert.ok(!('groupsNeedReview' in result.events[0]), '審核用標記不可寫進正式資料');
+  assert.equal(result.skippedCandidates.length, 2);
+  assert.ok(result.skippedCandidates.some((s) => s.reason.includes('彙整')));
+});
+
+test('來源連線失敗或版面改變時列為失效，且不影響其他來源', async () => {
+  const rss =
+    '<rss><channel><item><title>測試</title><link>https://example.org/a</link><pubDate>Mon, 21 Dec 2026 17:00:00 GMT</pubDate></item><item><title>沒有日期</title><link>https://example.org/b</link></item></channel></rss>';
+  const sources = [
+    { label: '正常', sourceName: '正常', kind: 'rss', url: 'https://example.org/ok' },
+    { label: '失效', sourceName: '失效', kind: 'rss', url: 'https://example.org/404' },
+    { label: '改版', sourceName: '改版', kind: 'einfo-list', url: 'https://example.org/changed' },
+  ];
+  const fetchImpl = (async (url: string) => {
+    if (url.endsWith('/ok')) return new Response(rss, { status: 200 });
+    if (url.endsWith('/changed')) return new Response('<html>新版面</html>', { status: 200 });
+    return new Response('', { status: 404 });
+  }) as unknown as typeof fetch;
+
+  const result = await collectScoutItems(sources as typeof SCOUT_SOURCES, { fetchImpl, retryDelayMs: 0 });
+  assert.equal(result.items.length, 1, '沒有日期的項目不可用今天代替');
+  assert.equal(result.items[0].date, '2026-12-22', '日期採臺灣時間');
+  assert.equal(result.failedFeeds.length, 2);
+  assert.ok(result.failedFeeds[0].includes('HTTP 404'));
+  assert.ok(result.failedFeeds[1].includes('版面可能已改'));
+});
+
+test('寫回事件檔時維持原排版，並同步說明文字的筆數', () => {
+  const raw = readFileSync(new URL('../public/data/events/advocacy_events.json', import.meta.url), 'utf8');
+  assert.equal(stringifyEventsPayload(JSON.parse(raw)), raw);
+
+  const notice = refreshDataNotice('本編年史收錄 2015–2025 年全臺 12 縣市、52 筆民間事件', [
+    { date: '2015-01-01', county: '臺北市' },
+    { date: '2026-12-21', county: '基隆市' },
+  ]);
+  assert.equal(notice, '本編年史收錄 2015–2026 年全臺 2 縣市、2 筆民間事件');
+  assert.equal(isNewsDigestTitle('台中、彰化、南投環團聯合要求中火減煤'), false);
+  assert.equal(extractArticleText('<nav>綠盟</nav><p>沒有文章區塊</p>'), '');
 });

@@ -3,24 +3,27 @@
  * 每週環團空污與護樹公開新聞自動採集工具（零第三方相依）
  *
  * 功能：
- * 1. 抓取 Google News 臺灣繁體中文 RSS（針對反空污、中火、興達、六輕、護樹聯盟等關鍵詞）
- *    與環境資訊中心（e-info.org.tw）公開 RSS。
+ * 1. 直接讀取媒體與環團網站自行公開的 RSS 或主題列表頁（見 SCOUT_SOURCES）。
+ *    不使用 Google News：其 robots.txt 不開放一般程式抓取搜尋 RSS 與轉址頁，
+ *    且轉址連結讀不到原文標題，無法通過下方的真實性核對。
  * 2. 與現有 public/data/events/advocacy_events.json 進行網址與標題相似度去重。
  * 3. 支援兩種輸出模式：
  *    - 預設草案模式（--out scout-report.md）：產出結構化待審核 Markdown 草案，不修改正式檔案。
  *    - 實測驗證 PR 模式（--apply-verified --summary-out weekly-pr-summary.md）：
  *      對候選新聞逐一執行 HTTP 200 與網頁 <title> 關鍵詞核對，僅將 100% 通過驗證且辨識到明確環團之報導
  *      寫入暫存分支之 public/data/events/advocacy_events.json（供 GitHub Actions 開立 PR 人工合併，絕不直推 main）。
+ * 4. 任一來源失效時，將來源名稱寫入 GitHub Actions 輸出 failed_sources，由工作流程亮紅燈示警。
  *
  * 使用方式：
  *   node scripts/scout-advocacy-news.mjs [--out scout-report.md]
- *   node scripts/scout-advocacy-news.mjs --apply-verified [--summary-out weekly-pr-summary.md] [--limit 10]
+ *   node scripts/scout-advocacy-news.mjs --apply-verified [--summary-out weekly-pr-summary.md] [--limit 10] [--since-days 30]
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  detectCountyFromText,
   extractVerifyKeywords,
   inferCountyFromText,
   inferEventTypeFromText,
@@ -32,46 +35,136 @@ import {
   verifyDirectArticleUrl,
 } from './backfill-advocacy-events.mjs';
 
-export const SCOUT_SEARCH_QUERIES = [
-  '反空污 遊行',
-  '環團 空污 記者會',
-  '中火 環團',
-  '興達電廠 環團',
-  '台灣護樹團體聯盟 空污 OR 護樹',
-  '六輕 空污 環團',
-];
+const EINFO_ORIGIN = 'https://e-info.org.tw';
 
-export const SCOUT_RSS_FEEDS = [
-  ...SCOUT_SEARCH_QUERIES.map((query) => ({
-    label: `Google News｜${query}`,
-    query,
-    url: `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`,
-  })),
+function einfoTagSource(tag, topicImplied = false) {
+  return {
+    label: `環境資訊中心｜${tag}`,
+    sourceName: '環境資訊中心',
+    kind: 'einfo-list',
+    url: `${EINFO_ORIGIN}/tag/${encodeURIComponent(tag)}`,
+    topicImplied,
+  };
+}
+
+/**
+ * 每週採集來源。新增來源前請先確認該站 robots.txt 允許抓取，並遵守其 Crawl-delay。
+ * - topicImplied：列表本身已限定空品或護樹主題，不必再比對主題關鍵詞。
+ * - ownerGroup：環團自有網站，發布者即為參與團體。
+ */
+export const SCOUT_SOURCES = [
+  einfoTagSource('空污', true),
+  einfoTagSource('空氣品質', true),
+  einfoTagSource('護樹', true),
+  einfoTagSource('環評'),
+  einfoTagSource('焚化爐'),
+  einfoTagSource('台中火力發電廠'),
   {
-    label: '環境資訊中心 RSS',
-    query: 'e-info',
-    url: 'https://e-info.org.tw/rss.xml',
+    label: '公民行動影音紀錄資料庫',
+    sourceName: '公民行動影音紀錄資料庫',
+    kind: 'rss',
+    url: 'https://www.civilmedia.tw/feed',
+  },
+  {
+    label: '苦勞網',
+    sourceName: '苦勞網',
+    kind: 'rss',
+    url: 'https://www.coolloud.org.tw/rss.xml',
+    crawlDelayMs: 10_000,
+  },
+  {
+    label: '地球公民基金會',
+    sourceName: '地球公民基金會',
+    kind: 'rss',
+    url: 'https://www.cet-taiwan.org/rss.xml',
+    ownerGroup: '地球公民基金會',
+  },
+  {
+    label: '綠色公民行動聯盟',
+    sourceName: '綠色公民行動聯盟',
+    kind: 'rss',
+    url: 'https://gcaa.org.tw/feed/',
+    ownerGroup: '綠色公民行動聯盟',
+  },
+  {
+    label: '環境權保障基金會',
+    sourceName: '環境權保障基金會',
+    kind: 'rss',
+    url: 'https://erf.org.tw/feed/',
+    ownerGroup: '環境權保障基金會',
+  },
+  {
+    label: '看守台灣協會',
+    sourceName: '看守台灣協會',
+    kind: 'rss',
+    url: 'https://www.taiwanwatch.org.tw/rss.xml',
+    ownerGroup: '看守台灣協會',
   },
 ];
 
-const RELEVANT_EINFO_KEYWORDS = [
+/** 主題：空氣品質、固定污染源與護樹。 */
+export const SCOUT_TOPIC_KEYWORDS = [
   '空污',
-  '空汙',
   '空品',
+  '空氣品質',
+  '空氣污染',
   'PM2.5',
+  '懸浮微粒',
+  '燃煤',
+  '生煤',
+  '減煤',
+  '燃氣機組',
+  '火力發電',
   '中火',
-  '興達',
+  '興達電廠',
+  '協和電廠',
+  '深澳電廠',
   '六輕',
   '麥寮',
-  '協和',
+  '大林蒲',
   '四接',
   '焚化爐',
   '護樹',
-  '環團',
-  '環評',
-  '燃煤',
-  '大林蒲',
+  '移樹',
+  '老樹',
 ];
+
+/** 行動：編年史只收公開倡議事件，不收一般評論、科普或活動側記。 */
+export const SCOUT_ACTION_KEYWORDS = [
+  '記者會',
+  '新聞稿',
+  '聲明',
+  '抗議',
+  '遊行',
+  '陳情',
+  '連署',
+  '訴訟',
+  '勝訴',
+  '敗訴',
+  '訴願',
+  '呼籲',
+  '籲',
+  '訴求',
+  '控訴',
+  '要求',
+  '質疑',
+  '反對',
+  '公布研究',
+  '公布報告',
+  '公聽會',
+];
+
+function normalizeForMatch(text) {
+  return String(text || '')
+    .replace(/汙/g, '污')
+    .replace(/台/g, '臺')
+    .toLowerCase();
+}
+
+function includesAnyKeyword(text, keywords) {
+  const norm = normalizeForMatch(text);
+  return keywords.some((kw) => norm.includes(normalizeForMatch(kw)));
+}
 
 function decodeXmlEntities(str) {
   return String(str || '')
@@ -92,11 +185,13 @@ function extractTag(block, tagName) {
   return match ? decodeXmlEntities(match[1]) : '';
 }
 
-function toIsoDate(pubDateStr) {
-  if (!pubDateStr) return new Date().toISOString().slice(0, 10);
-  const dt = new Date(pubDateStr);
-  if (Number.isNaN(dt.getTime())) return new Date().toISOString().slice(0, 10);
-  return dt.toISOString().slice(0, 10);
+const TAIPEI_OFFSET_MS = 8 * 3_600_000;
+
+/** 轉為臺灣日期；無法解析時回傳空字串，不以今天代替。 */
+function toTaipeiIsoDate(pubDateStr) {
+  const ms = pubDateStr ? new Date(pubDateStr).getTime() : Number.NaN;
+  if (Number.isNaN(ms)) return '';
+  return new Date(ms + TAIPEI_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 /**
@@ -117,27 +212,187 @@ export function parseRssItems(xml, feedLabel = '') {
     const source = extractTag(block, 'source') || feedLabel;
     const description = extractTag(block, 'description');
 
-    if (!title || !link || !link.startsWith('https://')) continue;
+    const date = toTaipeiIsoDate(pubDate);
 
-    // 環境資訊中心全站 RSS 僅保留空品、電廠、環評與護樹相關主題
-    if (feedLabel.includes('環境資訊中心')) {
-      const combined = `${title} ${description}`.replace(/汙/g, '污');
-      const relevant = RELEVANT_EINFO_KEYWORDS.some((kw) =>
-        combined.toLowerCase().includes(kw.toLowerCase())
-      );
-      if (!relevant) continue;
-    }
+    if (!title || !date || !link.startsWith('https://')) continue;
 
     items.push({
       title,
       link,
-      date: toIsoDate(pubDate),
+      date,
       sourceName: source || '公開新聞媒體',
       description: description.slice(0, 160),
+      matchText: description.slice(0, 600),
       feedLabel,
     });
   }
   return items;
+}
+
+/**
+ * 解析環境資訊中心主題列表頁的文章卡片（該站 2026 年改版後已不提供 RSS）。
+ * @param {string} html
+ * @param {string} feedLabel
+ */
+export function parseEinfoListItems(html, feedLabel = '環境資訊中心') {
+  if (typeof html !== 'string' || !html) return [];
+  const items = [];
+  const cardRegex = /<li\b[^>]*>\s*<article\b[^>]*>([\s\S]*?)<\/article>/gi;
+  let match;
+  while ((match = cardRegex.exec(html)) !== null) {
+    const block = match[1];
+    const node = /href="\/node\/(\d+)"/.exec(block);
+    const day = /<time[^>]*>\s*(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(block);
+    const title = /<div class="title">([\s\S]*?)<\/div>/.exec(block);
+    const summary = /<div class="summary">([\s\S]*?)<\/div>/.exec(block);
+    if (!node || !day || !title) continue;
+
+    const text = summary ? decodeXmlEntities(summary[1]) : '';
+    items.push({
+      title: decodeXmlEntities(title[1]),
+      link: `${EINFO_ORIGIN}/node/${node[1]}`,
+      date: `${day[1]}-${day[2].padStart(2, '0')}-${day[3].padStart(2, '0')}`,
+      sourceName: '環境資訊中心',
+      description: text.slice(0, 160),
+      matchText: text.slice(0, 600),
+      feedLabel,
+    });
+  }
+  return items;
+}
+
+/**
+ * 取出文章主體文字，供標題與摘要未寫明團體名稱時比對；排除選單、頁尾與程式碼。
+ * @param {string} html
+ */
+export function extractArticleText(html) {
+  const cleaned = String(html || '').replace(
+    /<(script|style|nav|header|footer|aside)\b[\s\S]*?<\/\1>/gi,
+    ' '
+  );
+  const start = cleaned.search(/<article\b/i);
+  const end = cleaned.toLowerCase().lastIndexOf('</article>');
+  if (start < 0 || end <= start) return '';
+  return decodeXmlEntities(cleaned.slice(start, end));
+}
+
+/** 摘要收在完整句子；第一句就超過上限時才截斷並加刪節號。 */
+function trimToSentence(text, maxLength = 160) {
+  const clean = String(text || '').trim();
+  if (clean.length <= maxLength && /[。！？」]$/.test(clean)) return clean;
+  const head = clean.slice(0, maxLength);
+  const lastStop = Math.max(head.lastIndexOf('。'), head.lastIndexOf('！'), head.lastIndexOf('？'));
+  if (lastStop >= 15) return head.slice(0, lastStop + 1);
+  return clean.length > maxLength ? `${head}……` : clean;
+}
+
+/**
+ * 逐一讀取來源。回傳新聞項目、每個來源的篇數，以及失效來源（連線失敗、非 200 或解析不到任何文章）。
+ * @param {typeof SCOUT_SOURCES} sources
+ * @param {{ fetchImpl?: typeof fetch; timeoutMs?: number; retries?: number; retryDelayMs?: number }} [options]
+ */
+export async function collectScoutItems(sources = SCOUT_SOURCES, options = {}) {
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  const retries = options.retries ?? 2;
+  const retryDelayMs = options.retryDelayMs ?? 5_000;
+
+  const items = [];
+  const sourceStats = [];
+  const failedFeeds = [];
+
+  for (const source of sources) {
+    let parsed = [];
+    let problem = '';
+
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      if (attempt > 0) await wait(Math.max(retryDelayMs, source.crawlDelayMs ?? 0));
+      try {
+        const res = await fetchImpl(source.url, {
+          signal: AbortSignal.timeout(timeoutMs),
+          headers: {
+            'User-Agent': 'Chronicle-TW-WeeklyScout/3.0 (+https://github.com/mosil/Chronicle-TW)',
+            Accept: 'application/rss+xml, application/xml, text/xml, text/html',
+          },
+        });
+        if (!res.ok) {
+          problem = `HTTP ${res.status}`;
+          continue;
+        }
+        const body = await res.text();
+        parsed =
+          source.kind === 'einfo-list'
+            ? parseEinfoListItems(body, source.label)
+            : parseRssItems(body, source.label);
+        problem = parsed.length > 0 ? '' : '讀得到頁面但解析不到文章，版面可能已改';
+        break;
+      } catch (err) {
+        problem = err instanceof Error ? err.message : '抓取失敗';
+      }
+    }
+
+    if (problem) failedFeeds.push(`${source.label}（${problem}）`);
+    sourceStats.push({ label: source.label, count: parsed.length });
+    items.push(
+      ...parsed.map((item) => ({
+        ...item,
+        sourceName: source.sourceName,
+        topicImplied: Boolean(source.topicImplied),
+        ownerGroup: source.ownerGroup,
+        crawlDelayMs: source.crawlDelayMs,
+      }))
+    );
+  }
+
+  return { items, sourceStats, failedFeeds };
+}
+
+function wait(ms) {
+  return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
+}
+
+/**
+ * 只留下近期、主題相符且屬於公開倡議行動的新聞，並合併跨列表重複的同一篇。
+ * @param {Array<Record<string, any>>} items
+ * @param {{ sinceIso: string }} options
+ */
+export function selectAdvocacyItems(items, { sinceIso }) {
+  const byLink = new Map();
+  for (const item of items) {
+    if (item.date < sinceIso) continue;
+    const text = `${item.title} ${item.matchText || item.description || ''}`;
+    const onTopic = item.topicImplied || includesAnyKeyword(text, SCOUT_TOPIC_KEYWORDS);
+    if (!onTopic || !includesAnyKeyword(text, SCOUT_ACTION_KEYWORDS)) continue;
+    if (!byLink.has(item.link)) byLink.set(item.link, item);
+  }
+  return [...byLink.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** 一頁彙整多則不相干新聞的短訊（標題以「、」串接三則以上），不能當成單一事件。 */
+export function isNewsDigestTitle(title) {
+  return String(title || '')
+    .split('、')
+    .filter((part) => part.trim().length >= 7).length >= 3;
+}
+
+/** 維持事件檔既有排版（字串陣列寫在同一行），讓 PR 只顯示真正新增的內容。 */
+export function stringifyEventsPayload(payload) {
+  const json = JSON.stringify(payload, null, 2).replace(
+    /\[\n\s+("(?:[^"\\]|\\.)*"(?:,\n\s+"(?:[^"\\]|\\.)*")*)\n\s+\]/g,
+    (_, list) => `[${list.replace(/,\n\s+/g, ', ')}]`
+  );
+  return `${json}\n`;
+}
+
+/** 說明文字內的筆數、縣市數與截止年份須跟著資料更新。 */
+export function refreshDataNotice(notice, events) {
+  if (typeof notice !== 'string' || events.length === 0) return notice;
+  const counties = new Set(events.map((e) => e.county)).size;
+  const years = events.map((e) => Number(String(e.date).slice(0, 4))).filter(Boolean);
+  return notice.replace(
+    /\d{4}–\d{4} 年全臺 \d+ 縣市、\d+ 筆/,
+    `${Math.min(...years)}–${Math.max(...years)} 年全臺 ${counties} 縣市、${events.length} 筆`
+  );
 }
 
 function normalizeTitleForDedup(title) {
@@ -226,56 +481,55 @@ export async function scoutAndVerifyNewEvents(rssItems, existingEvents, options 
   const combinedEvents = existingEvents.map((e) => ({ ...e }));
   const addedEvents = [];
   const skippedCandidates = [];
+  let fetchedAny = false;
 
   for (const item of rssItems) {
     if (addedEvents.length >= maxItems) break;
 
     const cleanTitle = stripMediaSuffix(item.title);
-    const combinedText = `${cleanTitle} ${item.description || ''}`;
-    const county = inferCountyFromText(combinedText);
-    const matchedGroups = matchAdvocacyGroups(combinedText);
+    const combinedText = `${cleanTitle} ${item.matchText || item.description || ''}`;
+    const detectedCounty = detectCountyFromText(cleanTitle) ?? detectCountyFromText(combinedText);
+    const county = detectedCounty ?? inferCountyFromText('');
 
+    const isDuplicate = (sourceUrl) =>
+      isDuplicateAdvocacyCandidate({ date: item.date, county, title: cleanTitle, sourceUrl }, combinedEvents);
+    if (isDuplicate(item.link)) continue;
+
+    if (isNewsDigestTitle(cleanTitle)) {
+      skippedCandidates.push({
+        title: cleanTitle,
+        sourceUrl: item.link,
+        reason: '多則新聞彙整頁，如有相關內容請人工找出單篇原文',
+      });
+      continue;
+    }
+
+    if (fetchedAny) await wait(Math.max(throttleMs, throttleMs > 0 ? (item.crawlDelayMs ?? 0) : 0));
+    fetchedAny = true;
+
+    const verifyKeywords = extractVerifyKeywords(cleanTitle, county);
+    const verify = await verifyDirectArticleUrl(item.link, verifyKeywords, { fetchImpl, timeoutMs });
+    if (!verify.ok) {
+      skippedCandidates.push({ title: cleanTitle, sourceUrl: item.link, reason: verify.reason });
+      continue;
+    }
+    if (isDuplicate(verify.finalUrl)) continue;
+
+    let matchedGroups = matchAdvocacyGroups(combinedText);
+    let groupsNeedReview = false;
+    if (matchedGroups.length === 0 && !item.ownerGroup) {
+      matchedGroups = matchAdvocacyGroups(extractArticleText(verify.html));
+      groupsNeedReview = matchedGroups.length > 0;
+    }
+    if (item.ownerGroup && !matchedGroups.includes(item.ownerGroup)) {
+      matchedGroups = [item.ownerGroup, ...matchedGroups];
+    }
     if (matchedGroups.length === 0) {
       skippedCandidates.push({
         title: cleanTitle,
-        reason: '未比對到明確環保或護樹團體名稱',
+        sourceUrl: item.link,
+        reason: '標題、摘要與內文都沒有名單內的環保或護樹團體',
       });
-      continue;
-    }
-
-    if (
-      isDuplicateAdvocacyCandidate(
-        { date: item.date, county, title: cleanTitle, sourceUrl: item.link },
-        combinedEvents
-      )
-    ) {
-      continue;
-    }
-
-    const verifyKeywords = extractVerifyKeywords(cleanTitle, county);
-    const verify = await verifyDirectArticleUrl(item.link, verifyKeywords, {
-      fetchImpl,
-      timeoutMs,
-    });
-
-    if (throttleMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, throttleMs));
-    }
-
-    if (!verify.ok) {
-      skippedCandidates.push({
-        title: cleanTitle,
-        reason: verify.reason,
-      });
-      continue;
-    }
-
-    if (
-      isDuplicateAdvocacyCandidate(
-        { date: item.date, county, title: cleanTitle, sourceUrl: verify.finalUrl },
-        combinedEvents
-      )
-    ) {
       continue;
     }
 
@@ -292,7 +546,7 @@ export async function scoutAndVerifyNewEvents(rssItems, existingEvents, options 
       isPreElection: isWithin90DaysBeforeElection(item.date),
       summary:
         item.description && item.description.trim().length >= 16
-          ? item.description.trim()
+          ? trimToSentence(item.matchText || item.description)
           : `${matchedGroups.join('、')}針對${county}空氣品質與環境議題公開發聲（每週公開新聞採集實測驗證）。`,
       sourceName:
         item.sourceName && !item.sourceName.startsWith('Google News')
@@ -308,10 +562,13 @@ export async function scoutAndVerifyNewEvents(rssItems, existingEvents, options 
       ...record,
       pageTitle: verify.pageTitle,
       matchedKeyword: verify.matchedKeyword,
+      countyNeedsReview: detectedCounty === null,
+      groupsNeedReview,
     });
   }
 
-  combinedEvents.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  // 只依日期排序；同日事件保留原順序，避免 PR 出現無關的搬動
+  combinedEvents.sort((a, b) => a.date.localeCompare(b.date));
 
   return {
     events: combinedEvents,
@@ -372,7 +629,8 @@ export function formatScoutIssueMarkdown(candidates, meta) {
  *   scannedFeeds: number;
  *   failedFeeds: string[];
  *   addedEvents: Array<Record<string, any>>;
- *   skippedCandidates: Array<{ title: string; reason: string }>;
+ *   skippedCandidates: Array<{ title: string; reason: string; sourceUrl?: string }>;
+ *   sourceStats?: Array<{ label: string; count: number }>;
  *   totalAfter: number;
  *   verifiedAfter: number;
  * }} report
@@ -381,16 +639,16 @@ export function formatWeeklyPrMarkdown(report) {
   const lines = [
     `## 🗞️ 每週環團空污與護樹公開報導自動補登（${report.runDateIso}）`,
     '',
-    '> **事實查核與 PR 審核流程**：本 Pull Request 僅包含自公開 RSS 採集且**已實測通過 HTTP 200 與網頁 `<title>` 關鍵詞核對**之真實報導，提交前已通過 `npm run verify:links` 與單元測試把關，請維護者快速複核摘要中立性後一鍵合併。',
+    '> **事實查核與 PR 審核流程**：本 Pull Request 僅包含自媒體與環團公開頁面採集且**已實測通過 HTTP 200 與網頁 `<title>` 關鍵詞核對**之真實報導，提交前已通過 `npm run verify:links` 與單元測試把關，請維護者快速複核摘要中立性後一鍵合併。',
     '',
-    `- 掃描公開 RSS 來源數：\`${report.scannedFeeds}\``,
+    `- 掃描公開來源數：\`${report.scannedFeeds}\``,
     `- 本週新增並通過實測驗證紀錄：\`${report.addedEvents.length}\` 筆`,
     `- 略過或未通過核對項目：\`${report.skippedCandidates.length}\` 筆`,
     `- 合併後資料庫總量：共 \`${report.totalAfter}\` 筆（已直連查證 \`${report.verifiedAfter}\` 筆）`,
   ];
 
   if (report.failedFeeds.length > 0) {
-    lines.push(`- 暫時無法連線之來源：${report.failedFeeds.join('、')}`);
+    lines.push(`- ⚠️ **失效來源，請檢查**：${report.failedFeeds.join('、')}`);
   }
 
   lines.push('');
@@ -402,15 +660,30 @@ export function formatWeeklyPrMarkdown(report) {
     lines.push('| :--- | :--- | :--- | :--- | :--- | :--- |');
     for (const ev of report.addedEvents) {
       lines.push(
-        `| ${ev.date} | ${ev.county} | ${ev.groups.join('、')} | ${ev.title} | ${ev.sourceName} | [查證原文](${ev.sourceUrl}) |`
+        `| ${ev.date} | ${ev.county}${ev.countyNeedsReview ? '（待確認）' : ''} | ${ev.groups.join('、')}${ev.groupsNeedReview ? '（內文提及，待確認）' : ''} | ${ev.title} | ${ev.sourceName} | [查證原文](${ev.sourceUrl}) |`
       );
     }
     lines.push('');
   }
 
+  if (report.skippedCandidates.length > 0) {
+    lines.push('### 主題相符但未收錄');
+    lines.push('');
+    for (const s of report.skippedCandidates) {
+      lines.push(`- ${s.sourceUrl ? `[${s.title}](${s.sourceUrl})` : s.title}：${s.reason}`);
+    }
+    lines.push('');
+  }
+
+  if (report.sourceStats?.length > 0) {
+    lines.push(`各來源讀到篇數：${report.sourceStats.map((s) => `${s.label} ${s.count}`).join('、')}`);
+    lines.push('');
+  }
+
   lines.push('### 維護者合併前檢核');
   lines.push('- [ ] 逐筆點開上方實測驗證連結，確認事件內容與日期正確');
-  lines.push('- [ ] 確認事件摘要維持中立客觀語氣');
+  lines.push('- [ ] 確認縣市、參與環團與訴求對象（由程式依關鍵詞推測）');
+  lines.push('- [ ] 摘要取自原文開頭，請改寫為中立客觀的說明');
   lines.push('- [ ] 確認 `npm run verify:links` 與 `lib/advocacy.test.ts` 全數通過');
   lines.push('');
 
@@ -433,55 +706,41 @@ async function runCli() {
   const summaryOutArg = getFlagVal(args, '--summary-out');
   const limitArg = getFlagVal(args, '--limit');
   const limit = limitArg ? Number(limitArg) : 10;
+  const sinceDays = Number(getFlagVal(args, '--since-days') ?? 30);
 
   const eventsPath = path.resolve(process.cwd(), 'public/data/events/advocacy_events.json');
   const existingData = JSON.parse(fs.readFileSync(eventsPath, 'utf8'));
   const existingEvents = Array.isArray(existingData?.events) ? existingData.events : [];
 
-  const allItems = [];
-  const failedFeeds = [];
+  const runDateIso = toTaipeiIsoDate(new Date().toISOString());
+  const sinceIso = toTaipeiIsoDate(new Date(Date.now() - sinceDays * 86_400_000).toISOString());
 
-  for (const feed of SCOUT_RSS_FEEDS) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12_000);
-    try {
-      const res = await fetch(feed.url, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent': 'Chronicle-TW-WeeklyScout/2.0 (+https://github.com/mosil/Chronicle-TW)',
-          Accept: 'application/rss+xml, application/xml, text/xml',
-        },
-      });
-      if (!res.ok) {
-        failedFeeds.push(`${feed.label} (HTTP ${res.status})`);
-        continue;
-      }
-      const xml = await res.text();
-      const parsed = parseRssItems(xml, feed.label);
-      allItems.push(...parsed);
-    } catch (err) {
-      failedFeeds.push(`${feed.label} (${err instanceof Error ? err.message : '抓取失敗'})`);
-    } finally {
-      clearTimeout(timer);
-    }
+  const { items, sourceStats, failedFeeds } = await collectScoutItems();
+  const selected = selectAdvocacyItems(items, { sinceIso });
+  console.log(
+    `🔎 讀取 ${SCOUT_SOURCES.length} 個來源共 ${items.length} 篇；${sinceIso} 之後符合主題與行動者 ${selected.length} 篇`
+  );
+  for (const failed of failedFeeds) console.log(`::warning::新聞來源失效：${failed}`);
+  if (process.env.GITHUB_OUTPUT) {
+    const line = failedFeeds.join('、').replace(/[\r\n]+/g, ' ');
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, `failed_sources=${line}\n`);
   }
 
-  const runDateIso = new Date().toISOString().slice(0, 10);
-
   if (applyVerified) {
-    const verifiedResult = await scoutAndVerifyNewEvents(allItems, existingEvents, {
+    const verifiedResult = await scoutAndVerifyNewEvents(selected, existingEvents, {
       maxItems: limit,
-      throttleMs: 500,
+      throttleMs: 1_000,
     });
     const verifiedAfter = verifiedResult.events.filter((e) => e.linkVerified === true).length;
 
     if (verifiedResult.addedEvents.length > 0) {
       const nextPayload = {
         ...existingData,
+        dataNotice: refreshDataNotice(existingData.dataNotice, verifiedResult.events),
         lastReviewed: runDateIso,
         events: verifiedResult.events,
       };
-      fs.writeFileSync(eventsPath, `${JSON.stringify(nextPayload, null, 2)}\n`, 'utf8');
+      fs.writeFileSync(eventsPath, stringifyEventsPayload(nextPayload), 'utf8');
       console.log(
         `✅ 已寫入 ${verifiedResult.addedEvents.length} 筆實測驗證事件至 ${eventsPath}（總計 ${verifiedResult.events.length} 筆）`
       );
@@ -491,13 +750,18 @@ async function runCli() {
 
     const prMarkdown = formatWeeklyPrMarkdown({
       runDateIso,
-      scannedFeeds: SCOUT_RSS_FEEDS.length,
+      scannedFeeds: SCOUT_SOURCES.length,
       failedFeeds,
+      sourceStats,
       addedEvents: verifiedResult.addedEvents,
       skippedCandidates: verifiedResult.skippedCandidates,
       totalAfter: verifiedResult.events.length,
       verifiedAfter,
     });
+
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, prMarkdown);
+    }
 
     const targetSummary = summaryOutArg || outPathArg;
     if (targetSummary) {
@@ -510,9 +774,9 @@ async function runCli() {
     return;
   }
 
-  const candidates = dedupeAndFilterCandidates(allItems, existingEvents, { maxItems: 15 });
+  const candidates = dedupeAndFilterCandidates(selected, existingEvents, { maxItems: 15 });
   const markdown = formatScoutIssueMarkdown(candidates, {
-    scannedFeeds: SCOUT_RSS_FEEDS.length,
+    scannedFeeds: SCOUT_SOURCES.length,
     failedFeeds,
     runDateIso,
   });

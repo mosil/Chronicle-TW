@@ -123,7 +123,7 @@
 │   ├── import-moenv-history.mjs      # 環境部歷年逐時 CSV 清洗轉檔程式（輸出 R2-ready JSON）
 │   ├── import-power-history.mjs      # Step 8：經濟部能源署歷年發電結構與縣市綠電 CSV 離線轉檔程式
 │   ├── verify-advocacy-links.mjs     # 環團編年史連結真實性查核（HTTP 200 ＋ 標題關鍵詞核對，阻擋猜測 ID）
-│   ├── scout-advocacy-news.mjs       # 每週環團與護樹公開新聞 RSS 採集與實測驗證 PR 產製程式
+│   ├── scout-advocacy-news.mjs       # 每週環團與護樹公開新聞採集與實測驗證 PR 產製程式
 │   └── backfill-advocacy-events.mjs  # 全雲端歷史年份自動回補（backfill）與現有連結直連升級（upgrade）程式
 ├── workers/
 │   └── air-cron/                     # 獨立純 Cloudflare Workers 定期排程（已於根目錄 tsconfig 隔離）

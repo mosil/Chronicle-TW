@@ -25,7 +25,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: 採集公開 RSS 並逐筆實測 HTTP 200 與標題關鍵詞核對
+      - name: 採集公開報導並逐筆實測 HTTP 200 與標題關鍵詞核對
+        id: scout
         run: |
           node scripts/scout-advocacy-news.mjs \
             --apply-verified \
@@ -101,3 +102,12 @@ jobs:
               });
               core.info(`✅ 已建立每週審核 PR #${created.data.number}`);
             }
+
+      # 放在最後：先讓其他來源的成果開完 PR，再亮紅燈，由 GitHub 寄信通知
+      - name: 新聞來源失效示警
+        if: always() && steps.scout.outputs.failed_sources != ''
+        env:
+          FAILED_SOURCES: ${{ steps.scout.outputs.failed_sources }}
+        run: |
+          echo "::error::下列新聞來源失效，請更新 scripts/scout-advocacy-news.mjs 的 SCOUT_SOURCES：${FAILED_SOURCES}"
+          exit 1

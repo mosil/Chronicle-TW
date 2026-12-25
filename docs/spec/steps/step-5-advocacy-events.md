@@ -53,6 +53,9 @@
    - 若有實際資料異動，先通過 `npm run verify:links` 與 `npx --yes tsx --test lib/advocacy.test.ts` 把關，再自動推送暫存分支並建立／更新含逐筆查證對照表之 Pull Request；若無異動則直接略過，絕不開立空白 PR。
 2. **每週公開新聞自動採集 PR（`.github/workflows/weekly-advocacy-scout.yml`）**：
    - 排程於每週一臺灣時間上午 09:00（UTC `0 1 * * 1`）自動執行，執行 `node scripts/scout-advocacy-news.mjs --apply-verified`。
+   - **來源**：直接讀取媒體與環團網站自行公開的列表頁或 RSS（清單見程式內 `SCOUT_SOURCES`：環境資訊中心主題標籤、公民行動影音紀錄資料庫、苦勞網、地球公民基金會、綠色公民行動聯盟、環境權保障基金會、看守台灣協會）。**不使用 Google News**：其 `robots.txt` 不開放一般程式抓取搜尋 RSS 與轉址頁，轉址連結也讀不到原文標題。新增來源前須確認該站 `robots.txt`，並遵守其 `Crawl-delay`。
+   - **篩選**：近 30 天、主題（空品、固定污染源、護樹）與公開倡議行動皆須相符；標題與摘要沒有團體名稱時，再比對文章內文，並於 PR 標示「內文提及，待確認」。多則新聞彙整頁不自動收錄，列於「主題相符但未收錄」供人工挑選。
+   - **示警**：任一來源重試後仍連線失敗，或讀得到頁面卻解析不到文章，PR 照常開立，工作流程最後以失敗結束，由 GitHub 通知維護者。
    - 僅針對通過 HTTP 200 與網頁標題核對之新報導執行 `npm run verify:links` 與單元測試後，自動開立或更新可一鍵合併之審核 PR（無新增時不建立空白 PR）。
 3. **GitHub Repository 必要權限設定提醒**：
    - 欲啟用自動開立 Pull Request 功能，請前往 GitHub 專案的 **`Settings` ➔ `Actions` ➔ `General` ➔ `Workflow permissions`**，勾選 **`Allow GitHub Actions to create and approve pull requests`**。
