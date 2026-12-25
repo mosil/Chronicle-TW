@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.0",
   "dataMode": "curated_verified_search",
-  "dataNotice": "本編年史收錄 2015–2026 年全臺 12 縣市、166 筆民間環保與護樹團體公開倡議事件，每筆皆附已開啟核對的原始報導；連結失效時改連網頁備份，沒有備份就不顯示；僅供與客觀空品數據並置對照，不代表任何政黨或團體立場。",
+  "dataNotice": "本編年史收錄 2015–2026 年全臺 12 縣市、167 筆民間環保與護樹團體公開倡議事件，每筆皆附已開啟核對的原始報導；連結失效時改連網頁備份，沒有備份就不顯示；僅供與客觀空品數據並置對照，不代表任何政黨或團體立場。",
   "lastReviewed": "2026-12-25",
   "events": [
     {
@@ -2463,6 +2463,21 @@
       "sourceUrl": "https://udn.com/news/story/7325/9943398",
       "linkVerified": true,
       "verifyKeywords": ["大里", "環團", "環保局"]
+    },
+    {
+      "id": "evt-20261221-scout-1",
+      "date": "2026-12-21",
+      "county": "基隆市",
+      "title": "協和電廠擬增建2燃氣機組 環團公布研究報告：恐增健康成本1190億元",
+      "eventType": "press",
+      "groups": ["台灣蠻野心足生態協會"],
+      "targets": ["facility"],
+      "isPreElection": false,
+      "summary": "台電斥資1200億元，規劃將基隆協和電廠的四部老舊燃油機組汰換成二部燃氣機組，並填海造陸興建第四天然氣接收站（四接）。",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/244234",
+      "linkVerified": true,
+      "verifyKeywords": ["協和", "環團"]
     },
     {
       "id": "evt-2026-1224-kaohsiung-lng7-landfill",
