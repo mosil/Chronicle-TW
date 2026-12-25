@@ -10,6 +10,10 @@ name = "chronicle-tw-air-cron"
 main = "src/index.ts"
 compatibility_date = "2025-09-01"
 
+# 本 Worker 只由排程觸發，不需要公開網址；關閉以免繞過 chronicle.tw 的防護規則
+workers_dev = false
+preview_urls = false
+
 [observability]
 enabled = true
 
