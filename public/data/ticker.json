@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-25T08:00:00.000Z",
+  "updatedAt": "2026-12-25T10:00:00.000Z",
   "items": [
     {
       "id": "news-20261130-01",
@@ -25,6 +25,14 @@
       "date": "2026-12-01",
       "sourceName": "中央社",
       "sourceUrl": "https://www.cna.com.tw/news/ahel/202612010308.aspx"
+    },
+    {
+      "id": "news-20261201-23",
+      "kind": "news",
+      "text": "中火空污季最多開 7 部燃煤機組，1、2 號機已於 10 月除役",
+      "date": "2026-12-01",
+      "sourceName": "新頭殼",
+      "sourceUrl": "https://newtalk.tw/news/view/2026-12-01/1074755"
     },
     {
       "id": "news-20261202-04",
@@ -161,6 +169,22 @@
       "date": "2026-12-16",
       "sourceName": "中央社",
       "sourceUrl": "https://www.cna.com.tw/news/afe/202612160234.aspx"
+    },
+    {
+      "id": "news-20261218-24",
+      "kind": "news",
+      "text": "台電將核二再運轉計畫送交核安會審查",
+      "date": "2026-12-18",
+      "sourceName": "經濟部",
+      "sourceUrl": "https://www.moea.gov.tw/MNS/populace/news/News.aspx?kind=1&menu_id=40&news_id=124893"
+    },
+    {
+      "id": "news-20261221-25",
+      "kind": "news",
+      "text": "經濟部估 2030 年企業綠電需求 497 億度",
+      "date": "2026-12-21",
+      "sourceName": "經濟部",
+      "sourceUrl": "https://www.moea.gov.tw/MNS/populace/news/News.aspx?kind=1&menu_id=40&news_id=124906"
     },
     {
       "id": "news-20261224-21",

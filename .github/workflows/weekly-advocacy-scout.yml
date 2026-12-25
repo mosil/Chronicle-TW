@@ -33,15 +33,18 @@ jobs:
             --limit 10 \
             --summary-out weekly-pr-summary.md
 
-      - name: 檢查是否有新增通過實測之公開報導
+      - name: 檢查既有新聞連結，失效者改連網頁備份
+        run: node scripts/check-link-health.mjs --apply
+
+      - name: 檢查是否有新增報導或失效連結
         id: check_diff
         run: |
-          if git diff --quiet public/data/events/advocacy_events.json; then
+          if git diff --quiet public/data/events/advocacy_events.json public/data/ticker.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "ℹ️ 本週無新增且通過實測驗證之環團公開報導，不建立空白 PR。"
+            echo "ℹ️ 本週沒有新增報導，也沒有連結狀態變動，不建立空白 PR。"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "✅ 本週發現新增且通過實測之公開報導，進入完整驗證與 PR 建立階段。"
+            echo "✅ 本週有新增報導或連結狀態變動，進入完整驗證與 PR 建立階段。"
           fi
 
       - name: 執行全站連結真實性查核
@@ -50,7 +53,7 @@ jobs:
 
       - name: 執行環團編年史單元測試把關
         if: steps.check_diff.outputs.changed == 'true'
-        run: npx --yes tsx --test lib/advocacy.test.ts
+        run: npx --yes tsx --test lib/advocacy.test.ts lib/ticker.test.ts
 
       - name: 推送分支並建立或更新每週審核用 Pull Request
         if: steps.check_diff.outputs.changed == 'true'
@@ -70,7 +73,7 @@ jobs:
             execFileSync('git', ['config', 'user.name', 'github-actions[bot]'], { stdio: 'inherit' });
             execFileSync('git', ['config', 'user.email', 'github-actions[bot]@users.noreply.github.com'], { stdio: 'inherit' });
             execFileSync('git', ['checkout', '-B', branchName], { stdio: 'inherit' });
-            execFileSync('git', ['add', 'public/data/events/advocacy_events.json'], { stdio: 'inherit' });
+            execFileSync('git', ['add', 'public/data/events/advocacy_events.json', 'public/data/ticker.json'], { stdio: 'inherit' });
             execFileSync('git', ['commit', '-m', `docs(advocacy): weekly verified news scout (${today})`], { stdio: 'inherit' });
             execFileSync('git', ['push', '--force', 'origin', branchName], { stdio: 'inherit' });
 

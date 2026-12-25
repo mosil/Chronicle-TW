@@ -387,11 +387,13 @@ export function stringifyEventsPayload(payload) {
 /** 說明文字內的筆數、縣市數與截止年份須跟著資料更新。 */
 export function refreshDataNotice(notice, events) {
   if (typeof notice !== 'string' || events.length === 0) return notice;
-  const counties = new Set(events.map((e) => e.county)).size;
-  const years = events.map((e) => Number(String(e.date).slice(0, 4))).filter(Boolean);
+  // 原文失效又沒有備份的事件前端不顯示，不列入筆數
+  const shown = events.filter((e) => !e.linkDead || e.archiveUrl);
+  const counties = new Set(shown.map((e) => e.county)).size;
+  const years = shown.map((e) => Number(String(e.date).slice(0, 4))).filter(Boolean);
   return notice.replace(
     /\d{4}–\d{4} 年全臺 \d+ 縣市、\d+ 筆/,
-    `${Math.min(...years)}–${Math.max(...years)} 年全臺 ${counties} 縣市、${events.length} 筆`
+    `${Math.min(...years)}–${Math.max(...years)} 年全臺 ${counties} 縣市、${shown.length} 筆`
   );
 }
 

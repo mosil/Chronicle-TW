@@ -65,3 +65,27 @@ test('shuffleTickerItems 不遺漏短訊，且不讓同一則連播', () => {
   assert.deepEqual(shuffled.map((entry) => entry.id).sort(), ['a', 'b', 'c']);
   assert.equal(formatTickerDate('2026-12-05'), '12/5');
 });
+
+test('短訊原文失效時改連備份，沒有備份的新聞不播', () => {
+  const base = { kind: 'news', text: '測試', date: '2026-12-25', sourceName: '媒體' };
+  const items = parseTickerPayload({
+    items: [
+      { ...base, id: 'a', sourceUrl: 'https://news.test/a', linkDead: true },
+      {
+        ...base,
+        id: 'b',
+        sourceUrl: 'https://news.test/b',
+        linkDead: true,
+        archiveUrl: 'https://web.archive.org/web/20260101000000/https://news.test/b',
+      },
+      { ...base, id: 'c', sourceUrl: 'https://news.test/c' },
+    ],
+  });
+  assert.deepEqual(
+    items.map((i) => [i.id, i.sourceUrl]),
+    [
+      ['b', 'https://web.archive.org/web/20260101000000/https://news.test/b'],
+      ['c', 'https://news.test/c'],
+    ]
+  );
+});

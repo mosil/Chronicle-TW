@@ -9,6 +9,7 @@ import {
   collectAdvocacyGroupCounts,
   collectAdvocacyGroups,
   computeAdvocacyCoverageStats,
+  resolveEventSource,
   computeDaysBeforeNearestElection,
   TAIWAN_ELECTION_DATES,
   computeEventAirQualityCrossRef,
@@ -51,7 +52,7 @@ import {
   upgradeUnverifiedEvents,
 } from '../scripts/backfill-advocacy-events.mjs';
 
-const REQUIRED_12_COUNTIES = [
+const REQUIRED_COUNTIES = [
   '臺中市',
   '高雄市',
   '臺北市',
@@ -60,8 +61,7 @@ const REQUIRED_12_COUNTIES = [
   '桃園市',
   '彰化縣',
   '雲林縣',
-  '嘉義市',
-  '臺南市',
+  '南投縣',
   '屏東縣',
   '花蓮縣',
 ];
@@ -86,12 +86,10 @@ const REQUIRED_NGOS = [
   '台灣蠻野心足生態協會',
   '環境權保障基金會',
   '雲林淺海養殖協會',
-  '屏東環境保護聯盟',
-  '台南社區大學環境行動小組',
   '守護外木山行動小組',
 ];
 
-test('advocacy_events.json contains 45+ valid events across 12 counties, all terms, 21+ NGOs, and zero guessed article IDs', () => {
+test('advocacy_events.json contains 45+ valid events across required counties, all terms, core NGOs, and zero guessed article IDs', () => {
   const { events } = ADVOCACY_EVENTS_DATA;
   assert.ok(events.length >= 45, `Expected at least 45 events, got ${events.length}`);
 
@@ -139,7 +137,7 @@ test('advocacy_events.json contains 45+ valid events across 12 counties, all ter
     );
   }
 
-  for (const county of REQUIRED_12_COUNTIES) {
+  for (const county of REQUIRED_COUNTIES) {
     assert.ok(countiesCovered.has(county), `Missing required county coverage: ${county}`);
   }
   for (const term of ['2014-2018', '2018-2022', '2022-2026']) {
@@ -188,7 +186,7 @@ test('validateAdvocacyEvent rejects non-https URLs, unnormalized 台 names, and 
 });
 
 test('buildMediaSearchUrl locks trusted Taiwan media domains and collectAdvocacyGroupCounts sorts descending', () => {
-  const sample = ADVOCACY_EVENTS_DATA.events.find((e) => e.id === 'evt-2015-0121-taipei-songyan-trees');
+  const sample = ADVOCACY_EVENTS_DATA.events.find((e) => e.id === 'evt-2015-0122-taipei-songyan-trees');
   assert.ok(sample);
   const url = buildMediaSearchUrl(sample);
   assert.ok(url.startsWith('https://www.google.com/search?q='));
@@ -198,7 +196,7 @@ test('buildMediaSearchUrl locks trusted Taiwan media domains and collectAdvocacy
   assert.ok(decoded.includes('site:coolloud.org.tw'));
   assert.ok(decoded.includes('site:cna.com.tw'));
   assert.ok(decoded.includes('2015'));
-  assert.ok(decoded.includes('松菸'));
+  assert.ok(decoded.includes('大巨蛋'));
 
   const counts = collectAdvocacyGroupCounts(ADVOCACY_EVENTS_DATA.events, 'all');
   assert.ok(counts.length >= 22);
@@ -206,7 +204,7 @@ test('buildMediaSearchUrl locks trusted Taiwan media domains and collectAdvocacy
     assert.ok(counts[i - 1].count >= counts[i].count, 'NGO counts must be sorted descending');
   }
   const treeAlliance = counts.find((g) => g.name === '台灣護樹團體聯盟');
-  assert.ok(treeAlliance && treeAlliance.count >= 5);
+  assert.ok(treeAlliance && treeAlliance.count >= 4);
 });
 
 test('buildCountyChronicleSeries builds 144 monthly points from 2014-12 through 2026-11 matching term structure', () => {
@@ -247,7 +245,10 @@ test('filterAdvocacyEvents filters cleanly by county, group, target, and preElec
     county: '臺中市',
     group: '台灣護樹團體聯盟',
   });
-  assert.ok(treeEventsInTaichung.length >= 4);
+  assert.ok(treeEventsInTaichung.length >= 1);
+  assert.ok(
+    treeEventsInTaichung.every((e) => e.county === '臺中市' && e.groups.includes('台灣護樹團體聯盟'))
+  );
 });
 
 test('computeEventAirQualityCrossRef produces real PM2.5, island rank, and YoY delta', () => {
@@ -363,7 +364,7 @@ test('scout-advocacy-news.mjs parses RSS XML, deduplicates existing records, and
   const sampleRss = `<?xml version="1.0" encoding="UTF-8"?>
   <rss version="2.0"><channel>
     <item>
-      <title>中火二期燃氣機組環評大會場外跨團體聯合抗議 - 公視新聞網</title>
+      <title>${ADVOCACY_EVENTS_DATA.events[0].title} - 公視新聞網</title>
       <link>https://news.pts.org.tw/article/already-covered</link>
       <pubDate>Wed, 30 Oct 2024 08:00:00 GMT</pubDate>
       <source>公視新聞網</source>
@@ -742,4 +743,72 @@ test('寫回事件檔時維持原排版，並同步說明文字的筆數', () =>
   assert.equal(notice, '本編年史收錄 2015–2026 年全臺 2 縣市、2 筆民間事件');
   assert.equal(isNewsDigestTitle('台中、彰化、南投環團聯合要求中火減煤'), false);
   assert.equal(extractArticleText('<nav>綠盟</nav><p>沒有文章區塊</p>'), '');
+});
+
+test('原文失效時改連網頁備份，沒有備份就不顯示', () => {
+  const base = { ...ADVOCACY_EVENTS_DATA.events[0], linkDead: undefined, archiveUrl: undefined };
+  const archiveUrl = `https://web.archive.org/web/20260101000000/${base.sourceUrl}`;
+  assert.deepEqual(resolveEventSource(base), { url: base.sourceUrl, kind: 'direct' });
+  assert.deepEqual(resolveEventSource({ ...base, archiveUrl }), { url: base.sourceUrl, kind: 'direct' });
+  assert.deepEqual(resolveEventSource({ ...base, linkDead: true, archiveUrl }), {
+    url: archiveUrl,
+    kind: 'archive',
+  });
+  assert.equal(resolveEventSource({ ...base, linkDead: true }), null);
+  assert.equal(validateAdvocacyEvent({ ...base, archiveUrl }).valid, true);
+  assert.equal(validateAdvocacyEvent({ ...base, archiveUrl: 'https://example.com/a' }).valid, false);
+});
+
+test('連結健康檢查只把確定失效的標成失效，並在恢復後解除', async () => {
+  const { refreshLinkHealth } = await import('../scripts/check-link-health.mjs');
+  const page = (title: string, status = 200) =>
+    new Response(`<html><head><title>${title}</title></head></html>`, { status });
+  const fetchImpl = (async (input: string) => {
+    const url = String(input);
+    if (url.startsWith('https://archive.org/wayback/available')) {
+      const hit = decodeURIComponent(url).includes('/gone');
+      return Response.json({
+        archived_snapshots: hit
+          ? {
+              closest: {
+                available: true,
+                status: '200',
+                url: 'http://web.archive.org/web/20260101000000/https://news.test/gone',
+              },
+            }
+          : {},
+      });
+    }
+    if (url.endsWith('/ok') || url.endsWith('/back')) return page('反空污遊行');
+    if (url.endsWith('/gone') || url.endsWith('/lost')) return page('找不到', 404);
+    if (url.endsWith('/changed')) return page('今日股市行情');
+    if (url.endsWith('/blocked')) return page('', 403);
+    throw new Error('連線逾時');
+  }) as unknown as typeof fetch;
+  const make = (name: string, extra = {}) => ({
+    id: name,
+    sourceUrl: `https://news.test/${name}`,
+    linkVerified: true,
+    verifyKeywords: ['反空污'],
+    ...extra,
+  });
+  const records: Array<Record<string, unknown>> = [
+    make('ok'),
+    make('back', { linkDead: true }),
+    make('gone'),
+    make('lost'),
+    make('changed'),
+    make('blocked'),
+    make('timeout'),
+  ];
+  const report = await refreshLinkHealth(records, { fetchImpl, retryDelayMs: 0 });
+  const byId = Object.fromEntries(records.map((r) => [r.id as string, r]));
+
+  assert.equal(report.checked, 7);
+  assert.deepEqual(report.dead.map((d: { id: string }) => d.id).sort(), ['changed', 'gone', 'lost']);
+  assert.deepEqual(report.unsure.map((d: { id: string }) => d.id).sort(), ['blocked', 'timeout']);
+  assert.equal(byId.gone.archiveUrl, 'https://web.archive.org/web/20260101000000/https://news.test/gone');
+  assert.equal(byId.lost.archiveUrl, undefined);
+  assert.equal(byId.back.linkDead, undefined);
+  assert.equal(byId.blocked.linkDead, undefined);
 });

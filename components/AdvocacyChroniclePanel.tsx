@@ -28,7 +28,7 @@ import {
   TERM_BANDS_META,
   buildCountyChronicleSeries,
   buildGitHubIssueSubmissionUrl,
-  buildMediaSearchUrl,
+  resolveEventSource,
   collectAdvocacyGroupCounts,
   computeAdvocacyCoverageStats,
   computeEventAirQualityCrossRef,
@@ -136,7 +136,10 @@ export default function AdvocacyChroniclePanel({
 
   // Guardrail: only render events that pass strict fact-checking & https URL validation
   const verifiedEvents = useMemo(
-    () => ADVOCACY_EVENTS_DATA.events.filter((ev) => validateAdvocacyEvent(ev).valid),
+    () => ADVOCACY_EVENTS_DATA.events.filter(
+        // 原文失效又沒有備份的事件不顯示
+        (ev) => validateAdvocacyEvent(ev).valid && resolveEventSource(ev) !== null
+      ),
     []
   );
 
@@ -231,6 +234,7 @@ export default function AdvocacyChroniclePanel({
     () => (activeEvent ? computeEventAirQualityCrossRef(activeEvent, TERMS_AGGREGATE) : null),
     [activeEvent]
   );
+  const activeSource = activeEvent ? resolveEventSource(activeEvent) : null;
 
   const densityRows = useMemo(
     () => computeTermAdvocacyDensity(selectedCounty, filteredEvents, TERMS_AGGREGATE),
@@ -1397,27 +1401,31 @@ export default function AdvocacyChroniclePanel({
                     data-testid="factcheck-link-tier-badge"
                     className={
                       activeEvent.linkVerified
-                        ? 'rounded border border-[#2B6649]/35 bg-[#E6F4EC] px-1.5 py-0.5 text-[10px] font-semibold text-[#1F543A] castle:border-[#5FD9A6]/45 castle:bg-[#143328] castle:text-[#7CE8B9] xianxia:border-[#47B89B]/55 xianxia:bg-[#123736] xianxia:text-[#7CE0C3]'
-                        : 'rounded border border-[#C8A66E]/60 bg-[#F5EAD2] px-1.5 py-0.5 text-[10px] font-semibold text-[#6E4912] castle:border-[#8D7142]/60 castle:bg-[#292014] castle:text-[#E8C984] xianxia:border-[#D8B872]/60 xianxia:bg-[#2F2B1D] xianxia:text-[#F2C96B]'
+                        ? 'rounded border border-[#2B6649]/35 bg-[#E6F4EC] px-1.5 py-0.5 text-[0.8125rem] font-semibold text-[#1F543A] castle:border-[#5FD9A6]/45 castle:bg-[#143328] castle:text-[#7CE8B9] xianxia:border-[#47B89B]/55 xianxia:bg-[#123736] xianxia:text-[#7CE0C3]'
+                        : 'rounded border border-[#C8A66E]/60 bg-[#F5EAD2] px-1.5 py-0.5 text-[0.8125rem] font-semibold text-[#6E4912] castle:border-[#8D7142]/60 castle:bg-[#292014] castle:text-[#E8C984] xianxia:border-[#D8B872]/60 xianxia:bg-[#2F2B1D] xianxia:text-[#F2C96B]'
                     }
                   >
-                    {activeEvent.linkVerified ? '實測直連驗證' : '媒體站內檢索'}
+                    {activeSource?.kind === 'archive'
+                      ? '原文已失效，改連備份'
+                      : activeEvent.linkVerified
+                        ? '實測直連驗證'
+                        : '媒體站內檢索'}
                   </span>
                 </span>
                 {activeEvent.linkVerified ? (
                   <a
-                    href={activeEvent.sourceUrl}
+                    href={activeSource?.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="factcheck-source-link"
                     className="inline-flex items-center gap-1 font-semibold text-[#2B6649] hover:underline castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]"
                   >
-                    <span>開啟原始新聞查證</span>
+                    <span>{activeSource?.kind === 'archive' ? '開啟網頁備份' : '開啟原始新聞查證'}</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                 ) : (
                   <a
-                    href={buildMediaSearchUrl(activeEvent)}
+                    href={activeSource?.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="factcheck-source-link"

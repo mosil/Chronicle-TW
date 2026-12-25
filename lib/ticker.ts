@@ -49,7 +49,8 @@ export function parseTickerPayload(raw: unknown): TickerItem[] {
     const kind = item.kind as TickerItemKind;
     if (!id || seen.has(id) || !text || !VALID_KINDS.has(kind)) continue;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) continue;
-    const sourceUrl = toHttpsUrl(item.sourceUrl);
+    // 原文失效時改連備份；沒有備份的新聞短訊不播
+    const sourceUrl = toHttpsUrl(item.linkDead === true ? item.archiveUrl : item.sourceUrl);
     // 新聞短訊一定要能點回原文
     if (kind === 'news' && !sourceUrl) continue;
     seen.add(id);

@@ -170,6 +170,15 @@ export async function auditAdvocacyEvents(events, options = {}) {
       continue;
     }
 
+    // 已標失效的原文不再要求 HTTP 200，由 check-link-health.mjs 定期複查
+    if (ev.linkDead === true) {
+      summary.warnings.push({
+        id,
+        reason: ev.archiveUrl ? `原文已失效，改連備份：${ev.archiveUrl}` : '原文已失效且沒有備份，前端不顯示',
+      });
+      continue;
+    }
+
     // linkVerified === true：須實測 HTTP 200 並比對網頁標題
     summary.directVerifiedCount += 1;
     if (offline) {

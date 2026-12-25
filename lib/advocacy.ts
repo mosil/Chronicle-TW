@@ -304,6 +304,26 @@ export function buildMediaSearchUrl(
   return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
 }
 
+const ARCHIVE_URL_PATTERN = /^https:\/\/web\.archive\.org\/web\/\d{4,14}\//;
+
+export interface EventSourceLink {
+  url: string;
+  kind: 'direct' | 'archive' | 'search';
+}
+
+/**
+ * 決定事件要連到哪裡：原文可用就連原文，失效改連網頁備份。
+ * 回傳 null 代表原文失效又沒有備份，該事件不顯示。
+ */
+export function resolveEventSource(event: AdvocacyEventRecord): EventSourceLink | null {
+  if (event.linkDead) {
+    return event.archiveUrl ? { url: event.archiveUrl, kind: 'archive' } : null;
+  }
+  return event.linkVerified
+    ? { url: event.sourceUrl, kind: 'direct' }
+    : { url: buildMediaSearchUrl(event), kind: 'search' };
+}
+
 /**
  * Validates that an advocacy event satisfies strict fact-checking & schema rules:
  * - Valid YYYY-MM-DD date
@@ -336,6 +356,9 @@ export function validateAdvocacyEvent(event: AdvocacyEventRecord): {
   }
   if (typeof event.isPreElection !== 'boolean') errors.push('isPreElection 須為布林值');
   if (typeof event.linkVerified !== 'boolean') errors.push('linkVerified 須為布林值');
+  if (event.archiveUrl !== undefined && !ARCHIVE_URL_PATTERN.test(event.archiveUrl)) {
+    errors.push('archiveUrl 須為 https://web.archive.org/web/ 開頭的備份網址');
+  }
   if (
     event.verifyKeywords !== undefined &&
     (!Array.isArray(event.verifyKeywords) ||
