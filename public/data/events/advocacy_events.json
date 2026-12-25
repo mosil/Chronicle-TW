@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.0",
   "dataMode": "curated_verified_search",
-  "dataNotice": "本編年史收錄 2015–2026 年全臺 12 縣市、131 筆民間環保與護樹團體公開倡議事件，每筆皆附已開啟核對的原始報導；連結失效時改連網頁備份，沒有備份就不顯示；僅供與客觀空品數據並置對照，不代表任何政黨或團體立場。",
+  "dataNotice": "本編年史收錄 2015–2026 年全臺 12 縣市、166 筆民間環保與護樹團體公開倡議事件，每筆皆附已開啟核對的原始報導；連結失效時改連網頁備份，沒有備份就不顯示；僅供與客觀空品數據並置對照，不代表任何政黨或團體立場。",
   "lastReviewed": "2026-12-25",
   "events": [
     {
@@ -18,6 +18,21 @@
       "sourceUrl": "https://e-info.org.tw/node/104782",
       "linkVerified": true,
       "verifyKeywords": ["大巨蛋", "護樹盟"]
+    },
+    {
+      "id": "evt-2015-0330-nantou-sunmoonlake-trees",
+      "date": "2015-03-30",
+      "county": "南投縣",
+      "title": "護樹團體公開日月潭影片，指船浪沖刷致岸樹倒塌",
+      "eventType": "press",
+      "groups": ["台灣護樹團體聯盟"],
+      "targets": ["central_gov"],
+      "isPreElection": false,
+      "summary": "護樹團體公開影片，指大批動力觀光船沖刷岸坡，造成土石滑落、數千棵樹倒塌，並批評日管處未正視業者違規快駛。",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://news.ltn.com.tw/news/life/breakingnews/1274245",
+      "linkVerified": true,
+      "verifyKeywords": ["中客過後", "日月潭"]
     },
     {
       "id": "evt-2015-0422-taipei-songyan-park",
@@ -194,7 +209,7 @@
       "targets": ["central_gov", "candidates"],
       "isPreElection": true,
       "summary": "十多個環保團體要求逐年淘汰燃煤電廠，並請總統候選人承諾提出空污防制政策。",
-      "sourceName": "公視",
+      "sourceName": "公視新聞網",
       "sourceUrl": "https://news.pts.org.tw/article/313413",
       "linkVerified": true,
       "verifyKeywords": ["反空污", "遊行"]
@@ -288,6 +303,21 @@
       "sourceUrl": "https://www.storm.mg/article/167509",
       "linkVerified": true,
       "verifyKeywords": ["反台化", "燃煤許可"]
+    },
+    {
+      "id": "evt-2016-1007-changhua-doctors-fcic",
+      "date": "2016-10-07",
+      "county": "彰化縣",
+      "title": "彰化醫師記者會挺縣府駁回台化燃煤許可，近五百人連署",
+      "eventType": "press",
+      "groups": ["台灣健康空氣行動聯盟", "彰化縣醫療界聯盟"],
+      "targets": ["local_gov", "central_gov", "facility"],
+      "isPreElection": false,
+      "summary": "三十多名醫師支持縣府不核發台化鍋爐許可，要求依法停止燃煤，並公布近五百名醫師連署；到場的台化員工表示設備符合標準，要求保障工作權。",
+      "sourceName": "中國時報",
+      "sourceUrl": "https://www.chinatimes.com/realtimenews/20161008000339-260501",
+      "linkVerified": true,
+      "verifyKeywords": ["彰縣醫界", "挺縣府", "台化員工"]
     },
     {
       "id": "evt-2016-1117-kaoping-cap-criticism",
@@ -635,6 +665,21 @@
       "verifyKeywords": ["興達電廠", "停煤"]
     },
     {
+      "id": "evt-2018-1103-taipei-air-march",
+      "date": "2018-11-03",
+      "county": "臺北市",
+      "title": "2018 反空污大遊行臺北場，環團籲減煤並撤回觀塘案",
+      "eventType": "protest",
+      "groups": ["搶救大潭藻礁行動聯盟", "台灣健康空氣行動聯盟", "荒野保護協會"],
+      "targets": ["central_gov", "facility", "candidates"],
+      "isPreElection": true,
+      "summary": "二十多個環團在凱道遊行，要求行政院撤回觀塘三接案、保護桃園藻礁，並籲縣市長候選人承諾減煤、改善空污。",
+      "sourceName": "Newtalk新聞",
+      "sourceUrl": "https://newtalk.tw/news/view/2018-11-03/161839",
+      "linkVerified": true,
+      "verifyKeywords": ["反空污大遊行", "行政院", "環團"]
+    },
+    {
       "id": "evt-2018-1107-hsinta-retire-now",
       "date": "2018-11-07",
       "county": "高雄市",
@@ -950,6 +995,36 @@
       "verifyKeywords": ["六輕", "環團"]
     },
     {
+      "id": "evt-2020-0730-kaohsiung-pipeline-anniversary",
+      "date": "2020-07-30",
+      "county": "高雄市",
+      "title": "高雄氣爆將滿六年，環團籲新市長正視石化管線風險",
+      "eventType": "press",
+      "groups": ["地球公民基金會", "大社環境守護聯盟"],
+      "targets": ["local_gov", "central_gov", "candidates"],
+      "isPreElection": false,
+      "summary": "團體指出高雄地下仍有數十條工業管線，部分穿越住商區與學校周邊，籲新市長正視風險，並向經濟部表明反對大社工業區續做石化業。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/488955",
+      "linkVerified": true,
+      "verifyKeywords": ["氣爆事件", "屆滿6年", "高雄人"]
+    },
+    {
+      "id": "evt-2020-0809-kaohsiung-climate-march",
+      "date": "2020-08-09",
+      "county": "高雄市",
+      "title": "高雄反空污抗暖化遊行，籲市府宣布氣候緊急",
+      "eventType": "protest",
+      "groups": ["南部反空污聯盟", "台灣健康空氣行動聯盟", "大社環境守護聯盟", "地球公民基金會", "高雄愛樹聯盟"],
+      "targets": ["local_gov", "candidates"],
+      "isPreElection": false,
+      "summary": "團體在市長補選前一週遊行，要求高雄宣布氣候緊急、訂出無煤期程與 2050 淨零目標；三位市長候選人到場，均表示支持訴求。",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/226198",
+      "linkVerified": true,
+      "verifyKeywords": ["高雄反空污遊行", "氣候緊急", "綠色新政"]
+    },
+    {
       "id": "evt-2021-0204-kaoping-january-aqi",
       "date": "2021-02-04",
       "county": "高雄市",
@@ -995,6 +1070,21 @@
       "verifyKeywords": ["麥寮電廠", "PM2.5"]
     },
     {
+      "id": "evt-2021-0318-taoyuan-reef-referendum",
+      "date": "2021-03-18",
+      "county": "桃園市",
+      "title": "珍愛藻礁公投逾 70 萬份連署書送交中選會",
+      "eventType": "press",
+      "groups": ["珍愛藻礁聯盟", "荒野保護協會", "台灣蠻野心足生態協會", "台灣公民參與協會"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": false,
+      "summary": "團體送交第二階段連署書，要求政府提出三接遷離大潭藻礁的替代方案；行政院表示願意溝通，沒有規劃提出公投對案。",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/230090",
+      "linkVerified": true,
+      "verifyKeywords": ["藻礁公投", "連署書", "中選會"]
+    },
+    {
       "id": "evt-2021-0404-kaohsiung-march",
       "date": "2021-04-04",
       "county": "高雄市",
@@ -1019,7 +1109,7 @@
       "targets": ["central_gov", "facility"],
       "isPreElection": false,
       "summary": "團體以行動劇抗議重啟燃煤機組；經濟部與台電表示調度合法，臺中市府加重開罰 2,000 萬元。",
-      "sourceName": "公視",
+      "sourceName": "公視新聞網",
       "sourceUrl": "https://news.pts.org.tw/article/520792",
       "linkVerified": true,
       "verifyKeywords": ["中火", "重啟"]
@@ -1098,6 +1188,21 @@
       "sourceUrl": "https://e-info.org.tw/node/233009",
       "linkVerified": true,
       "verifyKeywords": ["外木山", "四接"]
+    },
+    {
+      "id": "evt-2022-0617-keelung-ocean-referendum",
+      "date": "2022-06-17",
+      "county": "基隆市",
+      "title": "基隆護海公投第一階段連署達標，送交市府",
+      "eventType": "press",
+      "groups": ["守護外木山行動小組", "基隆市野鳥學會"],
+      "targets": ["local_gov", "facility"],
+      "isPreElection": false,
+      "summary": "團體送交 2,475 人連署，反對台電在外木山填海興建四接，籲市府要求台電提出不填海方案；台電已提替代方案，將填海面積縮減為 14.5 公頃。",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://news.ltn.com.tw/news/life/breakingnews/3963154",
+      "linkVerified": true,
+      "verifyKeywords": ["外木山", "基隆護海公投", "第一階段連署"]
     },
     {
       "id": "evt-2022-0929-fcfc-lawsuit-petition",
@@ -1220,6 +1325,21 @@
       "verifyKeywords": ["護海公投", "訴願"]
     },
     {
+      "id": "evt-2023-0523-taitung-anshuo-forest",
+      "date": "2023-05-23",
+      "county": "臺東縣",
+      "title": "上百團體連署籲保護達仁安朔殼斗科森林",
+      "eventType": "press",
+      "groups": ["台灣生態學會"],
+      "targets": ["central_gov", "local_gov"],
+      "isPreElection": false,
+      "summary": "連署指安朔櫟林遭剷除改種薑，籲政府遏止不當開發，並請縣府重新調整國土計畫地目編列。國產署表示即日起暫停該區國有土地出租。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/ahel/202305230075.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["上百團體", "殼斗科森林", "請命"]
+    },
+    {
       "id": "evt-2023-0525-keelung-xiehe-eia",
       "date": "2023-05-25",
       "county": "基隆市",
@@ -1248,6 +1368,36 @@
       "sourceUrl": "https://e-info.org.tw/node/237168",
       "linkVerified": true,
       "verifyKeywords": ["四接環評", "監院陳情"]
+    },
+    {
+      "id": "evt-2023-1124-changhua-jingding-forum",
+      "date": "2023-11-24",
+      "county": "彰化縣",
+      "title": "晶鼎焚化爐座談未列撤案，自救會與環團拒絕入場",
+      "eventType": "hearing",
+      "groups": ["彰化縣環境保護聯盟", "反晶鼎焚化爐自救會"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": true,
+      "summary": "自救會與環團認為座談應討論是否撤案，並不滿發言與直播受限。晶鼎公司表示投標與環評均符合法規，彰濱服務中心盼各方坐下來聚焦討論。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/668430",
+      "linkVerified": true,
+      "verifyKeywords": ["晶鼎焚化爐座談", "撤案", "自救會拒參加"]
+    },
+    {
+      "id": "evt-2023-1224-taichung-coal-free-rally",
+      "date": "2023-12-24",
+      "county": "臺中市",
+      "title": "中部環團臺中集會，要求中火儘速達成無煤",
+      "eventType": "protest",
+      "groups": ["台中市爭好氣聯盟", "台灣健康空氣行動聯盟"],
+      "targets": ["local_gov", "facility"],
+      "isPreElection": true,
+      "summary": "環團指中火減煤力道太弱、空污影響整個中部，應儘速達到無煤目標。市府表示將加嚴排放標準、加強稽查，並逐步降低中火每年用煤量。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/672919",
+      "linkVerified": true,
+      "verifyKeywords": ["環團", "中火", "無煤目標", "強力稽查"]
     },
     {
       "id": "evt-2024-0206-rubber-duck-haze",
@@ -1280,6 +1430,36 @@
       "verifyKeywords": ["晶鼎", "焚化爐"]
     },
     {
+      "id": "evt-2024-0322-changhua-lukang-march",
+      "date": "2024-03-22",
+      "county": "彰化縣",
+      "title": "15個環團鹿港遊行，聲援反晶鼎焚化爐自救會",
+      "eventType": "protest",
+      "groups": ["反晶鼎焚化爐自救會", "看守台灣協會", "台灣水資源保育聯盟"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": false,
+      "summary": "環團要求政府兌現不蓋晶鼎焚化爐的承諾並撤案，避免加重彰化環境負荷。晶鼎公司表示已通過環評，將設 24 小時監測並持續溝通。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/686678",
+      "linkVerified": true,
+      "verifyKeywords": ["全國NGOs環境會議", "15環團", "反晶鼎自救會"]
+    },
+    {
+      "id": "evt-2024-0509-changhua-jingding-petition",
+      "date": "2024-05-09",
+      "county": "彰化縣",
+      "title": "環團赴經濟部遞連署，籲終止晶鼎焚化爐契約",
+      "eventType": "press",
+      "groups": ["彰化縣環境保護聯盟", "台灣蠻野心足生態協會"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": false,
+      "summary": "環團遞交 1 萬 2000 份連署書，主張晶鼎違法又違約，要求經濟部儘速終止契約。產業園區管理局收下連署書，表示將以新聞稿回應。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/ahel/202405090112.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["環團赴經濟部", "晶鼎焚化爐", "終止契約"]
+    },
+    {
       "id": "evt-2024-0620-mailiao-extension",
       "date": "2024-06-20",
       "county": "雲林縣",
@@ -1295,6 +1475,21 @@
       "verifyKeywords": ["麥寮電廠", "污染"]
     },
     {
+      "id": "evt-2024-1021-taichung-gas2-first-review",
+      "date": "2024-10-21",
+      "county": "臺中市",
+      "title": "環團質疑中火二期環評初審草率，要求退回重審",
+      "eventType": "press",
+      "groups": ["台中市爭好氣聯盟", "台灣健康空氣行動聯盟", "台灣護樹團體聯盟"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": false,
+      "summary": "環團指初審一次通過、長期關心的團體未接獲出席通知，要求退回重審並重視中部民眾生存權。台電回應，會議資訊公開，程序均依規定辦理。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/720338",
+      "linkVerified": true,
+      "verifyKeywords": ["中火二期燃氣", "環團", "初審草率"]
+    },
+    {
       "id": "evt-2024-1030-taichung-eia",
       "date": "2024-10-30",
       "county": "臺中市",
@@ -1308,6 +1503,51 @@
       "sourceUrl": "https://e-info.org.tw/node/240183",
       "linkVerified": true,
       "verifyKeywords": ["中火", "環評"]
+    },
+    {
+      "id": "evt-2024-1107-taichung-gas2-dialogue",
+      "date": "2024-11-07",
+      "county": "臺中市",
+      "title": "環團抗議中火二期環評通過，籲淨零國是對話",
+      "eventType": "press",
+      "groups": ["台灣健康空氣行動聯盟", "守護外木山行動小組"],
+      "targets": ["central_gov"],
+      "isPreElection": false,
+      "summary": "環團批評燃氣過度擴張，要求經濟部與環境部道歉、檢討環評排放數據，撤回四接環評，並展開由下而上的淨零國是對話。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/ahel/202411070107.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["中火二期環評", "環團", "淨零國是對話"]
+    },
+    {
+      "id": "evt-2024-1215-taichung-climate-rally",
+      "date": "2024-12-15",
+      "county": "臺中市",
+      "title": "北中南環團臺中氣候集會，籲化石燃料退場",
+      "eventType": "protest",
+      "groups": ["台灣健康空氣行動聯盟", "彰化縣醫療界聯盟", "台中市爭好氣聯盟", "高雄健康空氣行動聯盟", "屏東縣環保聯盟"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": false,
+      "summary": "環團質疑中火二期與七接接連通過環評，在臺中市議會發起團結陣線，主張化石燃料退場、守護氣候民主，並要求公正轉型。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/ahel/202412150082.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["北中南環團", "台中集會", "氣候民主"]
+    },
+    {
+      "id": "evt-2024-1227-taichung-wufeng-life-park",
+      "date": "2024-12-27",
+      "county": "臺中市",
+      "title": "霧峰居民與護樹團體赴市府陳情，反對生命園區",
+      "eventType": "protest",
+      "groups": ["台灣護樹協會"],
+      "targets": ["local_gov", "facility"],
+      "isPreElection": false,
+      "summary": "自救會與護樹團體指基地位於地質敏感區與山坡地保育區，憂心土石流與水源污染，反對開發。民政局表示目前無核定計畫，將依規審慎辦理。",
+      "sourceName": "壹蘋新聞網",
+      "sourceUrl": "https://news.nextapple.com/local/20241227/3D3C3C3C9EB2DE5A4B9136B13CBBB1F8",
+      "linkVerified": true,
+      "verifyKeywords": ["霧峰山區", "納骨塔", "中市府陳情"]
     },
     {
       "id": "evt-2025-0224-lng4-speaking-lottery",
@@ -1385,6 +1625,36 @@
       "verifyKeywords": ["雞糞沼氣發電", "村民反對"]
     },
     {
+      "id": "evt-2025-0509-kaohsiung-lotus-pond-trees",
+      "date": "2025-05-09",
+      "county": "高雄市",
+      "title": "蓮池潭護樹協調會，團體籲保留天空之城樹樹根",
+      "eventType": "hearing",
+      "groups": ["森林城市協會"],
+      "targets": ["local_gov"],
+      "isPreElection": false,
+      "summary": "森林城市協會反對以土坡覆蓋榕樹樹根，並主張擴大樹根生長空間。觀光局表示各方未達共識，決議取消拓寬行人動線、維持現狀。",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://news.ltn.com.tw/news/Kaohsiung/paper/1706163",
+      "linkVerified": true,
+      "verifyKeywords": ["不拓寬人行道", "蓮池潭", "天空之城樹"]
+    },
+    {
+      "id": "evt-2025-0512-kaohsiung-chengching-detention",
+      "date": "2025-05-12",
+      "county": "高雄市",
+      "title": "森林城市協會籲澄清湖球場滯洪池工程停工",
+      "eventType": "press",
+      "groups": ["森林城市協會"],
+      "targets": ["local_gov"],
+      "isPreElection": false,
+      "summary": "協會指工程清除約 3 公頃森林植被，恐影響水源區水土保持，要求停工並共商改善方案。水利局表示為防洪所需，已採最小面積並保留喬木。",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://news.ltn.com.tw/news/life/breakingnews/5039860",
+      "linkVerified": true,
+      "verifyKeywords": ["澄清湖高球場", "3公頃森林", "滯洪池"]
+    },
+    {
       "id": "evt-2025-0602-school-haps-exposure",
       "date": "2025-06-02",
       "county": "高雄市",
@@ -1439,10 +1709,40 @@
       "targets": ["local_gov"],
       "isPreElection": false,
       "summary": "團體指 14 棵路樹未先溝通就移除；市府表示是為改善行人動線，坦言流程有疏失。",
-      "sourceName": "公視",
+      "sourceName": "公視新聞網",
       "sourceUrl": "https://news.pts.org.tw/article/768331",
       "linkVerified": true,
       "verifyKeywords": ["路樹遭移除", "說明會"]
+    },
+    {
+      "id": "evt-2025-0902-taipei-jinhua-school-trees",
+      "date": "2025-09-02",
+      "county": "臺北市",
+      "title": "護樹團體籲保留金華國中校樹，與風雨操場並存",
+      "eventType": "press",
+      "groups": ["台灣樹人會", "金華國中校友護樹團"],
+      "targets": ["local_gov"],
+      "isPreElection": false,
+      "summary": "團體在樹保會審議當天提出航照影像，主張校樹樹齡逾 50 年、具人文歷史價值；教育局表示將調整施工設計，原地保存。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/aloc/202509020272.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["護樹團體", "校樹與設施並存", "原地保留"]
+    },
+    {
+      "id": "evt-2025-0917-newtaipei-gongqi-sit-in",
+      "date": "2025-09-17",
+      "county": "新北市",
+      "title": "淡水公七公園自救會靜坐護樹，九人遭警方帶離",
+      "eventType": "protest",
+      "groups": ["淡水公七公園自救會"],
+      "targets": ["local_gov"],
+      "isPreElection": false,
+      "summary": "自救會反對為興建警消共構大樓砍樹，要求市府停工並提出評估報告；警方表示移植與移除計畫均經核定，阻擋施工已涉違法。",
+      "sourceName": "中華日報",
+      "sourceUrl": "https://today.line.me/tw/v3/article/5yNR5RM",
+      "linkVerified": true,
+      "verifyKeywords": ["淡水公七公園", "護樹抗爭"]
     },
     {
       "id": "evt-2025-0923-nantou-mingjian-review",
@@ -1490,6 +1790,21 @@
       "verifyKeywords": ["名間鄉焚化爐", "補償程序"]
     },
     {
+      "id": "evt-2025-1111-kaohsiung-chengching-bridge",
+      "date": "2025-11-11",
+      "county": "高雄市",
+      "title": "民團到澄清湖抗議天橋與停車位工程，要求停工",
+      "eventType": "protest",
+      "groups": ["森林城市協會"],
+      "targets": ["local_gov"],
+      "isPreElection": false,
+      "summary": "團體指興建天橋與 84 格停車位會砍除樹木，且未先做生態檢核；市府表示天橋可保障行人安全，並以最小範圍開發。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/780697",
+      "linkVerified": true,
+      "verifyKeywords": ["澄清湖", "果嶺公園"]
+    },
+    {
       "id": "evt-2025-1203-newtaipei-gongqi-park",
       "date": "2025-12-03",
       "county": "新北市",
@@ -1535,6 +1850,21 @@
       "verifyKeywords": ["橋頭糖廠", "森林"]
     },
     {
+      "id": "evt-2026-0115-taoyuan-reef-silt",
+      "date": "2026-01-15",
+      "county": "桃園市",
+      "title": "藻礁公投推動聯盟指三接工程致淤泥覆蓋藻礁",
+      "eventType": "press",
+      "groups": ["藻礁公投推動聯盟"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": false,
+      "summary": "聯盟在立法院開記者會，指三接港灣工程改變海流，淤泥埋覆藻礁、珊瑚大量死亡；中油表示動工前就已覆沙，淤泥與工程無直接關聯。",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://udn.com/news/story/7266/9267193",
+      "linkVerified": true,
+      "verifyKeywords": ["藻礁", "三接工程", "中油"]
+    },
+    {
       "id": "evt-2026-0129-energy-efficiency-petition",
       "date": "2026-01-29",
       "county": "臺北市",
@@ -1548,6 +1878,21 @@
       "sourceUrl": "https://news.pts.org.tw/article/792940",
       "linkVerified": true,
       "verifyKeywords": ["環團", "能源效率"]
+    },
+    {
+      "id": "evt-2026-0131-nantou-mingjian-scoping",
+      "date": "2026-01-31",
+      "county": "南投縣",
+      "title": "名間焚化爐二階環評範疇界定，自救會要求停止會議",
+      "eventType": "hearing",
+      "groups": ["名間鄉反焚化爐自救會"],
+      "targets": ["local_gov"],
+      "isPreElection": false,
+      "summary": "自救會主張聯外道路許可與土地同意文件未備齊，環評程序不該繼續；環保局表示已取得道路拓寬同意書，環評若不適合會另找他處。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/aloc/202601310154.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["名間", "焚化爐", "停止會議"]
     },
     {
       "id": "evt-2026-0211-taichung-newyear-coal-stop",
@@ -1608,6 +1953,21 @@
       "sourceUrl": "https://news.ltn.com.tw/news/life/breakingnews/5368235",
       "linkVerified": true,
       "verifyKeywords": ["護樹", "溫州街"]
+    },
+    {
+      "id": "evt-2026-0316-nantou-mingjian-scoping-2",
+      "date": "2026-03-16",
+      "county": "南投縣",
+      "title": "名間焚化爐範疇界定延伸會議，自救會場內外抗議",
+      "eventType": "hearing",
+      "groups": ["名間鄉反焚化爐自救會"],
+      "targets": ["local_gov"],
+      "isPreElection": false,
+      "summary": "自救會與環團拉布條反對在名間設焚化爐，會中爆發衝突，兩人被捕；環保局表示一切按程序執行，目前仍以名間新民村最合適。",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://udn.com/news/story/7325/9383187",
+      "linkVerified": true,
+      "verifyKeywords": ["名間焚化爐", "環評會", "抗議民眾"]
     },
     {
       "id": "evt-2026-0321-ciaotou-forest-walk",
@@ -1745,6 +2105,21 @@
       "verifyKeywords": ["名間", "焚化爐"]
     },
     {
+      "id": "evt-2026-0518-kaohsiung-ciaotou-forest-review",
+      "date": "2026-05-18",
+      "county": "高雄市",
+      "title": "環團帶四千人連署布幔到橋頭新市鎮三期審議會",
+      "eventType": "hearing",
+      "groups": ["森林城市協會"],
+      "targets": ["central_gov"],
+      "isPreElection": false,
+      "summary": "團體主張保留橋頭糖廠森林，並提出兼顧交通的替代道路方案；國土署表示仍在專案小組審查與現勘階段，並非最終決議。",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://udn.com/news/story/7327/9510549",
+      "linkVerified": true,
+      "verifyKeywords": ["橋頭糖廠森林", "環團"]
+    },
+    {
       "id": "evt-2026-0605-ciaotou-environment-day",
       "date": "2026-06-05",
       "county": "高雄市",
@@ -1788,6 +2163,21 @@
       "sourceUrl": "https://news.ltn.com.tw/news/life/breakingnews/5521426",
       "linkVerified": true,
       "verifyKeywords": ["龍柏", "護樹"]
+    },
+    {
+      "id": "evt-2026-0730-kaohsiung-heshan-solar",
+      "date": "2026-07-30",
+      "county": "高雄市",
+      "title": "環團反對大樹和山光電重啟，要求先回復地形地貌",
+      "eventType": "press",
+      "groups": ["森林城市協會", "台灣樹人會", "台灣蠻野心足生態協會"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": false,
+      "summary": "團體在國土署審查會議前開記者會，要求和山光電先回復遭破壞的地形地貌再送審，並在大樹鄰近里召開公聽會。",
+      "sourceName": "梅花新聞網",
+      "sourceUrl": "https://www.i-meihua.com/Article/Detail/53436",
+      "linkVerified": true,
+      "verifyKeywords": ["和山光電", "環團"]
     },
     {
       "id": "evt-2026-0826-dalinpu-materials-park-eia",
@@ -1835,6 +2225,36 @@
       "verifyKeywords": ["護樹", "北市府"]
     },
     {
+      "id": "evt-2026-0930-taipei-tree-threshold",
+      "date": "2026-09-30",
+      "county": "臺北市",
+      "title": "護樹團體赴北市府前開記者會，質疑受保護門檻提高",
+      "eventType": "press",
+      "groups": ["台灣樹人會", "撫遠公園護樹聯盟"],
+      "targets": ["local_gov"],
+      "isPreElection": true,
+      "summary": "團體質疑新增樹木多為私有樹，榕樹受保護門檻提高恐更易遭砍；文化局稱新標準依栽植 50 年數據訂定，仍低於中央門檻。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/aloc/202609300337.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["樹保團體", "砍老樹種小樹"]
+    },
+    {
+      "id": "evt-2026-1006-taoyuan-breakwater-injunction",
+      "date": "2026-10-06",
+      "county": "桃園市",
+      "title": "環團將聲請停止執行三接南防波堤工程，籲先停工",
+      "eventType": "press",
+      "groups": ["搶救大潭藻礁行動聯盟", "台灣蠻野心足生態協會"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": true,
+      "summary": "最高行政法院撤銷三接海岸利用許可後，環團要求中油停工、重新審查；中油日前表示，另案訴訟審理中，不影響防波堤施工。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/ahel/202610060077.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["三接南防波堤", "中油停工"]
+    },
+    {
       "id": "evt-2026-1008-taichung-gas2-eia-revoked",
       "date": "2026-10-08",
       "county": "臺中市",
@@ -1865,6 +2285,21 @@
       "verifyKeywords": ["護樹團體", "望月公園"]
     },
     {
+      "id": "evt-2026-1018-taipei-meilun-park",
+      "date": "2026-10-18",
+      "county": "臺北市",
+      "title": "護樹團體在士林美崙公園抱樹，憑弔遭移除老榕樹",
+      "eventType": "protest",
+      "groups": ["台灣樹人會", "士林美崙公園抱樹團"],
+      "targets": ["local_gov"],
+      "isPreElection": true,
+      "summary": "團體質疑市府未公開褐根病病理報告與治療程序，要求加強保護歷任總統手植樹；公園處稱兩樹經鑑定染病，解除列管後移除。",
+      "sourceName": "Newtalk新聞",
+      "sourceUrl": "https://newtalk.tw/news/view/2026-10-19/1066404",
+      "linkVerified": true,
+      "verifyKeywords": ["李登輝樹", "北市府說明"]
+    },
+    {
       "id": "evt-2026-1022-yunlin-baozhong-srf-eia",
       "date": "2026-10-22",
       "county": "雲林縣",
@@ -1893,6 +2328,81 @@
       "sourceUrl": "https://news.pts.org.tw/article/832874",
       "linkVerified": true,
       "verifyKeywords": ["高雄", "空污"]
+    },
+    {
+      "id": "evt-2026-1027-kaohsiung-haze-debate",
+      "date": "2026-10-27",
+      "county": "高雄市",
+      "title": "環團籲高雄市長候選人在辯論會提出制霾政見",
+      "eventType": "press",
+      "groups": ["台灣健康空氣行動聯盟", "南部反空污大聯盟", "台南市空污暖化自救會", "屏東縣環保聯盟"],
+      "targets": ["candidates"],
+      "isPreElection": true,
+      "summary": "環團在立法院開記者會，指高雄 PM2.5、PM10、臭氧與二氧化硫年均濃度居全國之冠，要求候選人在政見辯論會提出改善政見。",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://udn.com/news/story/7266/9839206",
+      "linkVerified": true,
+      "verifyKeywords": ["環團籲", "制霾政見"]
+    },
+    {
+      "id": "evt-2026-1103-kaohsiung-linyuan-pm25",
+      "date": "2026-11-03",
+      "county": "高雄市",
+      "title": "環團指林園周邊 PM2.5 偏高，宣布 11 月遊行",
+      "eventType": "press",
+      "groups": ["台灣健康空氣行動聯盟", "南部反空污大聯盟"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": true,
+      "summary": "環團引用環境部資料，指 PM2.5 濃度前 3 高測站都在林園工業區周遭，要求停止新四輕擴張、保存橋頭森林並普設微型監測器。",
+      "sourceName": "工商時報",
+      "sourceUrl": "https://www.ctee.com.tw/news/20261103701055-431401",
+      "linkVerified": true,
+      "verifyKeywords": ["林園特殊工業區", "上街遊行"]
+    },
+    {
+      "id": "evt-2026-1103-newtaipei-huanhe-park",
+      "date": "2026-11-03",
+      "county": "新北市",
+      "title": "居民與護樹團體要求撤回板橋環河公園交通分隊案",
+      "eventType": "press",
+      "groups": ["台灣樹人會", "板橋環河公園綠地守護自救聯盟"],
+      "targets": ["local_gov"],
+      "isPreElection": true,
+      "summary": "團體擔心公園百餘株老樹與鄰近國小通學安全受影響，建議交通分隊併入分局大樓改建；板橋警分局稱仍在規劃，將廣納意見。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/aloc/202611030202.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["環河公園", "要求撤案"]
+    },
+    {
+      "id": "evt-2026-1105-taoyuan-breakwater-cpc",
+      "date": "2026-11-05",
+      "county": "桃園市",
+      "title": "環團在中油大樓前要求停建三接南防波堤",
+      "eventType": "press",
+      "groups": ["搶救大潭藻礁行動聯盟"],
+      "targets": ["facility", "central_gov", "local_gov"],
+      "isPreElection": true,
+      "summary": "聯盟要求中油道歉、停建南防波堤並移除沉箱，也籲桃園市府劃設藻礁保護區；中油稱防波堤有興建必要，施工恪遵環評承諾。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/afe/202611050246.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["停建三接南防波堤", "恪遵環評"]
+    },
+    {
+      "id": "evt-2026-1108-kaohsiung-air-march",
+      "date": "2026-11-08",
+      "county": "高雄市",
+      "title": "高雄反空污遊行，籲市長候選人承諾降低 PM2.5",
+      "eventType": "protest",
+      "groups": ["南部反空污大聯盟"],
+      "targets": ["local_gov", "candidates"],
+      "isPreElection": true,
+      "summary": "隊伍從中央公園走到市府，要求 PM2.5 降到國家標準並保留橋頭糖廠周邊森林；環保局稱訴求主要是對候選人的期許，不適合回應。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/834835",
+      "linkVerified": true,
+      "verifyKeywords": ["高雄反空污遊行", "市長候選人"]
     },
     {
       "id": "evt-2026-1123-datan-algal-reef-petition",
@@ -1938,6 +2448,21 @@
       "sourceUrl": "https://www.cna.com.tw/news/aloc/202612090318.aspx",
       "linkVerified": true,
       "verifyKeywords": ["陳奇祿故居", "土橄欖樹"]
+    },
+    {
+      "id": "evt-2026-1216-taichung-dali-landfill",
+      "date": "2026-12-16",
+      "county": "臺中市",
+      "title": "民團質疑大里掩埋場砍樹堆置垃圾，要求採樣徹查",
+      "eventType": "press",
+      "groups": ["監督施政聯盟", "看守台灣協會", "台灣護樹協會", "荒野保護協會台中分會"],
+      "targets": ["local_gov", "central_gov"],
+      "isPreElection": false,
+      "summary": "民團稱下游溪水 3 個水樣 pH 值超過 9，要求環境部採樣並公開監測；環保局稱僅伐除雜木與病枯危木，溪水與放流水採樣均合格。",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://udn.com/news/story/7325/9943398",
+      "linkVerified": true,
+      "verifyKeywords": ["大里", "環團", "環保局"]
     },
     {
       "id": "evt-2026-1224-kaohsiung-lng7-landfill",

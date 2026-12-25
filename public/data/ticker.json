@@ -67,6 +67,14 @@
       "sourceUrl": "https://udn.com/news/story/7325/9921192"
     },
     {
+      "id": "news-20261204-26",
+      "kind": "news",
+      "text": "投審會核准沃旭 3 案共 520 億元，投入大彰化離岸風場建設營運",
+      "date": "2026-12-04",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://ec.ltn.com.tw/article/breakingnews/5663180"
+    },
+    {
       "id": "news-20261205-08",
       "kind": "news",
       "text": "中部空品差，專家指背風渦旋讓污染物排不出去",
@@ -123,6 +131,14 @@
       "sourceUrl": "https://www.cna.com.tw/news/afe/202612100303.aspx"
     },
     {
+      "id": "news-20261210-27",
+      "kind": "news",
+      "text": "行政院會通過修法草案：非核家園改為淨零排放，核安 3 原則入法",
+      "date": "2026-12-10",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/aipl/202612100231.aspx"
+    },
+    {
       "id": "news-20261211-15",
       "kind": "news",
       "text": "碳排放交易試行平台啟動，2027 年先辦拍賣",
@@ -131,12 +147,52 @@
       "sourceUrl": "https://www.cna.com.tw/news/afe/202612110254.aspx"
     },
     {
+      "id": "news-20261211-28",
+      "kind": "news",
+      "text": "經濟部：再生能源裝置容量 10 年由 4.7GW 增至 25.2GW",
+      "date": "2026-12-11",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://ec.ltn.com.tw/article/breakingnews/5670396"
+    },
+    {
+      "id": "news-20261212-29",
+      "kind": "news",
+      "text": "經濟部澄清：各水庫目前都沒有新增光電設置計畫",
+      "date": "2026-12-12",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/afe/202612120063.aspx"
+    },
+    {
+      "id": "news-20261212-30",
+      "kind": "news",
+      "text": "環境部與嘉義大學招商畜牧沼氣發電中心，預估年產 230 萬度綠電",
+      "date": "2026-12-12",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/ahel/202612120156.aspx"
+    },
+    {
+      "id": "news-20261213-31",
+      "kind": "news",
+      "text": "臺南八翁畜牧糞尿處理中心二期啟用，沼氣發電並製成蚯蚓堆肥",
+      "date": "2026-12-13",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/aloc/202612130144.aspx"
+    },
+    {
       "id": "news-20261214-16",
       "kind": "news",
       "text": "金門塔山電廠增設 2 部柴油機組，通過環評",
       "date": "2026-12-14",
       "sourceName": "環境資訊中心",
       "sourceUrl": "https://e-info.org.tw/node/244198"
+    },
+    {
+      "id": "news-20261214-32",
+      "kind": "news",
+      "text": "環團兵推：走淨零路徑且封鎖時用電減半，發電燃料估可撐約 250 天",
+      "date": "2026-12-14",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/ahel/202612140166.aspx"
     },
     {
       "id": "news-20261215-17",
@@ -185,6 +241,14 @@
       "date": "2026-12-21",
       "sourceName": "經濟部",
       "sourceUrl": "https://www.moea.gov.tw/MNS/populace/news/News.aspx?kind=1&menu_id=40&news_id=124906"
+    },
+    {
+      "id": "news-20261221-33",
+      "kind": "news",
+      "text": "104 人力銀行：今年前 10 月綠領職缺月均逾 3.3 萬個，近 10 年最高",
+      "date": "2026-12-21",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/afe/202612210132.aspx"
     },
     {
       "id": "news-20261224-21",
