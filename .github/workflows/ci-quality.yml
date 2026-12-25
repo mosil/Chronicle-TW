@@ -8,13 +8,10 @@ on:
       - 'docs/**'
       - '**/*.md'
       - 'LICENSE'
+  # PR 一律檢查：main 的保護規則要求這項檢查，略過會讓只改文件的 PR 永遠等不到結果
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'LICENSE'
 
 permissions:
   contents: read
@@ -31,26 +28,34 @@ jobs:
 
     steps:
       - name: 簽出程式碼
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: 設定 Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
 
       - name: 設定 Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: latest
+          bun-version: '1.5.0'
 
       - name: 安裝相依套件（鎖定版本）
         run: bun install --frozen-lockfile
 
       - name: 執行全部單元測試（前端純邏輯、Worker 解析與新鮮度巡檢）
-        run: npx --yes tsx --test lib/*.test.ts workers/air-cron/src/index.test.ts scripts/check-freshness.test.ts
+        run: npx --no-install tsx --test lib/*.test.ts workers/air-cron/src/index.test.ts scripts/check-freshness.test.ts
 
       - name: 執行 TypeScript 型別檢查
-        run: npx tsc --noEmit
+        run: npx --no-install tsc --noEmit
+
+      - name: Worker 套件安裝（鎖定版本）與型別檢查
+        working-directory: workers/air-cron
+        run: |
+          npm ci --ignore-scripts
+          npm run typecheck
 
       - name: 驗證 Next.js 純靜態匯出建置（產出 out/）
         run: |

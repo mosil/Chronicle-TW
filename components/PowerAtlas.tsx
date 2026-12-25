@@ -30,7 +30,6 @@ import {
   POWER_SESSION_STATE_KEY,
   readSessionState,
   writeSessionState,
-  writeUserPreferences,
 } from '@/lib/preferences';
 import {
   buildAirCountyTrendHref,
@@ -171,10 +170,6 @@ export default function PowerAtlas() {
 
     const shouldCleanUrl = Boolean(window.location.search || window.location.hash);
 
-    if (decodedHash?.theme) {
-      writeUserPreferences({ theme: decodedHash.theme });
-    }
-
     const rafId = window.requestAnimationFrame(() => {
       if (parsedShare) {
         setActiveTab(parsedShare.tab);
@@ -182,9 +177,6 @@ export default function PowerAtlas() {
         setYearA(parsedShare.yearA);
         setYearB(parsedShare.yearB);
         if (parsedShare.county) setSelectedCounty(parsedShare.county);
-        if (decodedHash?.theme) {
-          handleChangeWorldTheme(decodedHash.theme);
-        }
       } else if (savedSession) {
         if (savedSession.activeTab) setActiveTab(savedSession.activeTab);
         if (savedSession.selectedHour) setSelectedHour(savedSession.selectedHour);
@@ -212,9 +204,6 @@ export default function PowerAtlas() {
           setYearA(decoded.yearA);
           setYearB(decoded.yearB);
           if (decoded.county) setSelectedCounty(decoded.county);
-          if (decoded.theme) {
-            handleChangeWorldTheme(decoded.theme);
-          }
         }
       }
       if (window.location.hash || window.location.search) {
@@ -228,7 +217,7 @@ export default function PowerAtlas() {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('hashchange', handleHashChange);
     };
-  }, [handleChangeWorldTheme]);
+  }, []);
 
   // 掛載時以 { cache: 'no-store' } 重新抓取最新電力資料，避免瀏覽器舊快取
   useEffect(() => {
@@ -297,7 +286,6 @@ export default function PowerAtlas() {
       yearA,
       yearB,
       county: selectedCounty,
-      theme: worldTheme,
     });
     setLastShareUrl(fullUrl);
     try {
@@ -308,7 +296,7 @@ export default function PowerAtlas() {
       setCopiedUrl(true);
       window.setTimeout(() => setCopiedUrl(false), 2200);
     }
-  }, [activeTab, selectedHour, yearA, yearB, selectedCounty, worldTheme]);
+  }, [activeTab, selectedHour, yearA, yearB, selectedCounty]);
 
   const currentHourRecord = useMemo(() => {
     return dailyData.hours.find((h) => h.hour === selectedHour) ?? dailyData.hours[dailyData.hours.length - 1];

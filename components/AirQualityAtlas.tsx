@@ -240,23 +240,19 @@ export default function AirQualityAtlas() {
     const hasIncomingQuery = hasAirShareParams(params);
 
     const rawLegacyTheme = params.get('theme');
-    const hasHashTheme = Boolean(decodedHashShare?.theme);
     const hasLegacyTheme = isValidWorldThemeToken(rawLegacyTheme);
     const rawLegacyPalette = params.get('palette');
     const hasLegacyPalette = rawLegacyPalette === 'watercolor' || rawLegacyPalette === 'official';
 
-    const resolvedTheme = hasHashTheme
-      ? decodedHashShare!.theme!
-      : hasLegacyTheme
-        ? resolveWorldTheme(rawLegacyTheme)
-        : savedPrefs.theme;
+    // 分享碼不帶主題，一律沿用訪客自己的偏好；只有舊版 ?theme= 網址會套用指定主題
+    const resolvedTheme = hasLegacyTheme ? resolveWorldTheme(rawLegacyTheme) : savedPrefs.theme;
     const resolvedPalette = hasLegacyPalette
       ? (rawLegacyPalette as PaletteMode)
       : savedPrefs.palette;
 
-    if (hasHashTheme || hasLegacyTheme || hasLegacyPalette) {
+    if (hasLegacyTheme || hasLegacyPalette) {
       writeUserPreferences({
-        ...(hasHashTheme || hasLegacyTheme ? { theme: resolvedTheme } : {}),
+        ...(hasLegacyTheme ? { theme: resolvedTheme } : {}),
         ...(hasLegacyPalette ? { palette: resolvedPalette } : {}),
       });
     }
@@ -331,10 +327,6 @@ export default function AirQualityAtlas() {
         const decoded = decodeAirShareToken(nextToken, DATA_INDEX.availableDates, DEFAULT_STATE);
         if (decoded) {
           hasIncomingShareRef.current = true;
-          if (decoded.theme) {
-            setWorldTheme(decoded.theme);
-            writeUserPreferences({ theme: decoded.theme });
-          }
           if (decoded.tab) setActiveTab(decoded.tab);
           if (decoded.citizenMode) setCitizenMode(decoded.citizenMode);
           if (decoded.activity) setActivityKey(decoded.activity);
@@ -619,7 +611,7 @@ export default function AirQualityAtlas() {
     [activeDataIndex.availableDates]
   );
 
-  // 按需組裝純前端 Hash #v= 精簡分享連結（零 querystring；含三世界觀代號 w，排除個人 palette／字級）
+  // 按需組裝純前端 Hash #v= 精簡分享連結（零 querystring；只帶內容狀態，不帶主題、色階與字級）
   const handleCopyShareUrl = useCallback(async () => {
     const baseUrl =
       typeof window !== 'undefined'

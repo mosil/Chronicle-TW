@@ -73,8 +73,9 @@ node scripts/import-moenv-history.mjs --input raw_data --output dist-r2/data
 為節省 Cloudflare Pages 免費額度並確保正式站點零壞檔上線，專案採「**CI 品質把關與正式部署分離**」之條件觸發流程：
 
 ### 5.1 免費品質守門（`.github/workflows/ci-quality.yml`）
-- **觸發條件**：`push` 至 `main` 或對 `main` 開啟 `pull_request`（自動忽略 `docs/**`、`*.md` 與 `LICENSE` 純文件異動）。
-- **執行內容**：設定 Node.js 22 與 Bun ➔ `bun install --frozen-lockfile` ➔ 執行全部單元測試（`lib/*.test.ts` 與 `workers/air-cron/src/index.test.ts`）➔ TypeScript 型別檢查（`npx tsc --noEmit`）➔ 純靜態匯出建置驗證（`npm run build` 確認成功產出 `out/index.html`、`out/air.html`、`out/power.html`）。
+- **觸發條件**：`push` 至 `main`（忽略 `docs/**`、`*.md` 與 `LICENSE` 純文件異動），或對 `main` 開啟 `pull_request`（一律執行，因為 `main` 的保護規則要求這項檢查）。
+- **執行內容**：設定 Node.js 22 與 Bun ➔ `bun install --frozen-lockfile` ➔ 執行全部單元測試（`lib/*.test.ts` 與 `workers/air-cron/src/index.test.ts`）➔ TypeScript 型別檢查（`npx tsc --noEmit`）➔ Worker 以 `package-lock.json` 安裝並檢查型別 ➔ 純靜態匯出建置驗證（`npm run build` 確認成功產出 `out/index.html`、`out/air.html`、`out/power.html`）。
+- **供應鏈保護**：所有流程的 Actions 以 commit SHA 鎖定、Bun 與 `tsx` 固定版本、只執行鎖定檔裡的套件，不在執行時下載最新版。採集類流程拆成兩個 job：採集與驗證為唯讀，只有開 PR 的 job 有寫入權限，且只複製資料檔、不執行套件。更新由 `.github/dependabot.yml` 每週開 PR。
 - **額度保護**：本工作流程**絕不觸發** Cloudflare Pages 部署，可於日常開發與 PR 審查期間免費重複把關。
 
 ### 5.2 條件觸發正式部署（`.github/workflows/release-deploy.yml`）

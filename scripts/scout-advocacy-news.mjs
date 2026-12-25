@@ -51,6 +51,8 @@ function einfoTagSource(tag, topicImplied = false) {
  * 每週採集來源。新增來源前請先確認該站 robots.txt 允許抓取，並遵守其 Crawl-delay。
  * - topicImplied：列表本身已限定空品或護樹主題，不必再比對主題關鍵詞。
  * - ownerGroup：環團自有網站，發布者即為參與團體。
+ * 苦勞網、地球公民基金會、綠色公民行動聯盟、看守台灣協會會擋下 GitHub 的主機（機器人驗證），
+ * 不繞過，故不列入；這些團體的行動仍會從環境資訊中心等媒體採集到。
  */
 export const SCOUT_SOURCES = [
   einfoTagSource('空污', true),
@@ -66,39 +68,11 @@ export const SCOUT_SOURCES = [
     url: 'https://www.civilmedia.tw/feed',
   },
   {
-    label: '苦勞網',
-    sourceName: '苦勞網',
-    kind: 'rss',
-    url: 'https://www.coolloud.org.tw/rss.xml',
-    crawlDelayMs: 10_000,
-  },
-  {
-    label: '地球公民基金會',
-    sourceName: '地球公民基金會',
-    kind: 'rss',
-    url: 'https://www.cet-taiwan.org/rss.xml',
-    ownerGroup: '地球公民基金會',
-  },
-  {
-    label: '綠色公民行動聯盟',
-    sourceName: '綠色公民行動聯盟',
-    kind: 'rss',
-    url: 'https://gcaa.org.tw/feed/',
-    ownerGroup: '綠色公民行動聯盟',
-  },
-  {
     label: '環境權保障基金會',
     sourceName: '環境權保障基金會',
     kind: 'rss',
     url: 'https://erf.org.tw/feed/',
     ownerGroup: '環境權保障基金會',
-  },
-  {
-    label: '看守台灣協會',
-    sourceName: '看守台灣協會',
-    kind: 'rss',
-    url: 'https://www.taiwanwatch.org.tw/rss.xml',
-    ownerGroup: '看守台灣協會',
   },
 ];
 

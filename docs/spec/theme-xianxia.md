@@ -94,17 +94,11 @@
 
 ---
 
-## 5. 偏好持久化與 `#v=` 分享碼編解碼表
+## 5. 偏好持久化與 `#v=` 分享碼
 
 - **個人偏好儲存**：儲存於 `localStorage`（`chronicle-tw-user-prefs-v1` ＋ 向下相容鍵 `island-breath-world-theme`），平時瀏覽保持零 querystring。
-- **`#v=` URL-safe Base64 壓縮分享碼主題欄位（`w`）**：
-  - `p` ⇄ `papercraft`（預設值，編碼時可省略以縮短網址）
-  - `c` ⇄ `castlevania`
-  - `s` ⇄ `storybook`
-  - `w` ⇄ `wuxia`
-  - `x` ⇄ `xianxia`
-  - 別名支援：`resolveWorldTheme('immortal')` 與 `?theme=xianxia` / `?theme=immortal` 皆自動解析為 `xianxia`。
-  - 進入頁面解析 `#v=` 還原狀態與主題後，立即以 `window.history.replaceState` 清空網址列 Hash；舊版未含 `w` 欄位或既有的 `p`／`c`／`s`／`w` 分享碼 100% 向下相容。
+- **`#v=` 分享碼不帶主題**：主題是個人偏好，複製分享連結時不寫入，開啟連結也不改變收件者的主題。2026-12-25 以前產生、含主題欄位 `w` 的舊連結仍可開啟，內容照常還原，主題欄位略過。
+- 別名支援：`resolveWorldTheme('immortal')` 與 `?theme=xianxia` / `?theme=immortal` 皆自動解析為 `xianxia`。
 
 ---
 

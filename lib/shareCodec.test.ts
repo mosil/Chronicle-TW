@@ -66,7 +66,7 @@ test('UTF-8 URL-safe Base64 roundtrips Traditional Chinese counties with zero +,
   }
 });
 
-test('Air #v= share codec roundtrips all tabs, supports storybook/castlevania w code, and stays backward compatible', () => {
+test('Air #v= share codec roundtrips all tabs, excludes theme, and stays backward compatible', () => {
   const swipeState: AppUrlState = {
     ...AIR_DEFAULTS,
     theme: 'storybook',
@@ -88,10 +88,9 @@ test('Air #v= share codec roundtrips all tabs, supports storybook/castlevania w 
   const token = extractShareTokenFromHash(url.slice(url.indexOf('#')));
   assert.ok(token);
 
-  // Verify raw decoded JSON uses compact w:"s" and strictly excludes palette
+  // 分享碼只帶內容狀態，不含主題與色階
   const rawJson = decodeBase64UrlToUtf8(token);
   assert.ok(rawJson);
-  assert.equal(rawJson.includes('"w":"s"'), true);
   assert.equal(rawJson.includes('palette'), false);
   assert.equal(rawJson.includes('official'), false);
 
@@ -104,10 +103,11 @@ test('Air #v= share codec roundtrips all tabs, supports storybook/castlevania w 
   assert.deepEqual(decoded.timeB, { date: '2026-07-18', hour: '14' });
   assert.equal(decoded.zone, 'central');
   assert.equal(decoded.county, '臺中市');
-  assert.equal(decoded.theme, 'storybook');
+  assert.equal(rawJson.includes('"w"'), false);
+  assert.equal(decoded.theme, AIR_DEFAULTS.theme, '分享碼不帶主題');
   assert.equal(decoded.palette, 'watercolor');
 
-  // Legacy 2-theme #v= token without "w" key stays 100% backward compatible (preserves caller default theme)
+  // 沒有主題欄位的分享碼沿用呼叫端預設主題
   const legacyNoThemeToken = encodeUtf8ToBase64Url(
     JSON.stringify({ t: 'home', a: '2025-12-10_18', c: '高雄市' })
   );
@@ -142,38 +142,16 @@ test('Air #v= share codec roundtrips all tabs, supports storybook/castlevania w 
   assert.equal(decodedTerms.season, 'winter');
   assert.equal(decodedTerms.termView, 'citizen');
   assert.equal(decodedTerms.county, '澎湖縣');
-  assert.equal(decodedTerms.theme, 'castlevania');
 
-  // Wuxia compact "w":"w" encoding & decoding roundtrip
-  const wuxiaToken = encodeAirShareState({
-    ...AIR_DEFAULTS,
-    theme: 'wuxia',
-    tab: 'home',
-    county: '花蓮縣',
-  });
-  const rawWuxiaJson = decodeBase64UrlToUtf8(wuxiaToken);
-  assert.ok(rawWuxiaJson && rawWuxiaJson.includes('"w":"w"'));
-  const decodedWuxia = decodeAirShareToken(wuxiaToken, AVAILABLE_DATES, AIR_DEFAULTS);
-  assert.ok(decodedWuxia);
-  assert.equal(decodedWuxia.theme, 'wuxia');
-  assert.equal(decodedWuxia.county, '花蓮縣');
-
-  // Xianxia compact "w":"x" encoding & decoding roundtrip
-  const xianxiaToken = encodeAirShareState({
-    ...AIR_DEFAULTS,
-    theme: 'xianxia',
-    tab: 'home',
-    county: '南投縣',
-  });
-  const rawXianxiaJson = decodeBase64UrlToUtf8(xianxiaToken);
-  assert.ok(rawXianxiaJson && rawXianxiaJson.includes('"w":"x"'));
-  const decodedXianxia = decodeAirShareToken(xianxiaToken, AVAILABLE_DATES, AIR_DEFAULTS);
-  assert.ok(decodedXianxia);
-  assert.equal(decodedXianxia.theme, 'xianxia');
-  assert.equal(decodedXianxia.county, '南投縣');
+  // 舊分享碼帶有主題欄位 w：內容照常還原，但不套用主題
+  const oldThemedToken = encodeUtf8ToBase64Url(JSON.stringify({ t: 'home', c: '花蓮縣', w: 'w' }));
+  const decodedOldThemed = decodeAirShareToken(oldThemedToken, AVAILABLE_DATES, AIR_DEFAULTS);
+  assert.ok(decodedOldThemed);
+  assert.equal(decodedOldThemed.county, '花蓮縣');
+  assert.equal(decodedOldThemed.theme, AIR_DEFAULTS.theme);
 });
 
-test('Power #v= share codec roundtrips live & transition states with storybook theme and legacy compatibility', () => {
+test('Power #v= share codec roundtrips live & transition states without carrying theme', () => {
   const powerUrl = buildPowerShareUrl('https://chronicle.tw/power', {
     tab: 'transition',
     hour: '19',
@@ -192,7 +170,7 @@ test('Power #v= share codec roundtrips live & transition states with storybook t
   assert.equal(decoded.tab, 'transition');
   assert.equal(decoded.yearA, 2018);
   assert.equal(decoded.yearB, 2025);
-  assert.equal(decoded.theme, 'storybook');
+  assert.equal(decoded.theme, undefined);
 
   const powerWuxiaLiveToken = encodePowerShareState({
     tab: 'live',
@@ -206,7 +184,6 @@ test('Power #v= share codec roundtrips live & transition states with storybook t
   assert.ok(decodedPowerWuxiaLive);
   assert.equal(decodedPowerWuxiaLive.tab, 'live');
   assert.equal(decodedPowerWuxiaLive.hour, '15');
-  assert.equal(decodedPowerWuxiaLive.theme, 'wuxia');
   assert.equal(decodedPowerWuxiaLive.county, '臺南市');
 
   const powerWuxiaChronicleToken = encodePowerShareState({
@@ -220,7 +197,6 @@ test('Power #v= share codec roundtrips live & transition states with storybook t
   const decodedPowerWuxiaChronicle = decodePowerShareToken(powerWuxiaChronicleToken, POWER_DEFAULTS);
   assert.ok(decodedPowerWuxiaChronicle);
   assert.equal(decodedPowerWuxiaChronicle.tab, 'chronicle');
-  assert.equal(decodedPowerWuxiaChronicle.theme, 'wuxia');
 
   const powerXianxiaToken = encodePowerShareState({
     tab: 'live',
@@ -230,13 +206,11 @@ test('Power #v= share codec roundtrips live & transition states with storybook t
     county: '臺東縣',
     theme: 'xianxia',
   });
-  const rawPowerXianxiaJson = decodeBase64UrlToUtf8(powerXianxiaToken);
-  assert.ok(rawPowerXianxiaJson && rawPowerXianxiaJson.includes('"w":"x"'));
+  assert.equal(decodeBase64UrlToUtf8(powerXianxiaToken)?.includes('"w"'), false);
   const decodedPowerXianxia = decodePowerShareToken(powerXianxiaToken, POWER_DEFAULTS);
   assert.ok(decodedPowerXianxia);
   assert.equal(decodedPowerXianxia.tab, 'live');
   assert.equal(decodedPowerXianxia.hour, '18');
-  assert.equal(decodedPowerXianxia.theme, 'xianxia');
   assert.equal(decodedPowerXianxia.county, '臺東縣');
 
   const liveToken = encodePowerShareState({
@@ -253,6 +227,15 @@ test('Power #v= share codec roundtrips live & transition states with storybook t
   assert.equal(decodedLive.hasHourParam, true);
   assert.equal(decodedLive.county, '澎湖縣');
   assert.equal(decodedLive.theme, undefined);
+
+  // 舊分享碼帶有主題欄位 w：內容照常還原，但不套用主題
+  const oldThemedPower = decodePowerShareToken(
+    encodeUtf8ToBase64Url(JSON.stringify({ t: 'live', h: '15', c: '臺南市', w: 'x' })),
+    POWER_DEFAULTS
+  );
+  assert.ok(oldThemedPower);
+  assert.equal(oldThemedPower.county, '臺南市');
+  assert.equal(oldThemedPower.theme, undefined);
 
   // Cross-book county trend link uses pure /air#v= (zero querystring)
   const crossHref = buildAirCountyTrendHref('台中市');
