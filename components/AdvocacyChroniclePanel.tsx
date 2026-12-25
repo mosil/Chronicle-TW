@@ -98,6 +98,7 @@ const REPRESENTATIVE_COUNTIES = [
   '臺南市',
   '屏東縣',
   '花蓮縣',
+  '臺東縣',
 ];
 
 function EventTypeIcon({
@@ -339,13 +340,16 @@ export default function AdvocacyChroniclePanel({
         : null;
       const curveY = padT + plotH - ((metricVal ?? 0) / maxVal) * plotH;
 
-      // Smart vertical offset so pins sit cleanly above the curve without colliding with neighbors
-      let pinY = Math.max(padT + 22, curveY - 24);
-      for (const prev of placed) {
-        if (Math.abs(prev.x - x) < 26 && Math.abs(prev.pinY - pinY) < 24) {
-          pinY = Math.max(padT + 18, prev.pinY - 25);
-        }
-      }
+      // 圖釘優先放在曲線上方；被鄰近圖釘占住時先往上找空位，頂到上緣再往下找，避免互相蓋住點不到
+      const minPinY = padT + 18;
+      const maxPinY = padT + plotH - 12;
+      const basePinY = Math.max(padT + 22, curveY - 24);
+      const isFree = (y: number) =>
+        placed.every((prev) => Math.abs(prev.x - x) >= 26 || Math.abs(prev.pinY - y) >= 24);
+      const slots = [basePinY];
+      for (let y = basePinY - 25; y >= minPinY; y -= 25) slots.push(y);
+      for (let y = basePinY + 25; y <= maxPinY; y += 25) slots.push(y);
+      const pinY = slots.find(isFree) ?? basePinY;
 
       placed.push({ event: ev, x, curveY, pinY, metricVal });
     }
