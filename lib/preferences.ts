@@ -1,4 +1,4 @@
-import { normalizeCountyName } from './air-quality';
+import { normalizeCountyName, parseCountyName } from './air-quality';
 import { isValidWorldThemeToken, resolveWorldTheme, WORLD_THEME_STORAGE_KEY } from './themes';
 import type { PowerSubTab } from './power';
 import type { MapLayerToggles, PaletteMode, WorldThemeId } from './types';
@@ -308,7 +308,7 @@ export function parsePowerShareParams(
   const yearB = parseYear(searchParams.get('yearB') ?? searchParams.get('yB'), defaults.yearB);
 
   const rawCounty = searchParams.get('county');
-  const county = rawCounty ? normalizeCountyName(rawCounty) : (defaults.county ?? null);
+  const county = parseCountyName(rawCounty) ?? defaults.county ?? null;
 
   const rawTheme = searchParams.get('theme');
   const legacyTheme = isValidWorldThemeToken(rawTheme)

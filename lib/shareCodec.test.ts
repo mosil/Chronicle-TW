@@ -14,8 +14,8 @@ import {
   MAX_SHARE_TOKEN_LENGTH,
   SHARE_HASH_PREFIX,
 } from './shareCodec';
-import type { AppUrlState } from './air-quality';
-import type { PowerShareState } from './preferences';
+import { AIR_QUALITY_ZONES, parseUrlState, type AppUrlState } from './air-quality';
+import { parsePowerShareParams, type PowerShareState } from './preferences';
 
 const AVAILABLE_DATES: Record<string, string[]> = {
   '2025-12-10': ['00', '06', '12', '18'],
@@ -319,4 +319,39 @@ test('Share codec safely rejects malformed, truncated, overlong, or hostile payl
   assert.equal(safePower.yearB, POWER_DEFAULTS.yearB);
   assert.equal(safePower.hour, POWER_DEFAULTS.hour);
   assert.equal(safePower.hasHourParam, false);
+});
+
+test('分享碼與舊版網址帶入物件內建屬性名或未知縣市時，一律退回預設值', () => {
+  const token = (payload: Record<string, unknown>) => encodeUtf8ToBase64Url(JSON.stringify(payload));
+
+  for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', '火星市', '']) {
+    const air = decodeAirShareToken(token({ t: 'params', k: name, c: name }), AVAILABLE_DATES, AIR_DEFAULTS);
+    assert.ok(air);
+    assert.equal(air.metric, AIR_DEFAULTS.metric, `metric=${name}`);
+    assert.equal(air.county, AIR_DEFAULTS.county, `county=${name}`);
+
+    const power = decodePowerShareToken(token({ t: 'live', c: name }), POWER_DEFAULTS);
+    assert.ok(power);
+    assert.equal(power.county, POWER_DEFAULTS.county ?? null, `power county=${name}`);
+
+    const query = new URLSearchParams({ tab: 'params', metric: name, county: name });
+    const legacyAir = parseUrlState(query, AVAILABLE_DATES, AIR_DEFAULTS);
+    assert.equal(legacyAir.metric, AIR_DEFAULTS.metric, `舊網址 metric=${name}`);
+    assert.equal(legacyAir.county, AIR_DEFAULTS.county, `舊網址 county=${name}`);
+    assert.equal(parsePowerShareParams(query, POWER_DEFAULTS).county, POWER_DEFAULTS.county ?? null);
+  }
+});
+
+test('分享碼與舊版網址仍接受全部 22 縣市，並將「台」正規化為「臺」', () => {
+  const counties = AIR_QUALITY_ZONES.flatMap((zone) => zone.counties);
+  assert.equal(new Set(counties).size, 22);
+  for (const county of counties) {
+    const input = county.replace(/^臺/, '台');
+    const token = encodeUtf8ToBase64Url(JSON.stringify({ t: 'params', c: input }));
+    assert.equal(decodeAirShareToken(token, AVAILABLE_DATES, AIR_DEFAULTS)?.county, county);
+    assert.equal(
+      parseUrlState(new URLSearchParams({ county: input }), AVAILABLE_DATES, AIR_DEFAULTS).county,
+      county
+    );
+  }
 });

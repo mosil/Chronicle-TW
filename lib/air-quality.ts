@@ -190,6 +190,25 @@ export function normalizeCountyName(name: string): string {
   return trimmed.replace(/^台/, '臺');
 }
 
+const KNOWN_COUNTIES = new Set(AIR_QUALITY_ZONES.flatMap((zone) => zone.counties));
+
+/**
+ * 解析網址或分享碼帶入的縣市名稱，僅接受 22 縣市；其他值（含 constructor 等物件內建屬性名）回傳 null，
+ * 避免以外部字串查表時取到內建屬性而讓頁面當掉。
+ */
+export function parseCountyName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const name = normalizeCountyName(raw);
+  return KNOWN_COUNTIES.has(name) ? name : null;
+}
+
+/** 解析網址或分享碼帶入的污染物鍵名；不使用 in 運算子，因其會誤認物件內建屬性名。 */
+export function parsePollutantKey(raw: unknown): PollutantKey | null {
+  return typeof raw === 'string' && Object.hasOwn(POLLUTANT_CONFIGS, raw)
+    ? (raw as PollutantKey)
+    : null;
+}
+
 export function getZoneForCounty(countyName: string): AirQualityZoneId {
   const normalized = normalizeCountyName(countyName);
   for (const zone of AIR_QUALITY_ZONES) {
@@ -500,8 +519,7 @@ export function parseUrlState(
       : defaults.termSub;
 
   const metricRaw = searchParams.get('metric');
-  const metric: PollutantKey =
-    metricRaw && metricRaw in POLLUTANT_CONFIGS ? (metricRaw as PollutantKey) : defaults.metric;
+  const metric: PollutantKey = parsePollutantKey(metricRaw) ?? defaults.metric;
 
   // 向下相容舊版分享連結附帶之 ?palette= 參數
   const paletteRaw = searchParams.get('palette');
@@ -523,7 +541,7 @@ export function parseUrlState(
       : defaults.zone;
 
   const countyRaw = searchParams.get('county');
-  const county = countyRaw ? normalizeCountyName(countyRaw) : defaults.county;
+  const county = parseCountyName(countyRaw) ?? defaults.county;
 
   const termARaw = searchParams.get('termA');
   const termA =

@@ -2,6 +2,8 @@ import {
   AIR_QUALITY_ZONES,
   formatTimeSlotKey,
   normalizeCountyName,
+  parseCountyName,
+  parsePollutantKey,
   parseTimeSlotKey,
   POLLUTANT_CONFIGS,
   type AppUrlState,
@@ -292,20 +294,14 @@ export function decodeAirShareToken(
       ? 'terms'
       : rawMode ?? defaults.mode;
 
-  const metric: PollutantKey =
-    typeof raw.k === 'string' && raw.k in POLLUTANT_CONFIGS
-      ? (raw.k as PollutantKey)
-      : defaults.metric;
+  const metric: PollutantKey = parsePollutantKey(raw.k) ?? defaults.metric;
 
   const zone: AirQualityZoneId =
     typeof raw.r === 'string' && VALID_ZONES.has(raw.r as AirQualityZoneId)
       ? (raw.r as AirQualityZoneId)
       : defaults.zone;
 
-  const county =
-    typeof raw.c === 'string' && raw.c.trim().length > 0 && raw.c.trim().length <= 16
-      ? normalizeCountyName(raw.c)
-      : defaults.county;
+  const county = parseCountyName(raw.c) ?? defaults.county;
 
   const timeA =
     rawTab !== 'terms' && typeof raw.a === 'string'
@@ -465,10 +461,7 @@ export function decodePowerShareToken(
   const yearA = parseYear(raw.a, defaults.yearA);
   const yearB = parseYear(raw.b, defaults.yearB);
 
-  const county =
-    typeof raw.c === 'string' && raw.c.trim().length > 0 && raw.c.trim().length <= 16
-      ? normalizeCountyName(raw.c)
-      : (defaults.county ?? null);
+  const county = parseCountyName(raw.c) ?? defaults.county ?? null;
 
   const decodedTheme = decodeShareThemeCode(raw.w);
 
