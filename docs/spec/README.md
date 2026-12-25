@@ -199,6 +199,7 @@
 | **Step 6** | [火力電廠減煤、煤質改善與空品關聯對照](./steps/step-6-power-air-impact.md) | **已完成** | `power_plant_history.json`（台中／興達／大林／林口／麥寮 2014–2026 用煤量、推估排放量與四類里程碑）、分頁三歷年趨勢次 Y 軸用煤曲線與里程碑疊加、分頁二偵探面板電廠減煤手札卡與導流 `/power` |
 | **Step 7** | [VOL. 02《島嶼電流》全臺電力結構與能源轉型立體圖譜](./steps/step-7-island-power.md) | **已完成** | `/power` 正式上線三主分頁：動態風光水火紙雕地圖、備轉燈號與 24h 鴨子曲線播放、2014–2026 雙時空拉簾與電力排碳係數、22 縣市綠電排行、16 筆機組除役商轉編年史（火力電廠一鍵連動 `/air`） |
 | **Step 8** | [《島嶼電流》即時電力與能源轉型自動化資料管線](./steps/step-8-power-etl.md) | **已完成** | 擴充既有 Cloudflare Worker 單次擷取台電開放資料並獨立錯誤隔離寫入 R2（`data/power/live.json` 與逐日 `daily/YYYY-MM-DD.json`），搭配 `scripts/import-power-history.mjs` 能源署歷年轉檔與完整單元測試 |
+| **島嶼短訊** | [底部短訊列](./news-ticker.md) | **第一階段已完成** | 全站底部固定一列，近期新聞一次一則隨機輪播，可暫停、關閉、點回原文；資料檔 `public/data/ticker.json` |
 
 ### 5.2 資料規格、長期 SEO、無障礙與視覺主題設計
 

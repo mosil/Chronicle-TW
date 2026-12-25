@@ -1,0 +1,182 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-25T08:00:00.000Z",
+  "items": [
+    {
+      "id": "news-20261130-01",
+      "kind": "news",
+      "text": "能源署提議台日韓比照歐盟，合作發展離岸風電",
+      "date": "2026-11-30",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/244139"
+    },
+    {
+      "id": "news-20261130-02",
+      "kind": "news",
+      "text": "2027 年再生能源收購費率草案：浮動式風電每度 8.4266 元",
+      "date": "2026-11-30",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/afe/202611300245.aspx"
+    },
+    {
+      "id": "news-20261201-03",
+      "kind": "news",
+      "text": "579 家排碳大戶 2025 年直接排放量減少 3.3%",
+      "date": "2026-12-01",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/ahel/202612010308.aspx"
+    },
+    {
+      "id": "news-20261202-04",
+      "kind": "news",
+      "text": "四磺子坪 2 期地熱電廠取得籌設許可，規劃 19.8MW",
+      "date": "2026-12-02",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://money.udn.com/money/story/5612/9916416"
+    },
+    {
+      "id": "news-20261203-05",
+      "kind": "news",
+      "text": "經濟部：2026 年底離岸風電裝置容量可達 5GW",
+      "date": "2026-12-03",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://ec.ltn.com.tw/article/breakingnews/5662132"
+    },
+    {
+      "id": "news-20261204-06",
+      "kind": "news",
+      "text": "離岸風電潛力場址延至 2027 年第一季全部完成",
+      "date": "2026-12-04",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/244154"
+    },
+    {
+      "id": "news-20261204-07",
+      "kind": "news",
+      "text": "臺中 6 測站有 5 站亮紅燈，中火降載減排",
+      "date": "2026-12-04",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://udn.com/news/story/7325/9921192"
+    },
+    {
+      "id": "news-20261205-08",
+      "kind": "news",
+      "text": "中部空品差，專家指背風渦旋讓污染物排不出去",
+      "date": "2026-12-05",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://udn.com/news/story/7266/9921496"
+    },
+    {
+      "id": "news-20261205-09",
+      "kind": "news",
+      "text": "南投加強取締稻草露天燃燒，今年已告發 98 件",
+      "date": "2026-12-05",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://udn.com/news/story/7325/9921918"
+    },
+    {
+      "id": "news-20261205-10",
+      "kind": "news",
+      "text": "台電澄清：中火燃煤機組 4 日減發約 3 成，並非全開",
+      "date": "2026-12-05",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://money.udn.com/money/story/5612/9922192"
+    },
+    {
+      "id": "news-20261207-11",
+      "kind": "news",
+      "text": "台電估 2035 年半導體用電占全臺三成",
+      "date": "2026-12-07",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/244169"
+    },
+    {
+      "id": "news-20261207-12",
+      "kind": "news",
+      "text": "浮動式風電費率草案，業者在聽證會喊太低",
+      "date": "2026-12-07",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://money.udn.com/money/story/7307/9925862"
+    },
+    {
+      "id": "news-20261209-13",
+      "kind": "news",
+      "text": "環境部從碳費提撥 5 億元，補貼減碳貸款利息",
+      "date": "2026-12-09",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/244178"
+    },
+    {
+      "id": "news-20261210-14",
+      "kind": "news",
+      "text": "報告估企業綠電採購量 10 年增至近 9 倍",
+      "date": "2026-12-10",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/afe/202612100303.aspx"
+    },
+    {
+      "id": "news-20261211-15",
+      "kind": "news",
+      "text": "碳排放交易試行平台啟動，2027 年先辦拍賣",
+      "date": "2026-12-11",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/afe/202612110254.aspx"
+    },
+    {
+      "id": "news-20261214-16",
+      "kind": "news",
+      "text": "金門塔山電廠增設 2 部柴油機組，通過環評",
+      "date": "2026-12-14",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/244198"
+    },
+    {
+      "id": "news-20261215-17",
+      "kind": "news",
+      "text": "離岸風電 3-3 期選商揭曉，2 座風場通過",
+      "date": "2026-12-15",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/afe/202612150218.aspx"
+    },
+    {
+      "id": "news-20261215-18",
+      "kind": "news",
+      "text": "環境部 832 筆開放資料，歷年空品監測都查得到",
+      "date": "2026-12-15",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/ahel/202612150112.aspx"
+    },
+    {
+      "id": "news-20261215-19",
+      "kind": "news",
+      "text": "環團報告憂燃氣電廠空污，經濟部：維持增氣減煤",
+      "date": "2026-12-15",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://money.udn.com/money/story/7307/9942220"
+    },
+    {
+      "id": "news-20261216-20",
+      "kind": "news",
+      "text": "電價審議會決議：今年下半年電價不調整",
+      "date": "2026-12-16",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/afe/202612160234.aspx"
+    },
+    {
+      "id": "news-20261224-21",
+      "kind": "news",
+      "text": "環境部：25 日午後起受境外污染影響，多地亮橘燈",
+      "date": "2026-12-24",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://news.ltn.com.tw/news/life/breakingnews/5682899"
+    },
+    {
+      "id": "news-20261225-22",
+      "kind": "news",
+      "text": "經濟部：2030 年自主能源占比朝 20% 邁進",
+      "date": "2026-12-25",
+      "sourceName": "聯合新聞網",
+      "sourceUrl": "https://udn.com/news/story/6656/9961375"
+    }
+  ]
+}

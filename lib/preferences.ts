@@ -7,6 +7,7 @@ export const USER_PREFERENCES_STORAGE_KEY = 'chronicle-tw-user-prefs-v1';
 export const AIR_SESSION_STATE_KEY = 'chronicle-tw-air-session-v1';
 export const POWER_SESSION_STATE_KEY = 'chronicle-tw-power-session-v1';
 export const FONT_SCALE_CHANGE_EVENT = 'chronicle-tw:font-scale-change';
+export const WORLD_THEME_CHANGE_EVENT = 'chronicle-tw:world-theme-change';
 
 export type FontScaleId = 'normal' | 'large' | 'xlarge';
 
@@ -181,6 +182,10 @@ export function writeUserPreferences(
     } catch {
       // 無痕視窗或儲存空間滿載時安全降級為記憶體狀態
     }
+  }
+
+  if (patch.theme !== undefined && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(WORLD_THEME_CHANGE_EVENT, { detail: next.theme }));
   }
 
   if (patch.fontScale !== undefined && typeof window !== 'undefined') {

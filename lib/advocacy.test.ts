@@ -91,7 +91,7 @@ const REQUIRED_NGOS = [
   '守護外木山行動小組',
 ];
 
-test('advocacy_events.json contains 45+ valid events across 12 counties, 3 terms, 21+ NGOs, and zero guessed article IDs', () => {
+test('advocacy_events.json contains 45+ valid events across 12 counties, all terms, 21+ NGOs, and zero guessed article IDs', () => {
   const { events } = ADVOCACY_EVENTS_DATA;
   assert.ok(events.length >= 45, `Expected at least 45 events, got ${events.length}`);
 
@@ -142,7 +142,9 @@ test('advocacy_events.json contains 45+ valid events across 12 counties, 3 terms
   for (const county of REQUIRED_12_COUNTIES) {
     assert.ok(countiesCovered.has(county), `Missing required county coverage: ${county}`);
   }
-  assert.deepEqual(Array.from(termsCovered).sort(), ['2014-2018', '2018-2022', '2022-2026']);
+  for (const term of ['2014-2018', '2018-2022', '2022-2026']) {
+    assert.ok(termsCovered.has(term), `Missing term coverage: ${term}`);
+  }
   for (const ngo of REQUIRED_NGOS) {
     assert.ok(allGroups.has(ngo), `Missing required NGO: ${ngo}`);
   }

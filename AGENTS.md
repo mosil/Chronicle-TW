@@ -75,4 +75,5 @@
 | 維運 Step 4（多世界觀主題引擎與生態／靈體特效） | `docs/spec/steps/step-4-world-themes.md` |
 | 維運 Step 5 / Step 5.5 / Step 6（環團編年史、年度趨勢、電廠減煤對照） | `docs/spec/steps/step-5-advocacy-events.md`、`step-5.5-yearly-trends.md`、`step-6-power-air-impact.md` |
 | 維運 Step 7（VOL. 02《島嶼電流》）與 Step 8（即時電力 R2 排程與能源署轉檔） | `docs/spec/steps/step-7-island-power.md`、`step-8-power-etl.md` |
+| 維運底部短訊列（島嶼短訊）與短訊資料格式 | `docs/spec/news-ticker.md` |
 | 新電腦環境檢查與安全啟動 | `.agents/skills/env-check/SKILL.md` |

@@ -92,6 +92,7 @@ const REPRESENTATIVE_COUNTIES = [
   '基隆市',
   '桃園市',
   '彰化縣',
+  '南投縣',
   '雲林縣',
   '嘉義市',
   '臺南市',

@@ -1151,3 +1151,21 @@
     8px 0 0 -2px #E9E1D2,
     9px 0 0 -2px #6E7470;
 }
+
+/* 底部短訊列：換則時由下往上滑入；減少動態偏好時直接切換 */
+@keyframes news-ticker-in {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+}
+
+.news-ticker-item {
+  animation: news-ticker-in 420ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-ticker-item {
+    animation: none;
+  }
+}
