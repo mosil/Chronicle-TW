@@ -3,7 +3,7 @@ import BookFlipProvider from '@/components/BookFlipProvider';
 import './globals.css';
 
 const GOOGLE_FONTS_HREF =
-  'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&display=swap';
+  'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&display=swap';
 
 function resolveMetadataBase(): URL {
   const candidates = [process.env.NEXT_PUBLIC_SITE_URL, process.env.APP_URL];

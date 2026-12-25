@@ -101,6 +101,7 @@ import ChronicleHeader from './ChronicleHeader';
 import VolumeSubTabs from './VolumeSubTabs';
 import ExpandableNote from './ExpandableNote';
 import DataFreshnessBadge from './DataFreshnessBadge';
+import { WuxiaScrollBackdrop } from './WuxiaIllustrations';
 
 interface AirSessionState {
   tab: MainTab;
@@ -717,8 +718,9 @@ export default function AirQualityAtlas() {
     <div
       ref={rootRef}
       data-world-theme={worldTheme}
-      className={`min-h-screen ${themeSpec.surfaceClass} text-[#2C241D] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]`}
+      className={`relative min-h-screen ${themeSpec.surfaceClass} text-[#2C241D] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]`}
     >
+      {isWuxia ? <WuxiaScrollBackdrop /> : null}
       {/* 全站共用家族頂部導覽列（零垂直捲軸防呆） */}
       <ChronicleHeader
         activeRoute="air"
@@ -731,7 +733,7 @@ export default function AirQualityAtlas() {
             data-testid="copy-share-url-btn"
             data-last-share-url={lastShareUrl}
             aria-label={copiedUrl ? '已複製分享連結' : '複製分享連結'}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 sm:px-3 sm:text-sm castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984] storybook:border-[#FDF9F0] storybook:bg-none storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:shadow-[0_2px_6px_rgba(78,62,50,0.16)] storybook:hover:bg-[#3D5746] wuxia:border-[#1F2426] wuxia:bg-none wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] wuxia:shadow-none wuxia:hover:border-[#B83B2E] wuxia:hover:bg-[#B83B2E] xianxia:border-[#D8B872]/80 xianxia:from-[#1B3A4B] xianxia:to-[#122634] xianxia:text-[#F2C96B] xianxia:hover:border-[#F2C96B] xianxia:hover:text-[#EFF6F6]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 sm:px-3 sm:text-sm castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984] storybook:border-[#FDF9F0] storybook:bg-none storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:shadow-[0_2px_6px_rgba(78,62,50,0.16)] storybook:hover:bg-[#3D5746] wuxia:rounded-[3px] wuxia:border-[#1C2124] wuxia:bg-none wuxia:bg-[#1C2124] wuxia:text-[#F6F2E8] wuxia:shadow-[inset_0_-2px_0_#B83B2E] wuxia:hover:bg-[#2B3236] xianxia:border-[#D8B872]/80 xianxia:from-[#1B3A4B] xianxia:to-[#122634] xianxia:text-[#F2C96B] xianxia:hover:border-[#F2C96B] xianxia:hover:text-[#EFF6F6]"
           >
             {copiedUrl ? (
               <>
@@ -771,13 +773,13 @@ export default function AirQualityAtlas() {
         }))}
         leftMeta={
           <div className="inline-flex items-center gap-2 text-sm text-[#E4D5BF] castle:text-[#D6C9EB] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#CBE0E3]">
-            <span className="font-mono text-[0.8125rem] font-bold tracking-wider text-[#F0C872] castle:text-[#E5C17B] storybook:text-[#4E6B58] wuxia:text-[#B83B2E] xianxia:text-[#F2C96B]">
+            <span className="wuxia-chop-seal font-mono text-[0.8125rem] font-bold tracking-wider text-[#F0C872] castle:text-[#E5C17B] storybook:text-[#4E6B58] wuxia:px-1.5 wuxia:py-0.5 xianxia:text-[#F2C96B]">
               VOL. 01
             </span>
             <span aria-hidden="true" className="text-[#7E644B] castle:text-[#5B4A78] storybook:text-[#A3917F] wuxia:text-[#8D989C] xianxia:text-[#476E7D]">
               ·
             </span>
-            <span className="font-serif text-[0.9375rem] font-bold text-[#FAF0DD] castle:text-[#F5E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
+            <span className="wuxia-kai-font font-serif text-[0.9375rem] font-bold text-[#FAF0DD] castle:text-[#F5E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
               島嶼氣息
             </span>
           </div>
@@ -785,11 +787,11 @@ export default function AirQualityAtlas() {
       />
 
       {/* Main 1440px Asymmetric Desk Workspace */}
-      <main className="book-page-arrive mx-auto max-w-[1440px] px-4 py-4 sm:px-6 sm:py-5">
+      <main className="book-page-arrive relative z-10 mx-auto max-w-[1440px] px-4 py-4 sm:px-6 sm:py-5">
         {/* Tier 1: Global Data Sync Status Strip */}
         <div
           data-testid="global-data-sync-strip"
-          className="mb-4 flex w-full max-w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-[#5B4330]/75 bg-[#241A13]/85 px-3.5 py-2 text-sm text-[#DFCBB0] castle:border-[#4A3B63] castle:bg-[#161124]/90 castle:text-[#CFC4DF] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/94 storybook:text-[#4E3D31] wuxia:border-[#CFC5B3] wuxia:bg-[#F7F3EA]/96 wuxia:text-[#3A4347] xianxia:border-[#D8B872]/45 xianxia:bg-[#132634]/92 xianxia:text-[#CBE0E3]"
+          className="mb-4 flex w-full max-w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-[#5B4330]/75 bg-[#241A13]/85 px-3.5 py-2 text-sm text-[#DFCBB0] castle:border-[#4A3B63] castle:bg-[#161124]/90 castle:text-[#CFC4DF] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/94 storybook:text-[#4E3D31] wuxia:rounded-[4px] wuxia:border-[#2A3033]/75 wuxia:bg-[#F7F3EA]/96 wuxia:text-[#2F373A] xianxia:border-[#D8B872]/45 xianxia:bg-[#132634]/92 xianxia:text-[#CBE0E3]"
         >
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
             <DataFreshnessBadge
@@ -922,9 +924,9 @@ export default function AirQualityAtlas() {
                 </span>
               </>
             ) : (
-              <span>
-                目前檢視縣市：
-                <strong className="ml-1 font-serif text-sm text-[#F8D07E] castle:text-[#E8C984] storybook:text-[#355E47] wuxia:text-[#B83B2E] xianxia:text-[#F2C96B]">
+              <span className="inline-flex items-center gap-1.5">
+                <span>目前檢視縣市：</span>
+                <strong className="wuxia-chop-seal font-serif text-sm text-[#F8D07E] castle:text-[#E8C984] storybook:text-[#355E47] wuxia:px-2 wuxia:py-0.5 xianxia:text-[#F2C96B]">
                   {hoveredCounty ?? focusedCounty ?? '臺北市'}
                 </strong>
               </span>
@@ -1097,10 +1099,10 @@ export default function AirQualityAtlas() {
                             type="button"
                             onClick={() => setMetric(p.key)}
                             aria-pressed={active}
-                            className={`rounded-lg px-2 py-2 font-mono text-[0.8125rem] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                            className={`rounded-lg px-2 py-2 font-mono text-[0.8125rem] font-medium transition-colors whitespace-nowrap shrink-0 wuxia:rounded-[3px] ${
                               active
-                                ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/60 castle:bg-[#3A2857] castle:text-[#F2D591] xianxia:border xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
-                                : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#C5B8D4] castle:hover:bg-[#251D38] xianxia:border-[#2E5466] xianxia:bg-[#122634] xianxia:text-[#CBE0E3] xianxia:hover:bg-[#1B3A4B]'
+                                ? 'wuxia-ink-active bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/60 castle:bg-[#3A2857] castle:text-[#F2D591] xianxia:border xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                                : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#C5B8D4] castle:hover:bg-[#251D38] wuxia:border-[#6E7470]/65 wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#122634] xianxia:text-[#CBE0E3] xianxia:hover:bg-[#1B3A4B]'
                             }`}
                           >
                             {p.shortLabel}
@@ -1108,7 +1110,7 @@ export default function AirQualityAtlas() {
                         );
                       })}
                     </div>
-                    <p className="mt-2 text-sm leading-relaxed text-[#6D5C4B] castle:text-[#A89BB8] xianxia:text-[#B9D3D6]">
+                    <p className="mt-2 text-sm leading-relaxed text-[#6D5C4B] castle:text-[#A89BB8] wuxia:text-[#3A4347] xianxia:text-[#B9D3D6]">
                       {activeMetricCfg.description}
                     </p>
                   </section>
@@ -1128,7 +1130,7 @@ export default function AirQualityAtlas() {
                         setZone('all');
                         setFocusedCounty(null);
                       }}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#9A3412] hover:underline whitespace-nowrap shrink-0 castle:text-[#E8C984] xianxia:text-[#F2C96B]"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#9A3412] hover:underline whitespace-nowrap shrink-0 castle:text-[#E8C984] wuxia:text-[#B83B2E] xianxia:text-[#F2C96B]"
                     >
                       <RotateCcw className="h-3 w-3" aria-hidden="true" />
                       <span>重設全臺</span>
@@ -1144,10 +1146,10 @@ export default function AirQualityAtlas() {
                         type="button"
                         onClick={() => handleSelectZone(z.id)}
                         aria-pressed={active}
-                        className={`rounded-lg px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                        className={`rounded-lg px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 wuxia:rounded-[3px] ${
                           active
-                            ? 'bg-[#3B6253] text-[#FAF5E8] castle:border castle:border-[#5FD9A6]/50 castle:bg-[#1F4A3C] castle:text-[#E8FFF5] xianxia:border xianxia:border-[#47B89B]/80 xianxia:bg-[#184B47] xianxia:text-[#EFF6F6]'
-                            : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#C5B8D4] castle:hover:bg-[#251D38] xianxia:border-[#2E5466] xianxia:bg-[#122634] xianxia:text-[#CBE0E3] xianxia:hover:bg-[#1B3A4B]'
+                            ? 'wuxia-ink-active bg-[#3B6253] text-[#FAF5E8] castle:border castle:border-[#5FD9A6]/50 castle:bg-[#1F4A3C] castle:text-[#E8FFF5] xianxia:border xianxia:border-[#47B89B]/80 xianxia:bg-[#184B47] xianxia:text-[#EFF6F6]'
+                            : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#C5B8D4] castle:hover:bg-[#251D38] wuxia:border-[#6E7470]/65 wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#122634] xianxia:text-[#CBE0E3] xianxia:hover:bg-[#1B3A4B]'
                         }`}
                       >
                         {z.label}
@@ -1156,9 +1158,9 @@ export default function AirQualityAtlas() {
                   })}
                 </div>
                 {focusedCounty ? (
-                  <div className="mt-2.5 text-xs text-[#332419] castle:text-[#E2D6EE] xianxia:text-[#CBE0E3]">
-                    目前聚焦單一縣市：
-                    <strong className="font-serif castle:text-[#F2D591] xianxia:text-[#F2C96B]">{focusedCounty}</strong>
+                  <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[#332419] castle:text-[#E2D6EE] wuxia:text-[#1F2426] xianxia:text-[#CBE0E3]">
+                    <span>目前聚焦單一縣市：</span>
+                    <strong className="wuxia-chop-seal font-serif castle:text-[#F2D591] wuxia:px-2 wuxia:py-0.5 xianxia:text-[#F2C96B]">{focusedCounty}</strong>
                   </div>
                 ) : null}
               </section>
@@ -1310,7 +1312,7 @@ export default function AirQualityAtlas() {
                     data-testid="terms-subview-bar"
                   >
                     <div
-                      className="inline-flex flex-wrap gap-0.5 rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] xianxia:border-[#2E5466] xianxia:bg-[#0D1A24]"
+                      className="inline-flex flex-wrap gap-0.5 rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] wuxia:rounded-[4px] wuxia:border-[#2A3033]/70 wuxia:bg-[#E4DCCB] xianxia:border-[#2E5466] xianxia:bg-[#0D1A24]"
                       role="group"
                       aria-label="切換任期對決、歷年趨勢與環團事件編年史"
                       data-testid="terms-subview-switch"
@@ -1320,10 +1322,10 @@ export default function AirQualityAtlas() {
                         onClick={() => setTermsSubView('duel')}
                         aria-pressed={termsSubView === 'duel'}
                         data-testid="terms-subview-duel"
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 wuxia:rounded-[3px] ${
                           termsSubView === 'duel'
-                            ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
-                            : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
+                            ? 'wuxia-ink-active border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                            : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] wuxia:text-[#2F373A] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
                         }`}
                       >
                         <Scale className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1334,10 +1336,10 @@ export default function AirQualityAtlas() {
                         onClick={() => setTermsSubView('trends')}
                         aria-pressed={termsSubView === 'trends'}
                         data-testid="terms-subview-trends"
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 wuxia:rounded-[3px] ${
                           termsSubView === 'trends'
-                            ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
-                            : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
+                            ? 'wuxia-ink-active border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                            : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] wuxia:text-[#2F373A] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
                         }`}
                       >
                         <BarChart3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1348,10 +1350,10 @@ export default function AirQualityAtlas() {
                         onClick={() => setTermsSubView('chronicle')}
                         aria-pressed={termsSubView === 'chronicle'}
                         data-testid="terms-subview-chronicle"
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 wuxia:rounded-[3px] ${
                           termsSubView === 'chronicle'
-                            ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
-                            : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
+                            ? 'wuxia-ink-active border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                            : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] wuxia:text-[#2F373A] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
                         }`}
                       >
                         <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1359,9 +1361,9 @@ export default function AirQualityAtlas() {
                       </button>
                     </div>
 
-                    <span className="text-xs text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
-                      目前連動縣市：
-                      <strong className="ml-1 font-serif text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-[#6D5C4B] castle:text-[#BEB2D1] wuxia:text-[#3A4347] xianxia:text-[#B9D3D6]">
+                      <span>目前連動縣市：</span>
+                      <strong className="wuxia-chop-seal font-serif text-[#332419] castle:text-[#F2D591] wuxia:px-2 wuxia:py-0.5 xianxia:text-[#F2C96B]">
                         {focusedCounty ?? '高雄市'}
                       </strong>
                     </span>
@@ -1411,7 +1413,7 @@ export default function AirQualityAtlas() {
                   {/* Tab 2 Sub-Mode Switcher Strip: Single / Split / Curtain */}
                   <div className="desk-cardstock flex flex-wrap items-center justify-between gap-2.5 rounded-xl px-4 py-2.5">
                     <div
-                      className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] xianxia:border-[#2E5466] xianxia:bg-[#0D1A24]"
+                      className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] wuxia:rounded-[4px] wuxia:border-[#2A3033]/70 wuxia:bg-[#E4DCCB] xianxia:border-[#2E5466] xianxia:bg-[#0D1A24]"
                       role="group"
                       aria-label="切換專業檢視與對比模式"
                     >
@@ -1430,10 +1432,10 @@ export default function AirQualityAtlas() {
                             onClick={() => handleChangeParamsSubMode(id)}
                             aria-pressed={active}
                             data-testid={`params-submode-${id}`}
-                            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap wuxia:rounded-[3px] ${
                               active
-                                ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F2D591] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
-                                : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#A89BB8] castle:hover:text-[#F5EFE2] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
+                                ? 'wuxia-ink-active bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F2D591] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
+                                : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#A89BB8] castle:hover:text-[#F5EFE2] wuxia:text-[#2F373A] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
                             }`}
                           >
                             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1517,7 +1519,7 @@ export default function AirQualityAtlas() {
                                         onClick={() => handleSelectCounty(item.name)}
                                         className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-[#ECE1CE] transition-colors castle:hover:bg-[#251D38] xianxia:hover:bg-[#1B3A4B]"
                                       >
-                                        <span className="flex items-center gap-2 font-medium text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
+                                        <span className="wuxia-kai-font flex items-center gap-2 font-medium text-[#332419] castle:text-[#F5EFE2] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
                                           <span
                                             className="h-3 w-3 rounded-xs border border-[#332419]/30 castle:border-[#D9C7A3]/40 xianxia:border-[#D8B872]/55"
                                             style={{ backgroundColor: swatch }}
@@ -1525,9 +1527,9 @@ export default function AirQualityAtlas() {
                                           />
                                           {item.name}
                                         </span>
-                                        <span className="font-mono text-[#332419] tabular-nums castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
+                                        <span className="font-mono text-[#332419] tabular-nums castle:text-[#F0E8D8] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
                                           <strong>{formatPollutantValue(metric, item.value)}</strong>{' '}
-                                          <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#A89BB8] xianxia:text-[#B9D3D6]">
+                                          <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#A89BB8] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                                             {level?.shortName}
                                           </span>
                                         </span>
@@ -1537,8 +1539,8 @@ export default function AirQualityAtlas() {
                                 </div>
                               </div>
 
-                              <div className="border-t border-[#DFD1B8] pt-3 castle:border-[#3D3152] xianxia:border-[#2A4C5E]">
-                                <div className="mb-1.5 text-sm font-medium text-[#2B6649] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]">
+                              <div className="border-t border-[#DFD1B8] pt-3 castle:border-[#3D3152] wuxia:border-[#6E7470]/50 xianxia:border-[#2A4C5E]">
+                                <div className="mb-1.5 text-sm font-medium text-[#2B6649] castle:text-[#5FD9A6] wuxia:text-[#2D574C] xianxia:text-[#7CE0C3]">
                                   空氣最清新 4 縣市
                                 </div>
                                 <div className="space-y-1">
@@ -1557,9 +1559,9 @@ export default function AirQualityAtlas() {
                                         onMouseEnter={() => setHoveredCounty(item.name)}
                                         onMouseLeave={() => setHoveredCounty(null)}
                                         onClick={() => handleSelectCounty(item.name)}
-                                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm hover:bg-[#ECE1CE] transition-colors castle:hover:bg-[#251D38] xianxia:hover:bg-[#1B3A4B]"
+                                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm hover:bg-[#ECE1CE] transition-colors castle:hover:bg-[#251D38] wuxia:rounded-[3px] wuxia:hover:bg-[#EAE2D3] xianxia:hover:bg-[#1B3A4B]"
                                       >
-                                        <span className="flex items-center gap-2 font-medium text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
+                                        <span className="wuxia-kai-font flex items-center gap-2 font-medium text-[#332419] castle:text-[#F5EFE2] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
                                           <span
                                             className="h-3 w-3 rounded-xs border border-[#332419]/30 castle:border-[#D9C7A3]/40 xianxia:border-[#D8B872]/55"
                                             style={{ backgroundColor: swatch }}
@@ -1567,9 +1569,9 @@ export default function AirQualityAtlas() {
                                           />
                                           {item.name}
                                         </span>
-                                        <span className="font-mono text-[#332419] tabular-nums castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
+                                        <span className="font-mono text-[#332419] tabular-nums castle:text-[#F0E8D8] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
                                           <strong>{formatPollutantValue(metric, item.value)}</strong>{' '}
-                                          <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#A89BB8] xianxia:text-[#B9D3D6]">
+                                          <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#A89BB8] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                                             {level?.shortName}
                                           </span>
                                         </span>
@@ -1780,7 +1782,7 @@ export default function AirQualityAtlas() {
       </main>
 
       {/* Quiet Desk Footer with Tier 3 Modal Entry */}
-      <footer className="mt-10 border-t border-[#4B3727]/80 bg-[#1E150F]/85 castle:border-[#493B61]/85 castle:bg-[#0D0A16]/92 storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8]/92 wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9]/95 xianxia:border-[#D8B872]/35 xianxia:bg-[#0C1923]/94">
+      <footer className="relative z-10 mt-10 border-t border-[#4B3727]/80 bg-[#1E150F]/85 castle:border-[#493B61]/85 castle:bg-[#0D0A16]/92 storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8]/92 wuxia:border-[#2A3033]/55 wuxia:bg-[#EFE8DA]/95 xianxia:border-[#D8B872]/35 xianxia:bg-[#0C1923]/94">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-[#BBA78E] sm:px-6 castle:text-[#A89BB8] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
           <span>
             {isCastle

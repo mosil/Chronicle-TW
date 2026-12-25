@@ -16,6 +16,7 @@ import {
 import ChronicleHeader from '@/components/ChronicleHeader';
 import { useBookFlip } from '@/components/BookFlipProvider';
 import ThemeCoverImage from '@/components/ThemeCoverImage';
+import { WuxiaScrollBackdrop } from '@/components/WuxiaIllustrations';
 import { useWorldTheme } from '@/hooks/useWorldTheme';
 import {
   BOOK_CARD_CTA_LABEL,
@@ -81,15 +82,16 @@ export default function ChronicleHomeHub() {
     <div
       ref={rootRef}
       data-world-theme={worldTheme}
-      className={`min-h-screen ${themeSpec.surfaceClass} text-[#2C241D] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]`}
+      className={`relative min-h-screen ${themeSpec.surfaceClass} text-[#2C241D] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]`}
     >
+      {worldTheme === 'wuxia' ? <WuxiaScrollBackdrop /> : null}
       <ChronicleHeader
         activeRoute="home"
         worldTheme={worldTheme}
         onChangeWorldTheme={handleChangeWorldTheme}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8">
+      <main className="relative z-10 mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8">
         {/* 系列封面大圖與專案理念橫幅 */}
         <section
           aria-label="島嶼編年史系列介紹"
@@ -111,11 +113,11 @@ export default function ChronicleHomeHub() {
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B120C]/75 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-[#F7EFE0]/25 castle:from-[#0E0A18]/85 castle:lg:to-[#191426]/40 storybook:from-[#3D2E25]/45 storybook:via-transparent storybook:lg:to-[#FAF5EB]/25 wuxia:from-[#1F2426]/55 wuxia:via-transparent wuxia:lg:to-[#F3EEE3]/25 xianxia:from-[#0B1721]/82 xianxia:via-transparent xianxia:lg:to-[#152936]/38"
               />
               <div className="absolute bottom-3 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#F9EBD2]">
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E2B765]/60 bg-[#231810]/85 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold tracking-wider text-[#F8D68D] backdrop-blur-xs castle:border-[#C9A66B]/65 castle:bg-[#171126]/85 storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/92 storybook:text-[#3D2E25] wuxia:border-[#B83B2E]/70 wuxia:bg-[#F7F3EA]/94 wuxia:text-[#1F2426] xianxia:border-[#D8B872]/75 xianxia:bg-[#0F1E2A]/88 xianxia:text-[#F2C96B]">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E2B765]/60 bg-[#231810]/85 px-2.5 py-1 font-mono text-[0.8125rem] font-semibold tracking-wider text-[#F8D68D] backdrop-blur-xs castle:border-[#C9A66B]/65 castle:bg-[#171126]/85 storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/92 storybook:text-[#3D2E25] wuxia:rounded-[2px] wuxia:border-[#2A3033] wuxia:bg-[#F7F3EA]/96 wuxia:text-[#1F2426] xianxia:border-[#D8B872]/75 xianxia:bg-[#0F1E2A]/88 xianxia:text-[#F2C96B]">
                   <BookOpen className="h-4 w-4 wuxia:text-[#B83B2E] xianxia:text-[#47B89B]" aria-hidden="true" />
                   <span>CHRONICLE-TW · OPEN ATLAS</span>
                 </span>
-                <span className="rounded-md bg-[#1D140D]/80 px-2.5 py-1 text-[0.8125rem] text-[#EFE1CC] backdrop-blur-xs storybook:border storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/92 storybook:text-[#4E3D31] wuxia:border wuxia:border-[#C5BBA8] wuxia:bg-[#F7F3EA]/94 wuxia:text-[#1F2426] xianxia:border xianxia:border-[#D8B872]/50 xianxia:bg-[#0F1E2A]/88 xianxia:text-[#EFF6F6]">
+                <span className="rounded-md bg-[#1D140D]/80 px-2.5 py-1 text-[0.8125rem] text-[#EFE1CC] backdrop-blur-xs storybook:border storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/92 storybook:text-[#4E3D31] wuxia:rounded-[2px] wuxia:border wuxia:border-[#2A3033]/75 wuxia:bg-[#F7F3EA]/96 wuxia:text-[#1F2426] xianxia:border xianxia:border-[#D8B872]/50 xianxia:bg-[#0F1E2A]/88 xianxia:text-[#EFF6F6]">
                   MIT 開源 × 政府開放資料
                 </span>
               </div>
@@ -124,7 +126,7 @@ export default function ChronicleHomeHub() {
             {/* 右側：系列宣言與主行動按鈕 */}
             <div className="flex flex-col justify-between p-6 text-left sm:p-8 lg:col-span-5">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-md border border-[#C6A774]/60 bg-[#F2E5CC]/85 px-2.5 py-1 text-sm font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#241B38] castle:text-[#E8C984] storybook:border-[#8FA996] storybook:bg-[#EAF1EC] storybook:text-[#355440] wuxia:border-[#B83B2E]/45 wuxia:bg-[#F5EAE6] wuxia:text-[#962D22] xianxia:border-[#D8B872]/60 xianxia:bg-[#193544] xianxia:text-[#F2C96B]">
+                <div className="wuxia-chop-seal-outline inline-flex items-center gap-1.5 rounded-md border border-[#C6A774]/60 bg-[#F2E5CC]/85 px-2.5 py-1 text-sm font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#241B38] castle:text-[#E8C984] storybook:border-[#8FA996] storybook:bg-[#EAF1EC] storybook:text-[#355440] xianxia:border-[#D8B872]/60 xianxia:bg-[#193544] xianxia:text-[#F2C96B]">
                   <Sparkles className="h-4 w-4 xianxia:text-[#47B89B]" aria-hidden="true" />
                   <span>臺灣公共數據立體紙雕圖誌</span>
                 </div>
@@ -170,9 +172,9 @@ export default function ChronicleHomeHub() {
                   onMouseEnter={() => prefetchVolume('air')}
                   onFocus={() => prefetchVolume('air')}
                   onClick={(e) => handleBookNavigate('air', e, 'hero')}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#C99B4E] bg-gradient-to-b from-[#493221] to-[#2E1E13] px-5 py-3 text-[0.9375rem] font-bold text-[#FCE9C3] shadow-[0_3px_12px_rgba(18,10,5,0.32)] transition-all hover:brightness-110 castle:border-[#C9A66B] castle:from-[#422D66] castle:to-[#281B40] castle:text-[#F8E4B6] storybook:border-[#FDF9F0] storybook:bg-none storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:shadow-[0_4px_12px_rgba(78,62,50,0.18)] storybook:hover:bg-[#B24631] wuxia:border-[#B83B2E] wuxia:bg-none wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] wuxia:shadow-[0_3px_10px_rgba(31,36,38,0.16)] wuxia:hover:bg-[#9C2F24] xianxia:border-[#D8B872] xianxia:from-[#215962] xianxia:to-[#153A44] xianxia:text-[#F7E3AA] xianxia:shadow-[0_4px_14px_rgba(4,12,18,0.45)]"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#C99B4E] bg-gradient-to-b from-[#493221] to-[#2E1E13] px-5 py-3 text-[0.9375rem] font-bold text-[#FCE9C3] shadow-[0_3px_12px_rgba(18,10,5,0.32)] transition-all hover:brightness-110 castle:border-[#C9A66B] castle:from-[#422D66] castle:to-[#281B40] castle:text-[#F8E4B6] storybook:border-[#FDF9F0] storybook:bg-none storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:shadow-[0_4px_12px_rgba(78,62,50,0.18)] storybook:hover:bg-[#B24631] wuxia:rounded-[3px] wuxia:border-[#1C2124] wuxia:bg-none wuxia:bg-[#1C2124] wuxia:text-[#F6F2E8] wuxia:shadow-[inset_0_-2.5px_0_#B83B2E] wuxia:hover:bg-[#2B3236] xianxia:border-[#D8B872] xianxia:from-[#215962] xianxia:to-[#153A44] xianxia:text-[#F7E3AA] xianxia:shadow-[0_4px_14px_rgba(4,12,18,0.45)]"
                 >
-                  <Wind className="h-4 w-4 text-[#F5C76B] storybook:text-[#FDF9F0] wuxia:text-[#FAF6EE] xianxia:text-[#7CE0C3]" aria-hidden="true" />
+                  <Wind className="h-4 w-4 text-[#F5C76B] storybook:text-[#FDF9F0] wuxia:text-[#F07D6C] xianxia:text-[#7CE0C3]" aria-hidden="true" />
                   <span>翻開《島嶼氣息》</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
@@ -183,7 +185,7 @@ export default function ChronicleHomeHub() {
                   onMouseEnter={() => prefetchVolume('power')}
                   onFocus={() => prefetchVolume('power')}
                   onClick={(e) => handleBookNavigate('power', e, 'hero')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBBBA0] bg-[#FFFBF2] px-4 py-3 text-[0.9375rem] font-semibold text-[#332419] transition-colors hover:bg-[#EFE5D3] castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E8DFF2] castle:hover:bg-[#2B2240] storybook:border-[#8FA996] storybook:bg-[#FAF5EB] storybook:text-[#2F4E3C] storybook:hover:bg-[#E7F0EA] wuxia:border-[#4A5357] wuxia:bg-[#F7F3EA] wuxia:text-[#1F2426] wuxia:hover:bg-[#E9E1D2] xianxia:border-[#D8B872]/65 xianxia:bg-[#142936] xianxia:text-[#EFF6F6] xianxia:hover:bg-[#1C3848]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBBBA0] bg-[#FFFBF2] px-4 py-3 text-[0.9375rem] font-semibold text-[#332419] transition-colors hover:bg-[#EFE5D3] castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E8DFF2] castle:hover:bg-[#2B2240] storybook:border-[#8FA996] storybook:bg-[#FAF5EB] storybook:text-[#2F4E3C] storybook:hover:bg-[#E7F0EA] wuxia:rounded-[3px] wuxia:border-[#2A3033] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#E9E1D2] xianxia:border-[#D8B872]/65 xianxia:bg-[#142936] xianxia:text-[#EFF6F6] xianxia:hover:bg-[#1C3848]"
                 >
                   <Zap className="h-4 w-4 text-[#B45309] castle:text-[#F5C76B] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E] xianxia:text-[#F2C96B]" aria-hidden="true" />
                   <span>翻開《島嶼電流》</span>
@@ -234,10 +236,10 @@ export default function ChronicleHomeHub() {
                   className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#18100A]/55 via-[#F6DC9F]/18 to-transparent castle:from-[#0A0614]/70 castle:via-[#C9A66B]/22 storybook:from-[#7A5C48]/35 storybook:via-[#FDF9F0]/35 wuxia:from-[#1F2426]/35 wuxia:via-[#F3EEE3]/35 xianxia:from-[#08131C]/72 xianxia:via-[#D8B872]/24"
                 />
                 <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
-                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8D68D] storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/94 storybook:text-[#3D2E25] wuxia:border-[#B83B2E] wuxia:bg-[#F7F3EA]/95 wuxia:text-[#B83B2E] xianxia:border-[#D8B872]/80 xianxia:bg-[#0F1E2A]/90 xianxia:text-[#F2C96B]">
+                  <span className="wuxia-chop-seal rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8D68D] storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/94 storybook:text-[#3D2E25] xianxia:border-[#D8B872]/80 xianxia:bg-[#0F1E2A]/90 xianxia:text-[#F2C96B]">
                     VOL. 01
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-sm font-semibold text-[#D1F5DC] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58]/94 storybook:text-[#FDF9F0] wuxia:border-[#4D7A6E] wuxia:bg-[#2F5349]/95 wuxia:text-[#FAF6EE] xianxia:border-[#47B89B]/75 xianxia:bg-[#133840]/92 xianxia:text-[#CCF5E8]">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-sm font-semibold text-[#D1F5DC] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58]/94 storybook:text-[#FDF9F0] wuxia:rounded-[2px] wuxia:border-[#2D574C] wuxia:bg-[#2F5349]/95 wuxia:text-[#FAF6EE] xianxia:border-[#47B89B]/75 xianxia:bg-[#133840]/92 xianxia:text-[#CCF5E8]">
                     <span className="h-2 w-2 rounded-full bg-[#4ADE80] storybook:bg-[#F4B956] wuxia:bg-[#A8D5C5] xianxia:bg-[#47B89B]" aria-hidden="true" />
                     現正上線
                   </span>
@@ -271,7 +273,7 @@ export default function ChronicleHomeHub() {
                     ].map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-md border border-[#D8C8AE] bg-[#FAF3E4] px-2.5 py-1 font-medium text-[#4B3A2C] castle:border-[#493B61] castle:bg-[#221A34] castle:text-[#DDD2EC] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#4E3D31] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] xianxia:border-[#2E5466] xianxia:bg-[#193342] xianxia:text-[#DDEEEF]"
+                        className="rounded-md border border-[#D8C8AE] bg-[#FAF3E4] px-2.5 py-1 font-medium text-[#4B3A2C] castle:border-[#493B61] castle:bg-[#221A34] castle:text-[#DDD2EC] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#4E3D31] wuxia:rounded-[2px] wuxia:border-[#6E7470]/65 wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] xianxia:border-[#2E5466] xianxia:bg-[#193342] xianxia:text-[#DDEEEF]"
                       >
                         {tag}
                       </span>
@@ -279,7 +281,7 @@ export default function ChronicleHomeHub() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F] storybook:border-[#D9CCB7] wuxia:border-[#CFC5B3] xianxia:border-[#2A4C5E]">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F] storybook:border-[#D9CCB7] wuxia:border-[#6E7470]/50 xianxia:border-[#2A4C5E]">
                   <span className="text-sm text-[#6B5947] castle:text-[#BEB2D1] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                     22 縣市・50 座代表測站
                   </span>
@@ -289,7 +291,7 @@ export default function ChronicleHomeHub() {
                     aria-label="翻開 VOL. 01《島嶼氣息》"
                     onFocus={() => prefetchVolume('air')}
                     onClick={(e) => handleBookNavigate('air', e, 'card')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-[0.9375rem] font-bold text-[#FCEAC6] transition-colors after:absolute after:inset-0 after:content-[''] group-hover:bg-[#493222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:group-hover:bg-[#4A346E] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:group-hover:bg-[#3D5746] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] wuxia:group-hover:bg-[#343C3F] xianxia:border-[#D8B872] xianxia:bg-[#1D4854] xianxia:text-[#F7E3AA] xianxia:group-hover:bg-[#255C6B] xianxia:focus-visible:outline-[#F2C96B]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-[0.9375rem] font-bold text-[#FCEAC6] transition-colors after:absolute after:inset-0 after:content-[''] group-hover:bg-[#493222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:group-hover:bg-[#4A346E] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:group-hover:bg-[#3D5746] wuxia:rounded-[3px] wuxia:border-[#1C2124] wuxia:bg-[#1C2124] wuxia:text-[#F6F2E8] wuxia:shadow-[inset_0_-2px_0_#B83B2E] wuxia:group-hover:bg-[#2B3236] xianxia:border-[#D8B872] xianxia:bg-[#1D4854] xianxia:text-[#F7E3AA] xianxia:group-hover:bg-[#255C6B] xianxia:focus-visible:outline-[#F2C96B]"
                   >
                     <span>{BOOK_CARD_CTA_LABEL}</span>
                     <ArrowRight
@@ -325,12 +327,12 @@ export default function ChronicleHomeHub() {
                   className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#18100A]/55 via-[#F6DC9F]/18 to-transparent castle:from-[#0A0614]/70 castle:via-[#C9A66B]/22 storybook:from-[#7A5C48]/35 storybook:via-[#FDF9F0]/35 wuxia:from-[#1F2426]/35 wuxia:via-[#F3EEE3]/35 xianxia:from-[#08131C]/72 xianxia:via-[#D8B872]/24"
                 />
                 <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
-                  <span className="rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8D68D] storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/94 storybook:text-[#3D2E25] wuxia:border-[#B83B2E] wuxia:bg-[#F7F3EA]/95 wuxia:text-[#B83B2E] xianxia:border-[#D8B872]/80 xianxia:bg-[#0F1E2A]/90 xianxia:text-[#F2C96B]">
+                  <span className="wuxia-chop-seal rounded-md border border-[#E2B765]/70 bg-[#231810]/88 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8D68D] storybook:border-[#FDF9F0] storybook:bg-[#FAF5EB]/94 storybook:text-[#3D2E25] xianxia:border-[#D8B872]/80 xianxia:bg-[#0F1E2A]/90 xianxia:text-[#F2C96B]">
                     VOL. 02
                   </span>
                   <span
                     data-testid="volume-card-power-status"
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-sm font-semibold text-[#D1F5DC] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58]/94 storybook:text-[#FDF9F0] wuxia:border-[#4D7A6E] wuxia:bg-[#2F5349]/95 wuxia:text-[#FAF6EE] xianxia:border-[#47B89B]/75 xianxia:bg-[#133840]/92 xianxia:text-[#CCF5E8]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#5E9E6E]/70 bg-[#1B3A26]/90 px-2.5 py-1 text-sm font-semibold text-[#D1F5DC] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58]/94 storybook:text-[#FDF9F0] wuxia:rounded-[2px] wuxia:border-[#2D574C] wuxia:bg-[#2F5349]/95 wuxia:text-[#FAF6EE] xianxia:border-[#47B89B]/75 xianxia:bg-[#133840]/92 xianxia:text-[#CCF5E8]"
                   >
                     <span className="h-2 w-2 rounded-full bg-[#4ADE80] storybook:bg-[#F4B956] wuxia:bg-[#A8D5C5] xianxia:bg-[#47B89B]" aria-hidden="true" />
                     現正上線
@@ -365,7 +367,7 @@ export default function ChronicleHomeHub() {
                     ].map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-md border border-[#D8C8AE] bg-[#FAF3E4] px-2.5 py-1 font-medium text-[#4B3A2C] castle:border-[#493B61] castle:bg-[#221A34] castle:text-[#DDD2EC] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#4E3D31] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] xianxia:border-[#2E5466] xianxia:bg-[#193342] xianxia:text-[#DDEEEF]"
+                        className="rounded-md border border-[#D8C8AE] bg-[#FAF3E4] px-2.5 py-1 font-medium text-[#4B3A2C] castle:border-[#493B61] castle:bg-[#221A34] castle:text-[#DDD2EC] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#4E3D31] wuxia:rounded-[2px] wuxia:border-[#6E7470]/65 wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] xianxia:border-[#2E5466] xianxia:bg-[#193342] xianxia:text-[#DDEEEF]"
                       >
                         {tag}
                       </span>
@@ -373,7 +375,7 @@ export default function ChronicleHomeHub() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F] storybook:border-[#D9CCB7] wuxia:border-[#CFC5B3] xianxia:border-[#2A4C5E]">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E3D6C0] pt-4 castle:border-[#392D4F] storybook:border-[#D9CCB7] wuxia:border-[#6E7470]/50 xianxia:border-[#2A4C5E]">
                   <span className="text-sm text-[#6B5947] castle:text-[#BEB2D1] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                     8 大能源別・13 年轉型軌跡
                   </span>
@@ -383,7 +385,7 @@ export default function ChronicleHomeHub() {
                     aria-label="翻開 VOL. 02《島嶼電流》"
                     onFocus={() => prefetchVolume('power')}
                     onClick={(e) => handleBookNavigate('power', e, 'card')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-[0.9375rem] font-bold text-[#FCEAC6] transition-colors after:absolute after:inset-0 after:content-[''] group-hover:bg-[#493222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:group-hover:bg-[#4A346E] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:group-hover:bg-[#3D5746] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] wuxia:group-hover:bg-[#343C3F] xianxia:border-[#D8B872] xianxia:bg-[#1D4854] xianxia:text-[#F7E3AA] xianxia:group-hover:bg-[#255C6B] xianxia:focus-visible:outline-[#F2C96B]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#352418] px-4 py-2 text-[0.9375rem] font-bold text-[#FCEAC6] transition-colors after:absolute after:inset-0 after:content-[''] group-hover:bg-[#493222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:group-hover:bg-[#4A346E] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:group-hover:bg-[#3D5746] wuxia:rounded-[3px] wuxia:border-[#1C2124] wuxia:bg-[#1C2124] wuxia:text-[#F6F2E8] wuxia:shadow-[inset_0_-2px_0_#B83B2E] wuxia:group-hover:bg-[#2B3236] xianxia:border-[#D8B872] xianxia:bg-[#1D4854] xianxia:text-[#F7E3AA] xianxia:group-hover:bg-[#255C6B] xianxia:focus-visible:outline-[#F2C96B]"
                   >
                     <span>{BOOK_CARD_CTA_LABEL}</span>
                     <ArrowRight
@@ -434,7 +436,7 @@ export default function ChronicleHomeHub() {
         </section>
       </main>
 
-      <footer className="mt-10 border-t border-[#4B3727]/80 bg-[#1E150F]/85 castle:border-[#493B61]/85 castle:bg-[#0D0A16]/92 storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8]/92 wuxia:border-[#C5BBA8] wuxia:bg-[#E9E1D2]/94 xianxia:border-[#D8B872]/40 xianxia:bg-[#0C1923]/94">
+      <footer className="relative z-10 mt-10 border-t border-[#4B3727]/80 bg-[#1E150F]/85 castle:border-[#493B61]/85 castle:bg-[#0D0A16]/92 storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8]/92 wuxia:border-[#2A3033]/55 wuxia:bg-[#EFE8DA]/94 xianxia:border-[#D8B872]/40 xianxia:bg-[#0C1923]/94">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-[#D1BFA7] sm:px-6 castle:text-[#BEB2D1] storybook:text-[#635044] wuxia:text-[#3A4347] xianxia:text-[#B9D3D6]">
           <span>
             島嶼編年史（Chronicle-TW）· 臺灣公共數據立體紙雕圖誌

@@ -26,7 +26,9 @@ import {
   WuxiaCornerSeal,
   WuxiaInkMistClouds,
   WuxiaMapDefs,
+  WuxiaMountainMistBands,
   WuxiaPowerFacilityIcon,
+  WuxiaScrollCornerFretwork,
 } from '@/components/WuxiaIllustrations';
 import {
   XianxiaBaguaStampFrame,
@@ -157,7 +159,7 @@ export default function PowerTaiwanMap({
     : isStorybook
       ? '#EFE8D8'
       : isWuxia
-        ? '#EBE3D3'
+        ? `url(#${mapId}-wx-pwr-land)`
         : isXianxia
           ? '#1A3845'
           : '#EFE5D1';
@@ -354,7 +356,23 @@ export default function PowerTaiwanMap({
               y="0"
               width={MAP_WIDTH}
               height={MAP_HEIGHT}
+              fill={`url(#${mapId}-wx-song-waves)`}
+              pointerEvents="none"
+            />
+            <rect
+              x="0"
+              y="0"
+              width={MAP_WIDTH}
+              height={MAP_HEIGHT}
               fill={`url(#${mapId}-wx-paper-grain)`}
+              pointerEvents="none"
+            />
+            <rect
+              x="0"
+              y="0"
+              width={MAP_WIDTH}
+              height={MAP_HEIGHT}
+              fill={`url(#${mapId}-wx-edge-wash)`}
               pointerEvents="none"
             />
             <WuxiaInkMistClouds />
@@ -378,7 +396,7 @@ export default function PowerTaiwanMap({
           y="10"
           width={MAP_WIDTH - 20}
           height={MAP_HEIGHT - 20}
-          rx={isWuxia ? '4' : '12'}
+          rx={isWuxia ? '1' : '12'}
           fill="none"
           stroke={
             isCastle
@@ -386,15 +404,31 @@ export default function PowerTaiwanMap({
               : isStorybook
                 ? '#9DB4BF'
                 : isWuxia
-                  ? '#8D989C'
+                  ? '#2A3033'
                   : isXianxia
                     ? '#D8B872'
                     : '#C6B394'
           }
-          strokeWidth={isWuxia || isXianxia ? '1.1' : '1.2'}
+          strokeWidth={isWuxia ? '1.5' : isXianxia ? '1.1' : '1.2'}
           strokeDasharray={isWuxia ? undefined : isXianxia ? '8 4' : '6 4'}
-          opacity={isWuxia ? '0.55' : isXianxia ? '0.45' : '0.7'}
+          opacity={isWuxia ? '0.82' : isXianxia ? '0.45' : '0.7'}
         />
+        {isWuxia ? (
+          <>
+            <rect
+              x="14"
+              y="14"
+              width={MAP_WIDTH - 28}
+              height={MAP_HEIGHT - 28}
+              rx="0.5"
+              fill="none"
+              stroke="#6E7470"
+              strokeWidth="0.7"
+              opacity="0.65"
+            />
+            <WuxiaScrollCornerFretwork mapWidth={MAP_WIDTH} mapHeight={MAP_HEIGHT} />
+          </>
+        ) : null}
 
         {/* 海域方位羅盤與海峽標註 */}
         <g opacity={isCastle ? '0.42' : isStorybook ? '0.62' : isWuxia ? '0.54' : isXianxia ? '0.58' : '0.52'}>
@@ -433,7 +467,7 @@ export default function PowerTaiwanMap({
                       : '#7D684E'
             }
             fontSize={seaLabelFontSize}
-            fontFamily="var(--font-serif)"
+            fontFamily={isWuxia ? 'var(--font-wuxia-kai)' : 'var(--font-serif)'}
             letterSpacing="4"
           >
             臺灣海峽
@@ -453,7 +487,7 @@ export default function PowerTaiwanMap({
                       : '#7D684E'
             }
             fontSize={seaLabelFontSize}
-            fontFamily="var(--font-serif)"
+            fontFamily={isWuxia ? 'var(--font-wuxia-kai)' : 'var(--font-serif)'}
             letterSpacing="4"
           >
             太平洋
@@ -535,8 +569,8 @@ export default function PowerTaiwanMap({
                             : '#6A5640'
                   }
                   fontSize={stampLabelFontSize}
-                  fontWeight="600"
-                  fontFamily="var(--font-serif)"
+                  fontWeight="700"
+                  fontFamily={isWuxia ? 'var(--font-wuxia-kai)' : 'var(--font-serif)'}
                 >
                   {stamp.countyName}
                 </text>
@@ -631,7 +665,7 @@ export default function PowerTaiwanMap({
                       : isStorybook
                         ? '#FDF9F0'
                         : isWuxia
-                          ? '#4A5357'
+                          ? '#F6F2E8'
                           : isXianxia
                             ? '#D8B872'
                             : borderInk
@@ -652,6 +686,14 @@ export default function PowerTaiwanMap({
                   strokeLinejoin="round"
                   opacity={isSelected || isHovered ? 1 : 0.96}
                 />
+                {isWuxia && useChoropleth ? (
+                  <path
+                    d={county.fillPath}
+                    fill={`url(#${mapId}-wx-wash)`}
+                    fillOpacity="0.72"
+                    pointerEvents="none"
+                  />
+                ) : null}
                 {county.roughStrokePaths.slice(0, 1).map((strokeItem, idx) => (
                   <path
                     key={idx}
@@ -663,13 +705,13 @@ export default function PowerTaiwanMap({
                         : isStorybook
                           ? '#7A5C48'
                           : isWuxia
-                            ? '#1F2426'
+                            ? '#1E2326'
                             : isXianxia
                               ? '#47B89B'
                               : '#705A40'
                     }
-                    strokeWidth={strokeItem.strokeWidth * (isStorybook ? 0.52 : isWuxia || isXianxia ? 0.55 : 0.65)}
-                    opacity={isCastle ? '0.35' : isStorybook ? '0.34' : isWuxia ? '0.42' : isXianxia ? '0.3' : '0.45'}
+                    strokeWidth={strokeItem.strokeWidth * (isStorybook ? 0.52 : isWuxia ? 0.82 : isXianxia ? 0.55 : 0.65)}
+                    opacity={isCastle ? '0.35' : isStorybook ? '0.34' : isWuxia ? '0.72' : isXianxia ? '0.3' : '0.45'}
                     pointerEvents="none"
                   />
                 ))}
@@ -712,6 +754,9 @@ export default function PowerTaiwanMap({
               opacity={showRenewableChoropleth || mode === 'history' ? 0.35 : isWuxia || isXianxia ? 0.72 : 0.65}
             />
           ))}
+          {isWuxia && !showRenewableChoropleth && mode !== 'history' ? (
+            <WuxiaMountainMistBands mapId={mapId} />
+          ) : null}
           {isXianxia && !showRenewableChoropleth && mode !== 'history' ? (
             <XianxiaImmortalPeaks mapId={mapId} />
           ) : null}
@@ -1219,9 +1264,9 @@ export default function PowerTaiwanMap({
           </g>
         ) : null}
 
-        {/* 7.5 繪本微前景 / 水墨江湖硃砂落款方印 / 仙俠御劍八邊玉印 */}
+        {/* 7.5 繪本微前景 / 水墨江湖直式硃砂閒章 / 仙俠御劍八邊玉印 */}
         {isStorybook ? <StorybookCornerFoliage mapWidth={MAP_WIDTH} mapHeight={MAP_HEIGHT} /> : null}
-        {isWuxia ? <WuxiaCornerSeal mapWidth={MAP_WIDTH} mapHeight={MAP_HEIGHT} /> : null}
+        {isWuxia ? <WuxiaCornerSeal mapWidth={MAP_WIDTH} mapHeight={MAP_HEIGHT} text="島嶼電流" /> : null}
         {isXianxia ? <XianxiaCornerEmblem mapWidth={MAP_WIDTH} mapHeight={MAP_HEIGHT} text="仙島電脈" /> : null}
 
         {/* 8. 底部圖例浮水印 */}

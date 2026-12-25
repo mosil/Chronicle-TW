@@ -43,6 +43,8 @@ import {
   WuxiaInkMistClouds,
   WuxiaMapDefs,
   WuxiaMiniatureLandmark,
+  WuxiaMountainMistBands,
+  WuxiaScrollCornerFretwork,
 } from './WuxiaIllustrations';
 import {
   XianxiaAirSprite,
@@ -256,7 +258,7 @@ function buildGoldenWindCurve(
   ws: number,
   curveSign: number,
   lengthScale = 1
-): { path: string; tipX: number; tipY: number; durationSec: number } {
+): { path: string; tipX: number; tipY: number; tipAngleDeg: number; durationSec: number } {
   const rad = ((flowDeg - 90) * Math.PI) / 180;
   const dx = Math.cos(rad);
   const dy = Math.sin(rad);
@@ -273,6 +275,7 @@ function buildGoldenWindCurve(
   const ctrlY = round2(cy + py * bend);
   const x1 = round2(cx + dx * halfLen);
   const y1 = round2(cy + dy * halfLen);
+  const tipAngleDeg = round2((Math.atan2(y1 - ctrlY, x1 - ctrlX) * 180) / Math.PI);
 
   // Faster wind speeds visibly accelerate golden particle stream
   const durationSec = round2(Math.max(1.5, Math.min(4.8, 5.2 - ws * 0.42)));
@@ -281,6 +284,7 @@ function buildGoldenWindCurve(
     path: `M ${x0} ${y0} Q ${ctrlX} ${ctrlY} ${x1} ${y1}`,
     tipX: x1,
     tipY: y1,
+    tipAngleDeg,
     durationSec,
   };
 }
@@ -1137,9 +1141,9 @@ export default function WatercolorMap({
         }
       : isWuxia
         ? {
-            1: { fill: '#8AA4A2', opacity: 0.46, shadowDx: 1.2, shadowDy: 1.6 },
-            2: { fill: '#5B7B8C', opacity: 0.64, shadowDx: 1.0, shadowDy: 1.4 },
-            3: { fill: '#4D7A6E', opacity: 0.82, shadowDx: 0.8, shadowDy: 1.1 },
+            1: { fill: `url(#${mapId}-wx-ridge)`, opacity: 0.66, shadowDx: 1.2, shadowDy: 1.6 },
+            2: { fill: `url(#${mapId}-wx-ridge-deep)`, opacity: 0.78, shadowDx: 1.0, shadowDy: 1.4 },
+            3: { fill: '#2D5950', opacity: 0.88, shadowDx: 0.8, shadowDy: 1.1 },
           }
         : isXianxia
           ? {
@@ -1346,18 +1350,18 @@ export default function WatercolorMap({
                 onResetFocus?.();
               }}
               data-testid={`map-reset-zoom-btn-${mapId}`}
-              className="inline-flex min-h-[2.25rem] max-w-full items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA] px-2.5 py-1 text-sm font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B] castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F] castle:hover:bg-[#2A2042] storybook:border-[#8FA996] storybook:bg-[#FAF5EB] storybook:text-[#2A4D38] storybook:shadow-[0_2px_0_#C9D9CE] storybook:hover:bg-[#EAF2EC] wuxia:border-[#B83B2E]/65 wuxia:bg-[#F7F3EA] wuxia:text-[#1F2426] wuxia:shadow-[0_2px_0_#C5BBA8] wuxia:hover:bg-[#EFE8D9] xianxia:border-[#D8B872]/70 xianxia:bg-[#152936] xianxia:text-[#EFF6F6] xianxia:shadow-[0_2px_0_#0A151D] xianxia:hover:bg-[#1C3848]"
+              className="inline-flex min-h-[2.25rem] max-w-full items-center gap-1.5 rounded-lg border border-[#C6A264] bg-[#FBF6EA] px-2.5 py-1 text-sm font-semibold text-[#332419] shadow-[0_2px_0_#CBB99B] transition-colors hover:bg-[#FFFDF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A264] castle:border-[#C9A66B]/85 castle:bg-[#1B142B] castle:text-[#F6E2B3] castle:shadow-[0_2px_0_#09070F] castle:hover:bg-[#2A2042] storybook:border-[#8FA996] storybook:bg-[#FAF5EB] storybook:text-[#2A4D38] storybook:shadow-[0_2px_0_#C9D9CE] storybook:hover:bg-[#EAF2EC] wuxia:rounded-[4px] wuxia:border-[#2A3033] wuxia:bg-[#F7F3EA] wuxia:text-[#1F2426] wuxia:shadow-none wuxia:hover:bg-[#EFE8D9] xianxia:border-[#D8B872]/70 xianxia:bg-[#152936] xianxia:text-[#EFF6F6] xianxia:shadow-[0_2px_0_#0A151D] xianxia:hover:bg-[#1C3848]"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">返回全臺總覽</span>
-              <span className="rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984] storybook:bg-[#E7F0EA] storybook:text-[#2A4D38] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] xianxia:bg-[#47B89B]/22 xianxia:text-[#F2C96B]">
+              <span className="wuxia-chop-seal rounded bg-[#E9DEC8] px-1.5 py-0.5 font-serif text-[0.8125rem] font-bold text-[#6E481A] castle:bg-[#33254D] castle:text-[#E8C984] storybook:bg-[#E7F0EA] storybook:text-[#2A4D38] xianxia:bg-[#47B89B]/22 xianxia:text-[#F2C96B]">
                 {normalizedFocus}
               </span>
             </button>
           ) : null}
 
           {labelOverlay ? (
-            <div className="ml-auto max-w-full rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2.5 py-1 text-[0.8125rem] font-mono font-semibold leading-snug text-[#3B2B1E] shadow-[0_1px_0_#D8C9AE] sm:text-sm castle:border-[#9A7C4C] castle:bg-[#1B142E] castle:text-[#F0E2C4] castle:shadow-[0_1px_0_#09070F] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:shadow-[0_1px_0_#D7C8B4] wuxia:border-[#C5BBA8] wuxia:bg-[#F7F3EA] wuxia:text-[#1F2426] wuxia:shadow-[0_1px_0_#CFC5B3] xianxia:border-[#D8B872]/55 xianxia:bg-[#152936] xianxia:text-[#F2C96B] xianxia:shadow-[0_1px_0_#0A151D]">
+            <div className="ml-auto max-w-full rounded-md border border-[#CEBC9D] bg-[#FFFBF2] px-2.5 py-1 text-[0.8125rem] font-mono font-semibold leading-snug text-[#3B2B1E] shadow-[0_1px_0_#D8C9AE] sm:text-sm castle:border-[#9A7C4C] castle:bg-[#1B142E] castle:text-[#F0E2C4] castle:shadow-[0_1px_0_#09070F] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:shadow-[0_1px_0_#D7C8B4] wuxia:rounded-[3px] wuxia:border-[#6E7470] wuxia:bg-[#F7F3EA] wuxia:text-[#1F2426] wuxia:shadow-none xianxia:border-[#D8B872]/55 xianxia:bg-[#152936] xianxia:text-[#F2C96B] xianxia:shadow-[0_1px_0_#0A151D]">
               {labelOverlay}
             </div>
           ) : null}
@@ -1632,9 +1636,37 @@ export default function WatercolorMap({
             }
           />
 
-          {/* Storybook Layer 1 Distant Clouds / Wuxia Distant Ink Mist Clouds / Xianxia Constellation & Celestial Clouds */}
+          {/* Storybook Layer 1 Distant Clouds / Wuxia Song Water Ripples & Ink Mist / Xianxia Constellation & Celestial Clouds */}
           {isStorybook && layers.oceanDecor && !isZoomed ? <StorybookDistantClouds /> : null}
-          {isWuxia && layers.oceanDecor && !isZoomed ? <WuxiaInkMistClouds /> : null}
+          {isWuxia ? (
+            <>
+              <rect
+                x="0"
+                y="0"
+                width={MAP_WIDTH}
+                height={MAP_HEIGHT}
+                fill={`url(#${mapId}-wx-song-waves)`}
+                className="pointer-events-none"
+              />
+              <rect
+                x="0"
+                y="0"
+                width={MAP_WIDTH}
+                height={MAP_HEIGHT}
+                fill={`url(#${mapId}-wx-paper-grain)`}
+                className="pointer-events-none"
+              />
+              <rect
+                x="0"
+                y="0"
+                width={MAP_WIDTH}
+                height={MAP_HEIGHT}
+                fill={`url(#${mapId}-wx-edge-wash)`}
+                className="pointer-events-none"
+              />
+              {layers.oceanDecor && !isZoomed ? <WuxiaInkMistClouds /> : null}
+            </>
+          ) : null}
           {isXianxia && layers.oceanDecor && !isZoomed ? (
             <>
               <rect
@@ -1655,7 +1687,7 @@ export default function WatercolorMap({
             y="9"
             width={MAP_WIDTH - 18}
             height={MAP_HEIGHT - 18}
-            rx={isWuxia ? '2' : '5'}
+            rx={isWuxia ? '1' : '5'}
             fill="none"
             stroke={
               isCastle
@@ -1663,13 +1695,13 @@ export default function WatercolorMap({
                 : isStorybook
                   ? '#FDF9F0'
                   : isWuxia
-                    ? '#4A5357'
+                    ? '#2A3033'
                     : isXianxia
                       ? '#D8B872'
                       : '#C9B799'
             }
-            strokeWidth={isCastle ? '1.15' : isStorybook ? '1.25' : isWuxia || isXianxia ? '1.1' : '0.9'}
-            opacity={isCastle ? '0.82' : isStorybook ? '0.88' : isWuxia ? '0.68' : isXianxia ? '0.62' : '0.72'}
+            strokeWidth={isCastle ? '1.15' : isStorybook ? '1.25' : isWuxia ? '1.6' : isXianxia ? '1.1' : '0.9'}
+            opacity={isCastle ? '0.82' : isStorybook ? '0.88' : isWuxia ? '0.84' : isXianxia ? '0.62' : '0.72'}
             className="pointer-events-none"
           />
           <rect
@@ -1677,7 +1709,7 @@ export default function WatercolorMap({
             y="13"
             width={MAP_WIDTH - 26}
             height={MAP_HEIGHT - 26}
-            rx={isWuxia ? '1' : '3'}
+            rx={isWuxia ? '0.5' : '3'}
             fill="none"
             stroke={
               isCastle
@@ -1685,16 +1717,20 @@ export default function WatercolorMap({
                 : isStorybook
                   ? '#9BB4C0'
                   : isWuxia
-                    ? '#B83B2E'
+                    ? '#6E7470'
                     : isXianxia
                       ? '#47B89B'
                       : '#D6C6AA'
             }
-            strokeWidth={isCastle ? '0.65' : isWuxia || isXianxia ? '0.6' : '0.55'}
+            strokeWidth={isCastle ? '0.65' : isWuxia ? '0.75' : isXianxia ? '0.6' : '0.55'}
             strokeDasharray={isWuxia ? undefined : '4 4'}
-            opacity={isCastle ? '0.68' : isWuxia ? '0.35' : isXianxia ? '0.45' : '0.65'}
+            opacity={isCastle ? '0.68' : isWuxia ? '0.68' : isXianxia ? '0.45' : '0.65'}
             className="pointer-events-none"
           />
+
+          {isWuxia && !isZoomed ? (
+            <WuxiaScrollCornerFretwork mapWidth={MAP_WIDTH} mapHeight={MAP_HEIGHT} />
+          ) : null}
 
           {isCastle ? (
             /* 4 Ornate Gothic Corner Filigree Scrollwork Arches */
@@ -1861,15 +1897,16 @@ export default function WatercolorMap({
                     : isStorybook
                       ? '#49616E'
                       : isWuxia
-                        ? '#5B676B'
+                        ? '#4A5357'
                         : isXianxia
                           ? '#B9D3D6'
                           : '#8C775D'
                 }
                 fontSize={seaLabelFontSize}
                 letterSpacing="5"
+                fontFamily={isWuxia ? 'var(--font-wuxia-kai)' : undefined}
                 className="font-serif"
-                opacity="0.82"
+                opacity="0.86"
               >
                 臺灣海峽
               </text>
@@ -1882,15 +1919,16 @@ export default function WatercolorMap({
                     : isStorybook
                       ? '#49616E'
                       : isWuxia
-                        ? '#5B676B'
+                        ? '#4A5357'
                         : isXianxia
                           ? '#B9D3D6'
                           : '#8C775D'
                 }
                 fontSize={seaLabelFontSize}
                 letterSpacing="5"
+                fontFamily={isWuxia ? 'var(--font-wuxia-kai)' : undefined}
                 className="font-serif"
-                opacity="0.82"
+                opacity="0.86"
                 writingMode="vertical-rl"
               >
                 太平洋
@@ -2402,17 +2440,21 @@ export default function WatercolorMap({
                       fillOpacity={isCastle ? 0.65 : 0.34}
                     />
                   ) : null}
-                  {/* Base Pigment Fill */}
+                  {/* Base Pigment Fill（水墨江湖藝術色階採內濃外淡徑向水墨暈染，官方色階維持純色） */}
                   <path
                     d={county.fillPath}
-                    fill={fillColor}
+                    fill={
+                      isWuxia && !customVis && palette !== 'official' && levelIdx >= 0 && levelIdx <= 5
+                        ? `url(#${mapId}-wx-air-${levelIdx})`
+                        : fillColor
+                    }
                     fillOpacity={isCastle ? 0.88 : isWuxia ? 0.94 : isStorybook ? 0.96 : isXianxia ? 0.92 : 0.94}
-                    stroke={isCastle ? '#2C233F' : isWuxia ? '#F3EEE3' : isXianxia ? '#D8B872' : '#FDF9F0'}
-                    strokeWidth={round2((isStorybook ? 1.35 : isWuxia ? 1.15 : isXianxia ? 0.95 : 0.95) * strokeZoomScale)}
-                    strokeOpacity={isStorybook ? 0.9 : isWuxia ? 0.86 : isXianxia ? 0.65 : 0.72}
+                    stroke={isCastle ? '#2C233F' : isWuxia ? '#F6F2E8' : isXianxia ? '#D8B872' : '#FDF9F0'}
+                    strokeWidth={round2((isStorybook ? 1.35 : isWuxia ? 1.05 : isXianxia ? 0.95 : 0.95) * strokeZoomScale)}
+                    strokeOpacity={isStorybook ? 0.9 : isWuxia ? 0.78 : isXianxia ? 0.65 : 0.72}
                     strokeLinejoin="round"
                   />
-                  {!isXianxia ? (
+                  {!isXianxia && !(isWuxia && palette === 'official') ? (
                     <path
                       d={county.fillPath}
                       fill={
@@ -2424,7 +2466,7 @@ export default function WatercolorMap({
                               ? `url(#${mapId}-wx-wash)`
                               : `url(#${watercolorWashId})`
                       }
-                      fillOpacity={isStorybook || isWuxia ? 0.65 : 0.9}
+                      fillOpacity={isStorybook ? 0.65 : isWuxia ? 0.78 : 0.9}
                     />
                   ) : null}
                   {!isLightweightMobile && !isStorybook && !isWuxia && !isXianxia ? (
@@ -2472,8 +2514,8 @@ export default function WatercolorMap({
                     </g>
                   ) : null}
 
-                  {/* Deterministic Fixed-Seed Rough.js Hand-Drawn Outlines */}
-                  <g opacity={dimmed ? 0.2 : isCastle ? 0.52 : isWuxia ? 0.44 : isStorybook ? 0.34 : isXianxia ? 0.34 : 0.42}>
+                  {/* Deterministic Fixed-Seed Rough.js Hand-Drawn Outlines（水墨江湖深化為焦墨枯筆線 #1E2326） */}
+                  <g opacity={dimmed ? 0.2 : isCastle ? 0.52 : isWuxia ? 0.74 : isStorybook ? 0.34 : isXianxia ? 0.34 : 0.42}>
                     {county.roughStrokePaths.map((strokeItem, sIdx) => (
                       <path
                         key={sIdx}
@@ -2485,12 +2527,13 @@ export default function WatercolorMap({
                             : isStorybook
                               ? '#7A5C48'
                               : isWuxia
-                                ? '#1F2426'
+                                ? '#1E2326'
                                 : isXianxia
                                   ? '#D8B872'
                                   : '#3B2C20'
                         }
-                        strokeWidth={strokeItem.strokeWidth * (isStorybook ? 0.58 : isWuxia || isXianxia ? 0.62 : 0.72)}
+                        strokeWidth={strokeItem.strokeWidth * (isStorybook ? 0.58 : isWuxia ? 0.84 : isXianxia ? 0.62 : 0.72)}
+                        strokeDasharray={isWuxia && sIdx % 2 === 1 ? '16 2.2 7 1.6' : undefined}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
@@ -2592,13 +2635,17 @@ export default function WatercolorMap({
                     ) : null}
                     <path
                       d={county.fillPath}
-                      fill={fillColor}
+                      fill={
+                        isWuxia && !customVis && palette !== 'official' && levelIdx >= 0 && levelIdx <= 5
+                          ? `url(#${mapId}-wx-air-${levelIdx})`
+                          : fillColor
+                      }
                       fillOpacity={isCastle ? '0.93' : isXianxia ? '0.95' : '0.98'}
-                      stroke={isCastle ? '#F0E2C4' : isWuxia ? '#F3EEE3' : isXianxia ? '#F2C96B' : '#FDF9F0'}
+                      stroke={isCastle ? '#F0E2C4' : isWuxia ? '#F6F2E8' : isXianxia ? '#F2C96B' : '#FDF9F0'}
                       strokeWidth={round2(1.6 * strokeZoomScale)}
                       strokeLinejoin="round"
                     />
-                    {!isXianxia ? (
+                    {!isXianxia && !(isWuxia && palette === 'official') ? (
                       <path
                         d={county.fillPath}
                         fill={
@@ -2610,7 +2657,7 @@ export default function WatercolorMap({
                                 ? `url(#${mapId}-wx-wash)`
                                 : `url(#${watercolorWashId})`
                         }
-                        opacity={isStorybook || isWuxia ? '0.65' : '0.9'}
+                        opacity={isStorybook ? '0.65' : isWuxia ? '0.78' : '0.9'}
                       />
                     ) : null}
                     {!isLightweightMobile && !isStorybook && !isWuxia && !isXianxia ? (
@@ -2736,12 +2783,12 @@ export default function WatercolorMap({
                         : isStorybook
                           ? '#9BB8A2'
                           : isWuxia
-                            ? '#6B9287'
+                            ? '#52877A'
                             : isXianxia
                               ? '#47B89B'
                               : '#FFFBF2'
                     }
-                    fillOpacity={isWuxia || isXianxia ? '0.88' : '0.95'}
+                    fillOpacity={isWuxia ? '0.92' : isXianxia ? '0.88' : '0.95'}
                   />
                   {/* Shaded East Facet */}
                   <path
@@ -2752,12 +2799,12 @@ export default function WatercolorMap({
                         : isStorybook
                           ? '#6F8E78'
                           : isWuxia
-                            ? '#35534D'
+                            ? '#24453E'
                             : isXianxia
                               ? '#1B494E'
                               : '#C7B9A5'
                     }
-                    fillOpacity={isWuxia || isXianxia ? '0.9' : '0.95'}
+                    fillOpacity={isWuxia ? '0.94' : isXianxia ? '0.9' : '0.95'}
                   />
                   {/* Crisp Folded / Ink / Jade-Gold Ridge Crease */}
                   <line
@@ -2765,9 +2812,9 @@ export default function WatercolorMap({
                     y1={isCastle ? '-11.5' : '-9.5'}
                     x2="1.4"
                     y2="7"
-                    stroke={isCastle ? '#CFC8E3' : isWuxia ? '#E9E1D2' : isXianxia ? '#F2C96B' : '#FDF9F0'}
-                    strokeWidth="0.65"
-                    opacity={isWuxia ? '0.72' : isXianxia ? '0.82' : '0.88'}
+                    stroke={isCastle ? '#CFC8E3' : isWuxia ? '#1C2124' : isXianxia ? '#F2C96B' : '#FDF9F0'}
+                    strokeWidth={isWuxia ? '0.8' : '0.65'}
+                    opacity={isWuxia ? '0.62' : isXianxia ? '0.82' : '0.88'}
                   />
                   {/* 仙俠御劍：主峰點綴金簷瓊樓剪影 */}
                   {isXianxia && (pIdx === 1 || pIdx === 3) ? (
@@ -2822,6 +2869,8 @@ export default function WatercolorMap({
 
               {/* 仙俠御劍：中央山脈主峰浮空碧玉仙山與金簷瓊樓 */}
               {isXianxia && !normalizedFocus ? <XianxiaImmortalPeaks mapId={mapId} /> : null}
+              {/* 水墨江湖：中央山脈山腰留白雲嵐帶 */}
+              {isWuxia && !normalizedFocus ? <WuxiaMountainMistBands mapId={mapId} /> : null}
 
               {/* 暖光紙雕：中央山脈折紙群峰間緩慢飄移之暖白絲狀紙雲海 */}
               {!isCastle && !isStorybook && !isWuxia && !isXianxia ? (
@@ -2882,7 +2931,7 @@ export default function WatercolorMap({
                       : isStorybook
                         ? '#3B5644'
                         : isWuxia
-                          ? '#263B36'
+                          ? '#1E2F2A'
                           : isXianxia
                             ? '#F2C96B'
                             : '#5A4837'
@@ -2890,9 +2939,10 @@ export default function WatercolorMap({
                   fontSize={mountainLabelFontSize}
                   fontWeight="700"
                   letterSpacing="3.5"
+                  fontFamily={isWuxia ? 'var(--font-wuxia-kai)' : undefined}
                   className="font-serif"
                   writingMode="vertical-rl"
-                  opacity="0.88"
+                  opacity="0.9"
                 >
                   中央山脈
                 </text>
@@ -3931,6 +3981,7 @@ export default function WatercolorMap({
                                 ? '#EFF6F6'
                                 : '#35261A'
                       }
+                      fontFamily={isWuxia ? 'var(--font-wuxia-kai)' : undefined}
                       className="font-serif"
                     >
                       {stamp.countyName}
@@ -5088,20 +5139,30 @@ export default function WatercolorMap({
                       className="golden-wind-trail"
                       style={{ animationDuration: `${trail.durationSec}s` }}
                     />
-                    {!isWuxia ? (
-                      <circle
-                        cx={trail.tipX}
-                        cy={trail.tipY}
-                        r={isXianxia ? '4.8' : '5.5'}
-                        fill={`url(#${mapId}-${isCastle ? 'fx-soul' : isStorybook ? 'fx-sb' : isXianxia ? 'fx-xx' : 'fx-amber'})`}
+                    {isWuxia ? (
+                      /* 水墨江湖：毛筆飛白劍氣銳利撇鋒筆尖 */
+                      <path
+                        d="M 4.2 0 L -7.6 -2.4 Q -4.2 0 -7.6 2.4 Z"
+                        transform={`translate(${trail.tipX}, ${trail.tipY}) rotate(${trail.tipAngleDeg})`}
+                        fill="#1E2326"
+                        opacity="0.86"
                       />
-                    ) : null}
-                    <circle
-                      cx={trail.tipX}
-                      cy={trail.tipY}
-                      r={isWuxia ? '1.6' : '1.8'}
-                      fill={isCastle ? '#ECFEFF' : isWuxia ? '#4D7A6E' : isXianxia ? '#F2C96B' : '#FDF9F0'}
-                    />
+                    ) : (
+                      <>
+                        <circle
+                          cx={trail.tipX}
+                          cy={trail.tipY}
+                          r={isXianxia ? '4.8' : '5.5'}
+                          fill={`url(#${mapId}-${isCastle ? 'fx-soul' : isStorybook ? 'fx-sb' : isXianxia ? 'fx-xx' : 'fx-amber'})`}
+                        />
+                        <circle
+                          cx={trail.tipX}
+                          cy={trail.tipY}
+                          r="1.8"
+                          fill={isCastle ? '#ECFEFF' : isXianxia ? '#F2C96B' : '#FDF9F0'}
+                        />
+                      </>
+                    )}
                   </g>
                 ))
               : null}
@@ -5112,7 +5173,7 @@ export default function WatercolorMap({
                   <g
                     key={curve.id}
                     data-testid={`focused-wind-trail-${mapId}`}
-                    opacity={isWuxia ? '0.86' : isXianxia ? '0.9' : '0.96'}
+                    opacity={isWuxia ? '0.88' : isXianxia ? '0.9' : '0.96'}
                   >
                     <path
                       d={curve.path}
@@ -5148,7 +5209,7 @@ export default function WatercolorMap({
                       }
                       strokeWidth={round2((isWuxia || isXianxia ? 1.85 : 2.4) * detailScale)}
                       strokeLinecap="round"
-                      opacity={isWuxia ? '0.48' : isXianxia ? '0.68' : isStorybook ? '0.76' : '0.62'}
+                      opacity={isWuxia ? '0.52' : isXianxia ? '0.68' : isStorybook ? '0.76' : '0.62'}
                     />
                     <path
                       d={curve.path}
@@ -5159,31 +5220,44 @@ export default function WatercolorMap({
                           : isStorybook
                             ? '#F4B956'
                             : isWuxia
-                              ? '#1F2426'
+                              ? '#1E2326'
                               : isXianxia
                                 ? '#F2C96B'
                                 : '#FFF9DE'
                       }
-                      strokeWidth={round2((isWuxia || isXianxia ? 1.2 : 1.45) * detailScale)}
+                      strokeWidth={round2((isWuxia || isXianxia ? 1.25 : 1.45) * detailScale)}
                       strokeLinecap="round"
-                      strokeDasharray={`${round2(8 * detailScale)} ${round2(4.5 * detailScale)} ${round2(2 * detailScale)} ${round2(4.5 * detailScale)}`}
+                      strokeDasharray={
+                        isWuxia
+                          ? `${round2(13 * detailScale)} ${round2(3.2 * detailScale)} ${round2(4 * detailScale)} ${round2(3.6 * detailScale)} ${round2(1.8 * detailScale)} ${round2(4.2 * detailScale)}`
+                          : `${round2(8 * detailScale)} ${round2(4.5 * detailScale)} ${round2(2 * detailScale)} ${round2(4.5 * detailScale)}`
+                      }
                       className="golden-wind-trail"
                       style={{ animationDuration: `${curve.durationSec}s` }}
                     />
-                    {!isWuxia ? (
-                      <circle
-                        cx={curve.tipX}
-                        cy={curve.tipY}
-                        r={round2((isXianxia ? 4.6 : 5.2) * detailScale)}
-                        fill={`url(#${mapId}-${isCastle ? 'fx-soul' : isStorybook ? 'fx-sb' : isXianxia ? 'fx-xx' : 'fx-amber'})`}
+                    {isWuxia ? (
+                      <path
+                        d="M 4.0 0 L -7.2 -2.2 Q -4.0 0 -7.2 2.2 Z"
+                        transform={`translate(${curve.tipX}, ${curve.tipY}) rotate(${curve.tipAngleDeg}) scale(${round2(Math.max(0.5, detailScale))})`}
+                        fill="#1E2326"
+                        opacity="0.88"
                       />
-                    ) : null}
-                    <circle
-                      cx={curve.tipX}
-                      cy={curve.tipY}
-                      r={round2((isWuxia ? 1.6 : 1.8) * detailScale)}
-                      fill={isCastle ? '#ECFEFF' : isWuxia ? '#4D7A6E' : isXianxia ? '#F2C96B' : '#FDF9F0'}
-                    />
+                    ) : (
+                      <>
+                        <circle
+                          cx={curve.tipX}
+                          cy={curve.tipY}
+                          r={round2((isXianxia ? 4.6 : 5.2) * detailScale)}
+                          fill={`url(#${mapId}-${isCastle ? 'fx-soul' : isStorybook ? 'fx-sb' : isXianxia ? 'fx-xx' : 'fx-amber'})`}
+                        />
+                        <circle
+                          cx={curve.tipX}
+                          cy={curve.tipY}
+                          r={round2(1.8 * detailScale)}
+                          fill={isCastle ? '#ECFEFF' : isXianxia ? '#F2C96B' : '#FDF9F0'}
+                        />
+                      </>
+                    )}
                   </g>
                 ))
               : mainCounties
@@ -5197,7 +5271,7 @@ export default function WatercolorMap({
                     const curve = buildGoldenWindCurve(cx, cy, flowDeg, reading.ws, curveSign);
 
                     return (
-                      <g key={`fx-wind-${county.id}`} opacity={isCountyDimmed(county) ? 0.16 : isWuxia ? 0.84 : isXianxia ? 0.9 : 0.96}>
+                      <g key={`fx-wind-${county.id}`} opacity={isCountyDimmed(county) ? 0.16 : isWuxia ? 0.88 : isXianxia ? 0.9 : 0.96}>
                         <path
                           d={curve.path}
                           fill="none"
@@ -5212,7 +5286,7 @@ export default function WatercolorMap({
                                     ? '#266E68'
                                     : '#C97B12'
                           }
-                          strokeWidth={isWuxia || isXianxia ? '3.8' : '5.6'}
+                          strokeWidth={isWuxia || isXianxia ? '3.6' : '5.6'}
                           strokeLinecap="round"
                           opacity={isCastle ? '0.3' : isWuxia ? '0.22' : isXianxia ? '0.26' : isStorybook ? '0.2' : '0.24'}
                         />
@@ -5230,9 +5304,9 @@ export default function WatercolorMap({
                                     ? '#47B89B'
                                     : '#F4BC45'
                           }
-                          strokeWidth={isWuxia || isXianxia ? '1.9' : '2.6'}
+                          strokeWidth={isWuxia || isXianxia ? '1.85' : '2.6'}
                           strokeLinecap="round"
-                          opacity={isWuxia ? '0.46' : isXianxia ? '0.66' : isStorybook ? '0.72' : '0.58'}
+                          opacity={isWuxia ? '0.5' : isXianxia ? '0.66' : isStorybook ? '0.72' : '0.58'}
                         />
                         <path
                           d={curve.path}
@@ -5243,39 +5317,46 @@ export default function WatercolorMap({
                               : isStorybook
                                 ? '#F4B956'
                                 : isWuxia
-                                  ? '#1F2426'
+                                  ? '#1E2326'
                                   : isXianxia
                                     ? '#F2C96B'
                                     : '#FFF9DE'
                           }
-                          strokeWidth={isWuxia || isXianxia ? '1.25' : '1.6'}
+                          strokeWidth={isWuxia || isXianxia ? '1.3' : '1.6'}
                           strokeLinecap="round"
-                          strokeDasharray={isWuxia ? '12 4 3 5 1.5 6' : '9 5 2 5 1.5 6'}
+                          strokeDasharray={isWuxia ? '15 3.5 4.5 3.8 1.8 4.8' : '9 5 2 5 1.5 6'}
                           className="golden-wind-trail"
                           style={{ animationDuration: `${curve.durationSec}s` }}
                         />
-                        {!isWuxia ? (
-                          <circle
-                            cx={curve.tipX}
-                            cy={curve.tipY}
-                            r={isXianxia ? '5.0' : '5.8'}
-                            fill={`url(#${mapId}-${isCastle ? 'fx-soul' : isStorybook ? 'fx-sb' : isXianxia ? 'fx-xx' : 'fx-amber'})`}
+                        {isWuxia ? (
+                          <path
+                            d="M 4.0 0 L -7.4 -2.3 Q -4.2 0 -7.4 2.3 Z"
+                            transform={`translate(${curve.tipX}, ${curve.tipY}) rotate(${curve.tipAngleDeg})`}
+                            fill="#1E2326"
+                            opacity="0.88"
                           />
-                        ) : null}
-                        <circle
-                          cx={curve.tipX}
-                          cy={curve.tipY}
-                          r={isWuxia ? '1.7' : '2.0'}
-                          fill={isCastle ? '#ECFEFF' : isWuxia ? '#4D7A6E' : isXianxia ? '#F2C96B' : '#FDF9F0'}
-                        />
-                        {!isWuxia ? (
-                          <circle
-                            cx={curve.tipX}
-                            cy={curve.tipY}
-                            r="0.9"
-                            fill={isCastle ? '#7DE8FF' : isXianxia ? '#47B89B' : '#F4B956'}
-                          />
-                        ) : null}
+                        ) : (
+                          <>
+                            <circle
+                              cx={curve.tipX}
+                              cy={curve.tipY}
+                              r={isXianxia ? '5.0' : '5.8'}
+                              fill={`url(#${mapId}-${isCastle ? 'fx-soul' : isStorybook ? 'fx-sb' : isXianxia ? 'fx-xx' : 'fx-amber'})`}
+                            />
+                            <circle
+                              cx={curve.tipX}
+                              cy={curve.tipY}
+                              r="2.0"
+                              fill={isCastle ? '#ECFEFF' : isXianxia ? '#F2C96B' : '#FDF9F0'}
+                            />
+                            <circle
+                              cx={curve.tipX}
+                              cy={curve.tipY}
+                              r="0.9"
+                              fill={isCastle ? '#7DE8FF' : isXianxia ? '#47B89B' : '#F4B956'}
+                            />
+                          </>
+                        )}
                       </g>
                     );
                   })}

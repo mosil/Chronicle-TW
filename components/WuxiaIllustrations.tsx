@@ -5,35 +5,323 @@ import type { PlantSmokeDynamics, WuxiaAirSpriteTier } from '@/lib/themes';
 import type { FacilityStatus, PowerEnergyCategory, PumpedHydroMode } from '@/lib/power';
 
 /**
+ * 水墨江湖（wuxia）全頁固定宣紙氛圍大底圖（零動態、零濾鏡、pointer-events: none）：
+ * - 底部超輕量宋畫多層淡墨遠山剪影與宣紙嵐氣（opacity 0.10–0.12）
+ * - 左上與右下邊緣斜出細緻墨竹葉剪影，營造古畫手卷空間感且絕不干擾前景閱讀與行動效能
+ */
+export function WuxiaScrollBackdrop() {
+  return (
+    <div
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
+      aria-hidden="true"
+      data-testid="wuxia-scroll-backdrop"
+    >
+      {/* 左上角斜出淡墨竹枝與修長竹葉剪影 */}
+      <svg
+        viewBox="0 0 280 250"
+        className="absolute -left-2 -top-2 h-48 w-56 opacity-[0.11] sm:h-60 sm:w-72"
+        preserveAspectRatio="xMinYMin meet"
+      >
+        {/* 主竹竿（帶竹節斷頓筆意） */}
+        <path
+          d="M 18 -6 Q 36 48 56 108 M 57 113 Q 72 152 86 196"
+          fill="none"
+          stroke="#1F2426"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <line x1="51" y1="110" x2="63" y2="108" stroke="#1F2426" strokeWidth="2.4" strokeLinecap="round" />
+        {/* 細斜竹枝 */}
+        <path
+          d="M 42 68 Q 92 60 148 76 M 66 136 Q 112 128 160 144 M 26 24 Q 76 14 128 24"
+          fill="none"
+          stroke="#2A3033"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        {/* 撇捺水墨竹葉群（上枝） */}
+        <path d="M 86 18 C 114 8 142 12 162 22 C 138 24 112 24 86 18 Z" fill="#1F2426" />
+        <path d="M 108 20 C 128 32 146 48 156 64 C 134 52 118 38 108 20 Z" fill="#3A4745" />
+        <path d="M 62 22 C 82 36 96 54 104 72 C 84 58 70 42 62 22 Z" fill="#4D7A6E" opacity="0.82" />
+        {/* 中枝修長竹葉 */}
+        <path d="M 96 66 C 130 50 166 52 196 64 C 164 68 128 70 96 66 Z" fill="#1F2426" />
+        <path d="M 122 70 C 154 76 182 92 204 112 C 174 100 144 88 122 70 Z" fill="#2A3033" />
+        <path d="M 142 74 C 156 96 164 118 166 140 C 152 120 144 98 142 74 Z" fill="#4D7A6E" opacity="0.78" />
+        <path d="M 76 72 C 92 94 102 116 106 138 C 90 118 80 96 76 72 Z" fill="#3A4745" />
+        {/* 下枝疏竹葉 */}
+        <path d="M 106 132 C 138 124 170 128 196 142 C 166 142 134 140 106 132 Z" fill="#2A3033" />
+        <path d="M 124 138 C 142 158 152 180 156 202 C 138 184 128 162 124 138 Z" fill="#4D7A6E" opacity="0.72" />
+        <path d="M 62 146 C 42 166 24 188 12 212 C 32 194 48 172 62 146 Z" fill="#3A4745" opacity="0.85" />
+      </svg>
+
+      {/* 右下角呼應淡墨竹影 */}
+      <svg
+        viewBox="0 0 280 240"
+        className="absolute -bottom-2 -right-2 h-44 w-56 opacity-[0.10] sm:h-56 sm:w-72"
+        preserveAspectRatio="xMaxYMax meet"
+      >
+        <path
+          d="M 264 246 Q 244 192 224 134 M 222 128 Q 208 88 194 46"
+          fill="none"
+          stroke="#1F2426"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <line x1="216" y1="131" x2="229" y2="133" stroke="#1F2426" strokeWidth="2.4" strokeLinecap="round" />
+        <path
+          d="M 234 168 Q 186 160 134 172 M 212 104 Q 168 96 124 110"
+          fill="none"
+          stroke="#2A3033"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path d="M 190 162 C 154 148 118 150 88 164 C 122 166 156 168 190 162 Z" fill="#1F2426" />
+        <path d="M 164 168 C 134 180 108 198 88 218 C 118 206 144 190 164 168 Z" fill="#3A4745" />
+        <path d="M 176 102 C 142 90 110 94 82 108 C 114 110 146 108 176 102 Z" fill="#2A3033" />
+        <path d="M 152 106 C 134 126 124 148 118 170 C 136 152 146 130 152 106 Z" fill="#4D7A6E" opacity="0.78" />
+        <path d="M 200 72 C 180 54 162 34 150 14 C 172 30 188 50 200 72 Z" fill="#4D7A6E" opacity="0.72" />
+      </svg>
+
+      {/* 頁面底部宋畫多層淡墨遠山剪影與宣紙雲嵐 */}
+      <svg
+        viewBox="0 0 1440 240"
+        className="absolute inset-x-0 bottom-0 h-44 w-full opacity-[0.11] sm:h-56"
+        preserveAspectRatio="none"
+      >
+        <defs>
+          <linearGradient id="wx-bg-mtn-far" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#5B7B8C" stopOpacity="0.65" />
+            <stop offset="72%" stopColor="#8D989C" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="#E9E1D2" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="wx-bg-mtn-mid" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#3D645B" stopOpacity="0.75" />
+            <stop offset="76%" stopColor="#5B7B8C" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#E9E1D2" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="wx-bg-mtn-near" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#1F2426" stopOpacity="0.72" />
+            <stop offset="68%" stopColor="#4A5357" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#E9E1D2" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {/* 最遠層淡墨山巒 */}
+        <path
+          d="M 0 176 Q 110 108 232 138 Q 348 76 476 124 Q 612 58 756 116 Q 902 68 1044 122 Q 1188 74 1318 118 Q 1386 102 1440 124 L 1440 240 L 0 240 Z"
+          fill="url(#wx-bg-mtn-far)"
+        />
+        {/* 中景石綠花青疊嶂 */}
+        <path
+          d="M 0 194 Q 148 134 294 166 Q 430 112 582 158 Q 736 102 894 152 Q 1054 114 1212 160 Q 1336 132 1440 162 L 1440 240 L 0 240 Z"
+          fill="url(#wx-bg-mtn-mid)"
+        />
+        {/* 近景低伏墨崗與山腰白霧留白 */}
+        <path
+          d="M 0 214 Q 190 172 376 198 Q 560 162 744 196 Q 942 164 1140 198 Q 1300 176 1440 198 L 1440 240 L 0 240 Z"
+          fill="url(#wx-bg-mtn-near)"
+        />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * 水墨江湖（wuxia）地圖四角古典墨線回紋／折角書角裝飾（零濾鏡純向量）
+ */
+export function WuxiaScrollCornerFretwork({
+  mapWidth,
+  mapHeight,
+}: {
+  mapWidth: number;
+  mapHeight: number;
+}) {
+  const corners = [
+    { tx: 14, ty: 14, sx: 1, sy: 1 },
+    { tx: mapWidth - 14, ty: 14, sx: -1, sy: 1 },
+    { tx: 14, ty: mapHeight - 14, sx: 1, sy: -1 },
+    { tx: mapWidth - 14, ty: mapHeight - 14, sx: -1, sy: -1 },
+  ];
+  return (
+    <g className="pointer-events-none" opacity="0.82" aria-hidden="true">
+      {corners.map((corner, idx) => (
+        <g
+          key={idx}
+          transform={`translate(${corner.tx}, ${corner.ty}) scale(${corner.sx}, ${corner.sy})`}
+        >
+          {/* 外粗折角墨線 */}
+          <path
+            d="M 0 24 L 0 0 L 24 0"
+            fill="none"
+            stroke="#2A3033"
+            strokeWidth="1.75"
+            strokeLinecap="square"
+          />
+          {/* 內細古典回紋曲折 */}
+          <path
+            d="M 4 17 L 4 4 L 17 4 M 4 11 L 9 11 L 9 7 L 13 7"
+            fill="none"
+            stroke="#6E7470"
+            strokeWidth="0.9"
+            strokeLinecap="square"
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/**
+ * 水墨江湖（wuxia）中央山脈山腰留白雲嵐帶（襯托青綠潑墨群峰層次）
+ */
+export function WuxiaMountainMistBands({ mapId }: { mapId: string }) {
+  return (
+    <g className="pointer-events-none" aria-hidden="true">
+      <path
+        d="M 358 248 Q 394 236 430 244 Q 450 249 468 242"
+        fill="none"
+        stroke={`url(#${mapId}-wx-mist-band)`}
+        strokeWidth="9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M 332 362 Q 368 349 406 358 Q 428 363 446 355"
+        fill="none"
+        stroke={`url(#${mapId}-wx-mist-band)`}
+        strokeWidth="10"
+        strokeLinecap="round"
+      />
+      <path
+        d="M 318 476 Q 350 466 382 473 Q 402 478 418 471"
+        fill="none"
+        stroke={`url(#${mapId}-wx-mist-band)`}
+        strokeWidth="8.5"
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
+/**
  * 水墨江湖（wuxia）宋明宣紙輕量 SVG 共用 <defs>：
- * - 宣紙微黃漸層底色 (#F3EEE3 -> #E9E1D2)
- * - 單層極輕量宣紙纖維 <pattern>（零 feTurbulence、零逐路徑重濾鏡，行動端縮放 60fps 零閃爍）
- * - 青綠潑墨疊嶂（石綠 #4D7A6E ＋ 花青 #5B7B8C ＋ 淡墨 #8D989C）漸層
- * - 嚴禁霓虹發光與 3D 塑膠高光
+ * - 宣紙微黃漸層底色 (#F7F3E8 -> #E4DAC7) 與古宣紙邊緣淡墨暈邊
+ * - 宋畫古典水波紋 <pattern>（零 feTurbulence、零逐路徑重濾鏡，行動端縮放 60fps 零閃爍）
+ * - 6 級空品與電力縣市「內濃外淡」青綠／礦物水墨暈染徑向漸層
+ * - 青綠潑墨疊嶂（深石綠 #24423C ＋ 石綠 #4D7A6E ＋ 花青 #5B7B8C）與山腰白霧漸層
  */
 export function WuxiaMapDefs({ mapId }: { mapId: string }) {
   return (
     <>
       {/* 宋明古宣紙畫卷底色 */}
       <radialGradient id={`${mapId}-wx-paper`} cx="46%" cy="38%" r="78%">
-        <stop offset="0%" stopColor="#F6F2E8" />
-        <stop offset="58%" stopColor="#F0E9DC" />
-        <stop offset="100%" stopColor="#E6DDD0" />
+        <stop offset="0%" stopColor="#F7F3E8" />
+        <stop offset="58%" stopColor="#EFE8DA" />
+        <stop offset="100%" stopColor="#E3D9C6" />
+      </radialGradient>
+
+      {/* 宣紙畫卷四周淡墨暈邊 */}
+      <radialGradient id={`${mapId}-wx-edge-wash`} cx="50%" cy="48%" r="68%">
+        <stop offset="68%" stopColor="#F3EEE3" stopOpacity="0" />
+        <stop offset="92%" stopColor="#7C8583" stopOpacity="0.08" />
+        <stop offset="100%" stopColor="#2A3033" stopOpacity="0.16" />
+      </radialGradient>
+
+      {/* 縣市內濃外淡墨韻疊層（輕量徑向漸層，零 feTurbulence 濾鏡） */}
+      <radialGradient id={`${mapId}-wx-wash`} cx="48%" cy="46%" r="64%">
+        <stop offset="0%" stopColor="#1C2A27" stopOpacity="0.15" />
+        <stop offset="56%" stopColor="#1C2A27" stopOpacity="0.02" />
+        <stop offset="100%" stopColor="#F6F2E8" stopOpacity="0.34" />
+      </radialGradient>
+
+      {/* 6 級空品青綠／礦物「內濃外淡」水墨暈染填色（僅於藝術水墨色階使用） */}
+      <radialGradient id={`${mapId}-wx-air-0`} cx="48%" cy="46%" r="66%">
+        <stop offset="0%" stopColor="#4F7E70" />
+        <stop offset="62%" stopColor="#6F9A8B" />
+        <stop offset="100%" stopColor="#A9C1B6" />
+      </radialGradient>
+      <radialGradient id={`${mapId}-wx-air-1`} cx="48%" cy="46%" r="66%">
+        <stop offset="0%" stopColor="#C1A55D" />
+        <stop offset="62%" stopColor="#D5BD7E" />
+        <stop offset="100%" stopColor="#E7D8B2" />
+      </radialGradient>
+      <radialGradient id={`${mapId}-wx-air-2`} cx="48%" cy="46%" r="66%">
+        <stop offset="0%" stopColor="#B8713C" />
+        <stop offset="62%" stopColor="#CE8C57" />
+        <stop offset="100%" stopColor="#E1B58F" />
+      </radialGradient>
+      <radialGradient id={`${mapId}-wx-air-3`} cx="48%" cy="46%" r="66%">
+        <stop offset="0%" stopColor="#9C2C21" />
+        <stop offset="62%" stopColor="#B83B2E" />
+        <stop offset="100%" stopColor="#D47469" />
+      </radialGradient>
+      <radialGradient id={`${mapId}-wx-air-4`} cx="48%" cy="46%" r="66%">
+        <stop offset="0%" stopColor="#56394C" />
+        <stop offset="62%" stopColor="#6F4E62" />
+        <stop offset="100%" stopColor="#9B7E8F" />
+      </radialGradient>
+      <radialGradient id={`${mapId}-wx-air-5`} cx="48%" cy="46%" r="66%">
+        <stop offset="0%" stopColor="#282022" />
+        <stop offset="62%" stopColor="#3E3336" />
+        <stop offset="100%" stopColor="#6B5E61" />
+      </radialGradient>
+
+      {/* /power 預設水墨島嶼宣紙淡青底暈 */}
+      <radialGradient id={`${mapId}-wx-pwr-land`} cx="48%" cy="46%" r="66%">
+        <stop offset="0%" stopColor="#DDD5C3" />
+        <stop offset="64%" stopColor="#EAE2D2" />
+        <stop offset="100%" stopColor="#F3EDE0" />
       </radialGradient>
 
       {/* 青綠潑墨山脈疊嶂（石綠＋花青） */}
       <linearGradient id={`${mapId}-wx-ridge`} x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#4D7A6E" stopOpacity="0.62" />
-        <stop offset="52%" stopColor="#5B7B8C" stopOpacity="0.46" />
+        <stop offset="0%" stopColor="#3E6E62" stopOpacity="0.72" />
+        <stop offset="52%" stopColor="#527789" stopOpacity="0.54" />
         <stop offset="100%" stopColor="#8D989C" stopOpacity="0.26" />
       </linearGradient>
 
-      {/* 次層遠山淡墨嵐氣 */}
-      <linearGradient id={`${mapId}-wx-ridge-deep`} x1="15%" y1="0%" x2="85%" y2="100%">
-        <stop offset="0%" stopColor="#2F4944" stopOpacity="0.54" />
-        <stop offset="65%" stopColor="#4D7A6E" stopOpacity="0.34" />
-        <stop offset="100%" stopColor="#8D989C" stopOpacity="0.18" />
+      {/* 次層深青綠疊嶂 */}
+      <linearGradient id={`${mapId}-wx-ridge-deep`} x1="12%" y1="0%" x2="88%" y2="100%">
+        <stop offset="0%" stopColor="#1F3E38" stopOpacity="0.74" />
+        <stop offset="55%" stopColor="#3A665C" stopOpacity="0.48" />
+        <stop offset="100%" stopColor="#5B7B8C" stopOpacity="0.22" />
       </linearGradient>
+
+      {/* 山腰宣紙白霧漸層帶 */}
+      <linearGradient id={`${mapId}-wx-mist-band`} x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stopColor="#F6F2E8" stopOpacity="0" />
+        <stop offset="28%" stopColor="#F6F2E8" stopOpacity="0.78" />
+        <stop offset="72%" stopColor="#F6F2E8" stopOpacity="0.74" />
+        <stop offset="100%" stopColor="#F6F2E8" stopOpacity="0" />
+      </linearGradient>
+
+      {/* 宋畫古典細膩淡墨水波紋（海域留白專用，零重濾鏡） */}
+      <pattern
+        id={`${mapId}-wx-song-waves`}
+        width="52"
+        height="26"
+        patternUnits="userSpaceOnUse"
+      >
+        <path
+          d="M 0 13 Q 13 7.5 26 13 T 52 13"
+          fill="none"
+          stroke="#6A767A"
+          strokeWidth="0.6"
+          opacity="0.14"
+        />
+        <path
+          d="M 6 17.5 Q 16 13.5 26 17.5 M 32 17.5 Q 42 13.5 52 17.5"
+          fill="none"
+          stroke="#8D989C"
+          strokeWidth="0.45"
+          opacity="0.12"
+        />
+        <path
+          d="M 13 25 Q 26 19.5 39 25"
+          fill="none"
+          stroke="#5B7B8C"
+          strokeWidth="0.5"
+          opacity="0.11"
+        />
+      </pattern>
 
       {/* 單層極輕量宣紙長纖維紋理（純向量細線，絕不使用 feTurbulence） */}
       <pattern
@@ -62,8 +350,8 @@ export function WuxiaMapDefs({ mapId }: { mapId: string }) {
 
       {/* 淡墨霧暈（無高斯模糊濾鏡，純徑向漸層） */}
       <radialGradient id={`${mapId}-wx-mist-halo`} cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#4A5357" stopOpacity="0.32" />
-        <stop offset="62%" stopColor="#8D989C" stopOpacity="0.12" />
+        <stop offset="0%" stopColor="#4A5357" stopOpacity="0.34" />
+        <stop offset="62%" stopColor="#8D989C" stopOpacity="0.14" />
         <stop offset="100%" stopColor="#8D989C" stopOpacity="0" />
       </radialGradient>
 
@@ -115,7 +403,8 @@ export function WuxiaInkMistClouds() {
 }
 
 /**
- * 畫卷右下角古典硃砂落款方印（嚴格置於遠離屏東本島、離島框與底部 HUD 之微縮邊角）
+ * 畫卷留白邊角之古典直式硃砂閒章（如「島嶼氣息」、「島嶼電流」），
+ * 嚴格置於遠離屏東本島、離島框、司南羅盤與底部 HUD 之微縮留白處
  */
 export function WuxiaCornerSeal({
   mapWidth,
@@ -126,61 +415,57 @@ export function WuxiaCornerSeal({
   mapHeight: number;
   text?: string;
 }) {
-  const topLine = text.slice(0, 2) || '島嶼';
-  const bottomLine = text.slice(2, 4) || '畫卷';
+  const chars = Array.from(text).slice(0, 4);
+  const displayChars = chars.length === 4 ? chars : ['島', '嶼', '畫', '卷'];
   return (
     <g
       className="pointer-events-none"
-      transform={`translate(${mapWidth - 46}, ${mapHeight - 54})`}
-      opacity="0.82"
+      transform={`translate(${mapWidth - 42}, ${mapHeight - 102})`}
+      opacity="0.88"
       aria-hidden="true"
+      data-testid="wuxia-vertical-leisure-seal"
     >
+      {/* 手工印泥底色與細微殘缺邊緣 */}
       <rect
         x="0"
         y="0"
-        width="26"
-        height="26"
-        rx="2"
+        width="22"
+        height="68"
+        rx="1.2"
         fill="#B83B2E"
-        fillOpacity="0.1"
-        stroke="#B83B2E"
-        strokeWidth="1.5"
+        stroke="#8C261C"
+        strokeWidth="1.2"
       />
+      {/* 內層白文雙細框 */}
       <rect
         x="2.2"
         y="2.2"
-        width="21.6"
-        height="21.6"
-        rx="1"
+        width="17.6"
+        height="63.6"
+        rx="0.6"
         fill="none"
-        stroke="#B83B2E"
-        strokeWidth="0.6"
-        strokeOpacity="0.65"
+        stroke="#FAF5EA"
+        strokeWidth="0.75"
+        strokeOpacity="0.82"
       />
-      <text
-        x="13"
-        y="12.2"
-        textAnchor="middle"
-        fontSize="8.5"
-        fontWeight="700"
-        fontFamily="var(--font-serif)"
-        fill="#B83B2E"
-        letterSpacing="1"
-      >
-        {topLine}
-      </text>
-      <text
-        x="13"
-        y="21.8"
-        textAnchor="middle"
-        fontSize="8.5"
-        fontWeight="700"
-        fontFamily="var(--font-serif)"
-        fill="#B83B2E"
-        letterSpacing="1"
-      >
-        {bottomLine}
-      </text>
+      {/* 手工石刻斑駁微點 */}
+      <circle cx="3.2" cy="18" r="0.65" fill="#F3EEE3" opacity="0.45" />
+      <circle cx="19" cy="46" r="0.7" fill="#F3EEE3" opacity="0.4" />
+      <circle cx="17.5" cy="11" r="0.55" fill="#F3EEE3" opacity="0.35" />
+      {displayChars.map((ch, idx) => (
+        <text
+          key={`${ch}-${idx}`}
+          x="11"
+          y={15 + idx * 14.5}
+          textAnchor="middle"
+          fontSize="10.2"
+          fontWeight="700"
+          fontFamily="var(--font-wuxia-kai)"
+          fill="#FAF5EA"
+        >
+          {ch}
+        </text>
+      ))}
     </g>
   );
 }
@@ -234,23 +519,24 @@ export function WuxiaAirSprite({
             strokeWidth="1.1"
             strokeLinecap="round"
           />
-          {/* 寬簷竹笠 */}
+          {/* 寬簷竹笠（濃墨笠緣與枯筆紋理） */}
           <path
-            d="M -9.2 -2.4 Q 0 -8.2 9.2 -2.4 Q 0 -0.4 -9.2 -2.4 Z"
+            d="M -9.8 -2.3 Q 0 -8.8 9.8 -2.3 Q 0 -0.1 -9.8 -2.3 Z"
             fill="#D8C8A4"
-            stroke="#1F2426"
-            strokeWidth="1.05"
+            stroke="#1C2124"
+            strokeWidth="1.2"
             strokeLinejoin="round"
           />
-          <path d="M -5.5 -2.6 Q 0 -5.6 5.5 -2.6" fill="none" stroke="#8C764D" strokeWidth="0.7" />
+          <path d="M -6.2 -2.6 Q 0 -6.2 6.2 -2.6" fill="none" stroke="#7A6540" strokeWidth="0.75" />
+          <path d="M -8.6 -2.2 Q 0 -0.8 8.6 -2.2" fill="none" stroke="#1C2124" strokeWidth="0.65" opacity="0.75" />
 
-          {/* 掠空水墨飛燕 */}
-          <g transform="translate(8.4, -8.4)">
+          {/* 掠空水墨飛燕（俐落焦墨撇鋒） */}
+          <g transform="translate(8.4, -8.8)">
             <path
-              d="M -5 1.8 Q -1.5 -2.4 0.4 -0.4 Q 2.6 -3 6.2 -0.8 Q 2.4 0.6 0.4 1.2 Q -1.4 0.8 -5 1.8 Z"
-              fill="#1F2426"
+              d="M -5.8 2.0 Q -1.6 -3.0 0.5 -0.4 Q 3.0 -3.4 7.0 -0.8 Q 2.6 0.8 0.4 1.3 Q -1.6 0.9 -5.8 2.0 Z"
+              fill="#1C2124"
             />
-            <path d="M -2.8 1.4 L -5.6 3.2 M -1.2 1.5 L -3.2 3.8" stroke="#1F2426" strokeWidth="0.85" strokeLinecap="round" />
+            <path d="M -2.8 1.4 L -6.2 3.5 M -1.0 1.5 L -3.6 4.2" stroke="#1C2124" strokeWidth="0.95" strokeLinecap="round" />
           </g>
         </g>
       ) : tier === 'moderate' ? (
@@ -350,37 +636,48 @@ export function WuxiaAirSprite({
             strokeDasharray="5 2.5"
             strokeLinecap="round"
           />
-          {/* 古典硃砂「毒瘴」小方印 */}
-          <g transform="translate(3.4, -12.6)">
+          {/* 古典銳角雙框硃砂「毒瘴」小方印 */}
+          <g transform="translate(3.2, -13.2)">
             <rect
               x="0"
               y="0"
-              width="12.6"
-              height="12.6"
-              rx="1.4"
+              width="13.4"
+              height="13.4"
+              rx="0.8"
               fill="#B83B2E"
-              stroke="#F3EEE3"
-              strokeWidth="1"
+              stroke="#8C261C"
+              strokeWidth="0.95"
+            />
+            <rect
+              x="1.4"
+              y="1.4"
+              width="10.6"
+              height="10.6"
+              rx="0.4"
+              fill="none"
+              stroke="#FAF5EA"
+              strokeWidth="0.6"
+              strokeOpacity="0.85"
             />
             <text
-              x="6.3"
-              y="5.6"
+              x="6.7"
+              y="6.0"
               textAnchor="middle"
               fontSize="5.2"
               fontWeight="700"
-              fontFamily="var(--font-serif)"
-              fill="#F3EEE3"
+              fontFamily="var(--font-wuxia-kai)"
+              fill="#FAF5EA"
             >
               毒
             </text>
             <text
-              x="6.3"
-              y="10.9"
+              x="6.7"
+              y="11.2"
               textAnchor="middle"
               fontSize="5.2"
               fontWeight="700"
-              fontFamily="var(--font-serif)"
-              fill="#F3EEE3"
+              fontFamily="var(--font-wuxia-kai)"
+              fill="#FAF5EA"
             >
               瘴
             </text>
@@ -465,23 +762,24 @@ export function WuxiaForgeWorkshop({
         stroke={isFocused ? '#B83B2E' : '#1F2426'}
         strokeWidth={isFocused ? '1.6' : '1.1'}
       />
-      {/* 飛簷翹角黑瓦屋頂 */}
+      {/* 飛簷翹角焦墨黑瓦屋頂（強化水墨頓筆飛簷） */}
       <path
-        d="M -11.2 -1.2 Q -6 -4.6 0 -8.2 Q 6 -4.6 11.2 -1.2 Q 5.2 -2.4 0 -2.4 Q -5.2 -2.4 -11.2 -1.2 Z"
+        d="M -12.2 -1.6 Q -6.4 -4.8 0 -8.8 Q 6.4 -4.8 12.2 -1.6 Q 5.6 -2.6 0 -2.4 Q -5.6 -2.6 -12.2 -1.6 Z"
         fill={roofColor}
-        stroke="#F3EEE3"
-        strokeWidth="0.9"
+        stroke="#1C2124"
+        strokeWidth="0.95"
         strokeLinejoin="round"
       />
+      <path d="M -8.5 -3.6 Q 0 -6.4 8.5 -3.6" fill="none" stroke="#F3EEE3" strokeWidth="0.55" opacity="0.62" />
       {/* 鑄劍爐口微赤火光（啞光硃砂，零霓虹） */}
       <path
         d="M -4.2 6.8 L -4.2 2.4 A 2.6 2.6 0 0 1 1 2.4 L 1 6.8 Z"
         fill={hearthColor}
-        stroke="#1F2426"
-        strokeWidth="0.7"
+        stroke="#1C2124"
+        strokeWidth="0.8"
       />
       {/* 門側鐵砧小剪影 */}
-      <path d="M 3 5.2 L 6.2 5.2 L 5.4 6.8 L 3.6 6.8 Z" fill="#1F2426" />
+      <path d="M 3 5.2 L 6.4 5.2 L 5.6 6.8 L 3.5 6.8 Z" fill="#1C2124" />
     </g>
   );
 }

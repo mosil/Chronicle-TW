@@ -21,6 +21,7 @@ import PowerTransitionPanel from '@/components/PowerTransitionPanel';
 import PowerChroniclePanel from '@/components/PowerChroniclePanel';
 import ExpandableNote from '@/components/ExpandableNote';
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
+import { WuxiaScrollBackdrop } from '@/components/WuxiaIllustrations';
 import { useWorldTheme } from '@/hooks/useWorldTheme';
 import {
   cleanBrowserUrlQuery,
@@ -368,7 +369,7 @@ export default function PowerAtlas() {
     <div
       ref={rootRef}
       data-world-theme={worldTheme}
-      className={`min-h-screen transition-colors ${
+      className={`relative min-h-screen transition-colors ${
         isCastle
           ? 'castle-stone-surface text-[#EAE2F5]'
           : isXianxia
@@ -380,6 +381,8 @@ export default function PowerAtlas() {
                 : 'walnut-desk-surface text-[#2C241D]'
       }`}
     >
+      {isWuxia ? <WuxiaScrollBackdrop /> : null}
+
       {/* 共用家族主導覽列 */}
       <ChronicleHeader
         activeRoute="power"
@@ -392,12 +395,12 @@ export default function PowerAtlas() {
             data-testid="power-copy-share-url-btn"
             data-last-share-url={lastShareUrl}
             aria-label={copiedUrl ? '已複製分享連結' : '複製分享連結'}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 sm:px-3 sm:text-[0.875rem] castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984] storybook:border-[#FDF9F0] storybook:bg-none storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:shadow-[0_2px_6px_rgba(78,62,50,0.16)] storybook:hover:bg-[#3D5746] wuxia:border-[#1F2426] wuxia:bg-none wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] wuxia:shadow-none wuxia:hover:border-[#B83B2E] wuxia:hover:bg-[#B83B2E] xianxia:border-[#D8B872]/80 xianxia:from-[#1E4457] xianxia:to-[#132C3A] xianxia:text-[#F2C96B] xianxia:hover:border-[#F2C96B]"
+            className="wuxia-ink-active inline-flex items-center gap-1.5 rounded-lg border border-[#D4A75A]/65 bg-gradient-to-b from-[#493424] to-[#342418] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#FCE9C3] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:border-[#F5CF7B] hover:text-white transition-colors whitespace-nowrap shrink-0 sm:px-3 sm:text-[0.875rem] castle:border-[#B89962]/70 castle:from-[#2C2042] castle:to-[#1C142B] castle:text-[#F2D591] castle:hover:border-[#E8C984] storybook:border-[#FDF9F0] storybook:bg-none storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:shadow-[0_2px_6px_rgba(78,62,50,0.16)] storybook:hover:bg-[#3D5746] wuxia:bg-none wuxia:hover:bg-[#B83B2E] xianxia:border-[#D8B872]/80 xianxia:from-[#1E4457] xianxia:to-[#132C3A] xianxia:text-[#F2C96B] xianxia:hover:border-[#F2C96B]"
           >
             {copiedUrl ? (
               <>
                 <Check
-                  className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6] storybook:text-[#F4B956] wuxia:text-[#FAF6EE] xianxia:text-[#7CE0C3]"
+                  className="h-3.5 w-3.5 text-[#F6C869] castle:text-[#5FD9A6] storybook:text-[#F4B956] wuxia:text-[#F6F2E8] xianxia:text-[#7CE0C3]"
                   aria-hidden="true"
                 />
                 <span className="hidden sm:inline">已複製分享連結</span>
@@ -406,7 +409,7 @@ export default function PowerAtlas() {
             ) : (
               <>
                 <Share2
-                  className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878] storybook:text-[#FDF9F0] wuxia:text-[#FAF6EE] xianxia:text-[#F2C96B]"
+                  className="h-3.5 w-3.5 text-[#E8BC66] castle:text-[#D8B878] storybook:text-[#FDF9F0] wuxia:text-[#F6F2E8] xianxia:text-[#F2C96B]"
                   aria-hidden="true"
                 />
                 <span className="hidden sm:inline">複製分享連結</span>
@@ -435,7 +438,7 @@ export default function PowerAtlas() {
         }))}
         leftMeta={
           <div className="inline-flex items-center gap-2 text-[0.875rem] text-[#E4D5BF] castle:text-[#D6C9EB] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
-            <span className="font-mono text-[0.8125rem] font-bold tracking-wider text-[#F0C872] castle:text-[#E5C17B] storybook:text-[#4E6B58] wuxia:text-[#B83B2E] xianxia:text-[#F2C96B]">
+            <span className="wuxia-chop-seal font-mono text-[0.8125rem] font-bold tracking-wider text-[#F0C872] castle:text-[#E5C17B] storybook:text-[#4E6B58] wuxia:px-1.5 wuxia:py-0.5 wuxia:leading-none xianxia:text-[#F2C96B]">
               VOL. 02
             </span>
             <span
@@ -444,7 +447,7 @@ export default function PowerAtlas() {
             >
               ·
             </span>
-            <span className="font-serif text-[0.9375rem] font-bold text-[#FAF0DD] castle:text-[#F5E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
+            <span className="wuxia-kai-font font-serif text-[0.9375rem] font-bold text-[#FAF0DD] castle:text-[#F5E8CC] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
               島嶼電流
             </span>
           </div>
@@ -463,7 +466,7 @@ export default function PowerAtlas() {
       />
 
       {/* 主工作區 */}
-      <main className="book-page-arrive mx-auto max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6">
+      <main className="book-page-arrive relative z-10 mx-auto max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6">
         <div className="mb-4 empty:hidden">
           <DataFreshnessBadge
             source="power"
@@ -504,10 +507,10 @@ export default function PowerAtlas() {
                           onClick={() => toggleCategory(cat)}
                           aria-pressed={active}
                           data-testid={`power-layer-toggle-${cat}`}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-bold transition-colors ${
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-bold transition-colors wuxia:rounded-[3px] ${
                             active
-                              ? 'border-[#C9B493] bg-[#FAF2E1] text-[#2F2116] castle:border-[#624E82] castle:bg-[#241C38] castle:text-[#F4E7CA] storybook:border-[#B7C7B8] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] xianxia:border-[#D8B872]/65 xianxia:bg-[#173242] xianxia:text-[#EFF6F6]'
-                              : 'border-transparent bg-transparent text-[#948069] opacity-60 hover:opacity-90 castle:text-[#7D6E96] storybook:text-[#7A6859] wuxia:text-[#6B7478] xianxia:text-[#7CA3AD]'
+                              ? 'border-[#C9B493] bg-[#FAF2E1] text-[#2F2116] castle:border-[#624E82] castle:bg-[#241C38] castle:text-[#F4E7CA] storybook:border-[#B7C7B8] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] wuxia:border-[#2A3033] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] xianxia:border-[#D8B872]/65 xianxia:bg-[#173242] xianxia:text-[#EFF6F6]'
+                              : 'border-transparent bg-transparent text-[#948069] opacity-60 hover:opacity-90 castle:text-[#7D6E96] storybook:text-[#7A6859] wuxia:border-[#6E7470]/35 wuxia:text-[#6B7478] xianxia:text-[#7CA3AD]'
                           }`}
                         >
                           <span
@@ -535,10 +538,10 @@ export default function PowerAtlas() {
                     onClick={() => setShowRenewableChoropleth((prev) => !prev)}
                     aria-pressed={showRenewableChoropleth}
                     data-testid="toggle-county-renewable-choropleth"
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[0.875rem] font-bold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[0.875rem] font-bold transition-colors wuxia:rounded-[3px] ${
                       showRenewableChoropleth
-                        ? 'border-[#2E7D6B] bg-[#21634E] text-[#F4FCF8] castle:border-[#34D399] castle:bg-[#134234] castle:text-[#A7F3D0] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#4D7A6E] wuxia:bg-[#4D7A6E] wuxia:text-[#FAF6EE] xianxia:border-[#47B89B] xianxia:bg-[#123A38] xianxia:text-[#7CE0C3]'
-                        : 'border-[#CDBB9E] bg-[#FFF8EB] text-[#4C3826] hover:bg-[#EFE2C8] castle:border-[#4F406B] castle:bg-[#1A1529] castle:text-[#D1C4E6] storybook:border-[#CBBBA3] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE6D4] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#CBE0E3] xianxia:hover:bg-[#173242]'
+                        ? 'wuxia-ink-active border-[#2E7D6B] bg-[#21634E] text-[#F4FCF8] castle:border-[#34D399] castle:bg-[#134234] castle:text-[#A7F3D0] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] xianxia:border-[#47B89B] xianxia:bg-[#123A38] xianxia:text-[#7CE0C3]'
+                        : 'border-[#CDBB9E] bg-[#FFF8EB] text-[#4C3826] hover:bg-[#EFE2C8] castle:border-[#4F406B] castle:bg-[#1A1529] castle:text-[#D1C4E6] storybook:border-[#CBBBA3] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE6D4] wuxia:border-[#2A3033]/75 wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#CBE0E3] xianxia:hover:bg-[#173242]'
                     }`}
                   >
                     <Layers className="h-3.5 w-3.5" aria-hidden="true" />
@@ -607,13 +610,19 @@ export default function PowerAtlas() {
 
                     <div
                       data-testid="power-reserve-badge"
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[0.875rem] font-bold ${reserveLight.badgeClass}`}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[0.875rem] font-bold ${
+                        isWuxia && currentHourRecord.reserveMarginPct < 6
+                          ? 'wuxia-chop-seal'
+                          : `${reserveLight.badgeClass} wuxia:rounded-[3px]`
+                      }`}
                     >
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: reserveLight.dotColor }}
-                        aria-hidden="true"
-                      />
+                      {!(isWuxia && currentHourRecord.reserveMarginPct < 6) ? (
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: reserveLight.dotColor }}
+                          aria-hidden="true"
+                        />
+                      ) : null}
                       <span>{reserveLight.label}</span>
                       <span className="font-mono">
                         {currentHourRecord.reserveMarginPct.toFixed(1)}%
@@ -624,11 +633,11 @@ export default function PowerAtlas() {
                   {/* 一句話白話解讀（結論加粗先行） */}
                   <div
                     data-testid="power-plain-insight"
-                    className="mt-3 rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3.5 text-[0.9375rem] leading-relaxed text-[#3D2C1E] castle:border-[#44365E] castle:bg-[#181326] castle:text-[#E5DCF2] storybook:border-[#D9CBB6] storybook:bg-[#F5EFE2] storybook:text-[#3D2E25] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]"
+                    className="mt-3 rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-3.5 text-[0.9375rem] leading-relaxed text-[#3D2C1E] castle:border-[#44365E] castle:bg-[#181326] castle:text-[#E5DCF2] storybook:border-[#D9CBB6] storybook:bg-[#F5EFE2] storybook:text-[#3D2E25] wuxia:rounded-[3px] wuxia:border-[#2A3033]/55 wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]"
                   >
                     {citizenInsight.includes('：') ? (
                       <>
-                        <strong className="font-bold text-[#2B1F15] castle:text-[#F8E2B0] storybook:text-[#2D4435] wuxia:text-[#1F2426] xianxia:text-[#F2C96B]">
+                        <strong className="font-bold text-[#2B1F15] castle:text-[#F8E2B0] storybook:text-[#2D4435] wuxia:text-[#1C2124] xianxia:text-[#F2C96B]">
                           {citizenInsight.slice(0, citizenInsight.indexOf('：') + 1)}
                         </strong>
                         {citizenInsight.slice(citizenInsight.indexOf('：') + 1)}
@@ -641,10 +650,10 @@ export default function PowerAtlas() {
                   {/* 8 大能源別堆疊比例長條圖 */}
                   <div className="mt-4">
                     <div className="mb-1.5 flex items-center justify-between text-[0.875rem] text-[#6B543E] castle:text-[#B3A4CC] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
-                      <span className="font-bold">全臺 8 大能源別發電占比</span>
+                      <span className="wuxia-kai-font font-bold">全臺 8 大能源別發電占比</span>
                       <span className="font-mono">負載 {currentHourRecord.totalLoadMW.toLocaleString()} MW</span>
                     </div>
-                    <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-[#E5D8C0] castle:bg-[#261E38] storybook:bg-[#E7DEC9] wuxia:bg-[#E2D9C8] xianxia:bg-[#1A3444]">
+                    <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-[#E5D8C0] castle:bg-[#261E38] storybook:bg-[#E7DEC9] wuxia:rounded-[2px] wuxia:border wuxia:border-[#6E7470]/60 wuxia:bg-[#E2D9C8] xianxia:bg-[#1A3444]">
                       {slices
                         .filter((s) => s.pct > 0)
                         .map((s) => {
@@ -677,7 +686,7 @@ export default function PowerAtlas() {
                         return (
                           <div
                             key={s.id}
-                            className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-lg border border-[#E5D7BF] bg-[#FBF6EB]/85 px-2.5 py-2 text-[0.8125rem] castle:border-[#392E52] castle:bg-[#191428] storybook:border-[#DFD2BE] storybook:bg-[#FAF5EB] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] xianxia:border-[#2E5466] xianxia:bg-[#10222E]"
+                            className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-lg border border-[#E5D7BF] bg-[#FBF6EB]/85 px-2.5 py-2 text-[0.8125rem] castle:border-[#392E52] castle:bg-[#191428] storybook:border-[#DFD2BE] storybook:bg-[#FAF5EB] wuxia:rounded-[3px] wuxia:border-[#6E7470]/65 wuxia:bg-[#FAF6EE] xianxia:border-[#2E5466] xianxia:bg-[#10222E]"
                           >
                             <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-bold text-[#35261A] castle:text-[#EBE1F8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
                               <span
@@ -735,7 +744,7 @@ export default function PowerAtlas() {
                         </h2>
                       </div>
                       <span
-                        className="rounded-md px-2.5 py-0.5 text-[0.8125rem] font-bold"
+                        className="rounded-md px-2.5 py-0.5 text-[0.8125rem] font-bold wuxia:rounded-[2px]"
                         style={{
                           backgroundColor: isCastle
                             ? POWER_ENERGY_META[activeFacility.category].castleColor
@@ -768,7 +777,7 @@ export default function PowerAtlas() {
                     </div>
 
                     <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
+                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:rounded-[3px] wuxia:border-[#6E7470]/65 wuxia:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
                         <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                           即時出力
                         </p>
@@ -776,7 +785,7 @@ export default function PowerAtlas() {
                           {activeFacilityState.currentMW.toLocaleString()} MW
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
+                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:rounded-[3px] wuxia:border-[#6E7470]/65 wuxia:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
                         <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                           裝置容量
                         </p>
@@ -784,7 +793,7 @@ export default function PowerAtlas() {
                           {activeFacility.capacityMW.toLocaleString()} MW
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
+                      <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4] p-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:rounded-[3px] wuxia:border-[#6E7470]/65 wuxia:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
                         <p className="text-[0.8125rem] text-[#7A634C] castle:text-[#A99BC2] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                           負載率
                         </p>
@@ -802,14 +811,14 @@ export default function PowerAtlas() {
                     </p>
 
                     {activeFacility.airLinkCounty ? (
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4D4B9] pt-2.5 castle:border-[#3A2E52] storybook:border-[#DFD2BE] wuxia:border-[#CFC5B3] xianxia:border-[#2E5466]">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4D4B9] pt-2.5 castle:border-[#3A2E52] storybook:border-[#DFD2BE] wuxia:border-[#6E7470]/60 xianxia:border-[#2E5466]">
                         <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-[#6B543E] castle:text-[#B3A4CC] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                           <Wind className="h-4 w-4 text-[#2E7D6B] castle:text-[#6EE7B7] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E] xianxia:text-[#7CE0C3]" />
                           跨冊對照《島嶼氣息》
                         </span>
                         <Link
                           href={buildAirLink(activeFacility.airLinkCounty)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#B07A33] bg-[#2D1F14] px-3 py-1.5 text-[0.875rem] font-bold text-[#FCE6BA] hover:bg-[#3F2C1D] castle:border-[#C9A66B] castle:bg-[#342450] castle:text-[#F8E2B0] storybook:border-[#C8533C] storybook:bg-[#E06B53] storybook:text-[#FDF9F0] storybook:hover:bg-[#C8533C] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#962D22] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B] xianxia:hover:bg-[#26566D]"
+                          className="wuxia-ink-active inline-flex items-center gap-1 rounded-lg border border-[#B07A33] bg-[#2D1F14] px-3 py-1.5 text-[0.875rem] font-bold text-[#FCE6BA] hover:bg-[#3F2C1D] castle:border-[#C9A66B] castle:bg-[#342450] castle:text-[#F8E2B0] storybook:border-[#C8533C] storybook:bg-[#E06B53] storybook:text-[#FDF9F0] storybook:hover:bg-[#C8533C] wuxia:hover:bg-[#B83B2E] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B] xianxia:hover:bg-[#26566D]"
                         >
                           <span>查看 {activeFacility.airLinkCounty} 空品趨勢</span>
                           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -823,7 +832,7 @@ export default function PowerAtlas() {
                 {activeCountyRenewable ? (
                   <section className="desk-cardstock rounded-2xl px-4 py-3">
                     <div className="flex items-center justify-between text-[0.9375rem]">
-                      <span className="font-bold text-[#2E2015] castle:text-[#F5E6C8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
+                      <span className="wuxia-kai-font font-bold text-[#2E2015] castle:text-[#F5E6C8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
                         {activeCountyName}・2026 綠電總容量
                       </span>
                       <span className="font-mono font-bold text-[#1F6F54] castle:text-[#34D399] storybook:text-[#355A44] wuxia:text-[#2D574C] xianxia:text-[#7CE0C3]">
@@ -873,7 +882,7 @@ export default function PowerAtlas() {
         ) : null}
 
         {/* 資料出處與科普免責頁尾 */}
-        <footer className="mt-8 rounded-2xl border border-[#5B4430]/60 bg-[#231912]/90 px-4 py-4 text-[0.875rem] leading-relaxed text-[#D8C7B0] castle:border-[#3D3157] castle:bg-[#120E1D]/92 castle:text-[#B8AAD1] storybook:border-[#D5C6AE] storybook:bg-[#FAF5EB]/95 storybook:text-[#5B483D] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9]/95 wuxia:text-[#4A5357] xianxia:border-[#D8B872]/50 xianxia:bg-[#0E1E29]/95 xianxia:text-[#B9D3D6]">
+        <footer className="relative z-10 mt-8 rounded-2xl border border-[#5B4430]/60 bg-[#231912]/90 px-4 py-4 text-[0.875rem] leading-relaxed text-[#D8C7B0] castle:border-[#3D3157] castle:bg-[#120E1D]/92 castle:text-[#B8AAD1] storybook:border-[#D5C6AE] storybook:bg-[#FAF5EB]/95 storybook:text-[#5B483D] wuxia:rounded-[4px] wuxia:border-[1.5px] wuxia:border-[#2A3033] wuxia:bg-[#EFE8D9]/95 wuxia:text-[#4A5357] xianxia:border-[#D8B872]/50 xianxia:bg-[#0E1E29]/95 xianxia:text-[#B9D3D6]">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-2 max-w-3xl">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#E5B85B] castle:text-[#D8B878] storybook:text-[#4E6B58] wuxia:text-[#B83B2E] xianxia:text-[#F2C96B]" />
@@ -897,7 +906,7 @@ export default function PowerAtlas() {
             </div>
             <Link
               href="/air"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#6E533B] bg-[#312319] px-3.5 py-2 text-[0.875rem] font-bold text-[#FCE6BA] hover:bg-[#422F22] castle:border-[#5D4C7A] castle:bg-[#221A34] castle:text-[#F4E1B2] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3F5847] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#B83B2E] wuxia:hover:border-[#B83B2E] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B] xianxia:hover:bg-[#26566D]"
+              className="wuxia-ink-active inline-flex items-center gap-1.5 rounded-lg border border-[#6E533B] bg-[#312319] px-3.5 py-2 text-[0.875rem] font-bold text-[#FCE6BA] hover:bg-[#422F22] castle:border-[#5D4C7A] castle:bg-[#221A34] castle:text-[#F4E1B2] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] storybook:hover:bg-[#3F5847] wuxia:hover:bg-[#B83B2E] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B] xianxia:hover:bg-[#26566D]"
             >
               <Wind className="h-4 w-4" aria-hidden="true" />
               <span>前往 VOL. 01《島嶼氣息》</span>

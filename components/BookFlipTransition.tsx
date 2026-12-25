@@ -174,7 +174,7 @@ export default function BookFlipTransition({
                     : isStorybook
                       ? 'border-[#8FA996] bg-gradient-to-br from-[#FDF9F0] via-[#FAF5EB] to-[#F2E9D8] text-[#3D2E25] shadow-[0_20px_48px_rgba(78,62,50,0.22)]'
                       : isWuxia
-                        ? 'border-[#4A5357]/60 bg-gradient-to-br from-[#FAF6EE] via-[#F3EEE3] to-[#E9E1D2] text-[#1F2426] shadow-[0_18px_40px_rgba(31,36,38,0.18)]'
+                        ? 'rounded-[4px] border-[1.5px] border-[#2A3033] bg-gradient-to-br from-[#FAF6EE] via-[#F3EEE3] to-[#E9E1D2] text-[#1F2426] shadow-[0_14px_30px_rgba(31,36,38,0.16)]'
                         : isXianxia
                           ? 'border-[#D8B872]/80 bg-gradient-to-br from-[#1A3544] via-[#152936] to-[#0F1D28] text-[#EFF6F6] shadow-[0_24px_56px_rgba(4,10,16,0.84)]'
                           : 'border-[#D1BE9D] bg-gradient-to-br from-[#FFFDF7] via-[#FAF2E1] to-[#EFE2C8] text-[#2E2015] shadow-[0_24px_56px_rgba(16,10,5,0.62)]'
@@ -202,37 +202,53 @@ export default function BookFlipTransition({
                       : isStorybook
                         ? 'border-[#8FA996]/65'
                         : isWuxia
-                          ? 'border-[#B83B2E]/42'
+                          ? 'rounded-[2px] border-[#6E7470]/75'
                           : isXianxia
                             ? 'border-[#D8B872]/55 shadow-[inset_0_0_20px_rgba(71,184,155,0.1)]'
                             : 'border-[#C7AE82]/55'
                   }`}
                 />
 
-                {isCastle || isXianxia ? (
+                {isCastle || isXianxia || isWuxia ? (
                   <>
                     <span
                       aria-hidden="true"
                       className={`pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 border-l-2 border-t-2 ${
-                        isXianxia ? 'border-[#F2C96B]' : 'border-[#D9B675]'
+                        isXianxia
+                          ? 'border-[#F2C96B]'
+                          : isWuxia
+                            ? 'border-[#2A3033]'
+                            : 'border-[#D9B675]'
                       }`}
                     />
                     <span
                       aria-hidden="true"
                       className={`pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 border-r-2 border-t-2 ${
-                        isXianxia ? 'border-[#F2C96B]' : 'border-[#D9B675]'
+                        isXianxia
+                          ? 'border-[#F2C96B]'
+                          : isWuxia
+                            ? 'border-[#2A3033]'
+                            : 'border-[#D9B675]'
                       }`}
                     />
                     <span
                       aria-hidden="true"
                       className={`pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b-2 border-l-2 ${
-                        isXianxia ? 'border-[#F2C96B]' : 'border-[#D9B675]'
+                        isXianxia
+                          ? 'border-[#F2C96B]'
+                          : isWuxia
+                            ? 'border-[#2A3033]'
+                            : 'border-[#D9B675]'
                       }`}
                     />
                     <span
                       aria-hidden="true"
                       className={`pointer-events-none absolute bottom-2.5 right-2.5 h-3.5 w-3.5 border-b-2 border-r-2 ${
-                        isXianxia ? 'border-[#F2C96B]' : 'border-[#D9B675]'
+                        isXianxia
+                          ? 'border-[#F2C96B]'
+                          : isWuxia
+                            ? 'border-[#2A3033]'
+                            : 'border-[#D9B675]'
                       }`}
                     />
                   </>
@@ -455,7 +471,7 @@ export default function BookFlipTransition({
                       : isStorybook
                         ? 'border-[#FDF9F0] bg-[#DCE8EE] shadow-[0_16px_36px_rgba(78,62,50,0.28)]'
                         : isWuxia
-                          ? 'border-[#4A5357]/75 bg-[#E9E1D2] shadow-[0_14px_32px_rgba(31,36,38,0.22)]'
+                          ? 'rounded-[4px] border-[1.5px] border-[#2A3033] bg-[#E9E1D2] shadow-[0_12px_28px_rgba(31,36,38,0.2)]'
                           : isXianxia
                             ? 'border-[#D8B872]/85 bg-[#122430] shadow-[0_18px_42px_rgba(4,10,16,0.82)]'
                             : 'border-[#C7A162]/85 bg-[#2A1D14] shadow-[0_18px_42px_rgba(14,8,4,0.62)]'
@@ -559,7 +575,7 @@ export default function BookFlipTransition({
                             : isStorybook
                               ? 'border-[#FDF9F0] bg-[#FAF5EB]/94 text-[#3D2E25] shadow-[0_2px_8px_rgba(78,62,50,0.16)]'
                               : isWuxia
-                                ? 'border-[#B83B2E] bg-[#F7F3EA]/95 text-[#B83B2E]'
+                                ? 'wuxia-chop-seal'
                                 : isXianxia
                                   ? 'border-[#D8B872]/80 bg-[#0F1E2A]/90 text-[#F2C96B]'
                                   : 'border-[#E2B765]/75 bg-[#231810]/85 text-[#F8D68D]'
@@ -575,13 +591,13 @@ export default function BookFlipTransition({
                           : isStorybook
                             ? 'border-[#FDF9F0] bg-[#FAF5EB]/92 text-[#3D2E25] shadow-[0_4px_14px_rgba(78,62,50,0.18)]'
                             : isWuxia
-                              ? 'border-[#B83B2E]/55 bg-[#F7F3EA]/94 text-[#1F2426]'
+                              ? 'rounded-[3px] border-[1.5px] border-[#2A3033] bg-[#F7F3EA]/95 text-[#1F2426]'
                               : isXianxia
                                 ? 'border-[#D8B872]/70 bg-[#0F1E2A]/88 text-[#EFF6F6]'
                                 : 'border-[#DFBA78]/65 bg-[#24170F]/84 text-[#FCF0D8]'
                       }`}
                     >
-                      <p className="font-serif text-base font-bold tracking-wide sm:text-lg">
+                      <p className="wuxia-kai-font font-serif text-base font-bold tracking-wide sm:text-lg">
                         {volume.titlePageHeading}
                       </p>
                       <p
@@ -681,7 +697,7 @@ export default function BookFlipTransition({
                   : isStorybook
                     ? 'border-[#8FA996]/60'
                     : isWuxia
-                      ? 'border-[#B83B2E]/38'
+                      ? 'rounded-[4px] border-[1.5px] border-[#2A3033]/55 shadow-[inset_0_0_0_4px_#F3EEE3,inset_0_0_0_5px_rgba(110,116,112,0.55)]'
                       : isXianxia
                         ? 'border-[#D8B872]/42'
                         : 'border-[#C9B38C]/55'

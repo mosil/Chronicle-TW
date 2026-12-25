@@ -209,7 +209,7 @@ export default function ChronicleHeader({
   return (
     <header
       data-testid="chronicle-family-header"
-      className="sticky top-0 z-40 border-b border-[#533D2B] bg-[#231912] shadow-[0_6px_22px_rgba(8,4,2,0.5)] castle:border-[#5D4937] castle:bg-[#110D1B] castle:shadow-[0_6px_26px_rgba(0,0,0,0.75)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/96 storybook:shadow-[0_4px_18px_rgba(78,62,50,0.12)] storybook:backdrop-blur-xs wuxia:border-[#C8BFA9] wuxia:bg-[#F3EEE3]/96 wuxia:shadow-[0_4px_16px_rgba(31,36,38,0.08)] wuxia:backdrop-blur-xs xianxia:border-[#D8B872]/45 xianxia:bg-[#0D1B25]/96 xianxia:shadow-[0_6px_24px_rgba(4,10,16,0.72)] xianxia:backdrop-blur-xs"
+      className="sticky top-0 z-40 border-b border-[#533D2B] bg-[#231912] shadow-[0_6px_22px_rgba(8,4,2,0.5)] castle:border-[#5D4937] castle:bg-[#110D1B] castle:shadow-[0_6px_26px_rgba(0,0,0,0.75)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB]/96 storybook:shadow-[0_4px_18px_rgba(78,62,50,0.12)] storybook:backdrop-blur-xs wuxia:border-[#2A3033]/65 wuxia:bg-[#F4EFE4]/96 wuxia:shadow-none wuxia:backdrop-blur-xs xianxia:border-[#D8B872]/45 xianxia:bg-[#0D1B25]/96 xianxia:shadow-[0_6px_24px_rgba(4,10,16,0.72)] xianxia:backdrop-blur-xs"
     >
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:py-2.5">
         {/* 左側麵包屑導覽：[品牌縮圖] 島嶼編年史 / [書目下拉切換器] */}
@@ -221,10 +221,10 @@ export default function ChronicleHeader({
           <Link
             href="/"
             data-testid="family-brand-link"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg py-1 font-serif text-base font-bold tracking-wide text-[#F9EBD2] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap shrink-0 sm:text-lg castle:text-[#F6E8CC] castle:hover:text-white castle:focus-visible:outline-[#E5C17B] storybook:text-[#3D2E25] storybook:hover:text-[#1F1611] storybook:focus-visible:outline-[#4E6B58] wuxia:text-[#1F2426] wuxia:hover:text-[#0F1314] wuxia:focus-visible:outline-[#B83B2E] xianxia:text-[#EFF6F6] xianxia:hover:text-white xianxia:focus-visible:outline-[#F2C96B]"
+            className="wuxia-kai-font inline-flex min-h-[44px] items-center gap-2 rounded-lg py-1 font-serif text-base font-bold tracking-wide text-[#F9EBD2] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap shrink-0 sm:text-lg castle:text-[#F6E8CC] castle:hover:text-white castle:focus-visible:outline-[#E5C17B] storybook:text-[#3D2E25] storybook:hover:text-[#1F1611] storybook:focus-visible:outline-[#4E6B58] wuxia:rounded-[3px] wuxia:text-[#1F2426] wuxia:hover:text-[#0F1314] wuxia:focus-visible:outline-[#B83B2E] xianxia:text-[#EFF6F6] xianxia:hover:text-white xianxia:focus-visible:outline-[#F2C96B]"
           >
             {iconStage !== 'lucide' ? (
-              <span className="relative inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-lg border border-[#E2B765]/75 bg-[#2A1D14] shadow-[0_2px_6px_rgba(0,0,0,0.42)] castle:border-[#C9A66B]/80 castle:bg-[#1B152A] storybook:border-[#FDF9F0] storybook:bg-[#DCE8EE] storybook:ring-1 storybook:ring-[#7A5C48]/35 storybook:shadow-[0_2px_6px_rgba(78,62,50,0.16)] wuxia:border-[#B83B2E]/65 wuxia:bg-[#E9E1D2] wuxia:shadow-[0_2px_5px_rgba(31,36,38,0.12)] xianxia:border-[#D8B872]/80 xianxia:bg-[#152936] xianxia:shadow-[0_2px_8px_rgba(4,10,16,0.5)]">
+              <span className="relative inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-lg border border-[#E2B765]/75 bg-[#2A1D14] shadow-[0_2px_6px_rgba(0,0,0,0.42)] castle:border-[#C9A66B]/80 castle:bg-[#1B152A] storybook:border-[#FDF9F0] storybook:bg-[#DCE8EE] storybook:ring-1 storybook:ring-[#7A5C48]/35 storybook:shadow-[0_2px_6px_rgba(78,62,50,0.16)] wuxia:rounded-[3px] wuxia:border-[#2A3033] wuxia:bg-[#E9E1D2] wuxia:shadow-none xianxia:border-[#D8B872]/80 xianxia:bg-[#152936] xianxia:shadow-[0_2px_8px_rgba(4,10,16,0.5)]">
                 <Image
                   src={iconSrc}
                   alt="島嶼編年史品牌圖示"
@@ -273,10 +273,10 @@ export default function ChronicleHeader({
                 setThemeMenuOpen(false);
                 setMenuOpen((prev) => !prev);
               }}
-              className={`inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap sm:px-3 castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:focus-visible:outline-[#B83B2E] xianxia:focus-visible:outline-[#F2C96B] ${
+              className={`inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap sm:px-3 castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:rounded-[4px] wuxia:focus-visible:outline-[#B83B2E] xianxia:focus-visible:outline-[#F2C96B] ${
                 menuOpen
-                  ? 'border-[#E6BC6A] bg-[#3B2A1C] text-[#FFFDF8] shadow-[0_2px_10px_rgba(0,0,0,0.38)] castle:border-[#E5C17B] castle:bg-[#2E2048] castle:text-[#FFF7E6] storybook:border-[#4E6B58] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] storybook:shadow-[0_2px_8px_rgba(78,62,50,0.14)] wuxia:border-[#B83B2E] wuxia:bg-[#E9E1D2] wuxia:text-[#1F2426] xianxia:border-[#F2C96B] xianxia:bg-[#1C3848] xianxia:text-[#EFF6F6]'
-                  : 'border-[#6E533B]/85 bg-[#312217] text-[#F9EBD2] hover:border-[#D4A75A] hover:bg-[#3C2B1D] hover:text-white castle:border-[#5D4C7A] castle:bg-[#1E1730] castle:text-[#F5E6C8] castle:hover:border-[#C9A66B] castle:hover:bg-[#291F40] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#3D2E25] storybook:hover:border-[#7A5C48] storybook:hover:bg-[#ECE1CC] wuxia:border-[#C2B9A6] wuxia:bg-[#E9E1D2] wuxia:text-[#1F2426] wuxia:hover:border-[#4D7A6E] wuxia:hover:bg-[#E2D8C7] xianxia:border-[#D8B872]/50 xianxia:bg-[#152936] xianxia:text-[#EFF6F6] xianxia:hover:border-[#F2C96B] xianxia:hover:bg-[#1C3848]'
+                  ? 'border-[#E6BC6A] bg-[#3B2A1C] text-[#FFFDF8] shadow-[0_2px_10px_rgba(0,0,0,0.38)] castle:border-[#E5C17B] castle:bg-[#2E2048] castle:text-[#FFF7E6] storybook:border-[#4E6B58] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] storybook:shadow-[0_2px_8px_rgba(78,62,50,0.14)] wuxia:border-[#2A3033] wuxia:bg-[#E7DFCF] wuxia:text-[#1F2426] wuxia:shadow-none xianxia:border-[#F2C96B] xianxia:bg-[#1C3848] xianxia:text-[#EFF6F6]'
+                  : 'border-[#6E533B]/85 bg-[#312217] text-[#F9EBD2] hover:border-[#D4A75A] hover:bg-[#3C2B1D] hover:text-white castle:border-[#5D4C7A] castle:bg-[#1E1730] castle:text-[#F5E6C8] castle:hover:border-[#C9A66B] castle:hover:bg-[#291F40] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#3D2E25] storybook:hover:border-[#7A5C48] storybook:hover:bg-[#ECE1CC] wuxia:border-[#2A3033]/75 wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:border-[#B83B2E] wuxia:hover:bg-[#EFE8DA] xianxia:border-[#D8B872]/50 xianxia:bg-[#152936] xianxia:text-[#EFF6F6] xianxia:hover:border-[#F2C96B] xianxia:hover:bg-[#1C3848]'
               }`}
             >
               <ActiveVolumeIcon
@@ -285,13 +285,13 @@ export default function ChronicleHeader({
               />
               {activeVolume ? (
                 <span className="inline-flex items-center gap-1.5 truncate">
-                  <span className="hidden font-mono text-[0.8125rem] font-semibold tracking-wider text-[#E6BC6A] sm:inline castle:text-[#D8B878] storybook:text-[#7A5C48] wuxia:text-[#B83B2E] xianxia:text-[#F2C96B]">
+                  <span className="wuxia-chop-seal hidden font-mono text-[0.8125rem] font-semibold tracking-wider text-[#E6BC6A] sm:inline castle:text-[#D8B878] storybook:text-[#7A5C48] wuxia:px-1.5 wuxia:py-0.5 xianxia:text-[#F2C96B]">
                     {activeVolume.volumeCode}
                   </span>
-                  <span className="truncate">{activeVolume.title}</span>
+                  <span className="wuxia-kai-font truncate">{activeVolume.title}</span>
                 </span>
               ) : (
-                <span>系列目錄</span>
+                <span className="wuxia-kai-font">系列目錄</span>
               )}
               <ChevronDown
                 className={`h-4 w-4 shrink-0 text-[#DEC397] transition-transform duration-150 castle:text-[#D1C2E6] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6] ${
@@ -309,7 +309,7 @@ export default function ChronicleHeader({
                 role="menu"
                 aria-labelledby="volume-switcher-button"
                 data-testid="volume-switcher-menu"
-                className="absolute left-0 top-full z-50 mt-2 w-[300px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-[#C6A770] bg-[#FBF5E8] text-[#2B1F16] shadow-[0_18px_42px_rgba(12,7,3,0.52)] sm:w-[340px] castle:border-[#B89962] castle:bg-[#181226] castle:text-[#F0E8D8] castle:shadow-[0_20px_48px_rgba(0,0,0,0.78)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:shadow-[0_14px_34px_rgba(78,62,50,0.18)] wuxia:border-[#B9B09E] wuxia:bg-[#F3EEE3] wuxia:text-[#1F2426] wuxia:shadow-[0_14px_32px_rgba(31,36,38,0.16)] xianxia:border-[#D8B872]/70 xianxia:bg-[#132634] xianxia:text-[#EFF6F6] xianxia:shadow-[0_20px_48px_rgba(4,10,16,0.78)]"
+                className="absolute left-0 top-full z-50 mt-2 w-[300px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-[#C6A770] bg-[#FBF5E8] text-[#2B1F16] shadow-[0_18px_42px_rgba(12,7,3,0.52)] sm:w-[340px] castle:border-[#B89962] castle:bg-[#181226] castle:text-[#F0E8D8] castle:shadow-[0_20px_48px_rgba(0,0,0,0.78)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:shadow-[0_14px_34px_rgba(78,62,50,0.18)] wuxia:rounded-[4px] wuxia:border-[1.5px] wuxia:border-[#2A3033] wuxia:bg-[#F5F0E5] wuxia:text-[#1F2426] wuxia:shadow-[inset_0_0_0_2px_#F6F2E8,inset_0_0_0_3px_rgba(110,116,112,0.65),0_6px_0_rgba(42,48,51,0.14)] xianxia:border-[#D8B872]/70 xianxia:bg-[#132634] xianxia:text-[#EFF6F6] xianxia:shadow-[0_20px_48px_rgba(4,10,16,0.78)]"
               >
                 <div className="border-b border-[#DFCEB2] bg-[#F3E9D4] px-3.5 py-2 castle:border-[#392D52] castle:bg-[#120D1E] storybook:border-[#DFD2BE] storybook:bg-[#F2E9D8] wuxia:border-[#D4CBB8] wuxia:bg-[#E9E1D2] xianxia:border-[#2A4C5E] xianxia:bg-[#0F1E2A]">
                   <p className="text-[0.8125rem] font-bold tracking-wider text-[#73573A] castle:text-[#D8B878] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#F2C96B]">
@@ -329,25 +329,25 @@ export default function ChronicleHeader({
                         aria-current={isCurrent ? 'page' : undefined}
                         data-testid={`volume-menu-item-${vol.id}`}
                         onClick={() => setMenuOpen(false)}
-                        className={`flex min-h-[44px] items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:focus-visible:outline-[#B83B2E] xianxia:focus-visible:outline-[#F2C96B] ${
+                        className={`flex min-h-[44px] items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:rounded-[3px] wuxia:focus-visible:outline-[#B83B2E] xianxia:focus-visible:outline-[#F2C96B] ${
                           isCurrent
-                            ? 'border-[#C69B4D] bg-[#EFE3CA] text-[#24180F] castle:border-[#C9A66B] castle:bg-[#2C1F45] castle:text-[#FFF7E6] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#4D7A6E] wuxia:bg-[#E4ECE8] wuxia:text-[#1F2426] xianxia:border-[#D8B872] xianxia:bg-[#1B3A4B] xianxia:text-[#EFF6F6]'
-                            : 'border-transparent text-[#35261A] hover:bg-[#F3EADB] castle:text-[#E6DCF3] castle:hover:bg-[#231A38] storybook:text-[#3D2E25] storybook:hover:bg-[#F2E9D8] wuxia:text-[#1F2426] wuxia:hover:bg-[#E9E1D2] xianxia:text-[#E2F0F1] xianxia:hover:bg-[#193242]'
+                            ? 'border-[#C69B4D] bg-[#EFE3CA] text-[#24180F] castle:border-[#C9A66B] castle:bg-[#2C1F45] castle:text-[#FFF7E6] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#2A3033] wuxia:bg-[#E7DFCF] wuxia:text-[#1F2426] xianxia:border-[#D8B872] xianxia:bg-[#1B3A4B] xianxia:text-[#EFF6F6]'
+                            : 'border-transparent text-[#35261A] hover:bg-[#F3EADB] castle:text-[#E6DCF3] castle:hover:bg-[#231A38] storybook:text-[#3D2E25] storybook:hover:bg-[#F2E9D8] wuxia:text-[#1F2426] wuxia:hover:bg-[#EAE2D2] xianxia:text-[#E2F0F1] xianxia:hover:bg-[#193242]'
                         }`}
                       >
                         <span
-                          className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+                          className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border wuxia:rounded-[2px] ${
                             isCurrent
-                              ? 'border-[#B88435] bg-[#2D1F14] text-[#F7CA6E] castle:border-[#E5C17B] castle:bg-[#3F2C63] castle:text-[#FFE3A3] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#F3EEE3] xianxia:border-[#F2C96B] xianxia:bg-[#1F4B58] xianxia:text-[#F2C96B]'
-                              : 'border-[#D7C5A5] bg-[#FFFBF2] text-[#7A5934] castle:border-[#493B66] castle:bg-[#1E1730] castle:text-[#D8B878] storybook:border-[#D5C7B4] storybook:bg-[#FDF9F0] storybook:text-[#6F8E78] wuxia:border-[#C7BEAE] wuxia:bg-[#F8F4EB] wuxia:text-[#4D7A6E] xianxia:border-[#325769] xianxia:bg-[#162C3A] xianxia:text-[#47B89B]'
+                              ? 'border-[#B88435] bg-[#2D1F14] text-[#F7CA6E] castle:border-[#E5C17B] castle:bg-[#3F2C63] castle:text-[#FFE3A3] storybook:border-[#FDF9F0] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1C2124] wuxia:bg-[#1C2124] wuxia:text-[#F6F2E8] xianxia:border-[#F2C96B] xianxia:bg-[#1F4B58] xianxia:text-[#F2C96B]'
+                              : 'border-[#D7C5A5] bg-[#FFFBF2] text-[#7A5934] castle:border-[#493B66] castle:bg-[#1E1730] castle:text-[#D8B878] storybook:border-[#D5C7B4] storybook:bg-[#FDF9F0] storybook:text-[#6F8E78] wuxia:border-[#6E7470]/65 wuxia:bg-[#FAF6EE] wuxia:text-[#4D7A6E] xianxia:border-[#325769] xianxia:bg-[#162C3A] xianxia:text-[#47B89B]'
                           }`}
                         >
                           <VolIcon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1 text-left">
                           <span className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-1.5 font-serif text-[0.9375rem] font-bold">
-                              <span className="font-mono text-[0.8125rem] font-semibold text-[#8A6434] castle:text-[#E5C17B] storybook:text-[#7A5C48] wuxia:text-[#B83B2E] xianxia:text-[#F2C96B]">
+                            <span className="wuxia-kai-font flex items-center gap-1.5 font-serif text-[0.9375rem] font-bold">
+                              <span className="wuxia-chop-seal-outline font-mono text-[0.8125rem] font-semibold text-[#8A6434] castle:text-[#E5C17B] storybook:text-[#7A5C48] wuxia:px-1.5 wuxia:py-0.2 xianxia:text-[#F2C96B]">
                                 {vol.volumeCode}
                               </span>
                               <span>{vol.title}</span>
@@ -408,14 +408,14 @@ export default function ChronicleHeader({
             data-testid="font-scale-switcher"
             role="group"
             aria-label="調整全站字級大小"
-            className="inline-flex items-center rounded-xl border border-[#5E4632] bg-[#1A120C] p-0.5 castle:border-[#5D4C7A] castle:bg-[#191326] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] wuxia:border-[#C2B9A6] wuxia:bg-[#E9E1D2] xianxia:border-[#D8B872]/45 xianxia:bg-[#122430]"
+            className="inline-flex items-center rounded-xl border border-[#5E4632] bg-[#1A120C] p-0.5 castle:border-[#5D4C7A] castle:bg-[#191326] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] wuxia:rounded-[4px] wuxia:border-[#2A3033]/75 wuxia:bg-[#EAE2D3] xianxia:border-[#D8B872]/45 xianxia:bg-[#122430]"
           >
             <button
               type="button"
               onClick={cycleFontScale}
               data-testid="font-scale-cycle-btn"
               aria-label={`目前字級：${activeFontOption.label}，點擊切換字級`}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 py-1 text-[0.8125rem] font-semibold text-[#F9EBD2] transition-colors hover:bg-[#312217] whitespace-nowrap shrink-0 xl:hidden castle:text-[#F6E2B3] castle:hover:bg-[#2B1F44] storybook:text-[#3D2E25] storybook:hover:bg-[#E6DAC4] wuxia:text-[#1F2426] wuxia:hover:bg-[#DED5C3] xianxia:text-[#EFF6F6] xianxia:hover:bg-[#1C3848]"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 py-1 text-[0.8125rem] font-semibold text-[#F9EBD2] transition-colors hover:bg-[#312217] whitespace-nowrap shrink-0 xl:hidden castle:text-[#F6E2B3] castle:hover:bg-[#2B1F44] storybook:text-[#3D2E25] storybook:hover:bg-[#E6DAC4] wuxia:rounded-[3px] wuxia:text-[#1F2426] wuxia:hover:bg-[#DED5C3] xianxia:text-[#EFF6F6] xianxia:hover:bg-[#1C3848]"
             >
               <Type
                 className="h-3.5 w-3.5 shrink-0 text-[#E6BC6A] castle:text-[#D8B878] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E] xianxia:text-[#F2C96B]"
@@ -433,14 +433,14 @@ export default function ChronicleHeader({
                     onClick={() => setFontScale(opt.id)}
                     aria-pressed={isSelected}
                     data-testid={`font-scale-btn-${opt.id}`}
-                    className={`min-h-[38px] rounded-lg border px-2 py-1 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    className={`min-h-[38px] rounded-lg border px-2 py-1 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap shrink-0 wuxia:rounded-[3px] ${
                       isSelected
                         ? isCastle
                           ? 'border-[#C9A66B]/80 bg-[#3A2857] text-[#F6E2B3] shadow-xs'
                           : isStorybook
                             ? 'border-[#4E6B58] bg-[#4E6B58] text-[#FDF9F0] shadow-xs'
                             : isWuxia
-                              ? 'border-[#1F2426] bg-[#1F2426] text-[#F3EEE3] shadow-xs'
+                              ? 'wuxia-ink-active'
                               : isXianxia
                                 ? 'border-[#D8B872]/85 bg-[#1E4454] text-[#F2C96B] shadow-xs'
                                 : 'border-transparent bg-gradient-to-b from-[#E7BC66] to-[#B88332] text-[#24160B] shadow-xs'
@@ -449,7 +449,7 @@ export default function ChronicleHeader({
                           : isStorybook
                             ? 'border-transparent text-[#635044] hover:bg-[#E7DCC7] hover:text-[#3D2E25]'
                             : isWuxia
-                              ? 'border-transparent text-[#4A5357] hover:bg-[#DFD6C5] hover:text-[#1F2426]'
+                              ? 'border-transparent text-[#3A4347] hover:bg-[#DFD6C5] hover:text-[#1F2426]'
                               : isXianxia
                                 ? 'border-transparent text-[#B9D3D6] hover:bg-[#193242] hover:text-[#EFF6F6]'
                                 : 'border-transparent text-[#D9C7AE] hover:text-[#FFFDF8]'
@@ -481,10 +481,10 @@ export default function ChronicleHeader({
                 setMenuOpen(false);
                 setThemeMenuOpen((prev) => !prev);
               }}
-              className={`inline-flex min-h-[44px] w-[8.75rem] sm:w-[9.25rem] items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap shrink-0 castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:focus-visible:outline-[#B83B2E] xianxia:focus-visible:outline-[#F2C96B] ${
+              className={`inline-flex min-h-[44px] w-[8.75rem] sm:w-[9.25rem] items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5B85B] whitespace-nowrap shrink-0 castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:rounded-[4px] wuxia:focus-visible:outline-[#B83B2E] xianxia:focus-visible:outline-[#F2C96B] ${
                 themeMenuOpen
-                  ? 'border-[#E6BC6A] bg-[#3B2A1C] text-[#FFFDF8] shadow-[0_2px_10px_rgba(0,0,0,0.38)] castle:border-[#E5C17B] castle:bg-[#2E2048] castle:text-[#FFF7E6] storybook:border-[#E06B53] storybook:bg-[#FCEBE4] storybook:text-[#3D2E25] wuxia:border-[#B83B2E] wuxia:bg-[#E9E1D2] wuxia:text-[#1F2426] xianxia:border-[#F2C96B] xianxia:bg-[#1C3848] xianxia:text-[#EFF6F6]'
-                  : 'border-[#6E533B]/85 bg-[#312217] text-[#F9EBD2] hover:border-[#D4A75A] hover:bg-[#3C2B1D] hover:text-white castle:border-[#5D4C7A] castle:bg-[#1E1730] castle:text-[#F5E6C8] castle:hover:border-[#C9A66B] castle:hover:bg-[#291F40] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#3D2E25] storybook:hover:border-[#E06B53] storybook:hover:bg-[#ECE1CC] wuxia:border-[#C2B9A6] wuxia:bg-[#E9E1D2] wuxia:text-[#1F2426] wuxia:hover:border-[#B83B2E] wuxia:hover:bg-[#E2D8C7] xianxia:border-[#D8B872]/55 xianxia:bg-[#152936] xianxia:text-[#EFF6F6] xianxia:hover:border-[#F2C96B] xianxia:hover:bg-[#1C3848]'
+                  ? 'border-[#E6BC6A] bg-[#3B2A1C] text-[#FFFDF8] shadow-[0_2px_10px_rgba(0,0,0,0.38)] castle:border-[#E5C17B] castle:bg-[#2E2048] castle:text-[#FFF7E6] storybook:border-[#E06B53] storybook:bg-[#FCEBE4] storybook:text-[#3D2E25] wuxia:border-[#2A3033] wuxia:bg-[#E7DFCF] wuxia:text-[#1F2426] wuxia:shadow-none xianxia:border-[#F2C96B] xianxia:bg-[#1C3848] xianxia:text-[#EFF6F6]'
+                  : 'border-[#6E533B]/85 bg-[#312217] text-[#F9EBD2] hover:border-[#D4A75A] hover:bg-[#3C2B1D] hover:text-white castle:border-[#5D4C7A] castle:bg-[#1E1730] castle:text-[#F5E6C8] castle:hover:border-[#C9A66B] castle:hover:bg-[#291F40] storybook:border-[#C9B9A6] storybook:bg-[#F2E9D8] storybook:text-[#3D2E25] storybook:hover:border-[#E06B53] storybook:hover:bg-[#ECE1CC] wuxia:border-[#2A3033]/75 wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:border-[#B83B2E] wuxia:hover:bg-[#EFE8DA] xianxia:border-[#D8B872]/55 xianxia:bg-[#152936] xianxia:text-[#EFF6F6] xianxia:hover:border-[#F2C96B] xianxia:hover:bg-[#1C3848]'
               }`}
             >
               <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -492,7 +492,7 @@ export default function ChronicleHeader({
                   className="h-4 w-4 shrink-0 text-[#F2C66D] castle:text-[#E5C17B] storybook:text-[#E06B53] wuxia:text-[#B83B2E] xianxia:text-[#F2C96B]"
                   aria-hidden="true"
                 />
-                <span className="truncate">{activeThemeSpec.shortLabel}</span>
+                <span className="wuxia-kai-font truncate">{activeThemeSpec.shortLabel}</span>
               </span>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 text-[#DEC397] transition-transform duration-150 castle:text-[#D1C2E6] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6] ${
@@ -509,10 +509,10 @@ export default function ChronicleHeader({
                 role="listbox"
                 aria-labelledby="world-theme-button"
                 data-testid="world-theme-listbox"
-                className="absolute left-3 right-3 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[#C6A770] bg-[#FBF5E8] text-[#2B1F16] shadow-[0_18px_42px_rgba(12,7,3,0.52)] sm:left-auto sm:right-0 sm:w-[336px] sm:max-w-[calc(100vw-1.5rem)] castle:border-[#B89962] castle:bg-[#181226] castle:text-[#F0E8D8] castle:shadow-[0_20px_48px_rgba(0,0,0,0.78)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:shadow-[0_14px_34px_rgba(78,62,50,0.18)] wuxia:border-[#B9B09E] wuxia:bg-[#F3EEE3] wuxia:text-[#1F2426] wuxia:shadow-[0_14px_32px_rgba(31,36,38,0.16)] xianxia:border-[#D8B872]/75 xianxia:bg-[#132634] xianxia:text-[#EFF6F6] xianxia:shadow-[0_20px_48px_rgba(4,10,16,0.78)]"
+                className="absolute left-3 right-3 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[#C6A770] bg-[#FBF5E8] text-[#2B1F16] shadow-[0_18px_42px_rgba(12,7,3,0.52)] sm:left-auto sm:right-0 sm:w-[336px] sm:max-w-[calc(100vw-1.5rem)] castle:border-[#B89962] castle:bg-[#181226] castle:text-[#F0E8D8] castle:shadow-[0_20px_48px_rgba(0,0,0,0.78)] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#3D2E25] storybook:shadow-[0_14px_34px_rgba(78,62,50,0.18)] wuxia:rounded-[4px] wuxia:border-[1.5px] wuxia:border-[#2A3033] wuxia:bg-[#F5F0E5] wuxia:text-[#1F2426] wuxia:shadow-[inset_0_0_0_2px_#F6F2E8,inset_0_0_0_3px_rgba(110,116,112,0.65),0_6px_0_rgba(42,48,51,0.14)] xianxia:border-[#D8B872]/75 xianxia:bg-[#132634] xianxia:text-[#EFF6F6] xianxia:shadow-[0_20px_48px_rgba(4,10,16,0.78)]"
               >
-                <div className="border-b border-[#DFCEB2] bg-[#F3E9D4] px-3.5 py-2 castle:border-[#392D52] castle:bg-[#120D1E] storybook:border-[#DFD2BE] storybook:bg-[#F2E9D8] wuxia:border-[#D4CBB8] wuxia:bg-[#E9E1D2] xianxia:border-[#2A4C5E] xianxia:bg-[#0F1E2A]">
-                  <p className="text-[0.8125rem] font-bold tracking-wider text-[#73573A] castle:text-[#D8B878] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#F2C96B]">
+                <div className="border-b border-[#DFCEB2] bg-[#F3E9D4] px-3.5 py-2 castle:border-[#392D52] castle:bg-[#120D1E] storybook:border-[#DFD2BE] storybook:bg-[#F2E9D8] wuxia:border-[#6E7470]/60 wuxia:bg-[#E9E1D2] xianxia:border-[#2A4C5E] xianxia:bg-[#0F1E2A]">
+                  <p className="wuxia-kai-font text-[0.8125rem] font-bold tracking-wider text-[#73573A] castle:text-[#D8B878] storybook:text-[#635044] wuxia:text-[#1F2426] xianxia:text-[#F2C96B]">
                     世界觀風格畫廊
                   </p>
                 </div>
@@ -533,9 +533,9 @@ export default function ChronicleHeader({
                           setThemeMenuOpen(false);
                           themeTriggerRef.current?.focus();
                         }}
-                        className={`flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:focus-visible:outline-[#B83B2E] xianxia:focus-visible:outline-[#F2C96B] ${
+                        className={`flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A67428] castle:focus-visible:outline-[#E5C17B] storybook:focus-visible:outline-[#4E6B58] wuxia:rounded-[3px] wuxia:focus-visible:outline-[#B83B2E] xianxia:focus-visible:outline-[#F2C96B] ${
                           isSelected
-                            ? 'border-[#C69B4D] bg-[#EFE3CA] text-[#24180F] castle:border-[#C9A66B] castle:bg-[#2C1F45] castle:text-[#FFF7E6] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#B83B2E] wuxia:bg-[#E9E1D2] wuxia:text-[#1F2426] xianxia:border-[#D8B872] xianxia:bg-[#1B3A4B] xianxia:text-[#EFF6F6]'
+                            ? 'border-[#C69B4D] bg-[#EFE3CA] text-[#24180F] castle:border-[#C9A66B] castle:bg-[#2C1F45] castle:text-[#FFF7E6] storybook:border-[#6F8E78] storybook:bg-[#E7F1E9] storybook:text-[#2A4D38] wuxia:border-[#2A3033] wuxia:bg-[#E7DFCF] wuxia:text-[#1F2426] xianxia:border-[#D8B872] xianxia:bg-[#1B3A4B] xianxia:text-[#EFF6F6]'
                             : 'border-transparent text-[#35261A] hover:bg-[#F3EADB] castle:text-[#E6DCF3] castle:hover:bg-[#231A38] storybook:text-[#3D2E25] storybook:hover:bg-[#F2E9D8] wuxia:text-[#1F2426] wuxia:hover:bg-[#EAE2D3] xianxia:text-[#E2F0F1] xianxia:hover:bg-[#193242]'
                         }`}
                       >
@@ -556,7 +556,7 @@ export default function ChronicleHeader({
 
                         {/* 圖示與主題名 ＋ 8 字內風格短語 */}
                         <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5 font-serif text-[0.9375rem] font-bold leading-snug">
+                          <span className="wuxia-kai-font flex items-center gap-1.5 font-serif text-[0.9375rem] font-bold leading-snug">
                             <OptionIcon
                               className={`h-4 w-4 shrink-0 ${
                                 isSelected
