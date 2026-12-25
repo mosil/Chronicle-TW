@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.0",
   "dataMode": "curated_verified_search",
-  "dataNotice": "本編年史收錄 2015–2026 年全臺 12 縣市、166 筆民間環保與護樹團體公開倡議事件，每筆皆附已開啟核對的原始報導；連結失效時改連網頁備份，沒有備份就不顯示；僅供與客觀空品數據並置對照，不代表任何政黨或團體立場。",
+  "dataNotice": "本編年史收錄 2015–2026 年全臺 12 縣市、167 筆民間環保與護樹團體公開倡議事件，每筆皆附已開啟核對的原始報導；連結失效時改連網頁備份，沒有備份就不顯示；僅供與客觀空品數據並置對照，不代表任何政黨或團體立場。",
   "lastReviewed": "2026-12-25",
   "events": [
     {
@@ -2448,6 +2448,21 @@
       "sourceUrl": "https://www.cna.com.tw/news/aloc/202612090318.aspx",
       "linkVerified": true,
       "verifyKeywords": ["陳奇祿故居", "土橄欖樹"]
+    },
+    {
+      "id": "evt-2026-1215-keelung-hsiehho-health",
+      "date": "2026-12-15",
+      "county": "基隆市",
+      "title": "環團公布協和電廠新機組健康影響研究，籲納入能源決策",
+      "eventType": "press",
+      "groups": ["台灣蠻野心足生態協會"],
+      "targets": ["facility", "central_gov"],
+      "isPreElection": false,
+      "summary": "研究估 2 部燃氣機組運轉 30 年增加 1,190 億元健康成本；台電回應，研究忽略燃油改燃氣的減排效益，電力業約占全臺 PM2.5 的 2.3%。",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/244234",
+      "linkVerified": true,
+      "verifyKeywords": ["協和電廠", "健康成本"]
     },
     {
       "id": "evt-2026-1216-taichung-dali-landfill",
