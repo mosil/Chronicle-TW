@@ -35,9 +35,10 @@ export const metadata: Metadata = {
     siteName: '島嶼編年史（Chronicle-TW）',
     locale: 'zh_TW',
     type: 'website',
+    // 固定用主網域的完整網址：相對路徑會套用環境變數的網域，填錯時分享圖就會破圖
     images: [
       {
-        url: '/og-cover.jpg',
+        url: `${SITE_URL}/og-cover.jpg`,
         width: 1200,
         height: 630,
         alt: '島嶼氣息 — 復古木桌立體書紙雕臺灣空氣品質視覺化地圖封面',
@@ -48,7 +49,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: `${PAGE_TITLE} | 島嶼編年史`,
     description: PAGE_DESCRIPTION,
-    images: ['/og-cover.jpg'],
+    images: [`${SITE_URL}/og-cover.jpg`],
   },
 };
 

@@ -294,7 +294,7 @@ Next.js 根目錄沒有 `src/`。Worker 原始碼在 `workers/air-cron/src/`。�
 | 公式手札的資料模式 | 依內建索引判斷，正式站也會顯示示範模式。實際狀態以頁首為準。 | `components/DataSourcesModal.tsx` |
 | 能源轉型轉檔 | 沿用示範縣市容量或機組事件時，輸出仍標為 `live`。 | `scripts/import-power-history.mjs` |
 | 固定污染源（CEMS） | 排程已彙整，畫面尚未串接。 | `lib/air-attribution.ts` |
-| 分享圖與頁面描述 | 部分圖片宣告尺寸與實際不同，描述仍寫兩種主題。 | `app/page.tsx`、`app/air/page.tsx`、`app/power/page.tsx` |
+| 頁面描述 | 首頁與空品頁的描述仍寫兩種主題。 | `app/page.tsx`、`app/air/page.tsx`、`app/power/page.tsx` |
 | 最小字級 | 部分年度趨勢、編年史與圖表文字仍小於規範下限。 | `components/YearlyTrendsPanel.tsx`、`components/AdvocacyChroniclePanel.tsx` |
 
 ---

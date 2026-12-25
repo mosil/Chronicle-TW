@@ -34,11 +34,12 @@ export const metadata: Metadata = {
     siteName: '島嶼編年史（Chronicle-TW）',
     locale: 'zh_TW',
     type: 'website',
+    // 固定用主網域的完整網址：相對路徑會套用環境變數的網域，填錯時分享圖就會破圖
     images: [
       {
-        url: '/og-power.png',
-        width: 1200,
-        height: 630,
+        url: `${SITE_URL}/og-power.png`,
+        width: 1376,
+        height: 768,
         alt: '島嶼電流 — 臺灣電力結構與能源轉型立體紙雕圖譜封面',
       },
     ],
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: `${PAGE_TITLE} | 島嶼編年史`,
     description: PAGE_DESCRIPTION,
-    images: ['/og-power.png'],
+    images: [`${SITE_URL}/og-power.png`],
   },
 };
 

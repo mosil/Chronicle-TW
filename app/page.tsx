@@ -21,11 +21,12 @@ export const metadata: Metadata = {
     siteName: '島嶼編年史（Chronicle-TW）',
     locale: 'zh_TW',
     type: 'website',
+    // 固定用主網域的完整網址：相對路徑會套用環境變數的網域，填錯時分享圖就會破圖
     images: [
       {
-        url: '/og-chronicle.png',
-        width: 1200,
-        height: 630,
+        url: `${SITE_URL}/og-chronicle.png`,
+        width: 1376,
+        height: 768,
         alt: '島嶼編年史 — 攤開的立體書臺灣視覺化系列入口封面',
       },
     ],
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: '島嶼編年史（Chronicle-TW）— 臺灣公共數據立體書視覺化系列',
     description: '開源臺灣公共數據立體書圖誌：VOL. 01《島嶼氣息》與 VOL. 02《島嶼電流》。',
-    images: ['/og-chronicle.png'],
+    images: [`${SITE_URL}/og-chronicle.png`],
   },
 };
 

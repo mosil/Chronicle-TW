@@ -73,11 +73,12 @@ export const metadata: Metadata = {
     siteName: '島嶼編年史（Chronicle-TW）',
     locale: 'zh_TW',
     type: 'website',
+    // 固定用主網域的完整網址：相對路徑會套用環境變數的網域，填錯時分享圖就會破圖
     images: [
       {
-        url: '/og-chronicle.png',
-        width: 1200,
-        height: 630,
+        url: `${SITE_URL}/og-chronicle.png`,
+        width: 1376,
+        height: 768,
         alt: '島嶼編年史 — 復古胡桃木桌上攤開的立體書紙雕臺灣圖誌封面',
       },
     ],
@@ -86,7 +87,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ['/og-chronicle.png'],
+    images: [`${SITE_URL}/og-chronicle.png`],
   },
 };
 

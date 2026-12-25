@@ -14,11 +14,11 @@
 | `/power` | VOL. 02《島嶼電流》 | `島嶼電流 — 臺灣電力結構、日夜鴨子曲線與能源轉型立體圖譜 \| 島嶼編年史（Chronicle-TW）` | `/og-power.png`（1376×768） | 正式上線三主分頁電力立體圖譜 |
 | `/air/[county]`（規劃中） | 縣市空品獨立登陸頁 | `臺中市空氣品質即時與歷年趨勢（含中火減煤對照） \| 島嶼氣息` | `/og-cover.jpg`（未來可擴充縣市圖卡） | 第二波靜態預渲染長尾流量頁 |
 
-三頁 OG 都宣告 1200×630，只有空品頁與實際尺寸相符。首頁與空品頁的描述仍只提兩種主題，首頁 OG 描述仍稱電力為預覽。兩冊均已上線，支援五種主題。
+三頁 OG 的分享圖一律寫主網域完整網址，宣告尺寸與實際圖檔相同。**不可改回相對路徑**，否則會套用 `metadataBase` 的網域，環境變數填錯時分享圖就會破圖。首頁與空品頁的描述仍只提兩種主題，首頁 OG 描述仍稱電力為預覽。兩冊均已上線，支援五種主題。
 
 ### 品牌圖示與 Favicon 規範
 - `app/layout.tsx` 指定 `/chronicle-icon.png` 為網站與 Apple 觸控圖示，另保留 `/app-icon.jpg` 備援。App Router 另有 `app/icon.png`（192×192）及 `app/apple-icon.png`（180×180），實際輸出須查建置結果。
-- `metadataBase` 依序採用有效的 `NEXT_PUBLIC_SITE_URL`、`APP_URL`，最後用 `https://chronicle.tw`。它負責解析相對網址，各頁標準網址固定使用主網域。
+- `metadataBase` 依序採用有效的 `NEXT_PUBLIC_SITE_URL`、`APP_URL`，最後用 `https://chronicle.tw`。它負責解析相對網址，各頁標準網址與分享圖固定使用主網域。
 
 ---
 
