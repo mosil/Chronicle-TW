@@ -38,6 +38,8 @@ import {
   aggregateCemsSummary,
   extractMoenvRecords as extractMoenvRecordsShared,
 } from '../../../lib/moenv-normalizer';
+import type { ReadingMetricKey } from '../../../lib/types';
+import { resolveCountyWindDirection, type StationWindSample } from '../../../lib/wind';
 
 export interface Env {
   AIR_DATA: R2Bucket;
@@ -59,6 +61,8 @@ interface PollutantReading {
   co: number;
   wd: number;
   ws: number;
+  /** 上游缺值的測項；數值仍填 0 以相容既有前端 */
+  missing?: ReadingMetricKey[];
 }
 
 interface HourSnapshot {
@@ -1128,6 +1132,14 @@ function avgOrZero(values: number[], decimals = 1): number {
   return roundTo(values.reduce((s, v) => s + v, 0) / values.length, decimals);
 }
 
+/** 列出缺值測項；全部有值時回傳空物件，避免日檔多出空欄位。 */
+function missingMetrics(
+  values: Record<ReadingMetricKey, number | null>
+): { missing?: ReadingMetricKey[] } {
+  const missing = (Object.keys(values) as ReadingMetricKey[]).filter((k) => values[k] === null);
+  return missing.length > 0 ? { missing } : {};
+}
+
 function avgOrNull(values: Array<number | null | undefined>, decimals = 1): number | null {
   const valid = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
   if (valid.length === 0) return null;
@@ -1465,7 +1477,9 @@ async function fetchMoenvSupplementalJson(
     url.searchParams.set(k, v);
   }
   url.searchParams.set('api_key', apiKey);
-  assertAllowedHttpsUrl(url.toString());
+  // 官方範例的 sort 參數以 %20 分隔（publishtime%20desc），URLSearchParams 預設輸出 +
+  const requestUrl = url.toString().replace(/\+/g, '%20');
+  assertAllowedHttpsUrl(requestUrl);
 
   let controller: AbortController | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -1479,7 +1493,7 @@ async function fetchMoenvSupplementalJson(
         })();
 
   try {
-    const res = await fetch(url.toString(), {
+    const res = await fetch(requestUrl, {
       signal,
       headers: {
         Accept: 'application/json',
@@ -1609,7 +1623,7 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
             no2: number[];
             so2: number[];
             co: number[];
-            wd: number[];
+            wind: StationWindSample[];
             ws: number[];
           }
         >();
@@ -1649,6 +1663,7 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
             co: roundTo(co ?? 0, 2),
             wd: Math.round(wd ?? 0),
             ws: roundTo(ws ?? 0, 1),
+            ...missingMetrics({ aqi, pm25, pm10, o3, no2, so2, co, wd, ws }),
           };
 
           if (!countyBuckets.has(county)) {
@@ -1660,7 +1675,7 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
               no2: [],
               so2: [],
               co: [],
-              wd: [],
+              wind: [],
               ws: [],
             });
           }
@@ -1672,12 +1687,13 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
           if (no2 !== null) b.no2.push(no2);
           if (so2 !== null) b.so2.push(so2);
           if (co !== null) b.co.push(co);
-          if (wd !== null) b.wd.push(wd);
+          b.wind.push({ wd, ws });
           if (ws !== null) b.ws.push(ws);
         }
 
         const counties: Record<string, PollutantReading> = {};
         for (const [county, b] of countyBuckets.entries()) {
+          const countyWind = resolveCountyWindDirection(b.wind);
           counties[county] = {
             aqi: avgOrZero(b.aqi, 0),
             pm25: avgOrZero(b.pm25, 1),
@@ -1686,8 +1702,20 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
             no2: avgOrZero(b.no2, 1),
             so2: avgOrZero(b.so2, 1),
             co: avgOrZero(b.co, 2),
-            wd: avgOrZero(b.wd, 0),
+            wd: countyWind.direction ?? 0,
             ws: avgOrZero(b.ws, 1),
+            ...missingMetrics({
+              aqi: avgOrNull(b.aqi, 0),
+              pm25: avgOrNull(b.pm25, 1),
+              pm10: avgOrNull(b.pm10, 0),
+              o3: avgOrNull(b.o3, 0),
+              no2: avgOrNull(b.no2, 1),
+              so2: avgOrNull(b.so2, 1),
+              co: avgOrNull(b.co, 2),
+              // 全縣靜風不是缺值：wd 為 0 且不標記
+              wd: countyWind.missing ? null : (countyWind.direction ?? 0),
+              ws: avgOrNull(b.ws, 1),
+            }),
           };
         }
 
@@ -1847,8 +1875,15 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
   if (env.MOENV_API_KEY) {
     try {
       const [aqfRes, sandstormRes] = await Promise.all([
-        fetchMoenvSupplementalJson(apiBase, 'aqf_p_01', env.MOENV_API_KEY, { limit: '1000' }),
-        fetchMoenvSupplementalJson(apiBase, 'sandst_p_01', env.MOENV_API_KEY, { limit: '200' }),
+        // 資料集保留多次發布，須指定最新優先，否則 1000 筆上限可能只拿到舊預報
+        fetchMoenvSupplementalJson(apiBase, 'aqf_p_01', env.MOENV_API_KEY, {
+          limit: '1000',
+          sort: 'publishtime desc',
+        }),
+        fetchMoenvSupplementalJson(apiBase, 'sandst_p_01', env.MOENV_API_KEY, {
+          limit: '200',
+          sort: 'publishtime desc',
+        }),
       ]);
 
       const forecastBundle = buildAirForecastPayload({
@@ -1866,7 +1901,7 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
         await writeR2Json(env.AIR_DATA, forecastKey, forecastPayload, FORECAST_CACHE);
         supplementalAirWrittenKeys.push(forecastKey);
         console.log(
-          `[air-cron][r2] 已寫入 ${forecastKey}（推手標籤=${forecastPayload.driverTags.length}，沙塵啟用=${forecastPayload.sandstorm.active}，sourceUpdatedAt=${forecastPayload.sourceUpdatedAt ?? 'null'}）`
+          `[air-cron][r2] 已寫入 ${forecastKey}（涵蓋日期=${Object.keys(forecastPayload.contentByDate ?? {}).length}，沙塵啟用=${forecastPayload.sandstorm.active}，sourceUpdatedAt=${forecastPayload.sourceUpdatedAt ?? 'null'}）`
         );
       } else {
         console.warn('[air-cron][forecast] AQF_P_01 與 SANDST_P_01 均無有效資料，略過寫入以保護既有 R2 檔案。');

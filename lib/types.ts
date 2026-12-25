@@ -46,7 +46,24 @@ export interface PollutantReading {
   co: number;
   wd: number; // Wind direction in meteorological degrees (from where wind blows: 0=N, 90=E)
   ws: number; // Wind speed in m/s
+  /**
+   * 上游缺值的測項（選填）。為相容既有前端，缺值測項的數值仍填 0，
+   * 判讀時須以此清單排除，不得把 0 當成實測值。舊資料沒有此欄位。
+   */
+  missing?: ReadingMetricKey[];
 }
+
+/** 空品與風場數值測項鍵名 */
+export type ReadingMetricKey =
+  | 'aqi'
+  | 'pm25'
+  | 'pm10'
+  | 'o3'
+  | 'no2'
+  | 'so2'
+  | 'co'
+  | 'wd'
+  | 'ws';
 
 export interface HourSnapshot {
   counties: Record<string, PollutantReading>;

@@ -27,6 +27,34 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
+/**
+ * 縣市代表風向（與 lib/wind.ts 的 resolveCountyWindDirection 同一套規則；
+ * 本腳本以純 Node.js 執行，無法直接引用 TypeScript，修改時須同步）。
+ * - 風向為環狀角度，採單位向量合成；只採風向、風速皆有效且風速 ≥ 0.5 m/s 的測站。
+ * - 一致度低於 0.3 時改用風速最大測站的實測風向。
+ * - 全縣靜風回傳 0；上游沒有任何一站同時提供風向與風速時才回傳 null（缺值）。
+ */
+export function resolveCountyWindDirection(samples) {
+  const paired = samples.filter((s) => s.wd !== null && s.ws !== null);
+  if (paired.length === 0) return null;
+  const usable = paired.filter((s) => s.ws >= 0.5);
+  if (usable.length === 0) return 0;
+  const x = usable.reduce((sum, s) => sum + Math.cos((s.wd * Math.PI) / 180), 0);
+  const y = usable.reduce((sum, s) => sum + Math.sin((s.wd * Math.PI) / 180), 0);
+  if (Math.hypot(x, y) / usable.length < 0.3) {
+    const strongest = usable.reduce((best, s) => (s.ws > best.ws ? s : best));
+    return Math.round(strongest.wd) % 360;
+  }
+  const deg = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  return Math.round(Math.round(deg * 1e6) / 1e6) % 360;
+}
+
+/** 列出缺值測項；數值仍填 0 以相容既有前端，判讀時以此清單排除。 */
+function missingMetrics(values) {
+  const missing = Object.keys(values).filter((k) => values[k] === null);
+  return missing.length > 0 ? { missing } : {};
+}
+
 /** 全臺 22 縣市空品區對照（正規化「臺」字） */
 export const COUNTY_TO_ZONE = {
   基隆市: 'north',
@@ -454,6 +482,17 @@ export function buildAggregatesFromDaily(dailyBucket, existingTermsMeta = null) 
           co: raw.co !== null ? roundTo(raw.co, 2) : 0,
           wd: raw.wd !== null ? Math.round(raw.wd) : 0,
           ws: raw.ws !== null ? roundTo(raw.ws, 1) : 0,
+          ...missingMetrics({
+            aqi: computedAqi,
+            pm25: raw.pm25,
+            pm10: raw.pm10,
+            o3: raw.o3,
+            no2: raw.no2,
+            so2: raw.so2,
+            co: raw.co,
+            wd: raw.wd,
+            ws: raw.ws,
+          }),
         };
         stationsOut[stName] = reading;
 
@@ -466,7 +505,7 @@ export function buildAggregatesFromDaily(dailyBucket, existingTermsMeta = null) 
             no2: [],
             so2: [],
             co: [],
-            wd: [],
+            wind: [],
             ws: [],
           });
         }
@@ -478,7 +517,7 @@ export function buildAggregatesFromDaily(dailyBucket, existingTermsMeta = null) 
         if (raw.no2 !== null) bucket.no2.push(raw.no2);
         if (raw.so2 !== null) bucket.so2.push(raw.so2);
         if (raw.co !== null) bucket.co.push(raw.co);
-        if (raw.wd !== null) bucket.wd.push(raw.wd);
+        bucket.wind.push({ wd: raw.wd, ws: raw.ws });
         if (raw.ws !== null) bucket.ws.push(raw.ws);
       }
 
@@ -491,7 +530,7 @@ export function buildAggregatesFromDaily(dailyBucket, existingTermsMeta = null) 
         const cNo2 = avgOrNull(b.no2, 1);
         const cSo2 = avgOrNull(b.so2, 1);
         const cCo = avgOrNull(b.co, 2);
-        const cWd = avgOrNull(b.wd, 0);
+        const cWd = resolveCountyWindDirection(b.wind);
         const cWs = avgOrNull(b.ws, 1);
 
         countiesOut[county] = {
@@ -504,6 +543,17 @@ export function buildAggregatesFromDaily(dailyBucket, existingTermsMeta = null) 
           co: cCo ?? 0,
           wd: cWd ?? 0,
           ws: cWs ?? 0,
+          ...missingMetrics({
+            aqi: cAqi,
+            pm25: cPm25,
+            pm10: cPm10,
+            o3: cO3,
+            no2: cNo2,
+            so2: cSo2,
+            co: cCo,
+            wd: cWd,
+            ws: cWs,
+          }),
         };
 
         // 累加年度統計（注意：若早期年份該縣市無 PM2.5 有效讀值，不寫入 0，保留真實空陣列以輸出 null）

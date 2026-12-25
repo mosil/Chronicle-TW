@@ -29,6 +29,7 @@ import {
   normalizeCountyName,
   parseTimeSlotKey,
 } from '@/lib/air-quality';
+import { analyzeCountyWeather } from '@/lib/analytics';
 import { prefersReducedMotion } from '@/lib/bookFlip';
 import { DATA_INDEX } from '@/lib/dataset';
 import {
@@ -39,6 +40,7 @@ import {
   getGoodAirScoreColor,
   TRAFFIC_LIGHT_COLORS,
 } from '@/lib/healthMetrics';
+import type { AirForecastFile } from '@/lib/moenv-normalizer';
 import {
   CASTLEVANIA_TRAFFIC_BADGES,
   getRpgAqhiSubtitle,
@@ -64,6 +66,7 @@ import type {
 import WatercolorMap from './WatercolorMap';
 import SwipeComparisonStage from './SwipeComparisonStage';
 import TimeControlBar from './TimeControlBar';
+import WeatherAirCard from './WeatherAirCard';
 
 interface HomeAirJournalProps {
   citizenMode: CitizenMetricMode;
@@ -85,6 +88,11 @@ interface HomeAirJournalProps {
   bookmarks?: BookmarkPreset[];
   snapshotA: HourSnapshot | null;
   snapshotB: HourSnapshot | null;
+  airForecast: AirForecastFile | null;
+  /** timeA 是否為今天（臺北時區） */
+  isToday: boolean;
+  /** 觀測資料為內建示範資料 */
+  isSeedMode: boolean;
   onChangeCitizenMode: (mode: CitizenMetricMode) => void;
   onChangeActivityKey: (key: ActivityKey) => void;
   onSelectCounty: (county: string) => void;
@@ -132,6 +140,9 @@ export default function HomeAirJournal({
   bookmarks = DATA_INDEX.bookmarks,
   snapshotA,
   snapshotB,
+  airForecast,
+  isToday,
+  isSeedMode,
   onChangeCitizenMode,
   onChangeActivityKey,
   onSelectCounty,
@@ -169,6 +180,18 @@ export default function HomeAirJournal({
   const healthB = useMemo(
     () => (activeReadingB ? buildCitizenHealthSummary(activeCounty, activeReadingB) : null),
     [activeCounty, activeReadingB]
+  );
+
+  const weatherAttribution = useMemo(
+    () =>
+      analyzeCountyWeather({
+        countyName: activeCounty,
+        snapshot: snapshotA,
+        timeSlot: timeA,
+        forecast: airForecast,
+        isToday,
+      }),
+    [activeCounty, snapshotA, timeA, airForecast, isToday]
   );
 
   const citizenVisualResolver = useMemo(() => {
@@ -1178,6 +1201,16 @@ export default function HomeAirJournal({
                 依據：加拿大 AQHI 模型・Berkeley Earth 暴露換算（非醫療診斷）
               </div>
             </section>
+          ) : null}
+
+          {weatherAttribution ? (
+            <WeatherAirCard
+              attribution={weatherAttribution}
+              timeSlot={timeA}
+              isToday={isToday}
+              isSeedMode={isSeedMode}
+              forecastMode={airForecast?.dataMode}
+            />
           ) : null}
 
           {/* Quick Jump Archival Index Card: Freshest vs Watchlist Counties */}

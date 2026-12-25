@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TERMS_AGGREGATE, SOURCES_AND_PLANTS } from './dataset';
 import {
+  getHourSnapshot,
+  getStationsForCounty,
+  SOURCES_AND_PLANTS,
+  TERMS_AGGREGATE,
+} from './dataset';
+import {
+  analyzeCountyWeather,
   analyzePollutionSources,
   buildTermSnapshotForMap,
   computeSubPeriodComparison,
@@ -9,6 +15,7 @@ import {
   haversineDistanceKm,
   rankCountiesByExcessImprovement,
 } from './analytics';
+import { buildAirForecastPayload } from './air-attribution';
 import { parseUrlState, serializeUrlState } from './air-quality';
 
 test('terms_monthly.json contains all 22 Taiwan counties across 3 statutory terms since 2014-12-25', () => {
@@ -94,7 +101,7 @@ test('buildTermSnapshotForMap and rankCountiesByExcessImprovement cover all 22 c
   }
 });
 
-test('analyzePollutionSources returns valid TEDS 100% shares, 24h series, background verdict, and upwind plants', () => {
+test('analyzePollutionSources returns valid TEDS 100% shares, 24h series, background reference, and upwind plants', () => {
   // Verify TEDS sum = 100 across all 22 counties
   for (const [county, share] of Object.entries(SOURCES_AND_PLANTS.tedsShares)) {
     assert.equal(share.point + share.line + share.area, 100, `${county} TEDS must sum to 100`);
@@ -104,12 +111,8 @@ test('analyzePollutionSources returns valid TEDS 100% shares, 24h series, backgr
   const changhuaMonsoon = analyzePollutionSources('彰化縣', '2025-12-10', '18');
   assert.ok(changhuaMonsoon);
   assert.ok(changhuaMonsoon.hourlySeries.length >= 8);
-  assert.ok(changhuaMonsoon.backgroundCheck.fugueiPm25 !== null);
-  assert.ok(changhuaMonsoon.backgroundCheck.matsuPm25 !== null);
-  assert.ok(
-    changhuaMonsoon.backgroundCheck.verdictCode === 'transboundary' ||
-      changhuaMonsoon.backgroundCheck.verdictCode === 'mixed'
-  );
+  assert.ok(changhuaMonsoon.backgroundReference.fugueiPm25 !== null);
+  assert.ok(changhuaMonsoon.backgroundReference.matsuPm25 !== null);
 
   // Under N/NE wind (wd ~ 15°-35°), Taichung power plant (24.21N, 120.48E) is directly upwind of Changhua (24.04N, 120.47E)!
   const taichungPlant = changhuaMonsoon.powerPlantCorrelations.find(
@@ -155,4 +158,86 @@ test('URL serialization supports Step 2 terms mode params without breaking Step 
   assert.equal(parsed.termB, '2022-2026');
   assert.equal(parsed.season, 'winter');
   assert.equal(parsed.county, '高雄市');
+});
+
+test('analyzePollutionSources 測站類型平均排除缺值，某類全缺時不以 0 比較', (t) => {
+  const slot = { date: '2026-11-30', hour: '18' };
+  const snapshot = getHourSnapshot(slot)!;
+  const original = snapshot.stations;
+  t.after(() => {
+    snapshot.stations = original;
+  });
+
+  const stations = getStationsForCounty('臺中市');
+  const base = original[stations.find((s) => original[s.name])!.name];
+  const names = (type: string) => stations.filter((s) => s.type === type).map((s) => s.name);
+  const general = names('general');
+  const traffic = names('traffic');
+  assert.ok(general.length >= 2 && traffic.length >= 1);
+
+  snapshot.stations = {
+    [general[0]]: { ...base, pm25: 30, no2: 20 },
+    [general[1]]: { ...base, pm25: 0, no2: 0, missing: ['pm25', 'no2'] },
+    [traffic[0]]: { ...base, pm25: 0, no2: 35, missing: ['pm25'] },
+  };
+  const result = analyzePollutionSources('臺中市', slot.date, slot.hour)!;
+  const generalGroup = result.stationGroupAverages.find((g) => g.type === 'general')!;
+  assert.equal(generalGroup.pm25, 30);
+  assert.equal(generalGroup.no2, 20);
+  assert.equal(result.trafficIncrementPm25, null);
+  assert.equal(result.trafficIncrementNo2, 15);
+  assert.equal(result.stationGroupAverages.some((g) => g.type === 'traffic'), false);
+});
+
+test('背景測站參考值：缺值或沒有資料時為 null，不以 0 顯示', (t) => {
+  const slot = { date: '2026-11-30', hour: '18' };
+  const snapshot = getHourSnapshot(slot)!;
+  const original = snapshot.stations;
+  t.after(() => {
+    snapshot.stations = original;
+  });
+  const base = original['富貴角'];
+  snapshot.stations = { 富貴角: { ...base, pm25: 0, missing: ['pm25'] } };
+  assert.deepEqual(analyzePollutionSources('高雄市', slot.date, slot.hour)!.backgroundReference, {
+    fugueiPm25: null,
+    matsuPm25: null,
+  });
+});
+
+test('analyzeCountyWeather 只在觀測日為今天時套用預報，並排除富貴角強風', () => {
+  const timeSlot = { date: '2026-12-25', hour: '12' };
+  const snapshot = getHourSnapshot({ date: '2026-11-30', hour: '18' })!;
+  const base = snapshot.counties['新北市'];
+  const at = (ws: number) => ({ ...base, aqi: 40, ws });
+  const forecast = buildAirForecastPayload({
+    aqfPayload: [
+      {
+        area: '北部',
+        forecastdate: '2026-12-25',
+        aqi: '60',
+        publishtime: '2026-12-25 10:30',
+        content: '東北風可能挾帶微量境外污染物移入。',
+      },
+    ],
+    fetchedAt: '2026-12-25T04:15:00.000Z',
+  });
+  const build = (isToday: boolean) =>
+    analyzeCountyWeather({
+      countyName: '新北市',
+      snapshot: {
+        counties: { 新北市: at(5) },
+        stations: { 富貴角: at(11), 板橋: at(1.5), 三重: at(2), 永和: at(2) },
+      },
+      timeSlot,
+      forecast,
+      isToday,
+    })!;
+  assert.equal(build(true).headline, '今天空氣不錯，髒空氣沒有積在這裡，適合出門走走。');
+  assert.equal(build(true).layers.atmosphere.regional.national.length, 1);
+  assert.equal(build(false).headline, '這天空氣不錯，髒空氣沒有積在這裡。');
+  assert.equal(build(false).layers.atmosphere.regional.national.length, 0);
+  assert.equal(
+    analyzeCountyWeather({ countyName: '新北市', snapshot: null, timeSlot, forecast, isToday: true }),
+    null
+  );
 });

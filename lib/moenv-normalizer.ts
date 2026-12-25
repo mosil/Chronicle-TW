@@ -11,33 +11,20 @@
 
 import {
   ALL_TAIWAN_COUNTIES,
+  COUNTY_TO_MOENV_AREA,
   MOENV_AIR_AREAS,
   normalizeMoenvAreaName,
   normalizeTaiwanCounty,
   type MoenvAirAreaName,
 } from './air-area-map';
+import { splitForecastContentByDate, toTaipeiDate } from './forecast-dates';
 import { formatTaipeiDisplayTime, parseTaipeiTimeToIso } from './freshness';
+import { parseAreaMentions } from './regional-attribution';
 import {
   classifyCemsIndustry,
   matchCemsRecordToPlant,
   type CemsIndustryCategory,
 } from './power-plant-cems-map';
-
-export type AtmosphericDriverId =
-  | 'transboundary_dust'
-  | 'northeast_monsoon'
-  | 'leeward_stagnation'
-  | 'photochemical_ozone'
-  | 'fog_inversion'
-  | 'river_dust';
-
-export interface AtmosphericDriverTag {
-  id: AtmosphericDriverId;
-  label: string;
-  shortLabel: string;
-  severity: 'info' | 'warn' | 'alert';
-  matchedKeywords: string[];
-}
 
 export interface AirForecastDayEntry {
   area: MoenvAirAreaName;
@@ -54,6 +41,7 @@ export interface SandstormNotice {
   publishTime: string | null;
   title: string;
   content: string;
+  /** 公告肯定句點名的空品區（依標準順序）；未生效時為空陣列 */
   areas: string[];
 }
 
@@ -63,7 +51,8 @@ export interface AirForecastFile {
   fetchedAt: string;
   sourceUpdatedAt: string | null;
   content: string;
-  driverTags: AtmosphericDriverTag[];
+  /** 原文依日期拆分（YYYY-MM-DD → 當日敘述）。舊檔沒有此欄位，由歸因引擎即時拆分。 */
+  contentByDate?: Record<string, string>;
   areas: Record<MoenvAirAreaName, AirForecastDayEntry[]>;
   sandstorm: SandstormNotice;
   sourceAttribution: string;
@@ -166,6 +155,8 @@ export const CEMS_SOURCE_ATTRIBUTION =
   '環境部「固定污染源連續自動監測設施即時監測資料（AQX_P_187）」與「廢氣燃燒塔監測資料（AQX_P_493）」（依政府資料開放授權條款 OGDL 1.0）';
 
 const INVALID_NUM_RE = /^(?:#|\*|x|X|-|--|NR|ND|N\/A|NA|null|NaN|-999|-99)$/i;
+/** 與最新發布時間相差在此範圍內者視為同一次發布 */
+const SAME_ISSUE_TOLERANCE_MS = 60 * 60 * 1000;
 const SANDSTORM_ACTIVE_WINDOW_MS = 48 * 60 * 60 * 1000;
 const CEMS_LATEST_HOUR_TOLERANCE_MS = 59 * 60 * 1000;
 
@@ -283,45 +274,65 @@ function createEmptyAreaForecastMap(): Record<MoenvAirAreaName, AirForecastDayEn
 
 /**
  * 解析環境部 AQF_P_01 空品預報（相容 2026/11/10 新增之 TimePeriod 與 4 日預報）。
+ *
+ * 資料集會同時保留多次發布：一律以全檔最新發布為準（60 分鐘內視為同一次），並剔除已過去的日期。
+ * 最新發布缺某區或缺原文時就留空，不以舊發布遞補，避免把已撤回的研判重新顯示。
+ * `nowMs` 省略時以最新發布日為基準日。
  */
-export function normalizeAqfForecast(payload: unknown): {
+export function normalizeAqfForecast(payload: unknown, nowMs?: number): {
   valid: boolean;
   sourceUpdatedAt: string | null;
   content: string;
+  contentByDate: Record<string, string>;
   areas: Record<MoenvAirAreaName, AirForecastDayEntry[]>;
 } {
-  const records = extractMoenvRecords(payload);
   const areas = createEmptyAreaForecastMap();
-  let latestPublishMs = Number.NEGATIVE_INFINITY;
-  let latestPublishIso: string | null = null;
-  let bestContent = '';
-  let matchedForecastRows = 0;
-
-  const dedup = new Map<string, AirForecastDayEntry>();
-
-  for (const raw of records) {
+  const rows: Array<{
+    rec: Record<string, unknown>;
+    areaRaw: string;
+    forecastDateRaw: string;
+    contentRaw: string;
+    pubIso: string | null;
+    publishMs: number;
+  }> = [];
+  for (const raw of extractMoenvRecords(payload)) {
     const rec = normalizeRecordKeys(raw);
     const areaRaw = pickAliasedString(rec, ['area', 'air_area', 'areaname']);
     const forecastDateRaw = pickAliasedString(rec, ['forecastdate', 'forecast_date', 'fdate']);
     const contentRaw = pickAliasedString(rec, ['content', 'forecast_content', 'summary']);
-    const pubRaw = pickAliasedString(rec, ['publishtime', 'publish_time', 'datacreationdate']);
-
     // 確認確實為預報紀錄（避免非預報資料集誤入）
     if (!areaRaw && !forecastDateRaw && !contentRaw) continue;
 
-    const pubIso = parseTaipeiTimeToIso(pubRaw);
-    if (pubIso) {
-      const ms = Date.parse(pubIso);
-      if (Number.isFinite(ms) && ms >= latestPublishMs) {
-        latestPublishMs = ms;
-        latestPublishIso = pubIso;
-        if (contentRaw.length > 0 && contentRaw.length >= bestContent.length) {
-          bestContent = contentRaw;
-        }
-      }
-    }
-    if (!bestContent && contentRaw) {
+    const pubIso = parseTaipeiTimeToIso(
+      pickAliasedString(rec, ['publishtime', 'publish_time', 'datacreationdate'])
+    );
+    const publishMs = pubIso ? Date.parse(pubIso) : Number.NEGATIVE_INFINITY;
+    rows.push({ rec, areaRaw, forecastDateRaw, contentRaw, pubIso, publishMs });
+  }
+
+  // 新到舊排序後只留最新一次發布；全檔都沒有發布時間時才全部保留
+  rows.sort((a, b) => (a.publishMs === b.publishMs ? 0 : b.publishMs - a.publishMs));
+  const latestPublishMs = rows[0]?.publishMs ?? Number.NEGATIVE_INFINITY;
+  const latestPublishIso = rows[0]?.pubIso ?? null;
+  const latestRows = Number.isFinite(latestPublishMs)
+    ? rows.filter((r) => latestPublishMs - r.publishMs <= SAME_ISSUE_TOLERANCE_MS)
+    : rows;
+
+  let bestContent = '';
+  let bestContentMs = Number.NEGATIVE_INFINITY;
+  let bestContentIso: string | null = null;
+  let matchedForecastRows = 0;
+  const latestByArea = new Map<MoenvAirAreaName, Map<string, AirForecastDayEntry>>();
+
+  for (const { rec, areaRaw, forecastDateRaw, contentRaw, pubIso, publishMs } of latestRows) {
+    // 較新者優先；同一發布時間才比長度取較完整者
+    if (
+      contentRaw &&
+      (!bestContent || (publishMs === bestContentMs && contentRaw.length > bestContent.length))
+    ) {
       bestContent = contentRaw;
+      bestContentMs = publishMs;
+      bestContentIso = pubIso;
     }
 
     const area = normalizeMoenvAreaName(areaRaw);
@@ -339,8 +350,11 @@ export function normalizeAqfForecast(payload: unknown): {
       pickAliasedField(rec, ['minorpollutantaqi', 'minor_pollutant_aqi'])
     );
 
-    const key = `${area}|${forecastDate}|${timePeriod}`;
-    dedup.set(key, {
+    const entries = latestByArea.get(area) ?? new Map<string, AirForecastDayEntry>();
+    latestByArea.set(area, entries);
+    const key = `${forecastDate}|${timePeriod}`;
+    if (entries.has(key)) continue;
+    entries.set(key, {
       area,
       forecastDate,
       timePeriod,
@@ -351,15 +365,12 @@ export function normalizeAqfForecast(payload: unknown): {
     });
   }
 
-  // 每區依日期與時段排序，保留最多前 4 日（含同日上／下午）
-  const grouped = new Map<MoenvAirAreaName, AirForecastDayEntry[]>();
-  for (const entry of dedup.values()) {
-    const list = grouped.get(entry.area) ?? [];
-    list.push(entry);
-    grouped.set(entry.area, list);
-  }
-
-  for (const [area, list] of grouped.entries()) {
+  // 每區依日期與時段排序，自基準日起保留最多 4 日（含同日上／下午）
+  const baseDate = toTaipeiDate(nowMs ?? latestPublishIso);
+  for (const [area, entries] of latestByArea.entries()) {
+    const list = Array.from(entries.values()).filter(
+      (e) => !baseDate || e.forecastDate >= baseDate
+    );
     list.sort((a, b) => {
       const dateCmp = a.forecastDate.localeCompare(b.forecastDate);
       if (dateCmp !== 0) return dateCmp;
@@ -374,13 +385,100 @@ export function normalizeAqfForecast(payload: unknown): {
     valid: matchedForecastRows > 0 || bestContent.length > 0,
     sourceUpdatedAt: latestPublishIso,
     content: bestContent,
+    contentByDate: splitForecastContentByDate(bestContent, bestContentIso),
     areas,
   };
 }
 
+const SANDSTORM_ENDED_RE = /解除|結束|遠離|離開|消散|恢復正常/;
+const SANDSTORM_STILL_ACTIVE_RE = /(?:未|尚未|仍未)(?:完全)?(?:解除|結束|遠離|離開|消散|恢復正常)/g;
+// 「未來」的「未」不是否定；「不排除、不斷、不僅」也不是
+const SANDSTORM_NEGATED_RE =
+  /無沙塵|(?:無|沒有|未(?!來)|不(?!排除|斷|僅|只|但|佳|良))[^，]{0,10}(?:影響|偏高)|影響[^，]{0,4}(?:有限|不大|不明顯|輕微|甚微|減弱|趨緩)|機率(?:低|不高)/;
+const SANDSTORM_IMPACT_RE = /影響|偏高|升高|橘色提醒|紅色警示|籠罩|抵達/;
+const SANDSTORM_ADVISORY_RE = /留意|注意|監控|監測(?!站|值|數據|結果)|關注|觀察|是否|評估/;
+const SANDSTORM_PAST_RE = /昨|日前|先前|曾/;
+// 「影響常出現在冬、春季」「以3月至4月最為頻繁」是季節常態說明，不是這次的影響
+const SANDSTORM_GENERAL_RE = /常(?:出現|發生|見)|頻繁|每年|往年|歷年/;
+
+/**
+ * 逐子句判讀沙塵公告，回傳「肯定受影響」的空品區（空陣列代表公告不生效）。
+ *
+ * 子句須同時點名臺灣或境內地區，並肯定表示影響或濃度偏高；帶有否定、解除、結束或提醒語氣者不算。
+ * 肯定與否定涵蓋同一區時，以點名較明確（範圍較小）者為準，同等明確時以否定為準：
+ * 「本島無顯著影響，馬祖偏高」只有馬祖；「影響臺灣，惟南部無影響」則扣除南部。
+ */
+export function parseSandstormImpactAreas(
+  text: string,
+  extraAreas: readonly string[] = []
+): MoenvAirAreaName[] {
+  const affirmed = new Map<MoenvAirAreaName, number>();
+  const denied = new Map<MoenvAirAreaName, number>();
+  const mark = (target: Map<MoenvAirAreaName, number>, scope: Map<MoenvAirAreaName, number>) => {
+    for (const [area, size] of scope) target.set(area, Math.min(size, target.get(area) ?? size));
+  };
+
+  for (const sentence of text.split(/[。；;！!\n]/)) {
+    let previousScope = new Map<MoenvAirAreaName, number>();
+    for (const raw of sentence.split(/[，,]|(?=惟)|(?<!不)(?=但)/)) {
+      const clause = raw.replace(SANDSTORM_STILL_ACTIVE_RE, '持續');
+      if (!clause.trim()) continue;
+      const { mentions, wholeTaiwan } = parseAreaMentions(clause);
+      const scope = new Map<MoenvAirAreaName, number>();
+      for (const { counties, areaCount } of mentions) {
+        for (const county of counties) {
+          const area = COUNTY_TO_MOENV_AREA[county];
+          scope.set(area, Math.min(areaCount, scope.get(area) ?? areaCount));
+        }
+      }
+      if (wholeTaiwan) {
+        for (const area of MOENV_AIR_AREAS) {
+          if (!scope.has(area)) scope.set(area, MOENV_AIR_AREAS.length);
+        }
+      }
+
+      const ended = SANDSTORM_ENDED_RE.test(clause);
+      if (scope.size === 0) {
+        // 「沙塵影響臺灣北部，已於上午結束」：省略主詞的解除句回指前一子句的地區
+        if (ended && /已/.test(clause)) mark(denied, previousScope);
+        continue;
+      }
+      previousScope = scope;
+      if (ended || SANDSTORM_NEGATED_RE.test(clause)) {
+        mark(denied, scope);
+      } else if (
+        SANDSTORM_IMPACT_RE.test(clause) &&
+        !SANDSTORM_ADVISORY_RE.test(clause) &&
+        !SANDSTORM_GENERAL_RE.test(clause) &&
+        !SANDSTORM_PAST_RE.test(clause)
+      ) {
+        mark(affirmed, scope);
+      }
+    }
+  }
+
+  const isActive = (area: MoenvAirAreaName) =>
+    affirmed.has(area) && affirmed.get(area)! < (denied.get(area) ?? Number.POSITIVE_INFINITY);
+  if (!MOENV_AIR_AREAS.some(isActive)) return [];
+  // 官方另附 Area 欄位時合併，但不得擴大到公告否定的地區
+  const extra = new Set(
+    extraAreas.flatMap((token) =>
+      parseAreaMentions(token).mentions.flatMap((m) =>
+        m.counties.map((c) => COUNTY_TO_MOENV_AREA[c])
+      )
+    )
+  );
+  return MOENV_AIR_AREAS.filter((area) => isActive(area) || (extra.has(area) && !denied.has(area)));
+}
+
+/** 判斷沙塵公告是否表示臺灣或境內地區受影響；有公告不等於受影響。 */
+export function isSandstormImpactNotice(text: string): boolean {
+  return parseSandstormImpactAreas(text).length > 0;
+}
+
 /**
  * 解析環境部 SANDST_P_01 沙塵預報。
- * 僅當最新 PublishTime 距今在 48 小時以內（且內容非空白）時標記 active: true。
+ * 僅當最新 PublishTime 距今在 48 小時以內，且公告肯定表示境內地區受影響時標記 active: true。
  */
 export function normalizeSandstormForecast(
   payload: unknown,
@@ -433,17 +531,17 @@ export function normalizeSandstormForecast(
   }
 
   const ageMs = Math.max(0, nowMs - latestMs);
-  const hasMeaningfulNotice = Boolean(latestTitle || latestContent);
-  const isClearedNotice = /解除|無沙塵影響|已結束/.test(`${latestTitle} ${latestContent}`);
-  const active =
-    hasMeaningfulNotice && !isClearedNotice && ageMs <= SANDSTORM_ACTIVE_WINDOW_MS;
+  const impactAreas =
+    ageMs <= SANDSTORM_ACTIVE_WINDOW_MS
+      ? parseSandstormImpactAreas(`${latestTitle}。${latestContent}`, Array.from(areasSet))
+      : [];
 
   return {
-    active,
+    active: impactAreas.length > 0,
     publishTime: latestIso,
     title: latestTitle,
     content: latestContent,
-    areas: Array.from(areasSet),
+    areas: impactAreas,
   };
 }
 

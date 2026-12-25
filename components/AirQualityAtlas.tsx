@@ -43,17 +43,20 @@ import {
 import {
   DATA_INDEX,
   describeObservationStatus,
+  fetchAirForecast,
   fetchDailyDataset,
   fetchDataIndexWithStatus,
   fetchYearlyIndex,
   getHourSnapshot,
   getLatestAvailableSlot,
   getPreviousAvailableSlot,
+  getTaiwanTodayIsoDate,
   TERMS_AGGREGATE,
 } from '@/lib/dataset';
 import { isSeedAggregate } from '@/lib/currentTerm';
 import { mergeAvailableDates } from '@/lib/index-tiering';
 import { prefersReducedMotion } from '@/lib/bookFlip';
+import type { AirForecastFile } from '@/lib/moenv-normalizer';
 import {
   AIR_SESSION_STATE_KEY,
   cleanBrowserUrlQuery,
@@ -200,6 +203,7 @@ export default function AirQualityAtlas() {
   const [selectedMonths, setSelectedMonths] = useState<number[]>(WINTER_MONTHS);
 
   const [dataVersion, setDataVersion] = useState<number>(0);
+  const [airForecast, setAirForecast] = useState<AirForecastFile | null>(null);
   const [indexSynced, setIndexSynced] = useState<boolean>(false);
   const [isAirFallback, setIsAirFallback] = useState<boolean>(false);
   const [loadingYear, setLoadingYear] = useState<number | null>(null);
@@ -426,6 +430,12 @@ export default function AirQualityAtlas() {
       .catch(() => {
         // 保持既有快取與內建基準資料
       });
+    // 預報只適用於今天，跟著今天的日檔一起更新；讀取失敗時保留先前讀到的預報，不補示範資料
+    if (uniqueDates.includes(getTaiwanTodayIsoDate())) {
+      void fetchAirForecast().then((forecast) => {
+        if (active && forecast) setAirForecast(forecast);
+      });
+    }
     return () => {
       active = false;
     };
@@ -703,6 +713,7 @@ export default function AirQualityAtlas() {
     [activeDataIndex.dataMode, activeDataIndex.lastUpdated, timeA.date]
   );
   const isSeedMode = observationStatus.isSeedMode;
+  const isObservationToday = timeA.date === getTaiwanTodayIsoDate();
   const themeSpec = WORLD_THEMES[worldTheme];
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
@@ -953,6 +964,9 @@ export default function AirQualityAtlas() {
             bookmarks={activeDataIndex.bookmarks}
             snapshotA={snapshotA}
             snapshotB={snapshotB}
+            airForecast={airForecast}
+            isToday={isObservationToday}
+            isSeedMode={isSeedMode}
             onChangeCitizenMode={setCitizenMode}
             onChangeActivityKey={setActivityKey}
             onSelectCounty={handleSelectCounty}
@@ -1754,6 +1768,9 @@ export default function AirQualityAtlas() {
                       worldTheme={worldTheme}
                       snapshot={snapshotA}
                       timeSlot={timeA}
+                      airForecast={airForecast}
+                      isToday={isObservationToday}
+                      isSeedMode={isSeedMode}
                       onClose={() => setFocusedCounty(null)}
                     />
                   ) : null}

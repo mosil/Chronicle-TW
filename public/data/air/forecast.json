@@ -4,29 +4,6 @@
   "fetchedAt": "2026-12-01T05:00:00.000Z",
   "sourceUpdatedAt": "2026-12-01T02:30:00.000Z",
   "content": "今日環境風場為東北風至偏東風，北部及東半部迎風面擴散條件良好；中南部及雲嘉南位於背風側，風速較弱且污染物易累積，午後受光化作用影響臭氧濃度易上升。宜蘭、花東空品區為「良好」等級；北部、竹苗、澎湖為「普通」等級；中部、雲嘉南及高屏空品區為「橘色提醒」等級。",
-  "driverTags": [
-    {
-      "id": "leeward_stagnation",
-      "label": "偏東風背風側擴散差",
-      "shortLabel": "背風擴散差",
-      "severity": "warn",
-      "matchedKeywords": ["背風側", "污染物易累積", "偏東風／高壓迴流"]
-    },
-    {
-      "id": "photochemical_ozone",
-      "label": "午後光化臭氧",
-      "shortLabel": "午後臭氧",
-      "severity": "warn",
-      "matchedKeywords": ["光化作用", "臭氧易上升"]
-    },
-    {
-      "id": "northeast_monsoon",
-      "label": "東北季風影響",
-      "shortLabel": "東北季風",
-      "severity": "info",
-      "matchedKeywords": ["東北季風"]
-    }
-  ],
   "areas": {
     "北部": [
       { "area": "北部", "forecastDate": "2026-12-01", "timePeriod": "全日", "aqi": 56, "majorPollutant": "細懸浮微粒", "minorPollutant": "", "minorPollutantAqi": null },

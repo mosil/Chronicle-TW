@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { buildCountyAirAttribution } from './air-attribution';
 import {
   DATA_INDEX,
   describeObservationStatus,
+  fetchAirForecast,
   fetchDailyDataset,
   fetchDataIndex,
   fetchPowerDaily,
@@ -85,7 +87,7 @@ test('describeObservationStatus 嚴格區分 seed 示範觀測基準、live 當�
   assert.equal(liveEarlierStatus.benchmarkLabel, '即時觀測基準');
 });
 
-test('fetchDataIndex / fetchDailyDataset / fetchPowerLive / fetchPowerDaily 一律附帶 cache: no-store 防快取', async () => {
+test('fetchDataIndex / fetchDailyDataset / fetchAirForecast / fetchPowerLive / fetchPowerDaily 一律附帶 cache: no-store 防快取', async () => {
   const capturedCalls: { url: string; cache?: RequestCache }[] = [];
   const originalFetch = globalThis.fetch;
 
@@ -98,14 +100,74 @@ test('fetchDataIndex / fetchDailyDataset / fetchPowerLive / fetchPowerDaily 一�
   try {
     await fetchDataIndex('https://air-data.chronicle.tw/data');
     await fetchDailyDataset('2026-11-30', 'https://air-data.chronicle.tw/data');
+    // 遠端讀取失敗時回傳 null，不退回內建示範預報
+    assert.equal(await fetchAirForecast('https://air-data.chronicle.tw/data'), null);
     await fetchPowerLive('https://air-data.chronicle.tw/data');
     await fetchPowerDaily('2026-12-01', 'https://air-data.chronicle.tw/data');
   } finally {
     globalThis.fetch = originalFetch;
   }
 
-  assert.equal(capturedCalls.length, 4);
+  assert.equal(capturedCalls.length, 5);
   for (const call of capturedCalls) {
     assert.equal(call.cache, 'no-store', `${call.url} 必須設定 cache: 'no-store'`);
   }
+});
+
+test('fetchAirForecast 接受新舊格式，格式不符或連線失敗時回傳 null', async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+  const load = (body: string) => {
+    globalThis.fetch = (async () => new Response(body, { status: 200 })) as typeof fetch;
+    return fetchAirForecast('https://air-data.chronicle.tw/data');
+  };
+  const legacy = {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    fetchedAt: '2026-12-25T04:15:00.000Z',
+    sourceUpdatedAt: '2026-12-25T02:30:00.000Z',
+    content: '25日中南部污染物稍易累積。',
+    driverTags: [{ id: 'transboundary_dust', label: '境外移入／沙塵' }],
+    areas: { 高屏: [] },
+    sandstorm: { active: false, publishTime: null, title: '', content: '', areas: [] },
+    sourceAttribution: '環境部',
+  };
+
+  // 舊檔：有 driverTags、沒有 contentByDate，引擎仍能取得當日敘述
+  const forecast = await load(JSON.stringify(legacy));
+  assert.ok(forecast);
+  const result = buildCountyAirAttribution({
+    countyName: '高雄市',
+    reading: { aqi: 90, pm25: 30, pm10: 50, o3: 30, no2: 10, so2: 2, co: 0.3, wd: 20, ws: 2.5 },
+    date: '2026-12-25',
+    forecast,
+  });
+  assert.deepEqual(
+    result.layers.atmosphere.regional.signals.map((s) => s.kind),
+    ['accumulation']
+  );
+  assert.ok(
+    await load(JSON.stringify({ ...legacy, contentByDate: { '2026-12-25': '污染物易累積' } }))
+  );
+
+  for (const broken of [
+    null,
+    [],
+    {},
+    { ...legacy, fetchedAt: '不是時間' },
+    { ...legacy, content: undefined },
+    { ...legacy, areas: { 高屏: {} } },
+    { ...legacy, contentByDate: { '2026-12-25': 1 } },
+    { ...legacy, dataMode: 'unknown' },
+  ]) {
+    assert.equal(await load(JSON.stringify(broken)), null, JSON.stringify(broken));
+  }
+  assert.equal(await load('<html>'), null);
+
+  globalThis.fetch = (async () => {
+    throw new Error('離線');
+  }) as typeof fetch;
+  assert.equal(await fetchAirForecast('https://air-data.chronicle.tw/data'), null);
 });

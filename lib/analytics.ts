@@ -1,3 +1,4 @@
+import { buildCountyAirAttribution, type CountyAirAttributionResult } from './air-attribution';
 import { AIR_QUALITY_ZONES, normalizeCountyName } from './air-quality';
 import {
   calculateAnnualCigarettes,
@@ -12,6 +13,7 @@ import {
   TERMS_AGGREGATE,
   type CountyHourlyPoint,
 } from './dataset';
+import type { AirForecastFile } from './moenv-normalizer';
 import type {
   AirQualityZoneId,
   CountyEmissionShare,
@@ -19,11 +21,13 @@ import type {
   HourSnapshot,
   PollutantReading,
   PowerPlantMeta,
+  ReadingMetricKey,
   SeasonAlignMode,
   StationType,
   TermBaselineMetrics,
   TermId,
   TermMetricKey,
+  TimeSlot,
 } from './types';
 
 export const WINTER_MONTHS = [10, 11, 12, 1, 2, 3]; // 1-indexed months (Oct - Mar)
@@ -500,6 +504,8 @@ function angularDiffDeg(a: number, b: number): number {
 export interface StationTypeGroupAvg {
   type: StationType;
   count: number;
+  /** 該類測站全部缺值的測項；數值以 0 填補，僅為相容既有介面，不得顯示或比較 */
+  missing?: Array<'pm25' | 'no2' | 'so2' | 'aqi'>;
   pm25: number;
   no2: number;
   so2: number;
@@ -515,12 +521,6 @@ export interface UpwindPlantCorrelation {
   isUpwind: boolean;
   sameCounty: boolean;
 }
-
-export type TransboundaryVerdictCode =
-  | 'transboundary'
-  | 'mixed'
-  | 'local_accumulation'
-  | 'clean_dispersion';
 
 export interface PollutionSourceAnalysis {
   countyName: string;
@@ -548,17 +548,10 @@ export interface PollutionSourceAnalysis {
   trafficIncrementNo2: number | null;
   industrialIncrementPm25: number | null;
   industrialIncrementSo2: number | null;
-  backgroundCheck: {
+  /** 背景測站 PM2.5，僅供參考，不得據此推論其他縣市受境外影響；缺值為 null */
+  backgroundReference: {
     fugueiPm25: number | null;
-    fugueiAqi: number | null;
     matsuPm25: number | null;
-    matsuAqi: number | null;
-    countyPm25: number;
-    countyAqi: number;
-    localExcessPm25: number;
-    verdictCode: TransboundaryVerdictCode;
-    verdictLabel: string;
-    rationale: string;
   };
   powerPlantCorrelations: UpwindPlantCorrelation[];
 }
@@ -623,66 +616,47 @@ export function analyzePollutionSources(
     if (r) grouped[st.type].push(r);
   }
 
+  // 缺值測項以 0 填補，平均時須排除；某類全缺時為 null，不進入比較
+  const groupAvg = (type: StationType, key: ReadingMetricKey): number | null => {
+    const valid = grouped[type].filter((r) => !r.missing?.includes(key));
+    return valid.length > 0
+      ? round1(valid.reduce((s, r) => s + r[key], 0) / valid.length)
+      : null;
+  };
   const stationGroupAverages: StationTypeGroupAvg[] = (
     ['general', 'traffic', 'industrial', 'background'] as StationType[]
   )
-    .filter((t) => grouped[t].length > 0)
+    // 介面以 PM2.5 長條比較各類測站，PM2.5 全缺的類別不列入
+    .filter((type) => groupAvg(type, 'pm25') !== null)
     .map((type) => {
-      const list = grouped[type];
-      const avg = (k: keyof PollutantReading) =>
-        round1(list.reduce((s, r) => s + r[k], 0) / list.length);
+      const keys = ['pm25', 'no2', 'so2', 'aqi'] as const;
+      const missing = keys.filter((k) => groupAvg(type, k) === null);
       return {
         type,
-        count: list.length,
-        pm25: avg('pm25'),
-        no2: avg('no2'),
-        so2: avg('so2'),
-        aqi: round0(avg('aqi')),
+        count: grouped[type].length,
+        ...(missing.length > 0 ? { missing } : {}),
+        pm25: groupAvg(type, 'pm25') ?? 0,
+        no2: groupAvg(type, 'no2') ?? 0,
+        so2: groupAvg(type, 'so2') ?? 0,
+        aqi: round0(groupAvg(type, 'aqi') ?? 0),
       };
     });
 
-  const generalGrp = stationGroupAverages.find((g) => g.type === 'general');
-  const trafficGrp = stationGroupAverages.find((g) => g.type === 'traffic');
-  const industrialGrp = stationGroupAverages.find((g) => g.type === 'industrial');
+  const increment = (type: StationType, key: ReadingMetricKey): number | null => {
+    const target = groupAvg(type, key);
+    const general = groupAvg('general', key);
+    return target !== null && general !== null ? round1(target - general) : null;
+  };
+  const trafficIncrementPm25 = increment('traffic', 'pm25');
+  const trafficIncrementNo2 = increment('traffic', 'no2');
+  const industrialIncrementPm25 = increment('industrial', 'pm25');
+  const industrialIncrementSo2 = increment('industrial', 'so2');
 
-  const trafficIncrementPm25 =
-    trafficGrp && generalGrp ? round1(trafficGrp.pm25 - generalGrp.pm25) : null;
-  const trafficIncrementNo2 =
-    trafficGrp && generalGrp ? round1(trafficGrp.no2 - generalGrp.no2) : null;
-  const industrialIncrementPm25 =
-    industrialGrp && generalGrp ? round1(industrialGrp.pm25 - generalGrp.pm25) : null;
-  const industrialIncrementSo2 =
-    industrialGrp && generalGrp ? round1(industrialGrp.so2 - generalGrp.so2) : null;
-
-  // 3. Upwind transboundary background check (富貴角 + 馬祖)
-  const fuguei = snapshot.stations['富貴角'] ?? null;
-  const matsu = snapshot.stations['馬祖'] ?? null;
-  const bgValues = [fuguei?.pm25, matsu?.pm25].filter((v): v is number => typeof v === 'number');
-  const upwindBgPm25 =
-    bgValues.length > 0 ? round1(bgValues.reduce((s, v) => s + v, 0) / bgValues.length) : 14;
-  const localExcessPm25 = round1(currentReading.pm25 - upwindBgPm25);
-
-  let verdictCode: TransboundaryVerdictCode = 'clean_dispersion';
-  let verdictLabel = '背景良好・擴散順暢';
-  let rationale = `迎風背景站（富貴角／馬祖）與本縣市 PM2.5 均維持低檔，大氣垂直擴散條件良好。`;
-
-  const highBg = upwindBgPm25 >= 28;
-  const highCounty = currentReading.pm25 >= 30 || currentReading.aqi >= 95;
-  const weakWind = currentReading.ws <= 2.3;
-
-  if (highBg && localExcessPm25 <= 12) {
-    verdictCode = 'transboundary';
-    verdictLabel = '境外移入影響為主';
-    rationale = `北端迎風背景站 PM2.5 均值達 ${upwindBgPm25} µg/m³，與本縣市 (${currentReading.pm25} µg/m³) 同步偏高，顯示冷高壓／東北季風挾帶跨境污染物南下。`;
-  } else if (highBg && localExcessPm25 > 12) {
-    verdictCode = 'mixed';
-    verdictLabel = '境外移入疊加境內累積';
-    rationale = `迎風背景值已偏高 (${upwindBgPm25} µg/m³)，且本縣市再額外高出 +${localExcessPm25} µg/m³，屬於跨境傳輸疊加背風弱風與境內排放累積。`;
-  } else if (!highBg && (highCounty || localExcessPm25 >= 14)) {
-    verdictCode = 'local_accumulation';
-    verdictLabel = '境內擴散不良累積為主';
-    rationale = `迎風背景站濃度相對偏低 (${upwindBgPm25} µg/m³)，但本縣市高出 +${localExcessPm25} µg/m³${weakWind ? ` 且風速僅 ${currentReading.ws} m/s` : ''}，指向境內排放與地形背風擴散不佳。`;
-  }
+  // 3. 背景測站參考（富貴角、馬祖）
+  const stationPm25 = (name: string): number | null => {
+    const reading = snapshot.stations[name];
+    return reading && !reading.missing?.includes('pm25') ? reading.pm25 : null;
+  };
 
   // 4. Thermal power plant upwind/downwind correlation
   // Representative county coordinates = average of its monitoring stations
@@ -761,18 +735,42 @@ export function analyzePollutionSources(
     trafficIncrementNo2,
     industrialIncrementPm25,
     industrialIncrementSo2,
-    backgroundCheck: {
-      fugueiPm25: fuguei?.pm25 ?? null,
-      fugueiAqi: fuguei?.aqi ?? null,
-      matsuPm25: matsu?.pm25 ?? null,
-      matsuAqi: matsu?.aqi ?? null,
-      countyPm25: currentReading.pm25,
-      countyAqi: currentReading.aqi,
-      localExcessPm25,
-      verdictCode,
-      verdictLabel,
-      rationale,
+    backgroundReference: {
+      fugueiPm25: stationPm25('富貴角'),
+      matsuPm25: stationPm25('馬祖'),
     },
     powerPlantCorrelations,
   };
+}
+
+/**
+ * 以單一時段快照整理縣市的天氣歸因，供兩個分頁共用同一份結果。
+ * 觀測日不是今天時不套用預報；沒有該縣市讀值時回傳 null。
+ */
+export function analyzeCountyWeather(params: {
+  countyName: string;
+  snapshot: HourSnapshot | null;
+  timeSlot: TimeSlot;
+  forecast: AirForecastFile | null;
+  /** 觀測日是否為今天（臺北時區） */
+  isToday: boolean;
+}): CountyAirAttributionResult | null {
+  const { snapshot, timeSlot } = params;
+  const countyName = normalizeCountyName(params.countyName);
+  const reading = snapshot?.counties[countyName];
+  if (!snapshot || !reading) return null;
+  return buildCountyAirAttribution({
+    countyName,
+    reading,
+    stations: getStationsForCounty(countyName).flatMap(({ name, type }) => {
+      const stationReading = snapshot.stations[name];
+      return stationReading ? [{ name, type, reading: stationReading }] : [];
+    }),
+    stationsByName: snapshot.stations,
+    counties: snapshot.counties,
+    date: timeSlot.date,
+    hour: timeSlot.hour,
+    isPast: !params.isToday,
+    forecast: params.forecast,
+  });
 }

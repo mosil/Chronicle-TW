@@ -647,18 +647,34 @@ test('runHourlySync 產出 data/air/forecast.json 與 data/air/cems-summary.json
   const originalFetch = globalThis.fetch;
   const { bucket, store } = createMemoryR2Bucket();
   const cemsOffsetsSeen: string[] = [];
+  let aqfUrl = '';
+  let sandstormUrl = '';
 
   globalThis.fetch = (async (input: string | URL | Request) => {
     const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     const u = new URL(urlStr);
 
     if (urlStr.includes('/aqx_p_432')) {
-      return new Response(JSON.stringify(buildSampleMoenvRecords('2026/12/06 13:00:00')), {
+      const base = buildSampleMoenvRecords('2026/12/06 13:00:00');
+      // 臺北市加兩站：與原站 45° 合計為 [45, 350, 10]，並含一站風場缺值
+      const extra = [
+        { ...base[0], SiteName: '測站甲', WindDirec: '350' },
+        { ...base[0], SiteName: '測站乙', WindDirec: '10' },
+        { ...base[0], SiteName: '測站丙', WindDirec: '', WindSpeed: '' },
+        // 風速缺值或接近靜風的測站，風向不得納入縣市風向
+        { ...base[0], SiteName: '測站丁', WindDirec: '180', WindSpeed: '' },
+        // 新北市改為兩站對沖、宜蘭縣改為靜風
+        { ...base[1], SiteName: '測站戊', WindDirec: '224', WindSpeed: '5.0' },
+      ];
+      base[10].WindSpeed = '0';
+      base[11].WindDirec = '';
+      return new Response(JSON.stringify([...base, ...extra]), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
     }
     if (urlStr.includes('/aqf_p_01')) {
+      aqfUrl = urlStr;
       return new Response(
         JSON.stringify({
           records: [
@@ -677,6 +693,7 @@ test('runHourlySync 產出 data/air/forecast.json 與 data/air/cems-summary.json
       );
     }
     if (urlStr.includes('/sandst_p_01')) {
+      sandstormUrl = urlStr;
       return new Response(
         JSON.stringify([
           {
@@ -749,13 +766,29 @@ test('runHourlySync 產出 data/air/forecast.json 與 data/air/cems-summary.json
       'data/air/cems-summary.json',
     ]);
 
+    assert.ok(aqfUrl.includes('sort=publishtime%20desc'), '預報須指定最新優先');
+    assert.ok(sandstormUrl.includes('sort=publishtime%20desc'), '沙塵公告須指定最新優先');
+
+    const daily = JSON.parse(store.get('data/daily/2026-12-06.json')!.body);
+    const snapshot = daily.hours['13'];
+    assert.equal(snapshot.counties['臺北市'].wd, 15, '縣市風向須為向量平均（算術平均會得 135）');
+    assert.deepEqual(snapshot.stations['測站丙'].missing, ['wd', 'ws']);
+    assert.equal('missing' in snapshot.stations['測站甲'], false);
+    assert.equal(snapshot.counties['臺北市'].ws, 3.2);
+    assert.equal(snapshot.counties['新北市'].wd, 224, '風向對沖時採風速最大測站的實測風向');
+    assert.equal(snapshot.counties['宜蘭縣'].wd, 0);
+    assert.equal('missing' in snapshot.counties['宜蘭縣'], false, '靜風不是缺值');
+    assert.deepEqual(snapshot.counties['花蓮縣'].missing, ['wd']);
+
     const forecastEntry = store.get('data/air/forecast.json');
     assert.ok(forecastEntry);
     assert.equal(forecastEntry.cacheControl, 'public, max-age=1800, stale-while-revalidate=120');
     const forecastJson = JSON.parse(forecastEntry.body);
     assert.equal(forecastJson.sandstorm.active, true);
     assert.equal(forecastJson.areas['中部'][0].timePeriod, '下午');
-    assert.ok(forecastJson.driverTags.length >= 2);
+    assert.equal('driverTags' in forecastJson, false);
+    assert.ok(forecastJson.contentByDate['2026-12-06'].includes('背風側'));
+    assert.deepEqual(forecastJson.sandstorm.areas, ['北部', '馬祖', '金門', '澎湖']);
 
     const cemsEntry = store.get('data/air/cems-summary.json');
     assert.ok(cemsEntry);

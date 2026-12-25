@@ -6,12 +6,14 @@ import {
   isRemoteDataSourceConfigured,
   resolveDataUrl,
 } from './dataset';
+import { resolveCountyWindDirection } from './wind';
 import {
   buildAggregatesFromDaily,
   cleanMoenvValue,
   computeHourlyAqi,
   ingestCsvText,
   normalizeCounty,
+  resolveCountyWindDirection as resolveCountyWindForImport,
 } from '../scripts/import-moenv-history.mjs';
 
 test('dataset base URL defaults to /data and resolves Cloudflare R2 URLs safely', () => {
@@ -113,4 +115,40 @@ test('import-moenv-history ingests wide & long CSV dynamically and preserves nul
     co: null,
   });
   assert.ok(hourlyAqi !== null && hourlyAqi > 100);
+});
+
+test('匯入腳本的縣市風向規則與 lib/wind.ts 一致，並區分靜風與缺值', () => {
+  const cases = [
+    [{ wd: 45, ws: 3 }, { wd: 350, ws: 3 }, { wd: 10, ws: 3 }],
+    [{ wd: 0, ws: 2 }, { wd: 179, ws: 3 }],
+    [{ wd: 90, ws: null }, { wd: 0, ws: 3 }],
+    [{ wd: 90, ws: 0.4 }, { wd: 200, ws: 0 }],
+    [{ wd: null, ws: 2 }],
+    [],
+  ];
+  for (const samples of cases) {
+    const { direction, missing } = resolveCountyWindDirection(samples);
+    assert.equal(resolveCountyWindForImport(samples), missing ? null : (direction ?? 0));
+  }
+
+  const bucket = new Map();
+  ingestCsvText(
+    [
+      'sitename,county,monitordate,pm2.5,pm10,o3,no2,so2,co,wind_direc,wind_speed',
+      '中山,臺北市,2026-01-15 08:00,10,20,30,10,1,0.3,90,0',
+      '前金,高雄市,2026-01-15 08:00,10,20,30,10,1,0.3,,2.1',
+    ].join('\n'),
+    bucket,
+    new Map()
+  );
+  const { dailyFiles } = buildAggregatesFromDaily(bucket) as unknown as {
+    dailyFiles: Map<
+      string,
+      { hours: Record<string, { counties: Record<string, { wd: number; missing?: string[] }> }> }
+    >;
+  };
+  const { counties } = dailyFiles.get('2026-01-15')!.hours['08'];
+  assert.equal(counties['臺北市'].wd, 0);
+  assert.equal(counties['臺北市'].missing, undefined);
+  assert.deepEqual(counties['高雄市'].missing, ['wd']);
 });

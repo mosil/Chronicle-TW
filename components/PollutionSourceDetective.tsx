@@ -5,8 +5,10 @@ import Link from 'next/link';
 import {
   Activity,
   ArrowRight,
+  CloudSun,
   Compass,
   Factory,
+  FileText,
   Flame,
   Gauge,
   MapPin,
@@ -18,6 +20,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { describeWeatherSignal, type CountyAirAttributionResult } from '@/lib/air-attribution';
 import {
   formatPollutantValue,
   formatWindCompass,
@@ -25,13 +28,16 @@ import {
   POLLUTANT_LIST,
   STATION_TYPE_META,
 } from '@/lib/air-quality';
-import { analyzePollutionSources } from '@/lib/analytics';
+import { analyzeCountyWeather, analyzePollutionSources } from '@/lib/analytics';
 import { getStationsForCounty, POWER_PLANT_HISTORY_DATA } from '@/lib/dataset';
+import { formatTaipeiDisplayTime } from '@/lib/freshness';
+import type { AirForecastFile } from '@/lib/moenv-normalizer';
 import {
   getNearbyHistoryPlantForCounty,
   MILESTONE_CATEGORY_META,
   summarizePlantCoalReduction,
 } from '@/lib/powerPlantHistory';
+import { summarizeNationalSignals, SYNOPTIC_WIND_LABEL } from '@/lib/regional-attribution';
 import type { HourSnapshot, PaletteMode, PollutantKey, TimeSlot, WorldThemeId } from '@/lib/types';
 import ExpandableNote from './ExpandableNote';
 
@@ -42,19 +48,165 @@ interface PollutionSourceDetectiveProps {
   worldTheme?: WorldThemeId;
   snapshot: HourSnapshot | null;
   timeSlot: TimeSlot;
+  airForecast: AirForecastFile | null;
+  /** timeSlot 是否為今天（臺北時區） */
+  isToday: boolean;
+  /** 觀測資料為內建示範資料 */
+  isSeedMode: boolean;
   onClose: () => void;
 }
 
-const VERDICT_STYLES = {
-  transboundary:
-    'border-[#9A3412]/40 bg-[#9A3412]/10 text-[#8A2E0F] castle:border-[#E05A6D]/55 castle:bg-[#3A1622] castle:text-[#FF9EAA] wuxia:border-[#B83B2E]/50 wuxia:bg-[#B83B2E]/10 wuxia:text-[#962D22] xianxia:border-[#FFAE99]/55 xianxia:bg-[#341D26] xianxia:text-[#FFAE99]',
-  mixed:
-    'border-[#B3833A]/50 bg-[#C78F37]/15 text-[#6D470F] castle:border-[#D8B878]/55 castle:bg-[#332714] castle:text-[#F4DF7E] wuxia:border-[#8D989C]/60 wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] xianxia:border-[#D8B872]/55 xianxia:bg-[#2A2C22] xianxia:text-[#F2C96B]',
-  local_accumulation:
-    'border-[#7D3C5A]/45 bg-[#7D3C5A]/12 text-[#5E2842] castle:border-[#A66BFF]/55 castle:bg-[#2A1940] castle:text-[#DFB8FF] wuxia:border-[#5B7B8C]/55 wuxia:bg-[#E7EEF1] wuxia:text-[#2D4754] xianxia:border-[#8BD3E6]/50 xianxia:bg-[#193040] xianxia:text-[#CBE0E3]',
-  clean_dispersion:
-    'border-[#2E6B52]/45 bg-[#2E6B52]/12 text-[#23543F] castle:border-[#49B58C]/55 castle:bg-[#143329] castle:text-[#84E6BD] wuxia:border-[#4D7A6E]/55 wuxia:bg-[#E4EFEA] wuxia:text-[#2D574C] xianxia:border-[#47B89B]/55 xianxia:bg-[#143836] xianxia:text-[#7CE0C3]',
-};
+/** 訊號來源標示：文字與圖示並用，不只靠顏色區分 */
+const SIGNAL_SOURCE_META = {
+  forecast: {
+    label: '官方原文點名',
+    icon: FileText,
+    className:
+      'border-[#3C6E91]/45 bg-[#3C6E91]/10 text-[#2A506B] castle:border-[#7CC8F8]/45 castle:bg-[#132236] castle:text-[#93C5FD] storybook:border-[#7FA0B0]/60 storybook:bg-[#EAF2F5] storybook:text-[#2F5364] wuxia:border-[#5B7B8C]/55 wuxia:bg-[#E7EEF1] wuxia:text-[#2D4754] xianxia:border-[#8BD3E6]/50 xianxia:bg-[#193040] xianxia:text-[#CBE0E3]',
+  },
+  observed: {
+    label: '當地實測',
+    icon: Radio,
+    className:
+      'border-[#2E6B52]/45 bg-[#2E6B52]/12 text-[#23543F] castle:border-[#49B58C]/55 castle:bg-[#143329] castle:text-[#84E6BD] storybook:border-[#6D9B79]/60 storybook:bg-[#EDF4EF] storybook:text-[#2F523B] wuxia:border-[#4D7A6E]/55 wuxia:bg-[#E4EFEA] wuxia:text-[#2D574C] xianxia:border-[#47B89B]/55 xianxia:bg-[#143836] xianxia:text-[#7CE0C3]',
+  },
+} as const;
+
+const ATMOSPHERE_TITLE =
+  'font-semibold text-[#332419] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]';
+const ATMOSPHERE_BODY =
+  'text-[#4E3E30] castle:text-[#D5CBE4] storybook:text-[#4E3E32] wuxia:text-[#3A4347] xianxia:text-[#CBE0E3]';
+const ATMOSPHERE_MUTED =
+  'text-[#5E4E3F] castle:text-[#BEB2D1] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]';
+
+/** 大氣條件：訊號來源、綜觀風型與判讀依據；不輸出單一測站的境外結論。 */
+function AtmosphereEvidence({
+  attribution,
+  isToday,
+  isSeedMode,
+  forecastMode,
+}: {
+  attribution: CountyAirAttributionResult;
+  isToday: boolean;
+  isSeedMode: boolean;
+  forecastMode?: 'seed' | 'live';
+}) {
+  const { regional, synopticWind, officialContentExcerpt, sourceUpdatedAt } =
+    attribution.layers.atmosphere;
+  const windLabel = SYNOPTIC_WIND_LABEL[synopticWind.type];
+  // 風型另有專列，依據清單不重複
+  const basis = regional.basis.filter((text) => text !== windLabel);
+  const national = summarizeNationalSignals(regional.national);
+  const forecastTime = formatTaipeiDisplayTime(sourceUpdatedAt, 'datetime');
+
+  return (
+    <div
+      data-testid="detective-atmosphere-card"
+      className="min-w-0 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 text-left xl:col-span-2 castle:border-[#4A3C63] castle:bg-[#191426] storybook:border-[#D6C8B6] storybook:bg-[#FDF9F0] wuxia:rounded-[4px] wuxia:border-[#6E7470]/65 wuxia:bg-[#FAF6EE] xianxia:border-[#2E5466] xianxia:bg-[#122634]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155] wuxia:border-[#CFC5B3] xianxia:border-[#26485A]">
+        <div className="flex items-center gap-1.5">
+          <CloudSun
+            className="h-4 w-4 shrink-0 text-[#3C6E91] castle:text-[#7CC8F8] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E] xianxia:text-[#7CE0C3]"
+            aria-hidden="true"
+          />
+          <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#F2C96B]">
+            大氣條件
+          </h3>
+        </div>
+        <span className={`text-[0.8125rem] ${ATMOSPHERE_MUTED}`}>
+          {isSeedMode ? '示範觀測基準' : isToday ? '預報與實測對照' : '歷史日期只顯示當時的實測'}
+        </span>
+      </div>
+
+      <p className={`mt-3 text-base leading-relaxed ${ATMOSPHERE_TITLE}`}>{attribution.headline}</p>
+
+      <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="min-w-0 space-y-3">
+          <div>
+            <h4 className={`text-[0.9375rem] ${ATMOSPHERE_TITLE}`}>天氣訊號</h4>
+            {regional.signals.length > 0 ? (
+              <ul className="mt-1.5 space-y-1.5">
+                {regional.signals.map((signal, index) => {
+                  const { label, icon: SourceIcon, className } = SIGNAL_SOURCE_META[signal.source];
+                  return (
+                    <li
+                      key={`${signal.source}-${signal.kind}-${index}`}
+                      className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                    >
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.8125rem] font-semibold wuxia:rounded-[2px] ${className}`}
+                      >
+                        <SourceIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {label}
+                      </span>
+                      <span className={`text-[0.9375rem] ${ATMOSPHERE_BODY}`}>
+                        {describeWeatherSignal(signal)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className={`mt-1 text-[0.9375rem] leading-relaxed ${ATMOSPHERE_BODY}`}>
+                {isToday ? '這一帶目前沒有可用的天氣訊號。' : '這天的實測沒有可用的天氣訊號。'}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <h4 className={`text-[0.9375rem] ${ATMOSPHERE_TITLE}`}>全臺風型</h4>
+            <p className={`mt-1 text-[0.9375rem] leading-relaxed ${ATMOSPHERE_BODY}`}>
+              {windLabel ?? '背景測站風向不一致或資料不足，暫不判斷'}。
+            </p>
+            {synopticWind.anchorStations.length > 0 ? (
+              <p className={`mt-0.5 text-[0.8125rem] leading-relaxed ${ATMOSPHERE_MUTED}`}>
+                參考測站：{synopticWind.anchorStations.join('、')}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="min-w-0">
+          <h4 className={`text-[0.9375rem] ${ATMOSPHERE_TITLE}`}>判讀依據</h4>
+          {basis.length > 0 ? (
+            <ul
+              className={`mt-1 list-disc space-y-1 pl-5 text-[0.9375rem] leading-relaxed ${ATMOSPHERE_BODY}`}
+            >
+              {basis.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className={`mt-1 text-[0.9375rem] leading-relaxed ${ATMOSPHERE_BODY}`}>
+              沒有其他可列出的依據。
+            </p>
+          )}
+        </div>
+      </div>
+
+      {national || officialContentExcerpt ? (
+        <ExpandableNote
+          className="mt-3"
+          expandLabel="展開預報原文摘錄"
+          collapseLabel="收合預報原文摘錄"
+          testId="detective-forecast-excerpt"
+        >
+          {national ? <p>{national}</p> : null}
+          {officialContentExcerpt ? (
+            <p className={national ? 'mt-1' : ''}>原文摘錄：{officialContentExcerpt}</p>
+          ) : null}
+          {forecastTime ? (
+            <p className="mt-1">
+              出處：環境部空氣品質預報，{forecastMode === 'seed' ? '示範資料，' : ''}發布時間{' '}
+              {forecastTime}
+            </p>
+          ) : null}
+        </ExpandableNote>
+      ) : null}
+    </div>
+  );
+}
 
 const CASTLE_STATION_TYPE_COLORS: Record<string, string> = {
   general: '#5FD9A6',
@@ -402,6 +554,9 @@ export default function PollutionSourceDetective({
   worldTheme = 'papercraft',
   snapshot,
   timeSlot,
+  airForecast,
+  isToday,
+  isSeedMode,
   onClose,
 }: PollutionSourceDetectiveProps) {
   const [activeTab, setActiveTab] = useState<'detective' | 'stations'>('detective');
@@ -410,9 +565,15 @@ export default function PollutionSourceDetective({
   const isWuxia = worldTheme === 'wuxia';
   const isXianxia = worldTheme === 'xianxia';
 
-  const analysis = useMemo(
-    () => analyzePollutionSources(countyName, timeSlot.date, timeSlot.hour),
-    [countyName, timeSlot.date, timeSlot.hour]
+  const analysis = useMemo(() => {
+    // 日檔晚於畫面載入時，快照更新後須重新分析
+    void snapshot;
+    return analyzePollutionSources(countyName, timeSlot.date, timeSlot.hour);
+  }, [countyName, timeSlot.date, timeSlot.hour, snapshot]);
+
+  const weatherAttribution = useMemo(
+    () => analyzeCountyWeather({ countyName, snapshot, timeSlot, forecast: airForecast, isToday }),
+    [countyName, snapshot, timeSlot, airForecast, isToday]
   );
 
   const stations = useMemo(() => getStationsForCounty(countyName), [countyName]);
@@ -453,7 +614,7 @@ export default function PollutionSourceDetective({
     trafficIncrementNo2,
     industrialIncrementPm25,
     industrialIncrementSo2,
-    backgroundCheck,
+    backgroundReference,
     powerPlantCorrelations,
   } = analysis;
 
@@ -502,15 +663,10 @@ export default function PollutionSourceDetective({
                 {currentReading.ws} m/s
               </span>
             </span>
-            <span
-              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[0.8125rem] font-semibold ${VERDICT_STYLES[backgroundCheck.verdictCode]}`}
-            >
-              判讀：{backgroundCheck.verdictLabel}
-            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div
             className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 text-xs castle:border-[#4A3C63] castle:bg-[#141020] wuxia:border-[#C5BBA8] wuxia:bg-[#E9E1D2] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29]"
             role="tablist"
@@ -527,7 +683,7 @@ export default function PollutionSourceDetective({
                   : 'text-[#6D5C4B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
               }`}
             >
-              成因溯源（4大證據）
+              成因溯源
             </button>
             <button
               type="button"
@@ -591,6 +747,15 @@ export default function PollutionSourceDetective({
 
       {activeTab === 'detective' ? (
         <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {weatherAttribution ? (
+            <AtmosphereEvidence
+              attribution={weatherAttribution}
+              isToday={isToday}
+              isSeedMode={isSeedMode}
+              forecastMode={airForecast?.dataMode}
+            />
+          ) : null}
+
           {/* EVIDENCE 1: MOENV TEDS Emission Inventory Structure */}
           <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426] xianxia:border-[#2E5466] xianxia:bg-[#122634]">
             <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155] xianxia:border-[#26485A]">
@@ -727,7 +892,7 @@ export default function PollutionSourceDetective({
             </div>
           </div>
 
-          {/* EVIDENCE 3: Station Type Comparison & Transboundary Background Check */}
+          {/* EVIDENCE 3: Station Type Comparison & Background Station Reference */}
           <div className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 castle:border-[#4A3C63] castle:bg-[#191426] xianxia:border-[#2E5466] xianxia:bg-[#122634]">
             <div className="flex items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155] xianxia:border-[#26485A]">
               <div className="flex items-center gap-1.5">
@@ -736,47 +901,33 @@ export default function PollutionSourceDetective({
                   aria-hidden="true"
                 />
                 <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
-                  3. 測站屬性對照與境內外判讀
+                  3. 測站屬性對照
                 </h3>
               </div>
               <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9] xianxia:text-[#B9D3D6]">
-                富貴角／馬祖基準
+                背景測站參考
               </span>
             </div>
 
             <div className="mt-3 rounded-lg border border-[#E5D8C2] bg-[#F7F0E2] p-3 castle:border-[#3D3155] castle:bg-[#141020] xianxia:border-[#26485A] xianxia:bg-[#0E1E29]">
-              <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="grid grid-cols-2 gap-2 text-center">
                 <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#E5D8C2] castle:border-[#3D3155] castle:bg-[#1C162B] xianxia:border-[#2A4C5E] xianxia:bg-[#152936]">
                   <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">富貴角站</div>
                   <div className="font-mono text-base font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8] xianxia:text-[#8BD3E6]">
-                    {backgroundCheck.fugueiPm25 !== null
-                      ? `${backgroundCheck.fugueiPm25}`
-                      : '—'}
+                    {backgroundReference.fugueiPm25 ?? '—'}
                   </div>
                   <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE] xianxia:text-[#9EC2C7]">µg/m³</div>
                 </div>
                 <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#E5D8C2] castle:border-[#3D3155] castle:bg-[#1C162B] xianxia:border-[#2A4C5E] xianxia:bg-[#152936]">
                   <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">馬祖站</div>
                   <div className="font-mono text-base font-bold text-[#3C6E91] tabular-nums castle:text-[#7CC8F8] xianxia:text-[#8BD3E6]">
-                    {backgroundCheck.matsuPm25 !== null ? `${backgroundCheck.matsuPm25}` : '—'}
+                    {backgroundReference.matsuPm25 ?? '—'}
                   </div>
                   <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#A99CBE] xianxia:text-[#9EC2C7]">µg/m³</div>
                 </div>
-                <div className="rounded-md bg-[#FFFBF2] px-2 py-1.5 border border-[#B3833A]/60 castle:border-[#C9A66B]/65 castle:bg-[#231B36] xianxia:border-[#D8B872]/65 xianxia:bg-[#1A3544]">
-                  <div className="text-[0.8125rem] font-medium text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
-                    {countyName}
-                  </div>
-                  <div className="font-mono text-base font-bold text-[#9A3412] tabular-nums castle:text-[#FF8A96] xianxia:text-[#FFAE99]">
-                    {backgroundCheck.countyPm25}
-                  </div>
-                  <div className="text-[0.8125rem] text-[#8B7B68] castle:text-[#B4A7C9] xianxia:text-[#CBE0E3]">
-                    差值 {backgroundCheck.localExcessPm25 >= 0 ? '+' : ''}
-                    {backgroundCheck.localExcessPm25}
-                  </div>
-                </div>
               </div>
-              <p className="mt-2 text-left text-sm leading-relaxed text-[#524336] castle:text-[#D5C9E2] xianxia:text-[#CBE0E3]">
-                {backgroundCheck.rationale}
+              <p className="mt-2 text-left text-[0.8125rem] leading-relaxed text-[#524336] castle:text-[#D5C9E2] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#CBE0E3]">
+                背景測站 PM2.5 參考，不代表{countyName}的污染來源。
               </p>
             </div>
 

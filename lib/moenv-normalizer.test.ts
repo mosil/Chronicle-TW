@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   aggregateCemsSummary,
   extractMoenvRecords,
+  isSandstormImpactNotice,
   normalizeAqfForecast,
   normalizeRecordKeys,
   normalizeSandstormForecast,
+  parseSandstormImpactAreas,
   pickAliasedField,
 } from './moenv-normalizer';
 
@@ -121,7 +123,8 @@ test('normalizeSandstormForecast 僅於 PublishTime 在 48 小時內視為有效
   );
   assert.equal(activeNotice.active, true);
   assert.equal(activeNotice.publishTime, '2026-12-05T08:00:00.000Z');
-  assert.deepEqual(activeNotice.areas, ['北部', '馬祖', '金門']);
+  // 標題寫「影響臺灣」，涵蓋全部 10 區
+  assert.equal(activeNotice.areas.length, 10);
 
   const staleNotice = normalizeSandstormForecast(
     [
@@ -280,4 +283,136 @@ test('aggregateCemsSummary 過濾舊小時與停爐校正，精準聚合 byCount
   assert.equal(taichungPlant.operatingStacks, 1);
   assert.equal(taichungPlant.pollutants.so2?.maxValue, 50);
   assert.equal(taichungPlant.pollutants.nox?.maxValue, 45);
+});
+
+test('normalizeAqfForecast 多次發布並存時只取最新一次，並剔除已過去的日期', () => {
+  const row = (publish: string, date: string, aqi: string, content: string) => ({
+    area: '北部',
+    publishtime: publish,
+    forecastdate: date,
+    aqi,
+    content,
+  });
+  const rows = [
+    row('2026-12-24 10:30', '2026-12-24', '55', '24日新原文。'),
+    row('2026-12-24 10:30', '2026-12-25', '60', '24日新原文。'),
+    // 舊發布排在後面且原文較長，都不得覆蓋新發布
+    row('2026-12-19 10:30', '2026-12-19', '90', '19日舊原文，篇幅比較長，不應該被選中。'),
+    row('2026-12-22 10:30', '2026-12-25', '99', '22日舊原文，篇幅比較長，不應該被選中。'),
+  ];
+  for (const payload of [rows, [...rows].reverse()]) {
+    const result = normalizeAqfForecast(payload, Date.parse('2026-12-25T04:15:00.000Z'));
+    assert.equal(result.content, '24日新原文。');
+    assert.equal(result.sourceUpdatedAt, '2026-12-24T02:30:00.000Z');
+    assert.deepEqual(
+      result.areas['北部'].map((e) => [e.forecastDate, e.aqi]),
+      [['2026-12-25', 60]]
+    );
+  }
+});
+
+test('isSandstormImpactNotice 能分辨「無顯著影響」與真正受影響的公告', () => {
+  // 環境部 2026-12-24 實際公告
+  assert.equal(isSandstormImpactNotice('115年12月25日10時前沙塵對臺灣無顯著影響。'), false);
+  assert.equal(isSandstormImpactNotice('蒙古有沙塵發生，預估對臺灣無明顯影響，請持續留意影響。'), false);
+  assert.equal(isSandstormImpactNotice('沙塵影響已結束。'), false);
+  assert.equal(isSandstormImpactNotice(''), false);
+  assert.equal(isSandstormImpactNotice('本島無顯著影響，馬祖、金門 PM10 偏高。'), true);
+  assert.equal(isSandstormImpactNotice('東北季風挾帶沙塵影響北部及離島。'), true);
+});
+
+test('normalizeAqfForecast 最新發布缺區或缺原文時留空，不以舊發布遞補', () => {
+  const nowMs = Date.parse('2026-12-24T04:00:00.000Z');
+  const row = (area: string, publish: string, content: string, aqi = '70') => ({
+    area,
+    publishtime: publish,
+    forecastdate: '2026-12-24',
+    aqi,
+    content,
+  });
+  const missingArea = normalizeAqfForecast(
+    [
+      row('北部', '2026-12-24 10:30', '24日新原文。'),
+      row('高屏', '2026-12-24 08:30', '24日舊原文，篇幅比較長。'),
+    ],
+    nowMs
+  );
+  assert.equal(missingArea.areas['北部'].length, 1);
+  assert.deepEqual(missingArea.areas['高屏'], []);
+  assert.equal(missingArea.content, '24日新原文。');
+
+  const missingContent = normalizeAqfForecast(
+    [row('北部', '2026-12-24 10:30', ''), row('北部', '2026-12-24 08:30', '24日舊原文。')],
+    nowMs
+  );
+  assert.equal(missingContent.content, '');
+  assert.deepEqual(missingContent.contentByDate, {});
+  assert.equal(missingContent.valid, true);
+
+  // 60 分鐘內視為同一次發布，重複列以較新者為準
+  const sameIssue = normalizeAqfForecast(
+    [
+      row('高屏', '2026-12-24 09:30', '24日原文。', '90'),
+      row('北部', '2026-12-24 09:40', '24日原文。', '60'),
+      row('北部', '2026-12-24 10:30', '24日原文。', '66'),
+    ],
+    nowMs
+  );
+  assert.equal(sameIssue.areas['高屏'][0].aqi, 90);
+  assert.equal(sameIssue.areas['北部'][0].aqi, 66);
+});
+
+test('parseSandstormImpactAreas 逐子句判讀，只有肯定且點名境內地區才生效', () => {
+  for (const text of [
+    '。',
+    '本日沙塵監測正常。',
+    '沙塵影響預報。115年12月25日10時前沙塵對臺灣無顯著影響。',
+    '中國北方沙塵影響華北地區，預估對臺灣無顯著影響。',
+    '蒙古發生沙塵，請持續留意後續消息。',
+    '受偏東風影響，沙塵未南下，對臺灣無顯著影響。',
+    '沙塵影響臺灣北部，已於上午結束。',
+    '請留意沙塵影響臺灣。',
+  ]) {
+    assert.deepEqual(parseSandstormImpactAreas(text), [], text);
+  }
+  assert.deepEqual(parseSandstormImpactAreas('未來沙塵將影響臺灣北部。'), ['北部']);
+  assert.deepEqual(parseSandstormImpactAreas('未來36小時沙塵將影響臺灣北部。'), ['北部']);
+  assert.deepEqual(parseSandstormImpactAreas('北部沙塵影響已結束，金門仍受沙塵影響。'), ['金門']);
+  assert.deepEqual(parseSandstormImpactAreas('北部沙塵影響已結束，惟中南部及離島仍受影響。'), [
+    '中部',
+    '雲嘉南',
+    '高屏',
+    '馬祖',
+    '金門',
+    '澎湖',
+  ]);
+  assert.equal(parseSandstormImpactAreas('沙塵將影響全臺。').length, 10);
+  assert.deepEqual(parseSandstormImpactAreas('沙塵將影響臺灣本島。'), [
+    '北部',
+    '竹苗',
+    '中部',
+    '雲嘉南',
+    '高屏',
+    '宜蘭',
+    '花東',
+  ]);
+  // Area 欄位只能補充，不得單獨生效，也不得擴大到被否定的地區
+  assert.deepEqual(parseSandstormImpactAreas('馬祖 PM10 偏高，金門無影響。', ['金門', '澎湖']), [
+    '馬祖',
+    '澎湖',
+  ]);
+  assert.deepEqual(parseSandstormImpactAreas('本日沙塵監測正常。', ['北部']), []);
+});
+
+test('normalizeSandstormForecast 依官方欄位（PublishTime、Subject、Content）解析影響區', () => {
+  const nowMs = Date.parse('2026-12-24T04:00:00.000Z');
+  const parse = (subject: string, content: string) =>
+    normalizeSandstormForecast(
+      [{ PublishTime: '2026-12-24 08:00', Subject: subject, Content: content }],
+      nowMs
+    );
+  assert.deepEqual(parse('沙塵影響預報', '北部已結束，金門仍受影響。').areas, ['金門']);
+  const empty = parse('', '');
+  assert.deepEqual([empty.active, empty.areas], [false, []]);
+  assert.equal(parse('沙塵影響預報', '115年12月25日10時前沙塵對臺灣無顯著影響。').active, false);
 });

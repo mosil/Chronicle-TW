@@ -29,6 +29,7 @@ import type {
 } from './power';
 import { normalizeCountyName } from './air-quality';
 import type { YearlyIndexFile } from './index-tiering';
+import type { AirForecastFile } from './moenv-normalizer';
 
 export type { YearlyIndexFile };
 
@@ -84,7 +85,7 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * 統一遠端 JSON 讀取封裝，失敗時回傳 null 由呼叫端安全降級至內建示範資料。
- * 即時資料（index.json、daily/、power/live.json、power/daily/）一律啟用 cache: 'no-store' 防止瀏覽器舊快取。
+ * 即時資料（index.json、daily/、air/forecast.json、power/live.json、power/daily/）一律啟用 cache: 'no-store' 防止瀏覽器舊快取。
  */
 async function fetchJsonSafely<T>(
   relativePath: string,
@@ -185,6 +186,41 @@ export async function fetchDailyDataset(
     return remote;
   }
   return DAILY_MAP[date] ?? null;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** 只檢查歸因引擎會用到的形狀；舊檔可以缺 contentByDate，也可以多出 driverTags。 */
+function isAirForecastFile(value: unknown): value is AirForecastFile {
+  if (!isPlainObject(value)) return false;
+  const { dataMode, fetchedAt, content, contentByDate, areas, sandstorm } = value;
+  return (
+    (dataMode === 'seed' || dataMode === 'live') &&
+    typeof fetchedAt === 'string' &&
+    Number.isFinite(Date.parse(fetchedAt)) &&
+    typeof content === 'string' &&
+    (contentByDate === undefined ||
+      (isPlainObject(contentByDate) &&
+        Object.values(contentByDate).every((text) => typeof text === 'string'))) &&
+    isPlainObject(areas) &&
+    Object.values(areas).every(Array.isArray) &&
+    (sandstorm === undefined ||
+      (isPlainObject(sandstorm) &&
+        (sandstorm.areas === undefined || Array.isArray(sandstorm.areas))))
+  );
+}
+
+/**
+ * 讀取空品預報。讀取失敗或格式不符時回傳 null，不退回內建示範預報，
+ * 以免把示範內容當成今天的官方預報。
+ */
+export async function fetchAirForecast(
+  baseUrl: string = DATA_BASE_URL
+): Promise<AirForecastFile | null> {
+  const parsed = await fetchJsonSafely<unknown>('air/forecast.json', baseUrl, { noStore: true });
+  return isAirForecastFile(parsed) ? parsed : null;
 }
 
 export async function fetchSourcesAndPlants(
