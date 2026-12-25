@@ -1,27 +1,35 @@
 #!/usr/bin/env node
 /**
- * 環境部歷年空氣品質逐時 CSV 批次清洗與靜態 JSON 轉檔程式
+ * 環境部歷年空氣品質逐時資料 → 任期、年度與逐月統計
  *
- * 使用方式：
- *   node scripts/import-moenv-history.mjs
- *   node scripts/import-moenv-history.mjs --input raw_data --output dist-r2/data
+ * 1. 到環境部空氣品質監測網「歷年監測資料」下載各年「全部」壓縮檔，解開後放進 raw_data/
+ *    https://airtw.moenv.gov.tw/CHT/Query/His_Data.aspx
+ * 2. node scripts/import-moenv-history.mjs --input raw_data --output public/data
  *
- * 功能特色：
- * 1. 動態掃描 raw_data/ 內所有 CSV（不寫死年份，支援 2006–2026+ 或更早歷史年度）。
- * 2. 相容環境部常見兩種格式：
- *    - 寬表格式（測站、日期、測項、00~23 小時欄位）
- *    - 長表格式（sitename/測站、county/縣市、monitordate/日期時間、AQI、PM2.5、PM10、O3、NO2、SO2、CO、風向、風速）
- * 3. 自動過濾儀器檢修與無效符號（#、*、x、A、-、NR、ND、-999、空白與負值），並統一將「台」正規化為「臺」。
- * 4. 嚴格依據 docs/spec/data-schema.md 產出可直接上傳至 Cloudflare R2 的精簡靜態檔：
- *    - daily/YYYY-MM-DD.json
- *    - aggregates/terms_monthly.json
- *    - aggregates/yearly_trends.json（早期無 PM2.5 年度安全輸出 null）
- *    - index.json（自動彙整有效日期與時段，設 dataMode: "live"）
+ * 輸出 aggregates/terms_monthly.json 與 aggregates/yearly_trends.json。
+ * 2016 年起逐年和官方年報核對，差距超過容許值就停止，不寫任何檔案。
+ * 加上 --live <資料夾> 會併入 Worker 每月存的測站日統計（R2 的 aggregates/station_days/），
+ * 只採用官方檔案最後一天之後的日期。
+ * 加上 --daily 會另外輸出 daily/YYYY-MM-DD.json 逐時快照（檔案很多，網站統計用不到）。
+ * 不輸出 index.json：該檔由 Worker 維護，覆蓋會弄丟即時資料的日期清單。
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import {
+  buildTermsFile,
+  buildYearlyTrendsFile,
+  compareWithOfficial,
+  groupBy,
+  HISTORY_STATIONS,
+  IGNORED_STATIONS,
+  normalizeStationName,
+  summarizeStationDay,
+} from './air-history-stats.mjs';
+import { parseCsvRows, READABLE_EXTENSIONS, readTableFile } from './air-history-tables.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -81,32 +89,8 @@ export const COUNTY_TO_ZONE = {
   連江縣: 'islands',
 };
 
-/** 2014/12/25 起跨三屆法定首長任期定義 */
-export const STATUTORY_TERMS = [
-  {
-    termId: '2014-2018',
-    label: '2014–2018 執政任期',
-    shortLabel: '2014–2018',
-    start: '2014-12-25',
-    end: '2018-12-24',
-  },
-  {
-    termId: '2018-2022',
-    label: '2018–2022 執政任期',
-    shortLabel: '2018–2022',
-    start: '2018-12-25',
-    end: '2022-12-24',
-  },
-  {
-    termId: '2022-2026',
-    label: '2022–2026 執政任期',
-    shortLabel: '2022–2026',
-    start: '2022-12-25',
-    end: '2026-12-24',
-  },
-];
-
-const WINTER_MONTH_NUMS = new Set([1, 2, 3, 10, 11, 12]);
+const DAILY_METRICS = ['pm25', 'pm10', 'o3', 'no2', 'so2', 'co'];
+const STATION_COUNTY_MAP = new Map([...HISTORY_STATIONS].map(([name, { county }]) => [name, county]));
 const INVALID_TOKEN_RE = /^(?:#|\*|x|X|A|-|NR|ND|N\/A|null|NaN|--|-999|-99)$/i;
 
 /**
@@ -143,33 +127,6 @@ export function cleanMoenvValue(raw, { allowZero = true, maxValue = 2000 } = {})
   if (!Number.isFinite(num)) return null;
   if (num < 0 || (!allowZero && num === 0) || num > maxValue) return null;
   return num;
-}
-
-/**
- * 解析單行 RFC 4180 CSV（相容引號包覆與內部逗號）
- */
-export function parseCsvLine(line) {
-  const result = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === ',' && !inQuotes) {
-      result.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-  result.push(current.trim());
-  return result;
 }
 
 function roundTo(val, decimals = 1) {
@@ -266,7 +223,9 @@ function parseDateAndHour(rawDate, rawHour) {
   const cleaned = String(rawDate || '')
     .trim()
     .replace(/\//g, '-');
-  const fullMatch = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}))?/);
+  // 2008 年試算表為「月-日-年」
+  const isoLike = cleaned.replace(/^(\d{1,2})-(\d{1,2})-(\d{4})/, '$3-$1-$2');
+  const fullMatch = isoLike.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}))?/);
   if (!fullMatch) return null;
   const [, y, m, d, embeddedH] = fullMatch;
   const hourVal = rawHour !== undefined && rawHour !== null ? Number(rawHour) : Number(embeddedH ?? 0);
@@ -277,41 +236,38 @@ function parseDateAndHour(rawDate, rawHour) {
   };
 }
 
-/**
- * 讀取既有的測站→縣市對照表（來自 public/data/factors/sources_and_plants.json）
- */
-function loadStationCountyLookup() {
-  const lookup = new Map();
-  try {
-    const factorsPath = path.join(ROOT_DIR, 'public/data/factors/sources_and_plants.json');
-    const factors = JSON.parse(fs.readFileSync(factorsPath, 'utf8'));
-    for (const st of factors.stations ?? []) {
-      lookup.set(st.name, normalizeCounty(st.county));
-    }
-  } catch {
-    // 若無既有測站表，仍可透過 CSV 內縣市欄位運作
+/** 測站查不到縣市時直接報錯，避免整站資料被悄悄略過 */
+function resolveStationCounty(station, rawCounty, stationCountyMap) {
+  const county = normalizeCounty(rawCounty || stationCountyMap.get(station));
+  if (!(county in COUNTY_TO_ZONE)) {
+    throw new Error(`測站「${station}」查不到縣市，請補進 scripts/air-history-stats.mjs 的 COUNTY_STATIONS`);
   }
-  return lookup;
+  return county;
+}
+
+export function ingestCsvText(csvText, dailyBucket, stationCountyMap) {
+  return ingestRows(parseCsvRows(csvText), dailyBucket, stationCountyMap);
 }
 
 /**
- * 解析單一 CSV 文字內容並累加寫入 dailyBucket（結構：date -> hour -> stationName -> readingDraft）
+ * 將表格列累加寫入 dailyBucket（結構：date -> hour -> stationName -> readingDraft）
  */
-export function ingestCsvText(csvText, dailyBucket, stationCountyMap) {
-  const cleanText = csvText.replace(/^\uFEFF/, '');
-  const lines = cleanText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (lines.length < 2) return 0;
+export function ingestRows(rows, dailyBucket, stationCountyMap) {
+  if (rows.length < 2) return 0;
 
-  const headers = parseCsvLine(lines[0]).map((h) => h.trim());
+  const headers = rows[0].map((h) => h.trim());
   const lowerHeaders = headers.map((h) => h.toLowerCase());
 
   // 偵測是否為「環境部寬表格式」（含 00, 01, ... 23 欄位與「測項」欄位）
   const itemIdx = headers.findIndex((h) => /^(測項|itemname|item|pollutant)$/i.test(h));
   const hourColIndices = [];
+  // 2017 年以前的小時欄為 1–24，「1」代表 00:00–00:59
+  const hourOffset = headers.includes('24') ? 1 : 0;
   for (let h = 0; h < 24; h += 1) {
     const hPad = String(h).padStart(2, '0');
+    const label = String(h + hourOffset);
     const idx = headers.findIndex(
-      (col) => col === hPad || col === String(h) || col.toLowerCase() === `hr${hPad}`
+      (col) => col === label || col === label.padStart(2, '0') || col.toLowerCase() === `hr${hPad}`
     );
     if (idx !== -1) hourColIndices.push({ hour: hPad, idx });
   }
@@ -352,15 +308,14 @@ export function ingestCsvText(csvText, dailyBucket, stationCountyMap) {
   let ingestedRows = 0;
 
   if (isWideFormat) {
-    for (let i = 1; i < lines.length; i += 1) {
-      const cols = parseCsvLine(lines[i]);
+    for (let i = 1; i < rows.length; i += 1) {
+      const cols = rows[i];
       const metric = normalizeItemName(cols[itemIdx]);
       if (!metric) continue;
 
-      const station = stationIdx !== -1 ? cols[stationIdx]?.trim() : '';
-      const rawCounty = countyIdx !== -1 ? cols[countyIdx] : stationCountyMap.get(station) ?? '';
-      const county = normalizeCounty(rawCounty);
-      if (!county || !(county in COUNTY_TO_ZONE)) continue;
+      const station = normalizeStationName(cols[stationIdx]);
+      if (IGNORED_STATIONS.has(station)) continue;
+      const county = resolveStationCounty(station, cols[countyIdx], stationCountyMap);
 
       for (const { hour, idx } of hourColIndices) {
         const parsedTime = parseDateAndHour(cols[dateIdx], Number(hour));
@@ -382,12 +337,11 @@ export function ingestCsvText(csvText, dailyBucket, stationCountyMap) {
     if (mapped) metricColMap.set(mapped, idx);
   });
 
-  for (let i = 1; i < lines.length; i += 1) {
-    const cols = parseCsvLine(lines[i]);
-    const station = stationIdx !== -1 ? cols[stationIdx]?.trim() : '';
-    const rawCounty = countyIdx !== -1 ? cols[countyIdx] : stationCountyMap.get(station) ?? '';
-    const county = normalizeCounty(rawCounty);
-    if (!county || !(county in COUNTY_TO_ZONE)) continue;
+  for (let i = 1; i < rows.length; i += 1) {
+    const cols = rows[i];
+    const station = normalizeStationName(cols[stationIdx]);
+    if (IGNORED_STATIONS.has(station)) continue;
+    const county = resolveStationCounty(station, cols[countyIdx], stationCountyMap);
 
     const parsedTime = parseDateAndHour(cols[dateIdx]);
     if (!parsedTime) continue;
@@ -407,60 +361,16 @@ export function ingestCsvText(csvText, dailyBucket, stationCountyMap) {
   return ingestedRows;
 }
 
-/**
- * 將累加的 dailyBucket 轉換為符合 data-schema.md 的每日檔案、跨任期月報、歷年動態年度趨勢與 index.json
- */
-export function buildAggregatesFromDaily(dailyBucket, existingTermsMeta = null) {
+/** 將累加的 dailyBucket 轉換為符合 data-schema.md 的每日逐時檔案 */
+export function buildDailyFiles(dailyBucket) {
   const dailyFiles = new Map();
-  const availableDates = {};
 
   const sortedDates = [...dailyBucket.keys()].sort();
-
-  // 年統計累加器：county -> year -> arrays
-  const yearlyAcc = new Map();
-  // 任期統計累加器：county -> termId -> month(1..12) -> arrays
-  const termAcc = new Map();
-
-  const ensureCountyYear = (county, year) => {
-    if (!yearlyAcc.has(county)) yearlyAcc.set(county, new Map());
-    const yMap = yearlyAcc.get(county);
-    if (!yMap.has(year)) {
-      yMap.set(year, {
-        pm25: [],
-        o3: [],
-        no2: [],
-        dailyMaxAqiByDate: new Map(),
-      });
-    }
-    return yMap.get(year);
-  };
-
-  const findTermId = (dateStr) => {
-    for (const t of STATUTORY_TERMS) {
-      if (dateStr >= t.start && dateStr <= t.end) return t.termId;
-    }
-    return null;
-  };
-
-  const ensureCountyTerm = (county, termId) => {
-    if (!termAcc.has(county)) termAcc.set(county, new Map());
-    const tMap = termAcc.get(county);
-    if (!tMap.has(termId)) {
-      tMap.set(termId, {
-        months: Array.from({ length: 12 }, () => ({ pm25: [], aqi: [], o3: [], no2: [] })),
-        dailyMaxAqiByDate: new Map(),
-      });
-    }
-    return tMap.get(termId);
-  };
 
   for (const date of sortedDates) {
     const hoursMap = dailyBucket.get(date);
     const sortedHours = [...hoursMap.keys()].sort();
     const hoursPayload = {};
-    const yearNum = Number(date.slice(0, 4));
-    const monthIdx = Number(date.slice(5, 7)) - 1;
-    const termId = findTermId(date);
 
     for (const hour of sortedHours) {
       const stationsMap = hoursMap.get(hour);
@@ -556,29 +466,6 @@ export function buildAggregatesFromDaily(dailyBucket, existingTermsMeta = null) 
           }),
         };
 
-        // 累加年度統計（注意：若早期年份該縣市無 PM2.5 有效讀值，不寫入 0，保留真實空陣列以輸出 null）
-        const yBucket = ensureCountyYear(county, yearNum);
-        if (cPm25 !== null) yBucket.pm25.push(cPm25);
-        if (cO3 !== null) yBucket.o3.push(cO3);
-        if (cNo2 !== null) yBucket.no2.push(cNo2);
-        if (cAqi !== null) {
-          const prevMax = yBucket.dailyMaxAqiByDate.get(date) ?? 0;
-          if (cAqi > prevMax) yBucket.dailyMaxAqiByDate.set(date, cAqi);
-        }
-
-        // 累加法定任期統計
-        if (termId) {
-          const tBucket = ensureCountyTerm(county, termId);
-          const mSlot = tBucket.months[monthIdx];
-          if (cPm25 !== null) mSlot.pm25.push(cPm25);
-          if (cAqi !== null) mSlot.aqi.push(cAqi);
-          if (cO3 !== null) mSlot.o3.push(cO3);
-          if (cNo2 !== null) mSlot.no2.push(cNo2);
-          if (cAqi !== null) {
-            const prevMax = tBucket.dailyMaxAqiByDate.get(date) ?? 0;
-            if (cAqi > prevMax) tBucket.dailyMaxAqiByDate.set(date, cAqi);
-          }
-        }
       }
 
       if (Object.keys(countiesOut).length > 0) {
@@ -589,9 +476,7 @@ export function buildAggregatesFromDaily(dailyBucket, existingTermsMeta = null) 
       }
     }
 
-    const validHours = Object.keys(hoursPayload).sort();
-    if (validHours.length > 0) {
-      availableDates[date] = validHours;
+    if (Object.keys(hoursPayload).length > 0) {
       dailyFiles.set(date, {
         date,
         scenarioTitle: `${date.replace(/-/g, '/')} 環境部逐時監測紀錄`,
@@ -601,265 +486,62 @@ export function buildAggregatesFromDaily(dailyBucket, existingTermsMeta = null) 
     }
   }
 
-  // 彙整動態年份清單（完全依據實際資料，不寫死 2014–2026）
-  const yearSet = new Set();
-  for (const yMap of yearlyAcc.values()) {
-    for (const y of yMap.keys()) yearSet.add(y);
-  }
-  const allYears = [...yearSet].sort((a, b) => a - b);
-  const currentYear = new Date().getFullYear();
-
-  const yearlyCounties = {};
-  for (const [county, zone] of Object.entries(COUNTY_TO_ZONE)) {
-    const yMap = yearlyAcc.get(county);
-    if (!yMap) continue;
-    yearlyCounties[county] = {
-      zone,
-      years: allYears.map((year) => {
-        const b = yMap.get(year);
-        if (!b) {
-          return {
-            year,
-            pm25Avg: null,
-            o3Avg: null,
-            no2Avg: null,
-            aqiOver100Days: null,
-            ...(year >= currentYear ? { isPartialYear: true } : {}),
-          };
-        }
-        let over100 = 0;
-        for (const maxAqi of b.dailyMaxAqiByDate.values()) {
-          if (maxAqi > 100) over100 += 1;
-        }
-        return {
-          year,
-          pm25Avg: avgOrNull(b.pm25, 1),
-          o3Avg: avgOrNull(b.o3, 1),
-          no2Avg: avgOrNull(b.no2, 1),
-          aqiOver100Days: b.dailyMaxAqiByDate.size > 0 ? over100 : null,
-          ...(year >= currentYear ? { isPartialYear: true } : {}),
-        };
-      }),
-    };
-  }
-
-  // 全臺算術平均年度基準線
-  const yearlyNational = allYears.map((year) => {
-    const rows = Object.values(yearlyCounties)
-      .map((c) => c.years.find((r) => r.year === year))
-      .filter(Boolean);
-    return {
-      year,
-      pm25Avg: avgOrNull(
-        rows.map((r) => r.pm25Avg),
-        1
-      ),
-      o3Avg: avgOrNull(
-        rows.map((r) => r.o3Avg),
-        1
-      ),
-      no2Avg: avgOrNull(
-        rows.map((r) => r.no2Avg),
-        1
-      ),
-      aqiOver100Days: avgOrNull(
-        rows.map((r) => r.aqiOver100Days),
-        0
-      ),
-      ...(year >= currentYear ? { isPartialYear: true } : {}),
-    };
-  });
-
-  const yearlyTrendsFile = {
-    schemaVersion: '1.0',
-    dataMode: 'live',
-    dataNotice:
-      '本資料由環境部歷年空氣品質監測開放資料清洗彙整；若早期年度尚未建置 PM2.5 測站，該欄安全保留 null 缺值。',
-    generatedFrom: 'scripts/import-moenv-history.mjs',
-    defaultRangeStart: allYears.includes(2014) ? 2014 : allYears[0] ?? 2014,
-    national: yearlyNational,
-    counties: yearlyCounties,
-  };
-
-  // 建立跨屆任期月報（terms_monthly.json）
-  const summarizeTermBucket = (tBucket) => {
-    const monthlyPm25 = tBucket.months.map((m) => avgOrNull(m.pm25, 1) ?? 0);
-    const monthlyAqi = tBucket.months.map((m) => avgOrNull(m.aqi, 0) ?? 0);
-    const monthlyO3 = tBucket.months.map((m) => avgOrNull(m.o3, 1) ?? 0);
-    const monthlyNo2 = tBucket.months.map((m) => avgOrNull(m.no2, 1) ?? 0);
-
-    const winterMonths = [0, 1, 2, 9, 10, 11];
-    let over100 = 0;
-    let over150 = 0;
-    let over100Winter = 0;
-    let over150Winter = 0;
-    for (const [dateStr, maxAqi] of tBucket.dailyMaxAqiByDate.entries()) {
-      const mNum = Number(dateStr.slice(5, 7));
-      const isWin = WINTER_MONTH_NUMS.has(mNum);
-      if (maxAqi > 100) {
-        over100 += 1;
-        if (isWin) over100Winter += 1;
-      }
-      if (maxAqi > 150) {
-        over150 += 1;
-        if (isWin) over150Winter += 1;
-      }
-    }
-
-    return {
-      pm25Avg: avgOrNull(tBucket.months.flatMap((m) => m.pm25), 1) ?? 0,
-      pm25WinterAvg: avgOrNull(winterMonths.flatMap((i) => tBucket.months[i].pm25), 1) ?? 0,
-      aqiAvg: avgOrNull(tBucket.months.flatMap((m) => m.aqi), 0) ?? 0,
-      aqiWinterAvg: avgOrNull(winterMonths.flatMap((i) => tBucket.months[i].aqi), 0) ?? 0,
-      o3Avg: avgOrNull(tBucket.months.flatMap((m) => m.o3), 1) ?? 0,
-      o3WinterAvg: avgOrNull(winterMonths.flatMap((i) => tBucket.months[i].o3), 1) ?? 0,
-      no2Avg: avgOrNull(tBucket.months.flatMap((m) => m.no2), 1) ?? 0,
-      no2WinterAvg: avgOrNull(winterMonths.flatMap((i) => tBucket.months[i].no2), 1) ?? 0,
-      aqiOver100Days: over100,
-      aqiOver150Days: over150,
-      aqiOver100WinterDays: over100Winter,
-      aqiOver150WinterDays: over150Winter,
-      monthlyPm25,
-      monthlyAqi,
-      monthlyO3,
-      monthlyNo2,
-    };
-  };
-
-  const termsCounties = {};
-  for (const [county, zone] of Object.entries(COUNTY_TO_ZONE)) {
-    const tMap = termAcc.get(county);
-    if (!tMap) continue;
-    const termsOut = {};
-    for (const term of STATUTORY_TERMS) {
-      const tBucket = tMap.get(term.termId);
-      if (!tBucket) continue;
-      const existingMayor = existingTermsMeta?.counties?.[county]?.terms?.[term.termId]?.mayor;
-      termsOut[term.termId] = {
-        mayor: existingMayor ?? `${term.shortLabel} 執政團隊`,
-        start: term.start,
-        end: term.end,
-        ...summarizeTermBucket(tBucket),
-      };
-    }
-    if (Object.keys(termsOut).length > 0) {
-      termsCounties[county] = { zone, terms: termsOut };
-    }
-  }
-
-  const averageMetricsList = (list) => {
-    if (list.length === 0) {
-      return {
-        pm25Avg: 0,
-        pm25WinterAvg: 0,
-        aqiAvg: 0,
-        aqiWinterAvg: 0,
-        o3Avg: 0,
-        o3WinterAvg: 0,
-        no2Avg: 0,
-        no2WinterAvg: 0,
-        aqiOver100Days: 0,
-        aqiOver150Days: 0,
-        aqiOver100WinterDays: 0,
-        aqiOver150WinterDays: 0,
-        monthlyPm25: Array(12).fill(0),
-        monthlyAqi: Array(12).fill(0),
-        monthlyO3: Array(12).fill(0),
-        monthlyNo2: Array(12).fill(0),
-      };
-    }
-    const meanField = (field, dec = 1) =>
-      avgOrNull(
-        list.map((x) => x[field]),
-        dec
-      ) ?? 0;
-    const meanMonthly = (field, dec = 1) =>
-      Array.from({ length: 12 }, (_, idx) =>
-        avgOrNull(
-          list.map((x) => x[field][idx]),
-          dec
-        ) ?? 0
-      );
-    return {
-      pm25Avg: meanField('pm25Avg', 1),
-      pm25WinterAvg: meanField('pm25WinterAvg', 1),
-      aqiAvg: meanField('aqiAvg', 0),
-      aqiWinterAvg: meanField('aqiWinterAvg', 0),
-      o3Avg: meanField('o3Avg', 1),
-      o3WinterAvg: meanField('o3WinterAvg', 1),
-      no2Avg: meanField('no2Avg', 1),
-      no2WinterAvg: meanField('no2WinterAvg', 1),
-      aqiOver100Days: meanField('aqiOver100Days', 0),
-      aqiOver150Days: meanField('aqiOver150Days', 0),
-      aqiOver100WinterDays: meanField('aqiOver100WinterDays', 0),
-      aqiOver150WinterDays: meanField('aqiOver150WinterDays', 0),
-      monthlyPm25: meanMonthly('monthlyPm25', 1),
-      monthlyAqi: meanMonthly('monthlyAqi', 0),
-      monthlyO3: meanMonthly('monthlyO3', 1),
-      monthlyNo2: meanMonthly('monthlyNo2', 1),
-    };
-  };
-
-  const nationalBaseline = {};
-  const zoneBaselines = {};
-  const zones = [...new Set(Object.values(COUNTY_TO_ZONE))];
-  for (const z of zones) zoneBaselines[z] = {};
-
-  for (const term of STATUTORY_TERMS) {
-    const allStats = Object.values(termsCounties)
-      .map((c) => c.terms[term.termId])
-      .filter(Boolean);
-    nationalBaseline[term.termId] = averageMetricsList(allStats);
-    for (const z of zones) {
-      const zStats = Object.values(termsCounties)
-        .filter((c) => c.zone === z)
-        .map((c) => c.terms[term.termId])
-        .filter(Boolean);
-      zoneBaselines[z][term.termId] = averageMetricsList(zStats);
-    }
-  }
-
-  const termsMonthlyFile = {
-    generatedFrom: 'scripts/import-moenv-history.mjs',
-    referenceStart: '2014-12-25',
-    termsMeta: STATUTORY_TERMS,
-    nationalBaseline,
-    zoneBaselines,
-    counties: termsCounties,
-  };
-
-  const latestDate = sortedDates[sortedDates.length - 1];
-  const latestHour = latestDate ? availableDates[latestDate]?.slice(-1)[0] ?? '00' : '00';
-  const indexFile = {
-    dataMode: 'live',
-    lastUpdated: latestDate
-      ? `${latestDate}T${latestHour}:00:00+08:00`
-      : new Date().toISOString(),
-    availableDates,
-    bookmarks: [],
-    mayorTerms: STATUTORY_TERMS.map(({ termId, label, start, end }) => ({
-      termId,
-      label,
-      start,
-      end,
-    })),
-  };
-
-  return { dailyFiles, termsMonthlyFile, yearlyTrendsFile, indexFile };
+  return dailyFiles;
 }
 
-function collectCsvFiles(dir) {
-  if (!fs.existsSync(dir)) return [];
-  const results = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...collectCsvFiles(fullPath));
-    } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.csv')) {
-      results.push(fullPath);
+/** 將單一檔案的逐時資料換算成測站日統計 */
+export function collectStationDays(dailyBucket) {
+  const stationDays = [];
+  for (const [date, hoursMap] of dailyBucket) {
+    const hoursByStation = new Map();
+    for (const [hour, stationsMap] of hoursMap) {
+      for (const [station, reading] of stationsMap) {
+        if (!hoursByStation.has(station)) {
+          hoursByStation.set(
+            station,
+            Object.fromEntries(DAILY_METRICS.map((metric) => [metric, Array(24).fill(null)]))
+          );
+        }
+        const hours = hoursByStation.get(station);
+        for (const metric of DAILY_METRICS) hours[metric][Number(hour)] = reading[metric];
+      }
+    }
+    for (const [station, hours] of hoursByStation) {
+      stationDays.push({ station, date, ...summarizeStationDay(hours) });
     }
   }
-  return results.sort();
+  return stationDays;
+}
+
+function collectTableFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((entry) => entry.isFile() && READABLE_EXTENSIONS.has(path.extname(entry.name).toLowerCase()))
+    .map((entry) => path.join(entry.parentPath ?? entry.path, entry.name))
+    .sort();
+}
+
+/** 每個檔案為單一測站一整年，可各自換算後再合併 */
+function summarizeFile(filePath) {
+  const bucket = new Map();
+  ingestRows(readTableFile(filePath), bucket, STATION_COUNTY_MAP);
+  return collectStationDays(bucket);
+}
+
+function summarizeFilesInParallel(files) {
+  const workerCount = Math.min(files.length, Math.max(1, os.availableParallelism() - 2));
+  const chunks = Array.from({ length: workerCount }, (_, i) => files.filter((_, n) => n % workerCount === i));
+  return Promise.all(
+    chunks.map(
+      (chunk) =>
+        new Promise((resolve, reject) => {
+          const worker = new Worker(__filename, { workerData: { files: chunk } });
+          worker.once('message', resolve);
+          worker.once('error', reject);
+        })
+    )
+  ).then((results) => results.flat());
 }
 
 function safeWriteJson(baseOutDir, relativeFilePath, payload) {
@@ -869,12 +551,18 @@ function safeWriteJson(baseOutDir, relativeFilePath, payload) {
     throw new Error(`禁止寫入輸出目錄以外之路徑：${relativeFilePath}`);
   }
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  // 數字陣列收成一行，避免逐月資料把檔案撐成上萬行
+  const text = JSON.stringify(payload, null, 2).replace(/\[[\d\s.,null-]+\]/g, (list) =>
+    list.replace(/\s+/g, '').replaceAll(',', ', ')
+  );
+  fs.writeFileSync(target, `${text}\n`, 'utf8');
 }
 
 function parseCliArgs(argv) {
   let inputDir = path.join(ROOT_DIR, 'raw_data');
   let outputDir = path.join(ROOT_DIR, 'dist-r2', 'data');
+  let liveDir = null;
+  const includeDaily = argv.includes('--daily');
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--input' && argv[i + 1]) {
       inputDir = path.resolve(argv[i + 1]);
@@ -882,60 +570,69 @@ function parseCliArgs(argv) {
     } else if (argv[i] === '--output' && argv[i + 1]) {
       outputDir = path.resolve(argv[i + 1]);
       i += 1;
+    } else if (argv[i] === '--live' && argv[i + 1]) {
+      liveDir = path.resolve(argv[i + 1]);
+      i += 1;
     }
   }
-  return { inputDir, outputDir };
+  return { inputDir, outputDir, liveDir, includeDaily };
+}
+
+function readLiveStationDays(liveDir, officialDays) {
+  if (!liveDir) return [];
+  const officialEnd = officialDays.reduce((last, d) => (d.date > last ? d.date : last), '');
+  return fs
+    .readdirSync(liveDir)
+    .filter((name) => /^\d{4}-\d{2}\.json$/.test(name))
+    .flatMap((name) => JSON.parse(fs.readFileSync(path.join(liveDir, name), 'utf8')).stationDays)
+    .filter((d) => d.date > officialEnd);
 }
 
 async function main() {
-  const { inputDir, outputDir } = parseCliArgs(process.argv.slice(2));
-  const csvFiles = collectCsvFiles(inputDir);
-
-  if (csvFiles.length === 0) {
-    console.log(
-      `[import-moenv-history] 在 ${inputDir} 找不到任何 .csv 檔案。請先將環境部歷年逐時 CSV 放置於 raw_data/ 後重新執行。`
-    );
-    return;
+  const { inputDir, outputDir, liveDir, includeDaily } = parseCliArgs(process.argv.slice(2));
+  const files = collectTableFiles(inputDir);
+  if (files.length === 0) {
+    throw new Error(`在 ${inputDir} 找不到任何 .csv 或 .ods 檔，請先下載並解開環境部歷年資料`);
   }
 
-  const stationCountyMap = loadStationCountyLookup();
-  const dailyBucket = new Map();
-  let totalIngested = 0;
+  console.log(`[import-moenv-history] 讀取 ${files.length} 個檔案…`);
+  const officialDays = await summarizeFilesInParallel(files);
+  const stationDays = [...officialDays, ...readLiveStationDays(liveDir, officialDays)];
 
-  for (const filePath of csvFiles) {
-    const text = fs.readFileSync(filePath, 'utf8');
-    const count = ingestCsvText(text, dailyBucket, stationCountyMap);
-    totalIngested += count;
-    console.log(`已讀取 ${path.relative(ROOT_DIR, filePath)}（清洗匯入 ${count} 筆有效觀測）`);
+  const checks = compareWithOfficial(stationDays);
+  for (const { year, label, official, actual, isOk } of checks) {
+    if (!isOk) console.error(`  ✗ ${year} ${label}：官方 ${official}，計算 ${actual}`);
+  }
+  if (checks.some((check) => !check.isOk)) {
+    throw new Error('和官方年報差距過大，沒有寫入任何檔案');
+  }
+  console.log(`[import-moenv-history] 和官方年報核對 ${checks.length} 項，全部在容許範圍內`);
+
+  const termsFile = buildTermsFile(stationDays, COUNTY_TO_ZONE);
+  const trendsFile = buildYearlyTrendsFile(stationDays, COUNTY_TO_ZONE);
+  safeWriteJson(outputDir, 'aggregates/terms_monthly.json', termsFile);
+  safeWriteJson(outputDir, 'aggregates/yearly_trends.json', trendsFile);
+
+  if (includeDaily) {
+    // 逐日檔需要同一年所有測站，須以年份資料夾為單位讀取
+    const byYear = groupBy(files, (file) => path.relative(inputDir, file).split(path.sep)[0]);
+    for (const group of byYear.values()) {
+      const bucket = new Map();
+      for (const file of group) ingestRows(readTableFile(file), bucket, STATION_COUNTY_MAP);
+      for (const [date, payload] of buildDailyFiles(bucket)) {
+        safeWriteJson(outputDir, `daily/${date}.json`, payload);
+      }
+    }
   }
 
-  let existingTermsMeta = null;
-  try {
-    existingTermsMeta = JSON.parse(
-      fs.readFileSync(path.join(ROOT_DIR, 'public/data/aggregates/terms_monthly.json'), 'utf8')
-    );
-  } catch {
-    // 忽略找不到既有人名對照表之情形
-  }
-
-  const { dailyFiles, termsMonthlyFile, yearlyTrendsFile, indexFile } =
-    buildAggregatesFromDaily(dailyBucket, existingTermsMeta);
-
-  for (const [date, dailyPayload] of dailyFiles.entries()) {
-    safeWriteJson(outputDir, `daily/${date}.json`, dailyPayload);
-  }
-  safeWriteJson(outputDir, 'aggregates/terms_monthly.json', termsMonthlyFile);
-  safeWriteJson(outputDir, 'aggregates/yearly_trends.json', yearlyTrendsFile);
-  safeWriteJson(outputDir, 'index.json', indexFile);
-
-  console.log(
-    `[import-moenv-history] 轉檔完成！共匯入 ${totalIngested} 筆有效觀測、輸出 ${dailyFiles.size} 個每日快照，目標目錄：${outputDir}`
-  );
+  console.log(`[import-moenv-history] 完成，共 ${stationDays.length} 個測站日，輸出至 ${outputDir}`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+if (!isMainThread && workerData?.files) {
+  parentPort.postMessage(workerData.files.flatMap(summarizeFile));
+} else if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   main().catch((err) => {
-    console.error('[import-moenv-history] 執行失敗：', err);
+    console.error('[import-moenv-history] 執行失敗：', err.message);
     process.exitCode = 1;
   });
 }

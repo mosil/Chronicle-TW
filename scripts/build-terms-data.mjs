@@ -1,6 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+// 真實資料匯入後，示範產生器不得覆蓋彙整檔
+for (const name of ['terms_monthly.json', 'yearly_trends.json']) {
+  const target = path.join(process.cwd(), 'public', 'data', 'aggregates', name);
+  if (
+    fs.existsSync(target) &&
+    JSON.parse(fs.readFileSync(target, 'utf8')).generatedFrom === 'scripts/import-moenv-history.mjs'
+  ) {
+    console.error(`${name} 已是環境部真實資料，停止產生示範資料。`);
+    process.exit(1);
+  }
+}
+
 /**
  * Generates deterministic, scientifically faithful Taiwan 22-county Mayoral Term
  * air quality aggregate dataset (2014-12-25 through 2026-12-24) conforming to

@@ -119,7 +119,9 @@
 │       └── power/                    # Step 7《島嶼電流》即時發電（live.json）、24h 鴨子曲線（daily/）與能源轉型（history_mix.json）
 ├── scripts/                          # 離線資料建置、歷史 CSV 轉檔與環團新聞查證回補程式
 │   ├── build-seed-data.mjs           # 產製每日示範快照與因子 JSON
-│   ├── build-terms-data.mjs          # 產製 22 縣市跨三屆任期統計與歷年年度趨勢示範 JSON
+│   ├── build-terms-data.mjs          # 示範任期與年度 JSON 產生器（已匯入真實資料時拒絕執行）
+│   ├── air-history-tables.mjs        # 讀取環境部歷年 CSV／ODS 檔
+│   ├── air-history-stats.mjs         # 測站表、日 AQI、任期與年度統計、官方年報核對（Worker 月結共用）
 │   ├── import-moenv-history.mjs      # 環境部歷年逐時 CSV 清洗轉檔程式（輸出 R2-ready JSON）
 │   ├── import-power-history.mjs      # Step 8：經濟部能源署歷年發電結構與縣市綠電 CSV 離線轉檔程式
 │   ├── verify-advocacy-links.mjs     # 環團編年史連結真實性查核（HTTP 200 ＋ 標題關鍵詞核對，阻擋猜測 ID）

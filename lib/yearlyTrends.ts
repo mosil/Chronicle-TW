@@ -40,7 +40,7 @@ export const YEARLY_METRIC_META: Record<YearlyMetricKey, YearlyMetricMeta> = {
     decimals: 1,
     betterDirection: 'lower',
     bestBadgeLabel: '★ 區間最低點',
-    missingNote: '該年尚未建置 PM2.5 監測',
+    missingNote: '該年有效資料不足',
     description: '細懸浮微粒年度算術平均濃度（數值越低代表空氣越清新）',
   },
   score: {
@@ -52,7 +52,7 @@ export const YEARLY_METRIC_META: Record<YearlyMetricKey, YearlyMetricMeta> = {
     decimals: 0,
     betterDirection: 'higher',
     bestBadgeLabel: '★ 區間最高分',
-    missingNote: '該年尚未建置 PM2.5 監測，無法換算好空氣分數',
+    missingNote: '該年有效資料不足，無法換算好空氣分數',
     description: '以加拿大官方 AQHI 多污染物模型換算之 0–100 年均體感分（分數越高越清新）',
   },
   over100: {
@@ -65,7 +65,7 @@ export const YEARLY_METRIC_META: Record<YearlyMetricKey, YearlyMetricMeta> = {
     betterDirection: 'lower',
     bestBadgeLabel: '★ 區間最低點',
     missingNote: '該年無完整 AQI > 100 天數統計',
-    description: '全年空氣品質達橘色提醒以上（AQI > 100）累積天數（天數越少越好）',
+    description: '全年空氣品質達橘色提醒以上（AQI > 100）的平均天數，各年都用 2025 年新標準（天數越少越好）',
   },
   cigs: {
     key: 'cigs',
@@ -76,7 +76,7 @@ export const YEARLY_METRIC_META: Record<YearlyMetricKey, YearlyMetricMeta> = {
     decimals: 2,
     betterDirection: 'lower',
     bestBadgeLabel: '★ 區間最低點',
-    missingNote: '該年尚未建置 PM2.5 監測，無法換算等效吸菸支數',
+    missingNote: '該年有效資料不足，無法換算等效吸菸支數',
     description: '依 Berkeley Earth 流行病學模型（PM2.5 ÷ 22）換算之每日平均暴露支數',
   },
 };
@@ -117,6 +117,8 @@ export interface YearlyTrendPoint {
   isBestPoint: boolean;
   yoyDelta: number | null;
   yoyPercent: number | null;
+  /** 前一年的 PM2.5 量測方式不同，不計算年增減 */
+  isCalibrationStart: boolean;
   vsNationalDelta: number | null;
   rawRecord: YearlyAirRecord;
 }
@@ -141,6 +143,8 @@ export interface YearlyTrendSeries {
   visibleEndYear: number;
   points: YearlyTrendPoint[];
   bestPoint: YearlyTrendPoint | null;
+  /** 分界線右側第一個點的索引；畫面未跨越分界時為 null */
+  calibrationIndex: number | null;
   firstValidPoint: YearlyTrendPoint | null;
   latestValidPoint: YearlyTrendPoint | null;
   rangeDelta: number | null;
@@ -328,11 +332,13 @@ export function buildYearlyTrendSeries(
   const visibleRecords = filteredRecords.length > 0 ? filteredRecords : sortedCountyYears;
 
   // Determine best value inside visible window
+  // 分界前的 PM2.5 未經校正，不參與最佳值與區間變化
+  const comparableSince = data.pm25CalibratedSince ?? allStartYear;
   let bestVal: number | null = null;
   let bestYear: number | null = null;
   for (const rec of visibleRecords) {
     const val = fullValueByYear.get(rec.year) ?? null;
-    if (val === null) continue;
+    if (val === null || rec.year < comparableSince) continue;
     if (
       bestVal === null ||
       (meta.betterDirection === 'lower' ? val <= bestVal : val >= bestVal)
@@ -354,7 +360,9 @@ export function buildYearlyTrendSeries(
     if (natVal !== null) numericValuesForScale.push(natVal);
     if (val === null) hasMissingValues = true;
 
-    const prevVal = fullValueByYear.get(rec.year - 1) ?? null;
+    const isCalibrationStart =
+      rec.year === comparableSince && fullValueByYear.has(rec.year - 1);
+    const prevVal = isCalibrationStart ? null : (fullValueByYear.get(rec.year - 1) ?? null);
     const yoyDelta =
       val !== null && prevVal !== null ? roundTo(val - prevVal, meta.decimals) : null;
     const yoyPercent =
@@ -377,6 +385,7 @@ export function buildYearlyTrendSeries(
       isBestPoint: bestYear !== null && rec.year === bestYear && val !== null,
       yoyDelta,
       yoyPercent,
+      isCalibrationStart,
       vsNationalDelta,
       rawRecord: rec,
     };
@@ -387,7 +396,8 @@ export function buildYearlyTrendSeries(
   }
 
   const { yMin, yMax, yTicks } = computeNiceAxis(metric, numericValuesForScale);
-  const validPoints = points.filter((p) => p.value !== null);
+  const validPoints = points.filter((p) => p.value !== null && p.year >= comparableSince);
+  const calibrationIndex = points.findIndex((p) => p.isCalibrationStart);
   const firstValidPoint = validPoints[0] ?? null;
   const latestValidPoint = validPoints[validPoints.length - 1] ?? null;
   const bestPoint = points.find((p) => p.isBestPoint) ?? null;
@@ -421,6 +431,7 @@ export function buildYearlyTrendSeries(
     visibleEndYear: points[points.length - 1]?.year ?? allEndYear,
     points,
     bestPoint,
+    calibrationIndex: calibrationIndex > 0 ? calibrationIndex : null,
     firstValidPoint,
     latestValidPoint,
     rangeDelta,
@@ -532,6 +543,20 @@ export interface ExportSvgOptions {
  * 產生可獨立繪製至 Canvas 並匯出為高解析 PNG 之完整 SVG 字串
  * （含標題、副標、圖表本體、參考線、資料來源註記與 air.chronicle.tw 浮水印）。
  */
+export const CALIBRATION_LABEL = '← 量測方式不同，不比較';
+
+/** 分界兩側各自成線，避免把量測方式改變畫成連續下降 */
+export function buildTrendPaths(
+  coords: ({ x: number; y: number } | null)[],
+  calibrationIndex: number | null
+): string[] {
+  if (calibrationIndex === null) return buildSegmentedSmoothPaths(coords);
+  return [
+    ...buildSegmentedSmoothPaths(coords.map((c, i) => (i < calibrationIndex ? c : null))),
+    ...buildSegmentedSmoothPaths(coords.map((c, i) => (i >= calibrationIndex ? c : null))),
+  ];
+}
+
 export function buildExportableTrendSvg(options: ExportSvgOptions): string {
   const {
     series,
@@ -605,8 +630,8 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
     p.nationalValue !== null ? { x: xOf(idx), y: yOf(p.nationalValue) } : null
   );
 
-  const mainPaths = buildSegmentedSmoothPaths(mainCoords);
-  const natPaths = showNationalAvg ? buildSegmentedSmoothPaths(natCoords) : [];
+  const mainPaths = buildTrendPaths(mainCoords, series.calibrationIndex);
+  const natPaths = showNationalAvg ? buildTrendPaths(natCoords, series.calibrationIndex) : [];
   const bands = showNeutralTermBands
     ? getVisibleNeutralTermBands(series.points.map((p) => p.year))
     : [];
@@ -721,6 +746,15 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
     })
     .join('');
 
+  const calibrationMarkup =
+    series.calibrationIndex !== null
+      ? (() => {
+          const x = (xOf(series.calibrationIndex) - stepX / 2).toFixed(1);
+          return `<line x1="${x}" y1="${plotTop}" x2="${x}" y2="${plotBottom}" stroke="${inkSecondary}" stroke-width="1.4" stroke-dasharray="2 4" />
+        <text x="${x}" y="${plotTop - 2}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${inkSecondary}">${CALIBRATION_LABEL}</text>`;
+        })()
+      : '';
+
   const footerY = totalHeight - footerHeight + 18;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${chartWidth}" height="${totalHeight}" viewBox="0 0 ${chartWidth} ${totalHeight}">
@@ -749,6 +783,7 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
   }
 
   ${gridLines}
+  ${calibrationMarkup}
   ${pm25Lines}
   ${barsAndLabels}
   ${natPathMarkup}

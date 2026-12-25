@@ -107,93 +107,64 @@ public/data/
 
 ### 2.3 `public/data/aggregates/terms_monthly.json`
 
-支撐分頁三「首長任期對決」的 22 縣市跨三屆統計，同時提供 `pm25`、`aqi`、`o3`、`no2` 與 1–12 月季節曲線，讓「民眾體感視角（好空氣分數與年累積等效吸菸支數）」與「專業統計視角」皆能精準計算。進行中的 `2026-2030` 任期不寫入本檔，由 `lib/currentTerm.ts` 依日期索引計算累積進度。
+支撐分頁三「首長任期對決」與「編年史」曲線。由 `scripts/import-moenv-history.mjs` 從環境部歷年監測資料計算，計算規則見 `steps/step-3-etl-cloudflare.md` §3。進行中的 `2026-2030` 任期不寫入本檔，由 `lib/currentTerm.ts` 依日期索引計算累積進度。
 
 ```json
 {
-  "generatedFrom": "seed-historical-model",
+  "generatedFrom": "scripts/import-moenv-history.mjs",
   "referenceStart": "2014-12-25",
   "termsMeta": [
-    { "termId": "2014-2018", "label": "2014–2018 執政任期", "shortLabel": "2014–2018", "start": "2014-12-25", "end": "2018-12-24" }
+    { "termId": "2022-2026", "label": "2022–2026 任期", "shortLabel": "2022–26", "start": "2022-12-25", "end": "2026-12-24", "dataEnd": "2025-12-31" }
   ],
-  "nationalBaseline": {
-    "2018-2022": {
-      "pm25Avg": 15.8,
-      "pm25WinterAvg": 19.6,
-      "aqiAvg": 58,
-      "aqiWinterAvg": 69,
-      "o3Avg": 31.4,
-      "o3WinterAvg": 27.8,
-      "no2Avg": 13.2,
-      "no2WinterAvg": 15.8,
-      "aqiOver100Days": 120,
-      "aqiOver150Days": 14,
-      "aqiOver100WinterDays": 96,
-      "aqiOver150WinterDays": 12,
-      "monthlyPm25": [21.5, 20.1, 19.2, 16.4, 13.8, 10.6, 9.8, 10.2, 12.6, 15.8, 18.7, 20.9],
-      "monthlyAqi": [72, 68, 66, 58, 52, 42, 39, 41, 49, 58, 65, 71],
-      "monthlyO3": [25.0, 27.2, 32.5, 36.1, 35.4, 30.8, 31.2, 32.0, 34.6, 35.8, 30.1, 26.2],
-      "monthlyNo2": [17.1, 16.4, 15.2, 13.4, 11.8, 10.2, 9.8, 10.4, 11.9, 13.5, 15.4, 16.8]
-    }
-  },
-  "zoneBaselines": { "kaoping": { "...": "同 TermBaselineMetrics 結構" } },
+  "nationalBaseline": { "2022-2026": { "...": "TermBaselineMetrics" } },
+  "zoneBaselines": { "kaoping": { "2022-2026": { "...": "TermBaselineMetrics" } } },
   "counties": {
     "高雄市": {
       "zone": "kaoping",
-      "terms": {
-        "2018-2022": {
-          "mayor": "韓國瑜／楊明州（代理）／陳其邁（補選）",
-          "start": "2018-12-25",
-          "end": "2022-12-24",
-          "...": "同 TermBaselineMetrics 欄位"
-        }
-      },
+      "terms": { "2018-2022": { "mayor": "2018–2022 執政任期（含補選）", "start": "2018-12-25", "end": "2022-12-24", "...": "TermBaselineMetrics" } },
       "subPeriods": [
-        {
-          "id": "khh-2018-han",
-          "parentTermId": "2018-2022",
-          "label": "2018–2020 韓國瑜任內",
-          "mayor": "韓國瑜",
-          "start": "2018-12-25",
-          "end": "2020-06-12",
-          "durationMonths": 18,
-          "note": "含中途罷免與補選前之子區間年化統計"
-        }
+        { "id": "kh-2020-acting", "parentTermId": "2018-2022", "label": "2020 代理過渡期", "start": "2020-06-12", "end": "2020-08-23", "observedMonths": [6, 7, 8], "...": "TermBaselineMetrics" }
       ]
     }
+  },
+  "monthlySeries": {
+    "months": ["2014-12", "2015-01"],
+    "national": { "pm25": [32.6, 34.5], "over100Days": [16.3, 18.3] },
+    "counties": { "高雄市": { "pm25": [48.8, 46.3], "over100Days": [28.9, 29.8] } }
   }
 }
 ```
+
+- **`dataEnd`**：統計實際涵蓋的最後一天。早於 `end` 時，畫面須標明「資料到 …」。
+- **`o3Avg`／`monthlyO3`**：每日最大 8 小時平均，用於畫面顯示。**`o3HourlyAvg`／`monthlyO3Hourly`**：全日平均，只用於 AQHI 換算。兩者不可混用。
+- **`aqiOver100Days`**：期間總天數（平均每站）。跨任期比較須用 **`monthlyOver100Days`／`monthlyOver150Days`**（各月平均天數，12 個月加總為每年天數），避免未滿四年的任期看起來像改善。
+- **`observedMonths`**：子期間實際有資料的月份。其他月份的值以期間平均代入，所選月份不在清單內時不可比較。
+- **`monthlySeries`**：逐月實測值。有效日數不足 20 天的月份為 `null`，不補值、不推估。
 
 ### 2.4 `public/data/aggregates/yearly_trends.json`（Step 5.5 歷年年度趨勢）
 
-支撐分頁三「歷年年度趨勢」複合式長條折線圖，採**資料驅動動態年份軸**設計（前端不寫死年份，未來可無縫往前擴充至 2006 或 1993 年）。所有數值欄位皆容許 `null`（例如 2006 年以前尚未建置 $\text{PM}_{2.5}$ 自動監測站之年度），前端會自動斷開趨勢折線且絕不出現 `NaN`。
+支撐分頁三「歷年年度趨勢」複合圖，年份完全由資料決定。四季有效日數都達 75% 才輸出年度值，否則為 `null`；全國不足以計算年平均的年份（例如進行中的今年）不列入。
 
 ```json
 {
-  "schemaVersion": "1.0",
-  "dataMode": "seed",
-  "dataNotice": "目前為 2008–2026 擬真示範資料，正式上線將對接環境部歷年空氣品質監測站年報統計；資料結構支援往前擴充至 2006／1993 年並相容 PM2.5 缺值（null）。",
-  "generatedFrom": "MOENV Multi-Year 22-County Annual Trends Schema (Step 5.5)",
+  "schemaVersion": "1.1",
+  "dataMode": "live",
+  "dataNotice": "由環境部歷年監測資料計算，只採一般測站。…",
+  "generatedFrom": "scripts/import-moenv-history.mjs",
   "defaultRangeStart": 2014,
-  "national": [
-    { "year": 2008, "pm25Avg": 28.2, "o3Avg": 42.2, "no2Avg": 15.9, "aqiOver100Days": 99 },
-    { "year": 2026, "pm25Avg": 12.1, "o3Avg": 48.0, "no2Avg": 10.6, "aqiOver100Days": 11, "isPartialYear": true }
-  ],
-  "counties": {
-    "高雄市": {
-      "zone": "kaoping",
-      "years": [
-        { "year": 2008, "pm25Avg": 39.2, "o3Avg": 47.4, "no2Avg": 20.4, "aqiOver100Days": 168 },
-        { "year": 2026, "pm25Avg": 15.5, "o3Avg": 53.7, "no2Avg": 13.7, "aqiOver100Days": 31, "isPartialYear": true }
-      ]
-    }
-  }
+  "pm25CalibratedSince": 2014,
+  "national": [{ "year": 2025, "pm25Avg": 13.3, "o3Avg": 30.4, "no2Avg": 8.9, "aqiOver100Days": 31 }],
+  "counties": { "高雄市": { "zone": "kaoping", "years": [{ "year": 2025, "pm25Avg": 17.4, "o3Avg": 28.9, "no2Avg": 10.8, "aqiOver100Days": 49 }] } }
 }
 ```
 
-- **缺值相容規則**：若某年度 `pm25Avg: null`，該年於 PM2.5、好空氣年均分數與等效吸菸支數指標皆安全回傳 `null` 並於介面提示「該年尚未建置 PM2.5 監測」。
-- **未滿整年標註**：最新未滿全年之統計年度須標記 `"isPartialYear": true`，前端自動顯示「累計至今」徽章。
+- **`pm25CalibratedSince`**：這一年起 PM2.5 才以標準方法校正。之前的年份照常顯示，但不計算跨越分界的年增減、區間變化與最佳值，趨勢線在此斷開。
+- **`o3Avg`**：全日平均，只用於換算好空氣分數。
+- **缺值**：`null` 的年份顯示「該年有效資料不足」。
+
+### 2.4.1 R2 `data/aggregates/station_days/YYYY-MM.json`
+
+Worker 每月 1 日寫入上個月各測站的日統計（`{ month, stationDays: [{ station, date, pm25, o3, o3Max8h, no2, aqi, aqiLegacy }] }`），供匯入腳本以 `--live` 併入歷年資料重算。網站不讀取這個檔。
 
 ### 2.5 `public/data/factors/sources_and_plants.json`
 

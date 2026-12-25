@@ -76,6 +76,7 @@ test('沒有歷年統計的月份不以其他月份數字頂替', () => {
 });
 
 test('只有歷史匯入腳本產生的彙整檔視為真實觀測', () => {
-  assert.equal(isSeedAggregate(TERMS_AGGREGATE), true);
+  assert.equal(isSeedAggregate(TERMS_AGGREGATE), false);
+  assert.equal(isSeedAggregate({ generatedFrom: 'MOENV Multi-Year Schema' }), true);
   assert.equal(isSeedAggregate({ generatedFrom: 'scripts/import-moenv-history.mjs' }), false);
 });

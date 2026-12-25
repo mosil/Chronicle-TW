@@ -207,22 +207,21 @@ test('buildMediaSearchUrl locks trusted Taiwan media domains and collectAdvocacy
   assert.ok(treeAlliance && treeAlliance.count >= 4);
 });
 
-test('buildCountyChronicleSeries builds 144 monthly points from 2014-12 through 2026-11 matching term structure', () => {
+test('buildCountyChronicleSeries 只含有實測資料的月份，加總與任期超標天數相符', () => {
   const khh = buildCountyChronicleSeries('高雄市', TERMS_AGGREGATE);
-  assert.equal(khh.length, 144);
   assert.equal(khh[0].key, '2014-12');
-  assert.equal(khh[khh.length - 1].key, '2026-11');
-  assert.equal(khh[0].termId, '2014-2018');
-  assert.equal(khh[48].termId, '2018-2022');
-  assert.equal(khh[96].termId, '2022-2026');
+  assert.equal(khh[khh.length - 1].key, '2025-12');
+  assert.equal(khh.length, 133);
 
-  // Verify total modeled AQI > 100 days per term stays tightly aligned with TERMS_AGGREGATE
-  const term1Days = khh.slice(0, 48).reduce((s, p) => s + p.over100Days, 0);
-  const actualTerm1Days = TERMS_AGGREGATE.counties['高雄市'].terms['2014-2018'].aqiOver100Days;
-  assert.ok(
-    Math.abs(term1Days - actualTerm1Days) / actualTerm1Days < 0.05,
-    `Modeled term 1 bad days (${term1Days}) should closely match ${actualTerm1Days}`
-  );
+  // 宜蘭縣 2015-04 有效日數不足，直接略過而不補值
+  const yilan = buildCountyChronicleSeries('宜蘭縣', TERMS_AGGREGATE);
+  assert.ok(!yilan.some((p) => p.key === '2015-04'));
+
+  const term1Days = khh
+    .filter((p) => p.key >= '2015-01' && p.key <= '2018-12')
+    .reduce((s, p) => s + p.over100Days, 0);
+  const expected = TERMS_AGGREGATE.counties['高雄市'].terms['2014-2018'].aqiOver100Days;
+  assert.ok(Math.abs(term1Days - expected) / expected < 0.03, `${term1Days} 應接近 ${expected}`);
 });
 
 test('filterAdvocacyEvents filters cleanly by county, group, target, and preElectionMode', () => {
@@ -275,9 +274,15 @@ test('computeTermAdvocacyDensity calculates exact events per 100 bad-air days ac
 
   for (const row of rows) {
     assert.ok(row.aqiOver100Days > 0);
-    const expectedDensity = Math.round(((row.eventCount / row.aqiOver100Days) * 100) * 100) / 100;
+    const inTerm = khhEvents.filter((e) => getTermIdForDate(e.date) === row.termId);
+    assert.equal(row.eventCount, inTerm.length);
+    // 密度只計入空品資料截止日以前的事件
+    const covered = inTerm.filter((e) => !row.dataEnd || e.date <= row.dataEnd).length;
+    const expectedDensity = Math.round(((covered / row.aqiOver100Days) * 100) * 100) / 100;
     assert.equal(row.densityPer100BadDays, expectedDensity);
   }
+  assert.equal(rows[0].dataEnd, null);
+  assert.equal(rows[2].dataEnd, '2025-12-31');
 });
 
 test('getCountyPartySegments captures mid-term transition accurately & buildGitHubIssueSubmissionUrl includes prefilled params', () => {

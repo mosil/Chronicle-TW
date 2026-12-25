@@ -68,11 +68,22 @@ export function getAlignedTermMetricValue(
   }
 
   // Custom same-month alignment
-  const arr = getMonthlyArray(stats, metric);
-  const validMonths = selectedMonths.filter((m) => m >= 1 && m <= 12);
-  const active = validMonths.length > 0 ? validMonths : ALL_MONTHS;
-  const avg = active.reduce((sum, m) => sum + (arr[m - 1] ?? 0), 0) / active.length;
-  return round1(avg);
+  return averageMonths(
+    getMonthlyArray(stats, metric),
+    resolveAlignedMonths(seasonMode, selectedMonths)
+  );
+}
+
+/** 所選對齊方式涵蓋的月份 */
+function resolveAlignedMonths(seasonMode: SeasonAlignMode, selectedMonths: number[]): number[] {
+  if (seasonMode === 'full') return ALL_MONTHS;
+  if (seasonMode === 'winter') return WINTER_MONTHS;
+  const valid = ALL_MONTHS.filter((m) => selectedMonths.includes(m));
+  return valid.length > 0 ? valid : ALL_MONTHS;
+}
+
+function averageMonths(monthly: number[], months: number[]): number {
+  return round1(months.reduce((sum, m) => sum + monthly[m - 1], 0) / months.length);
 }
 
 export function getAlignedTermNo2(
@@ -80,14 +91,28 @@ export function getAlignedTermNo2(
   seasonMode: SeasonAlignMode,
   selectedMonths: number[] = WINTER_MONTHS
 ): number {
-  if (seasonMode === 'full') return stats.no2Avg ?? round1(stats.pm25Avg * 0.72);
-  if (seasonMode === 'winter') return stats.no2WinterAvg ?? round1(stats.pm25WinterAvg * 0.72);
-  const arr = stats.monthlyNo2;
-  if (!arr || arr.length !== 12) return stats.no2Avg ?? round1(stats.pm25Avg * 0.72);
-  const validMonths = selectedMonths.filter((m) => m >= 1 && m <= 12);
-  const active = validMonths.length > 0 ? validMonths : ALL_MONTHS;
-  const avg = active.reduce((sum, m) => sum + (arr[m - 1] ?? 0), 0) / active.length;
-  return round1(avg);
+  if (seasonMode === 'full') return stats.no2Avg;
+  if (seasonMode === 'winter') return stats.no2WinterAvg;
+  return averageMonths(stats.monthlyNo2, resolveAlignedMonths(seasonMode, selectedMonths));
+}
+
+/** AQHI 換算用的 O3 全日平均；畫面上的 O3 是每日最大 8 小時平均，兩者不可混用 */
+function getAlignedHourlyO3(
+  stats: TermBaselineMetrics,
+  seasonMode: SeasonAlignMode,
+  selectedMonths: number[]
+): number {
+  if (seasonMode === 'full') return stats.o3HourlyAvg;
+  if (seasonMode === 'winter') return stats.o3HourlyWinterAvg;
+  return averageMonths(stats.monthlyO3Hourly, resolveAlignedMonths(seasonMode, selectedMonths));
+}
+
+function computeMonthlyScores(stats: TermBaselineMetrics): number[] {
+  return stats.monthlyPm25.map((pm25, i) =>
+    calculateGoodAirScore(
+      calculateAQHI({ pm25, o3: stats.monthlyO3Hourly[i], no2: stats.monthlyNo2[i] })
+    )
+  );
 }
 
 function computeAlignedCitizenTermStats(
@@ -96,7 +121,7 @@ function computeAlignedCitizenTermStats(
   selectedMonths: number[]
 ): { score: number; aqhi: number; annualCigs: number; pm25: number } {
   const pm25 = getAlignedTermMetricValue(stats, 'pm25', seasonMode, selectedMonths);
-  const o3 = getAlignedTermMetricValue(stats, 'o3', seasonMode, selectedMonths);
+  const o3 = getAlignedHourlyO3(stats, seasonMode, selectedMonths);
   const no2 = getAlignedTermNo2(stats, seasonMode, selectedMonths);
   const aqhi = calculateAQHI({ pm25, o3, no2 });
   const score = calculateGoodAirScore(aqhi);
@@ -105,41 +130,17 @@ function computeAlignedCitizenTermStats(
 }
 
 /**
- * Resolves aligned exceedance day counts (AQI > 100 and AQI > 150).
- * For custom month selection, scales proportionally based on winter/summer ratio.
+ * 所選月份內平均每年的超標天數（AQI > 100、AQI > 150）。
+ * 以每年天數比較，未滿四年的任期才不會因為天數少而看起來像改善。
  */
 export function getAlignedExceedanceDays(
   stats: TermBaselineMetrics,
   seasonMode: SeasonAlignMode,
   selectedMonths: number[] = WINTER_MONTHS
 ): { over100: number; over150: number } {
-  if (seasonMode === 'full') {
-    return { over100: stats.aqiOver100Days, over150: stats.aqiOver150Days };
-  }
-  if (seasonMode === 'winter') {
-    return { over100: stats.aqiOver100WinterDays, over150: stats.aqiOver150WinterDays };
-  }
-
-  const validMonths = Array.from(new Set(selectedMonths.filter((m) => m >= 1 && m <= 12)));
-  if (validMonths.length === 0 || validMonths.length === 12) {
-    return { over100: stats.aqiOver100Days, over150: stats.aqiOver150Days };
-  }
-
-  const winterSet = new Set(WINTER_MONTHS);
-  const winterSelected = validMonths.filter((m) => winterSet.has(m)).length;
-  const summerSelected = validMonths.length - winterSelected;
-
-  const summerOver100 = Math.max(0, stats.aqiOver100Days - stats.aqiOver100WinterDays);
-  const summerOver150 = Math.max(0, stats.aqiOver150Days - stats.aqiOver150WinterDays);
-
-  return {
-    over100: round0(
-      (stats.aqiOver100WinterDays / 6) * winterSelected + (summerOver100 / 6) * summerSelected
-    ),
-    over150: round0(
-      (stats.aqiOver150WinterDays / 6) * winterSelected + (summerOver150 / 6) * summerSelected
-    ),
-  };
+  const months = resolveAlignedMonths(seasonMode, selectedMonths);
+  const total = (monthly: number[]) => round1(months.reduce((sum, m) => sum + monthly[m - 1], 0));
+  return { over100: total(stats.monthlyOver100Days), over150: total(stats.monthlyOver150Days) };
 }
 
 /**
@@ -245,23 +246,6 @@ export function computeTermComparison(
   const zoneCitizenA = computeAlignedCitizenTermStats(zoneBaseA, seasonMode, selectedMonths);
   const zoneCitizenB = computeAlignedCitizenTermStats(zoneBaseB, seasonMode, selectedMonths);
 
-  const monthlyScoreA = Array.from({ length: 12 }, (_, idx) => {
-    const aqhi = calculateAQHI({
-      pm25: statsA.monthlyPm25[idx] ?? statsA.pm25Avg,
-      o3: statsA.monthlyO3[idx] ?? statsA.o3Avg,
-      no2: statsA.monthlyNo2?.[idx] ?? statsA.no2Avg ?? 12,
-    });
-    return calculateGoodAirScore(aqhi);
-  });
-  const monthlyScoreB = Array.from({ length: 12 }, (_, idx) => {
-    const aqhi = calculateAQHI({
-      pm25: statsB.monthlyPm25[idx] ?? statsB.pm25Avg,
-      o3: statsB.monthlyO3[idx] ?? statsB.o3Avg,
-      no2: statsB.monthlyNo2?.[idx] ?? statsB.no2Avg ?? 10,
-    });
-    return calculateGoodAirScore(aqhi);
-  });
-
   const zoneLabel = AIR_QUALITY_ZONES.find((z) => z.id === record.zone)?.label ?? '臺灣';
 
   return {
@@ -283,10 +267,10 @@ export function computeTermComparison(
     improvementPct,
     over100A: exA.over100,
     over100B: exB.over100,
-    over100Delta: exB.over100 - exA.over100,
+    over100Delta: round1(exB.over100 - exA.over100),
     over150A: exA.over150,
     over150B: exB.over150,
-    over150Delta: exB.over150 - exA.over150,
+    over150Delta: round1(exB.over150 - exA.over150),
     nationalA,
     nationalB,
     nationalImprovementPct,
@@ -309,8 +293,8 @@ export function computeTermComparison(
     annualCigsA: citizenA.annualCigs,
     annualCigsB: citizenB.annualCigs,
     annualCigsDelta: citizenB.annualCigs - citizenA.annualCigs,
-    monthlyScoreA,
-    monthlyScoreB,
+    monthlyScoreA: computeMonthlyScores(statsA),
+    monthlyScoreB: computeMonthlyScores(statsB),
     subPeriods: record.subPeriods ?? [],
   };
 }
@@ -326,6 +310,8 @@ export interface SubPeriodComparisonResult {
   annualizedOver100B: number;
   annualizedOver150A: number;
   annualizedOver150B: number;
+  /** 沒有涵蓋所選月份的子期間；非空時不可比較，以免把季節差異當成改善 */
+  uncoveredSubs: CountySubPeriodStats[];
 }
 
 export function computeSubPeriodComparison(
@@ -347,8 +333,7 @@ export function computeSubPeriodComparison(
   const exA = getAlignedExceedanceDays(subA, seasonMode, selectedMonths);
   const exB = getAlignedExceedanceDays(subB, seasonMode, selectedMonths);
 
-  const yearsA = Math.max(0.25, subA.durationMonths / 12);
-  const yearsB = Math.max(0.25, subB.durationMonths / 12);
+  const months = resolveAlignedMonths(seasonMode, selectedMonths);
 
   return {
     subA,
@@ -357,21 +342,25 @@ export function computeSubPeriodComparison(
     valueB,
     delta: round1(valueB - valueA),
     improvementPct: computeImprovementPct(valueA, valueB),
-    annualizedOver100A: round1(exA.over100 / yearsA),
-    annualizedOver100B: round1(exB.over100 / yearsB),
-    annualizedOver150A: round1(exA.over150 / yearsA),
-    annualizedOver150B: round1(exB.over150 / yearsB),
+    annualizedOver100A: exA.over100,
+    annualizedOver100B: exB.over100,
+    annualizedOver150A: exA.over150,
+    annualizedOver150B: exB.over150,
+    uncoveredSubs: [subA, subB].filter((sub) => !months.every((m) => sub.observedMonths.includes(m))),
   };
 }
 
 /**
  * Converts a mayoral term aggregate into a WatercolorMap-compatible HourSnapshot
  * so the pop-up paper-craft map renders all 22 counties smoothly.
+ *
+ * o3Basis：畫 O3 地圖用每日最大 8 小時平均；換算好空氣分數（AQHI）須用全日平均。
  */
 export function buildTermSnapshotForMap(
   termId: TermId,
   seasonMode: SeasonAlignMode,
-  selectedMonths: number[] = WINTER_MONTHS
+  selectedMonths: number[] = WINTER_MONTHS,
+  o3Basis: 'max8h' | 'hourly' = 'max8h'
 ): HourSnapshot {
   const counties: Record<string, PollutantReading> = {};
 
@@ -380,19 +369,23 @@ export function buildTermSnapshotForMap(
     if (!stats) continue;
     const pm25 = getAlignedTermMetricValue(stats, 'pm25', seasonMode, selectedMonths);
     const aqi = getAlignedTermMetricValue(stats, 'aqi', seasonMode, selectedMonths);
-    const o3 = getAlignedTermMetricValue(stats, 'o3', seasonMode, selectedMonths);
+    const o3 =
+      o3Basis === 'hourly'
+        ? getAlignedHourlyO3(stats, seasonMode, selectedMonths)
+        : getAlignedTermMetricValue(stats, 'o3', seasonMode, selectedMonths);
     const no2 = getAlignedTermNo2(stats, seasonMode, selectedMonths);
 
     counties[countyName] = {
       aqi,
       pm25,
-      pm10: round1(pm25 * 1.95),
+      pm10: 0,
       o3,
       no2,
-      so2: round1(Math.max(1.2, pm25 * 0.14)),
-      co: round1(Math.max(0.2, pm25 * 0.02)),
-      wd: 32, // Prevailing seasonal northeast wind
-      ws: seasonMode === 'winter' ? 3.8 : 2.5,
+      so2: 0,
+      co: 0,
+      wd: 0,
+      ws: 0,
+      missing: ['pm10', 'so2', 'co', 'wd', 'ws'],
     };
   }
 

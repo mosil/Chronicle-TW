@@ -195,7 +195,7 @@ export default function AdvocacyChroniclePanel({
     setPreElectionMode('all');
   };
 
-  // Monthly 2014/12 ~ 2026/11 series anchored to TERMS_AGGREGATE
+  // 2014/12 起的逐月實測序列
   const series = useMemo(
     () => buildCountyChronicleSeries(selectedCounty, TERMS_AGGREGATE),
     [selectedCounty]
@@ -264,6 +264,8 @@ export default function AdvocacyChroniclePanel({
   const padB = 34;
   const plotW = svgW - padL - padR;
   const plotH = svgH - padT - padB;
+
+  const lastSeriesMonth = series[series.length - 1]?.key ?? '';
 
   const seriesLookup = useMemo(() => {
     const map = new Map<string, { pm25: number; over100Days: number; nationalPm25: number }>();
@@ -1078,7 +1080,7 @@ export default function AdvocacyChroniclePanel({
             })}
 
             {/* Pinned Advocacy Event Markers */}
-            {positionedMarkers.map(({ event, x, curveY, pinY }) => {
+            {positionedMarkers.map(({ event, x, curveY, pinY, metricVal }) => {
               const isSelected = activeEvent?.id === event.id;
               const isHovered = hoveredEvent?.id === event.id;
               const meta = ADVOCACY_EVENT_TYPE_META[event.eventType];
@@ -1103,25 +1105,29 @@ export default function AdvocacyChroniclePanel({
                   }}
                   className="cursor-pointer focus:outline-none"
                 >
-                  {/* Stem connecting pin head cleanly down to exact curve point */}
-                  <line
-                    x1={x}
-                    y1={pinY + 9}
-                    x2={x}
-                    y2={curveY}
-                    stroke={fillColor}
-                    strokeWidth={isSelected ? 2 : 1.3}
-                    strokeDasharray={isSelected ? undefined : '2 2'}
-                    opacity={isSelected || isHovered ? 1 : 0.8}
-                  />
-                  <circle
-                    cx={x}
-                    cy={curveY}
-                    r={isSelected ? 4 : 2.8}
-                    fill={fillColor}
-                    stroke={strokeRing}
-                    strokeWidth="1.1"
-                  />
+                  {/* 該月沒有空品統計時不畫連線與資料點，避免被看成數值為 0 */}
+                  {metricVal !== null ? (
+                    <>
+                      <line
+                        x1={x}
+                        y1={pinY + 9}
+                        x2={x}
+                        y2={curveY}
+                        stroke={fillColor}
+                        strokeWidth={isSelected ? 2 : 1.3}
+                        strokeDasharray={isSelected ? undefined : '2 2'}
+                        opacity={isSelected || isHovered ? 1 : 0.8}
+                      />
+                      <circle
+                        cx={x}
+                        cy={curveY}
+                        r={isSelected ? 4 : 2.8}
+                        fill={fillColor}
+                        stroke={strokeRing}
+                        strokeWidth="1.1"
+                      />
+                    </>
+                  ) : null}
 
                   {/* Outer selection halo */}
                   {isSelected || isHovered ? (
@@ -1226,7 +1232,7 @@ export default function AdvocacyChroniclePanel({
         ) : (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7A6855] castle:text-[#9C8EB4] xianxia:text-[#9EC2C7]">
             <span>
-              背景預設採中性任期色帶；右上黃點標記代表「落於選舉投票日前 90 天內」。
+              空品曲線到 {lastSeriesMonth}，之後的事件只標示日期。右上黃點代表投票日前 90 天內。
             </span>
             <span>點擊標記（遊＝遊行、記＝記者會、評＝環評公聽會）檢視完整事實查核</span>
           </div>
@@ -1525,19 +1531,19 @@ export default function AdvocacyChroniclePanel({
                       </div>
                       <div className="mt-1 text-[11px] leading-snug text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                         {activeCrossRef.yoyDirection === 'improved'
-                          ? `較前年改善 ${Math.abs(activeCrossRef.yoyPct)}%`
+                          ? `較前一年改善 ${Math.abs(activeCrossRef.yoyPct)}%`
                           : activeCrossRef.yoyDirection === 'worsened'
-                            ? `較前年升高 +${Math.abs(activeCrossRef.yoyPct)}%`
-                            : '與前年同期持平'}
+                            ? `較前一年升高 +${Math.abs(activeCrossRef.yoyPct)}%`
+                            : '與前一年同月持平'}
                       </div>
                     </>
                   ) : (
                     <>
                       <div className="mt-1 font-mono text-base font-bold text-[#7A6855] whitespace-nowrap castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
-                        首年基準期
+                        無法比較
                       </div>
                       <div className="mt-1 text-[11px] leading-snug text-[#7A6855] castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
-                        起點 2014/12
+                        前一年同月沒有資料
                       </div>
                     </>
                   )}
@@ -1545,7 +1551,7 @@ export default function AdvocacyChroniclePanel({
               </div>
 
               <p className="mt-3 text-[11px] leading-relaxed text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
-                對照說明：事件發生月份（{activeCrossRef.monthKey}）之推估月不良天數約{' '}
+                對照說明：事件發生月份（{activeCrossRef.monthKey}）平均每站不良天數為{' '}
                 <strong className="font-mono text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
                   {activeCrossRef.monthOver100Days.toFixed(1)} 天
                 </strong>
@@ -1554,7 +1560,7 @@ export default function AdvocacyChroniclePanel({
                 </>
               ) : (
                 <p className="mt-3 text-left text-[0.9375rem] leading-relaxed text-[#5C4B3B] castle:text-[#CEC3DE] xianxia:text-[#CBE0E3]">
-                  <strong>這個月還沒有空品統計。</strong>資料累積完成後才會顯示對照。
+                  <strong>這個月還沒有空品統計。</strong>環境部公布整年資料後才會顯示對照。
                 </p>
               )}
             </div>
@@ -1666,6 +1672,11 @@ export default function AdvocacyChroniclePanel({
                       <div className="font-mono text-[10px] text-[#7A6855] castle:text-[#9A8DB0] xianxia:text-[#9EC2C7]">
                         {row.period}
                       </div>
+                      {row.dataEnd ? (
+                        <div className="text-[0.8125rem] text-[#7A6855] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                          空品與密度算到 {row.dataEnd}
+                        </div>
+                      ) : null}
                     </td>
 
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">

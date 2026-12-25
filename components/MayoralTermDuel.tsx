@@ -47,6 +47,7 @@ import type {
   SelectableTermId,
   TermMetricKey,
   TermPerspective,
+  TermsAggregateFile,
   WorldThemeId,
 } from '@/lib/types';
 import { useCurrentTermProgress } from '@/hooks/useCurrentTermProgress';
@@ -90,7 +91,7 @@ const CITIZEN_TERM_METRIC_OPTIONS: { key: 'score' | 'cigs'; label: string }[] = 
 const TERM_METRIC_OPTIONS: { key: TermMetricKey; label: string; unit: string }[] = [
   { key: 'pm25', label: 'PM2.5', unit: 'µg/m³' },
   { key: 'aqi', label: 'AQI', unit: '指標值' },
-  { key: 'o3', label: 'O3 臭氧', unit: 'ppb' },
+  { key: 'o3', label: 'O3（8 小時）', unit: 'ppb' },
 ];
 
 const SEASON_OPTIONS: { id: SeasonAlignMode; label: string; desc: string }[] = [
@@ -100,6 +101,24 @@ const SEASON_OPTIONS: { id: SeasonAlignMode; label: string; desc: string }[] = [
 ];
 
 const IS_HISTORY_SEED = isSeedAggregate(TERMS_AGGREGATE);
+const LAST_DATA_DATE = TERMS_AGGREGATE.termsMeta[TERMS_AGGREGATE.termsMeta.length - 1].dataEnd;
+
+/** 統計沒有涵蓋到任期結束時，標明資料到哪一天 */
+function DataEndTag({ term }: { term?: TermsAggregateFile['termsMeta'][number] }) {
+  if (!term || term.dataEnd >= term.end) return null;
+  return (
+    <span
+      className="rounded-md border border-[#C08D42]/60 bg-[#F3E5CA] px-1.5 py-0.5 text-[0.8125rem] font-semibold text-[#6F4B18] castle:border-[#C9A66B]/60 castle:bg-[#2F2149] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/60 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]"
+      data-testid="term-data-end"
+    >
+      資料到 {term.dataEnd}
+    </span>
+  );
+}
+
+function formatMonthList(months: number[]): string {
+  return `${months.join('、')} 月`;
+}
 
 /**
  * Handmade archival cardstock / obsidian grimoire SVG curve comparing Term A vs Term B across Jan–Dec.
@@ -400,13 +419,15 @@ export default function MayoralTermDuel({
       getCitizenMapVisual(countyName, reading, termCitizenMetric, 'jogging', palette, worldTheme);
   }, [isCitizenView, termCitizenMetric, palette, worldTheme]);
 
+  // 好空氣分數（AQHI）用 O3 全日平均，統計視角用每日最大 8 小時平均
+  const o3Basis = isCitizenView ? 'hourly' : 'max8h';
   const snapshotTermA = useMemo(
-    () => buildTermSnapshotForMap(termA, seasonMode, selectedMonths),
-    [termA, seasonMode, selectedMonths]
+    () => buildTermSnapshotForMap(termA, seasonMode, selectedMonths, o3Basis),
+    [termA, seasonMode, selectedMonths, o3Basis]
   );
   const snapshotTermB = useMemo(
-    () => buildTermSnapshotForMap(termB, seasonMode, selectedMonths),
-    [termB, seasonMode, selectedMonths]
+    () => buildTermSnapshotForMap(termB, seasonMode, selectedMonths, o3Basis),
+    [termB, seasonMode, selectedMonths, o3Basis]
   );
 
   const comparison = useMemo(
@@ -462,7 +483,10 @@ export default function MayoralTermDuel({
     onChangeSelectedMonths(next);
   };
 
-  const metricCfg = POLLUTANT_CONFIGS[termMetric];
+  const metricCfg =
+    termMetric === 'o3'
+      ? { ...POLLUTANT_CONFIGS.o3, shortLabel: 'O3（8 小時）' }
+      : POLLUTANT_CONFIGS[termMetric];
   const termAMeta = TERMS_AGGREGATE.termsMeta.find((t) => t.termId === termA);
   const termBMeta = TERMS_AGGREGATE.termsMeta.find((t) => t.termId === termB);
 
@@ -528,10 +552,18 @@ export default function MayoralTermDuel({
             </p>
             <ExpandableNote
               className="mt-1.5"
-              expandLabel="展開校正原理"
-              collapseLabel="收合校正原理"
+              expandLabel="展開計算方式"
+              collapseLabel="收合計算方式"
             >
-              支援「秋冬空污季」與「同月份對照」，並扣除全國與同空品區大環境趨勢，避免只看單一絕對值造成氣象或跨季偏差。
+              <span className="block">
+                只採環境部的一般測站，不含交通、工業與背景測站。彰化縣缺大城、員林兩站的資料，數字會和官方略有不同。
+              </span>
+              <span className="mt-1.5 block">
+                超標天數是「平均每站每年幾天」，所有年份都用 2025 年起的新標準重算，所以舊年份會比當年公布的數字高。O3 是每日最大 8 小時平均。
+              </span>
+              <span className="mt-1.5 block">
+                濃度變化也受天氣與境外污染影響，不等於施政成效。「秋冬空污季」與「同月份對照」可減少季節差異，與全國、同空品區並列可看出大環境的變化。
+              </span>
             </ExpandableNote>
           </div>
 
@@ -799,6 +831,7 @@ export default function MayoralTermDuel({
               任期 A · {isAccumulatingA ? ACCUMULATING_TERM.label : termAMeta?.label}
             </span>
             {IS_HISTORY_SEED && !isAccumulatingA ? <SeedDataBadge /> : null}
+            {isAccumulatingA ? null : <DataEndTag term={termAMeta} />}
             <span className="font-mono text-[0.8125rem] text-[#6D5C4B] tabular-nums castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
               {isAccumulatingA ? (
                 progress.observedDays > 0 ? '真實觀測' : '等待觀測'
@@ -855,6 +888,7 @@ export default function MayoralTermDuel({
               任期 B · {isAccumulatingB ? ACCUMULATING_TERM.label : termBMeta?.label}
             </span>
             {IS_HISTORY_SEED && !isAccumulatingB ? <SeedDataBadge /> : null}
+            {isAccumulatingB ? null : <DataEndTag term={termBMeta} />}
             <span className="font-mono text-[0.8125rem] text-[#6D5C4B] tabular-nums castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
               {isAccumulatingB ? (
                 progress.observedDays > 0 ? '真實觀測' : '等待觀測'
@@ -939,6 +973,9 @@ export default function MayoralTermDuel({
               <p className="mt-0.5 text-xs text-[#6D5C4B] castle:text-[#A89BB8] xianxia:text-[#B9D3D6]">
                 任期 A：{comparison.mayorA}（{comparison.periodA}） vs 任期 B：{comparison.mayorB}
                 （{comparison.periodB}）
+                {termBMeta && termBMeta.dataEnd < termBMeta.end
+                  ? `，任期 B 資料到 ${termBMeta.dataEnd}`
+                  : ''}
               </p>
             </div>
 
@@ -1039,7 +1076,7 @@ export default function MayoralTermDuel({
                   <span className="text-xl font-bold text-[#C26D2E] castle:text-[#F4B266] xianxia:text-[#F2C96B]">
                     {comparison.over100B}
                   </span>
-                  <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">天</span>
+                  <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">天/年</span>
                 </div>
                 <div
                   className={`mt-1.5 font-mono text-xs font-semibold tabular-nums ${
@@ -1049,8 +1086,8 @@ export default function MayoralTermDuel({
                   }`}
                 >
                   {comparison.over100Delta <= 0
-                    ? `減少 ${Math.abs(comparison.over100Delta)} 天`
-                    : `增加 +${comparison.over100Delta} 天`}
+                    ? `每年減少 ${Math.abs(comparison.over100Delta)} 天`
+                    : `每年增加 ${comparison.over100Delta} 天`}
                 </div>
               </div>
 
@@ -1136,7 +1173,7 @@ export default function MayoralTermDuel({
                   <span className="text-xl font-bold text-[#C26D2E] castle:text-[#F4B266] xianxia:text-[#F2C96B]">
                     {comparison.over100B}
                   </span>
-                  <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">天</span>
+                  <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">天/年</span>
                 </div>
                 <div
                   className={`mt-1.5 font-mono text-xs font-semibold tabular-nums ${
@@ -1146,8 +1183,8 @@ export default function MayoralTermDuel({
                   }`}
                 >
                   {comparison.over100Delta <= 0
-                    ? `減少 ${Math.abs(comparison.over100Delta)} 天`
-                    : `增加 +${comparison.over100Delta} 天`}
+                    ? `每年減少 ${Math.abs(comparison.over100Delta)} 天`
+                    : `每年增加 ${comparison.over100Delta} 天`}
                 </div>
               </div>
 
@@ -1164,7 +1201,7 @@ export default function MayoralTermDuel({
                   <span className="text-xl font-bold text-[#A83828] castle:text-[#FF8A96] xianxia:text-[#FFAE99]">
                     {comparison.over150B}
                   </span>
-                  <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">天</span>
+                  <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">天/年</span>
                 </div>
                 <div
                   className={`mt-1.5 font-mono text-xs font-semibold tabular-nums ${
@@ -1174,8 +1211,8 @@ export default function MayoralTermDuel({
                   }`}
                 >
                   {comparison.over150Delta <= 0
-                    ? `減少 ${Math.abs(comparison.over150Delta)} 天`
-                    : `增加 +${comparison.over150Delta} 天`}
+                    ? `每年減少 ${Math.abs(comparison.over150Delta)} 天`
+                    : `每年增加 ${comparison.over150Delta} 天`}
                 </div>
               </div>
 
@@ -1215,7 +1252,7 @@ export default function MayoralTermDuel({
                 去大環境趨勢校正：本縣市 vs 全國 vs 同空品區改善率
               </h4>
               <p className="mt-0.5 text-[0.8125rem] text-[#6D5C4B] castle:text-[#A89BB8] xianxia:text-[#B9D3D6]">
-                正值代表濃度下降（改善），負值代表濃度上升（如光化 O3 隨區域氣溫微增）。
+                正值代表濃度下降（改善），負值代表濃度上升。
               </p>
 
               <div className="mt-3.5 space-y-3 text-xs">
@@ -1259,7 +1296,7 @@ export default function MayoralTermDuel({
                             : '#B3833A',
                   },
                   {
-                    label: '全國 22 縣市平均基準',
+                    label: '全國一般測站平均',
                     pct: comparison.nationalImprovementPct,
                     detail: `${comparison.nationalA} ➔ ${comparison.nationalB} ${metricCfg.unit}`,
                     barColor: isCastle
@@ -1309,7 +1346,7 @@ export default function MayoralTermDuel({
                 <div className="mt-4 rounded-lg border border-[#D4B885] bg-[#FBF2DF] p-3 castle:border-[#7A603B] castle:bg-[#241B35] xianxia:border-[#D8B872]/60 xianxia:bg-[#173242]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-serif text-xs font-bold text-[#5E3E12] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
-                      補選／代理實際執政區間對照（年化超標天數校正）
+                      補選／代理實際執政區間對照
                     </span>
                     <span className="text-[0.8125rem] text-[#7A5B2A] castle:text-[#C5B08A] xianxia:text-[#CBE0E3]">
                       消除未滿四年任期誤差
@@ -1353,24 +1390,37 @@ export default function MayoralTermDuel({
                     </select>
                   </div>
 
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#4E3B26] castle:text-[#E2D6EE] xianxia:text-[#CBE0E3]">
-                    <span className="font-mono tabular-nums">
-                      同期對照均值：{subComparison.valueA} ➔{' '}
-                      <strong className="castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">{subComparison.valueB}</strong>{' '}
-                      {metricCfg.unit}（
-                      {subComparison.improvementPct >= 0
-                        ? `改善 ${subComparison.improvementPct}%`
-                        : `升高 ${Math.abs(subComparison.improvementPct)}%`}
-                      ）
-                    </span>
-                    <span className="font-mono tabular-nums">
-                      年化 AQI&gt;100：{subComparison.annualizedOver100A} ➔{' '}
-                      <strong className="castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
-                        {subComparison.annualizedOver100B}
-                      </strong>{' '}
-                      天/年
-                    </span>
-                  </div>
+                  {subComparison.uncoveredSubs.length > 0 ? (
+                    <p
+                      className="mt-2 text-[0.8125rem] leading-relaxed text-[#4E3B26] castle:text-[#E2D6EE] xianxia:text-[#CBE0E3]"
+                      data-testid="sub-period-uncovered"
+                    >
+                      <strong>這兩段期間的月份不同，不能直接比較。</strong>
+                      {subComparison.uncoveredSubs
+                        .map((sub) => `「${sub.label}」只有 ${formatMonthList(sub.observedMonths)}的資料。`)
+                        .join('')}
+                      請改用「同月份對照」，只勾選這些月份。
+                    </p>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#4E3B26] castle:text-[#E2D6EE] xianxia:text-[#CBE0E3]">
+                      <span className="font-mono tabular-nums">
+                        同期對照均值：{subComparison.valueA} ➔{' '}
+                        <strong className="castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">{subComparison.valueB}</strong>{' '}
+                        {metricCfg.unit}（
+                        {subComparison.improvementPct >= 0
+                          ? `改善 ${subComparison.improvementPct}%`
+                          : `升高 ${Math.abs(subComparison.improvementPct)}%`}
+                        ）
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        年化 AQI&gt;100：{subComparison.annualizedOver100A} ➔{' '}
+                        <strong className="castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
+                          {subComparison.annualizedOver100B}
+                        </strong>{' '}
+                        天/年
+                      </span>
+                    </div>
+                  )}
                   <p className="mt-1 text-[0.8125rem] text-[#7A5B2A] castle:text-[#C5B08A] xianxia:text-[#B9D3D6]">
                     {subComparison.subB.note}
                   </p>
@@ -1389,14 +1439,14 @@ export default function MayoralTermDuel({
               </h4>
               <p className="mt-0.5 mb-2.5 text-[0.8125rem] text-[#6D5C4B] castle:text-[#A89BB8] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                 {isCastle
-                  ? '淡紫金底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可檢視不同任期之季節改善成果。'
+                  ? '淡紫金底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可比較不同任期的季節變化。'
                   : isXianxia
-                    ? '淡碧玉靈光底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可檢視不同任期之季節改善成果。'
+                    ? '淡碧玉靈光底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可比較不同任期的季節變化。'
                     : isStorybook
-                      ? '蜂蜜奶油色底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可檢視不同任期之季節改善成果。'
+                      ? '蜂蜜奶油色底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可比較不同任期的季節變化。'
                       : isWuxia
-                        ? '淡煙墨底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可檢視不同任期之季節改善成果。'
-                        : '淡琥珀色底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可檢視不同任期之季節改善成果。'}
+                        ? '淡煙墨底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可比較不同任期的季節變化。'
+                        : '淡琥珀色底帶標示 10 月至隔年 3 月東北季風秋冬空污好發季，可比較不同任期的季節變化。'}
               </p>
               <MonthlySeasonalitySvg
                 monthlyA={
@@ -1436,7 +1486,7 @@ export default function MayoralTermDuel({
           <div className="mt-3 text-right text-[0.8125rem] text-[#7A6855] castle:text-[#9689A8] xianxia:text-[#9EC2C7]">
             {IS_HISTORY_SEED
               ? '2014–2026 為示範資料，不是環境部統計・依加拿大 AQHI 與 Berkeley Earth 科普換算'
-              : '資料來源：環境部 2014–2026 歷年監測月報彙整・加拿大 AQHI 與 Berkeley Earth 科普換算'}
+              : `資料來源：環境部歷年監測資料（2014-12-25 至 ${LAST_DATA_DATE}），本站計算・依加拿大 AQHI 與 Berkeley Earth 科普換算`}
           </div>
         </section>
       ) : null}
@@ -1558,7 +1608,7 @@ export default function MayoralTermDuel({
                                 : 'text-[#A83828] castle:text-[#FF8A96] xianxia:text-[#FFAE99]'
                             }
                           >
-                            {row.over100Delta > 0 ? `+${row.over100Delta}` : row.over100Delta} 天
+                            {row.over100Delta > 0 ? `+${row.over100Delta}` : row.over100Delta} 天/年
                           </span>
                         </td>
                       </>
@@ -1606,7 +1656,7 @@ export default function MayoralTermDuel({
                                 : 'text-[#A83828] castle:text-[#FF8A96] xianxia:text-[#FFAE99]'
                             }
                           >
-                            {row.over100Delta > 0 ? `+${row.over100Delta}` : row.over100Delta} 天
+                            {row.over100Delta > 0 ? `+${row.over100Delta}` : row.over100Delta} 天/年
                           </span>
                         </td>
                       </>

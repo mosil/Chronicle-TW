@@ -8,9 +8,10 @@ import {
 } from './dataset';
 import { resolveCountyWindDirection } from './wind';
 import {
-  buildAggregatesFromDaily,
+  buildDailyFiles,
   cleanMoenvValue,
   computeHourlyAqi,
+  collectStationDays,
   ingestCsvText,
   normalizeCounty,
   resolveCountyWindDirection as resolveCountyWindForImport,
@@ -47,7 +48,7 @@ test('cleanMoenvValue filters MOENV invalid flags and normalizes county names to
   assert.equal(normalizeCounty('台北縣'), '新北市');
 });
 
-test('import-moenv-history ingests wide & long CSV dynamically and preserves null PM2.5 for early years', () => {
+test('匯入程式讀得懂長表與寬表 CSV，並輸出逐日檔', () => {
   const dailyBucket = new Map();
   const stationCountyMap = new Map([
     ['中山', '臺北市'],
@@ -73,39 +74,10 @@ test('import-moenv-history ingests wide & long CSV dynamically and preserves nul
   assert.ok(count1 >= 2);
   assert.ok(count2 >= 20);
 
-  const { dailyFiles, termsMonthlyFile, yearlyTrendsFile, indexFile } =
-    buildAggregatesFromDaily(dailyBucket) as unknown as {
-      dailyFiles: Map<string, unknown>;
-      termsMonthlyFile: {
-        counties: Record<string, { terms: Record<string, { pm25Avg: number }> }>;
-      };
-      yearlyTrendsFile: {
-        counties: Record<
-          string,
-          { years: Array<{ year: number; pm25Avg: number | null; o3Avg: number | null }> }
-        >;
-      };
-      indexFile: {
-        dataMode: string;
-        availableDates: Record<string, string[]>;
-      };
-    };
-
-  assert.equal(indexFile.dataMode, 'live');
+  const dailyFiles = buildDailyFiles(dailyBucket) as Map<string, { hours: Record<string, unknown> }>;
   assert.ok(dailyFiles.has('2005-01-15'));
-  assert.ok(dailyFiles.has('2018-11-10'));
-  assert.ok(indexFile.availableDates['2018-11-10'].includes('08'));
+  assert.ok(dailyFiles.get('2018-11-10')?.hours['08']);
 
-  // 2005 年應動態出現於 yearly_trends.json，且 PM2.5 安全輸出為 null（非 0 或 NaN）
-  const tpe2005 = yearlyTrendsFile.counties['臺北市'].years.find((y) => y.year === 2005);
-  assert.ok(tpe2005);
-  assert.equal(tpe2005.pm25Avg, null);
-  assert.equal(tpe2005.o3Avg, 38);
-
-  // 2018 年高雄市應落入 2014-2018 法定任期且 PM2.5 > 0
-  const khhTerm1 = termsMonthlyFile.counties['高雄市'].terms['2014-2018'];
-  assert.ok(khhTerm1);
-  assert.ok(khhTerm1.pm25Avg > 20);
   const hourlyAqi = computeHourlyAqi({
     pm25: 38,
     pm10: null,
@@ -141,14 +113,46 @@ test('匯入腳本的縣市風向規則與 lib/wind.ts 一致，並區分靜風�
     bucket,
     new Map()
   );
-  const { dailyFiles } = buildAggregatesFromDaily(bucket) as unknown as {
-    dailyFiles: Map<
-      string,
-      { hours: Record<string, { counties: Record<string, { wd: number; missing?: string[] }> }> }
-    >;
-  };
+  const dailyFiles = buildDailyFiles(bucket) as Map<
+    string,
+    { hours: Record<string, { counties: Record<string, { wd: number; missing?: string[] }> }> }
+  >;
   const { counties } = dailyFiles.get('2026-01-15')!.hours['08'];
   assert.equal(counties['臺北市'].wd, 0);
   assert.equal(counties['臺北市'].missing, undefined);
   assert.deepEqual(counties['高雄市'].missing, ['wd']);
+});
+
+const HOURS_1_TO_24 = Array.from({ length: 24 }, (_, i) => String(i + 1));
+
+test('1–24 時制的舊檔往前移一小時，1 時存成 00 時、24 時存成 23 時', () => {
+  const bucket = new Map();
+  ingestCsvText(
+    [`日期,測站,測項,${HOURS_1_TO_24.join(',')}`, `2010/01/05,台南,PM2.5,${HOURS_1_TO_24.join(',')}`].join('\n'),
+    bucket,
+    new Map([['臺南', '臺南市']])
+  );
+  const hours = bucket.get('2010-01-05');
+  assert.equal(hours.size, 24);
+  assert.equal(hours.get('00').get('臺南').pm25, 1);
+  assert.equal(hours.get('23').get('臺南').pm25, 24);
+});
+
+test('測站查不到縣市時報錯，不會悄悄略過', () => {
+  const csv = ['sitename,county,monitordate,pm2.5', '新測站,,2026-01-15 08:00,10'].join('\n');
+  assert.throws(() => ingestCsvText(csv, new Map(), new Map()), /新測站/);
+});
+
+test('collectStationDays 有效時數不足 16 小時的測項為 null', () => {
+  const header = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).join(',');
+  const values = (valid: number) => Array.from({ length: 24 }, (_, i) => (i < valid ? '20' : '#')).join(',');
+  const bucket = new Map();
+  ingestCsvText(
+    [`測站,日期,測項,${header}`, `前金,2025/11/10,PM2.5,${values(16)}`, `前金,2025/11/10,NO2,${values(15)}`].join('\n'),
+    bucket,
+    new Map([['前金', '高雄市']])
+  );
+  const [day] = collectStationDays(bucket);
+  assert.equal(day.pm25, 20);
+  assert.equal(day.no2, null);
 });

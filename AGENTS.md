@@ -18,7 +18,7 @@
   - `hooks/`：共用 React Hooks（`useWorldTheme.ts`、`useFontScale.ts`、`use-mobile.ts`）
   - `lib/`：純 TypeScript 邏輯（`types.ts`、`themes.ts`、`themeCovers.ts`、`bookFlip.ts`、`preferences.ts`、`shareCodec.ts`、`air-quality.ts`、`healthMetrics.ts`、`analytics.ts`、`yearlyTrends.ts`、`powerPlantHistory.ts`、`power.ts`、`advocacy.ts`、`map-geometry.ts`、`dataset.ts`）與 `*.test.ts` 單元測試
   - `public/`：品牌與五世界觀動態封面／分享圖（`og-chronicle*.png`、`og-cover.jpg`、`og-air-*.png`、`og-power*.png`、`chronicle-icon.png`、`app-icon.jpg`）、`robots.txt`、`sitemap.xml`，以及 `public/data/` 靜態預聚合 JSON（`index.json`、`daily/`、`aggregates/`、`factors/`、`events/`、`power/`）
-  - `scripts/`：離線資料建置、官方歷年 CSV 清洗轉檔、真實連結查核、每週新聞採集與歷史回補升級程式（`build-seed-data.mjs`、`build-terms-data.mjs`、`import-moenv-history.mjs`、`import-power-history.mjs`、`verify-advocacy-links.mjs`、`scout-advocacy-news.mjs`、`backfill-advocacy-events.mjs`）
+  - `scripts/`：離線資料建置、官方歷年 CSV 清洗轉檔、真實連結查核、每週新聞採集與歷史回補升級程式（`build-seed-data.mjs`、`build-terms-data.mjs`、`import-moenv-history.mjs`、`air-history-tables.mjs`、`air-history-stats.mjs`、`import-power-history.mjs`、`verify-advocacy-links.mjs`、`scout-advocacy-news.mjs`、`backfill-advocacy-events.mjs`）
   - `workers/air-cron/`：獨立純 Cloudflare Workers 定期排程子專案（同步環境部空品與台電即時電力雙管線，採獨立錯誤隔離；含 `wrangler.toml`、`wrangler.toml.example`、`src/index.ts`；已於根目錄 `tsconfig.json` `exclude` 隔離，不影響 Next.js 建置）
   - `docs/spec/`：分階段與分主題之完整系統規格書（含 `seo.md` 長期 SEO 規範與 `accessibility.md` 長期無障礙／長者友善／低認知負荷規範）
   - `.agents/skills/env-check/SKILL.md`：跨電腦安全透明環境檢查指南

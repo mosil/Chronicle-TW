@@ -12,6 +12,7 @@ import {
   buildTermSnapshotForMap,
   computeSubPeriodComparison,
   computeTermComparison,
+  getAlignedExceedanceDays,
   haversineDistanceKm,
   rankCountiesByExcessImprovement,
 } from './analytics';
@@ -87,6 +88,32 @@ test('sub-period comparison supports by-election / acting governance periods wit
   assert.equal(sub.subB.parentTermId, '2018-2022');
   assert.ok(sub.valueB < sub.valueA);
   assert.ok(sub.annualizedOver100A > 0);
+  assert.deepEqual(sub.uncoveredSubs, []);
+});
+
+test('子期間沒有涵蓋所選月份時標示不可比較，改選共同月份後可比較', () => {
+  const compare = (mode: 'full' | 'winter' | 'months', months?: number[]) =>
+    computeSubPeriodComparison('高雄市', 'kh-2018-p1', 'kh-2020-acting', 'pm25', mode, months)!;
+  assert.deepEqual(compare('full').uncoveredSubs.map((s) => s.id), ['kh-2020-acting']);
+  assert.deepEqual(compare('winter').uncoveredSubs.map((s) => s.id), ['kh-2020-acting']);
+  assert.deepEqual(compare('months', [6, 7, 8]).uncoveredSubs, []);
+});
+
+test('超標天數以每年計算，未滿四年的任期不會因天數較少而看似改善', () => {
+  const stats = TERMS_AGGREGATE.nationalBaseline['2022-2026'];
+  const meta = TERMS_AGGREGATE.termsMeta.find((t) => t.termId === '2022-2026')!;
+  const years = (Date.parse(meta.dataEnd) - Date.parse(meta.start)) / 86_400_000 / 365.25;
+  const { over100 } = getAlignedExceedanceDays(stats, 'full');
+  assert.ok(Math.abs(over100 - stats.aqiOver100Days / years) < 1.5);
+  const winter = getAlignedExceedanceDays(stats, 'winter').over100;
+  const summer = getAlignedExceedanceDays(stats, 'months', [4, 5, 6, 7, 8, 9]).over100;
+  assert.ok(Math.abs(winter + summer - over100) < 0.2);
+});
+
+test('O3 地圖用每日最大 8 小時平均，好空氣分數用全日平均', () => {
+  const max8h = buildTermSnapshotForMap('2018-2022', 'full').counties['臺北市'].o3;
+  const hourly = buildTermSnapshotForMap('2018-2022', 'full', [], 'hourly').counties['臺北市'].o3;
+  assert.ok(max8h > hourly);
 });
 
 test('buildTermSnapshotForMap and rankCountiesByExcessImprovement cover all 22 counties sorted descending', () => {

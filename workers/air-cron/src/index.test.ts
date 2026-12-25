@@ -5,7 +5,6 @@ import workerHandler, {
   extractLatestMoenvPublishTime,
   extractMoenvRecords,
   extractTaipowerSourceUpdatedAt,
-  findTermIdForDate,
   mergePowerDailyHour,
   parseTaipowerPlantLoads,
   parseTaipowerPowerSnapshot,
@@ -20,8 +19,7 @@ import workerHandler, {
   type PowerLiveFile,
 } from './index';
 import type { YearlyIndexFile } from '../../../lib/index-tiering';
-import termsSeed from '../../../public/data/aggregates/terms_monthly.json';
-import trendsSeed from '../../../public/data/aggregates/yearly_trends.json';
+import type { StationDaysFile } from '../../../scripts/air-history-stats.mjs';
 
 /**
  * 記憶體版模擬 R2Bucket，供測試雙管線寫入、分層索引與錯誤隔離
@@ -513,111 +511,51 @@ test('runMonthlyRollup 跨年 1 月執行時，將上年度冷索引升級為 86
   assert.deepEqual(hotJson.availableDates['2025-12-31'], ['10']);
 });
 
-function buildRollupDaily(date: string, aqi: number, pm25: number): string {
+function buildStationDaily(date: string, pm25: number, hourCount: number): string {
+  const reading = { aqi: 60, pm25, pm10: 25, o3: 32, no2: 11, so2: 0, co: 0.3, wd: 45, ws: 3, missing: ['so2'] };
   return JSON.stringify({
     date,
     scenarioTitle: date,
     scenarioNote: 'test',
-    hours: {
-      '10': {
-        counties: {
-          臺北市: { aqi, pm25, pm10: 25, o3: 32, no2: 11, so2: 2, co: 0.3, wd: 45, ws: 3 },
-        },
-        stations: {},
-      },
-    },
+    hours: Object.fromEntries(
+      Array.from({ length: hourCount }, (_, h) => [
+        String(h).padStart(2, '0'),
+        { counties: {}, stations: { 台南: reading, 未知測站: reading } },
+      ])
+    ),
   });
 }
 
-async function seedRollupAggregates(bucket: R2Bucket): Promise<void> {
-  // 月報只更新真實歷史彙整檔，故沿用示範檔結構並標記為匯入來源
-  const generatedFrom = 'scripts/import-moenv-history.mjs';
-  await bucket.put('data/aggregates/terms_monthly.json', JSON.stringify({ ...termsSeed, generatedFrom }));
-  await bucket.put('data/aggregates/yearly_trends.json', JSON.stringify({ ...trendsSeed, generatedFrom }));
-}
-
-test('runMonthlyRollup 遇到示範彙整檔時不寫入，日檔與索引仍照常處理', async () => {
+test('runMonthlyRollup 存成測站日統計，不改動任期與年度彙整，重跑結果相同', async () => {
   const { bucket, store } = createMemoryR2Bucket();
-  await bucket.put('data/aggregates/terms_monthly.json', JSON.stringify(termsSeed));
-  await bucket.put('data/aggregates/yearly_trends.json', JSON.stringify(trendsSeed));
-  await bucket.put('data/daily/2026-12-24.json', buildRollupDaily('2026-12-24', 150, 90));
-
-  await runMonthlyRollup({ AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env, Date.UTC(2027, 0, 1, 1, 30, 0));
-
-  assert.equal(store.get('data/aggregates/terms_monthly.json')!.body, JSON.stringify(termsSeed));
-  assert.equal(store.get('data/aggregates/yearly_trends.json')!.body, JSON.stringify(trendsSeed));
-  assert.equal(store.get('data/daily/2026-12-24.json')!.cacheControl, 'public, max-age=604800');
-  const index = JSON.parse(store.get('data/index/2026.json')!.body) as YearlyIndexFile;
-  assert.deepEqual(index.availableDates['2026-12-24'], ['10']);
-});
-
-test('runMonthlyRollup 逐檔判斷來源：只更新已匯入真實資料的那一份', async () => {
-  const { bucket, store } = createMemoryR2Bucket();
-  await seedRollupAggregates(bucket);
-  await bucket.put('data/aggregates/terms_monthly.json', JSON.stringify(termsSeed));
-  await bucket.put('data/daily/2026-12-24.json', buildRollupDaily('2026-12-24', 150, 90));
-
-  await runMonthlyRollup({ AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env, Date.UTC(2027, 0, 1, 1, 30, 0));
-
-  assert.equal(store.get('data/aggregates/terms_monthly.json')!.body, JSON.stringify(termsSeed));
-  const trends = JSON.parse(store.get('data/aggregates/yearly_trends.json')!.body);
-  assert.deepEqual(trends.rolledUpMonths, ['2026-12']);
-});
-
-test('runMonthlyRollup 跨任期月份僅將 12/24（含）以前的觀測計入 2022-2026 任期，年度趨勢仍採整月', async () => {
-  const { bucket, store } = createMemoryR2Bucket();
-  await seedRollupAggregates(bucket);
-  await bucket.put('data/daily/2026-12-24.json', buildRollupDaily('2026-12-24', 50, 10));
-  await bucket.put('data/daily/2026-12-25.json', buildRollupDaily('2026-12-25', 150, 90));
-
-  await runMonthlyRollup({ AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env, Date.UTC(2027, 0, 1, 1, 30, 0));
-
-  const terms = JSON.parse(store.get('data/aggregates/terms_monthly.json')!.body);
-  assert.equal(terms.counties['臺北市'].terms['2022-2026'].monthlyPm25[11], 10);
-  assert.equal(terms.counties['臺北市'].terms['2022-2026'].monthlyAqi[11], 50);
-
-  const findYear = (file: typeof trendsSeed) =>
-    file.counties['臺北市'].years.find((y) => y.year === 2026)!;
-  const trends = JSON.parse(store.get('data/aggregates/yearly_trends.json')!.body) as typeof trendsSeed;
-  assert.equal(findYear(trends).aqiOver100Days, findYear(trendsSeed).aqiOver100Days + 1);
-});
-
-test('runMonthlyRollup 遇到尚未設定的新任期時，不覆寫任何既有任期月報', async () => {
-  const { bucket, store } = createMemoryR2Bucket();
-  await seedRollupAggregates(bucket);
-  const before = store.get('data/aggregates/terms_monthly.json')!.body;
-  await bucket.put('data/daily/2027-01-10.json', buildRollupDaily('2027-01-10', 150, 90));
-
-  await runMonthlyRollup({ AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env, Date.UTC(2027, 1, 1, 1, 30, 0));
-
-  assert.deepEqual(JSON.parse(store.get('data/aggregates/terms_monthly.json')!.body), JSON.parse(before));
-});
-
-test('runMonthlyRollup 同月份重跑結果一致，不重複累加超標天數', async () => {
-  const { bucket, store } = createMemoryR2Bucket();
-  await seedRollupAggregates(bucket);
-  await bucket.put('data/daily/2026-12-24.json', buildRollupDaily('2026-12-24', 150, 40));
+  const aggregates = ['data/aggregates/terms_monthly.json', 'data/aggregates/yearly_trends.json'];
+  for (const key of aggregates) await bucket.put(key, '{"generatedFrom":"scripts/import-moenv-history.mjs"}');
+  await bucket.put('data/daily/2026-12-24.json', buildStationDaily('2026-12-24', 40, 24));
+  await bucket.put('data/daily/2026-12-25.json', buildStationDaily('2026-12-25', 40, 10));
   const env = { AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env;
   const runAt = Date.UTC(2027, 0, 1, 1, 30, 0);
 
   await runMonthlyRollup(env, runAt);
-  const firstTrends = store.get('data/aggregates/yearly_trends.json')!.body;
-  const firstTerms = store.get('data/aggregates/terms_monthly.json')!.body;
+  const key = 'data/aggregates/station_days/2026-12.json';
+  const first = store.get(key)!.body;
   await runMonthlyRollup(env, runAt);
+  assert.equal(store.get(key)!.body, first);
 
-  assert.equal(store.get('data/aggregates/yearly_trends.json')!.body, firstTrends);
-  assert.equal(store.get('data/aggregates/terms_monthly.json')!.body, firstTerms);
-});
+  const { month, stationDays } = JSON.parse(first) as StationDaysFile;
+  assert.equal(month, '2026-12');
+  assert.deepEqual(stationDays.map((d) => [d.station, d.date, d.pm25]), [
+    ['臺南', '2026-12-24', 40],
+    // 有效時數不足 16 小時，不計日平均
+    ['臺南', '2026-12-25', null],
+  ]);
+  assert.ok(stationDays[0].aqi! > 100);
 
-test('findTermIdForDate 依起訖日期判定任期，超出範圍回傳 null', () => {
-  const meta = [
-    { termId: '2018-2022', start: '2018-12-25', end: '2022-12-24' },
-    { termId: '2022-2026', start: '2022-12-25', end: '2026-12-24' },
-  ];
-  assert.equal(findTermIdForDate(meta, '2022-12-24'), '2018-2022');
-  assert.equal(findTermIdForDate(meta, '2022-12-25'), '2022-2026');
-  assert.equal(findTermIdForDate(meta, '2026-12-25'), null);
-  assert.equal(findTermIdForDate(undefined, '2024-01-01'), null);
+  for (const aggregateKey of aggregates) {
+    assert.equal(store.get(aggregateKey)!.body, '{"generatedFrom":"scripts/import-moenv-history.mjs"}');
+  }
+  assert.equal(store.get('data/daily/2026-12-24.json')!.cacheControl, 'public, max-age=604800');
+  const index = JSON.parse(store.get('data/index/2026.json')!.body) as YearlyIndexFile;
+  assert.equal(index.availableDates['2026-12-24'].length, 24);
 });
 
 test('Worker fetch() 健康檢查僅回傳唯讀布林狀態且絕不外洩金鑰', async () => {

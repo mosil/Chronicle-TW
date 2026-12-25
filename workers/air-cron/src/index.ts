@@ -18,7 +18,7 @@
  *
  * - `30 1 1 * *`（每月 1 日 UTC 01:30 ＝ 臺灣時間 09:30）：
  *   1. 掃描上個月所有 `data/daily/YYYY-MM-*.json`
- *   2. 逐月累加更新 `data/aggregates/terms_monthly.json` 與 `data/aggregates/yearly_trends.json`
+ *   2. 存成測站日統計 `data/aggregates/station_days/YYYY-MM.json`，供歷史匯入腳本合併計算任期與年度
  *   3. 同步該年度冷索引 `data/index/YYYY.json` 與熱索引 `data/index.json`
  *   4. 將已定案之上月歷史日檔升級為長快取（Cache-Control: public, max-age=604800）
  */
@@ -40,6 +40,13 @@ import {
 } from '../../../lib/moenv-normalizer';
 import type { ReadingMetricKey } from '../../../lib/types';
 import { resolveCountyWindDirection, type StationWindSample } from '../../../lib/wind';
+import {
+  HISTORY_STATIONS,
+  normalizeStationName,
+  summarizeStationDay,
+  type StationDay,
+  type StationDaysFile,
+} from '../../../scripts/air-history-stats.mjs';
 
 export interface Env {
   AIR_DATA: R2Bucket;
@@ -107,61 +114,6 @@ interface SourcesAndPlantsFile {
   stations: unknown[];
   powerPlants: PowerPlantMeta[];
   tedsShares: Record<string, { point: number; line: number; area: number }>;
-}
-
-interface YearlyAirRecord {
-  year: number;
-  pm25Avg: number | null;
-  o3Avg: number | null;
-  no2Avg: number | null;
-  aqiOver100Days: number | null;
-  isPartialYear?: boolean;
-}
-
-interface YearlyTrendsFile {
-  schemaVersion: string;
-  dataMode?: 'seed' | 'live';
-  dataNotice: string;
-  generatedFrom: string;
-  defaultRangeStart: number;
-  national: YearlyAirRecord[];
-  counties: Record<string, { zone: string; years: YearlyAirRecord[] }>;
-  /** 已併入年度統計的月份（YYYY-MM），避免同月重跑時重複累加 */
-  rolledUpMonths?: string[];
-}
-
-interface TermBaselineMetrics {
-  pm25Avg: number;
-  pm25WinterAvg: number;
-  aqiAvg: number;
-  aqiWinterAvg: number;
-  o3Avg: number;
-  o3WinterAvg: number;
-  no2Avg: number;
-  no2WinterAvg: number;
-  aqiOver100Days: number;
-  aqiOver150Days: number;
-  aqiOver100WinterDays: number;
-  aqiOver150WinterDays: number;
-  monthlyPm25: number[];
-  monthlyAqi: number[];
-  monthlyO3: number[];
-  monthlyNo2: number[];
-}
-
-interface TermsAggregateFile {
-  generatedFrom: string;
-  referenceStart: string;
-  termsMeta: { termId: string; label: string; shortLabel: string; start: string; end: string }[];
-  nationalBaseline: Record<string, TermBaselineMetrics>;
-  zoneBaselines: Record<string, Record<string, TermBaselineMetrics>>;
-  counties: Record<
-    string,
-    {
-      zone: string;
-      terms: Record<string, TermBaselineMetrics & { mayor: string; start: string; end: string }>;
-    }
-  >;
 }
 
 // ============================================================================
@@ -1952,49 +1904,53 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
   return { airWrittenKeys, powerWrittenKeys, supplementalAirWrittenKeys };
 }
 
-interface CountyMonthAcc {
-  pm25: number[];
-  aqi: number[];
-  o3: number[];
-  no2: number[];
-  over100Days: number;
-  over150Days: number;
+const STATION_DAY_METRICS = ['pm25', 'pm10', 'o3', 'no2', 'so2', 'co'] as const;
+
+/** 舊日檔沒有 missing 清單，缺值以 0 儲存，故 0 一律視為缺值 */
+function readObservedValue(
+  reading: PollutantReading | undefined,
+  metric: (typeof STATION_DAY_METRICS)[number]
+): number | null {
+  if (!reading || reading.missing?.includes(metric)) return null;
+  return reading[metric] > 0 ? reading[metric] : null;
 }
 
-function getOrCreateCountyAcc(map: Map<string, CountyMonthAcc>, county: string): CountyMonthAcc {
-  let acc = map.get(county);
-  if (!acc) {
-    acc = { pm25: [], aqi: [], o3: [], no2: [], over100Days: 0, over150Days: 0 };
-    map.set(county, acc);
+/** 將單日逐時檔換算成測站日統計；規則與歷史匯入共用，之後才能和歷年資料合併計算 */
+function buildStationDays(daily: DailyAirQualityFile): StationDay[] {
+  const readingsByStation = new Map<string, (PollutantReading | undefined)[]>();
+  for (const [hour, snapshot] of Object.entries(daily.hours)) {
+    for (const [name, reading] of Object.entries(snapshot.stations ?? {})) {
+      const station = normalizeStationName(name);
+      if (!HISTORY_STATIONS.has(station)) continue;
+      const hours = readingsByStation.get(station) ?? Array.from({ length: 24 }, () => undefined);
+      hours[Number(hour)] = reading;
+      readingsByStation.set(station, hours);
+    }
   }
-  return acc;
-}
-
-/**
- * 依觀測日期（YYYY-MM-DD）查出所屬法定任期；不在任何已設定任期內時回傳 null，絕不歸入相鄰任期。
- */
-export function findTermIdForDate(
-  termsMeta: { termId: string; start: string; end: string }[] | null | undefined,
-  dateStr: string
-): string | null {
-  return termsMeta?.find((t) => t.start <= dateStr && dateStr <= t.end)?.termId ?? null;
-}
-
-/** 真實歷史彙整檔的來源標記，由 scripts/import-moenv-history.mjs 寫入 generatedFrom */
-const HISTORY_IMPORT_SOURCE = 'scripts/import-moenv-history.mjs';
-
-/**
- * 是否為真實歷史彙整檔。示範檔或來源不明者一律回傳 false，避免真實觀測混入示範數值後被當成即時資料。
- */
-function isImportedAggregate<T extends { generatedFrom: string }>(file: T | null): file is T {
-  return file?.generatedFrom === HISTORY_IMPORT_SOURCE;
+  return [...readingsByStation].map(([station, hours]) => {
+    const valuesOf = (metric: (typeof STATION_DAY_METRICS)[number]) =>
+      hours.map((reading) => readObservedValue(reading, metric));
+    return {
+      station,
+      date: daily.date,
+      ...summarizeStationDay({
+        pm25: valuesOf('pm25'),
+        pm10: valuesOf('pm10'),
+        o3: valuesOf('o3'),
+        no2: valuesOf('no2'),
+        so2: valuesOf('so2'),
+        co: valuesOf('co'),
+      }),
+    };
+  });
 }
 
 /**
  * 每月 1 日排程（30 1 1 * *，臺灣時間 09:30）：
- * 讀取上個月所有 daily/*.json，更新 terms_monthly.json 與 yearly_trends.json，
- * 並將已定案歷史日檔套用長快取（max-age=604800）。
- * 上述兩份彙整檔若仍為示範資料則不寫入；日檔與索引照常處理。
+ * 讀取上個月所有 daily/*.json，存成一份測站日統計，並將日檔套用長快取（max-age=604800）。
+ *
+ * 任期與年度彙整不在這裡更新：單月資料無法正確併入多年平均，
+ * 一律由 scripts/import-moenv-history.mjs 合併歷年資料後重新計算。
  */
 export async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> {
   const prefix = (env.DATA_PREFIX || 'data').replace(/\/+$/, '');
@@ -2012,164 +1968,25 @@ export async function runMonthlyRollup(env: Env, scheduledTime: number): Promise
     return;
   }
 
-  const termsKey = `${prefix}/aggregates/terms_monthly.json`;
-  const storedTerms = await readR2Json<TermsAggregateFile>(env.AIR_DATA, termsKey);
-  const existingTerms = isImportedAggregate(storedTerms) ? storedTerms : null;
-  if (storedTerms && !existingTerms) {
-    console.warn(`[air-cron] ${termsKey} 仍為示範資料，略過任期月報彙整；請先匯入真實歷史資料。`);
-  }
-
   const rolledUpDates: Record<string, string[]> = {};
-  // 年度趨勢採整月累計；任期月報則逐日歸屬，跨任期月份（如 12/25 交接）才不會混算
-  const countyMonthAcc = new Map<string, CountyMonthAcc>();
-  const termMonthAcc = new Map<string, Map<string, CountyMonthAcc>>();
-  const datesWithoutTerm: string[] = [];
+  const stationDays: StationDay[] = [];
 
   for (const obj of listed.objects) {
     const daily = await readR2Json<DailyAirQualityFile>(env.AIR_DATA, obj.key);
-    if (!daily || !daily.hours) continue;
-    if (daily.date) {
-      rolledUpDates[daily.date] = Object.keys(daily.hours);
-    }
-
+    if (!daily?.date || !daily.hours) continue;
+    rolledUpDates[daily.date] = Object.keys(daily.hours);
+    stationDays.push(...buildStationDays(daily));
     await writeR2Json(env.AIR_DATA, obj.key, daily, ARCHIVE_CACHE);
-
-    const termId = existingTerms ? findTermIdForDate(existingTerms.termsMeta, daily.date) : null;
-    let termCountyAcc: Map<string, CountyMonthAcc> | null = null;
-    if (termId) {
-      termCountyAcc = termMonthAcc.get(termId) ?? new Map<string, CountyMonthAcc>();
-      termMonthAcc.set(termId, termCountyAcc);
-    } else if (existingTerms) {
-      datesWithoutTerm.push(daily.date);
-    }
-
-    const dayMaxAqi = new Map<string, number>();
-    for (const snapshot of Object.values(daily.hours)) {
-      for (const [county, reading] of Object.entries(snapshot.counties ?? {})) {
-        const targets = [getOrCreateCountyAcc(countyMonthAcc, county)];
-        if (termCountyAcc) targets.push(getOrCreateCountyAcc(termCountyAcc, county));
-        for (const acc of targets) {
-          if (reading.pm25 > 0) acc.pm25.push(reading.pm25);
-          if (reading.aqi > 0) acc.aqi.push(reading.aqi);
-          if (reading.o3 > 0) acc.o3.push(reading.o3);
-          if (reading.no2 > 0) acc.no2.push(reading.no2);
-        }
-        const prevMax = dayMaxAqi.get(county) ?? 0;
-        if (reading.aqi > prevMax) dayMaxAqi.set(county, reading.aqi);
-      }
-    }
-
-    for (const [county, maxAqi] of dayMaxAqi.entries()) {
-      const acc = countyMonthAcc.get(county)!;
-      if (maxAqi > 100) acc.over100Days += 1;
-      if (maxAqi > 150) acc.over150Days += 1;
-    }
   }
 
-  if (datesWithoutTerm.length > 0) {
-    console.warn(
-      `[air-cron] ${datesWithoutTerm.length} 個日檔（${datesWithoutTerm[0]} 起）不在任何已設定任期內，未寫入任期月報；請於 terms_monthly.json 的 termsMeta 補上新任期。`
-    );
-  }
-  if (existingTerms && termMonthAcc.size > 0) {
-    const monthIndex = prevMonth - 1;
-    for (const [termId, countyAcc] of termMonthAcc.entries()) {
-      for (const [county, acc] of countyAcc.entries()) {
-        const termStats = existingTerms.counties?.[county]?.terms?.[termId];
-        if (!termStats) continue;
-        if (acc.pm25.length > 0) termStats.monthlyPm25[monthIndex] = avgOrZero(acc.pm25, 1);
-        if (acc.aqi.length > 0) termStats.monthlyAqi[monthIndex] = avgOrZero(acc.aqi, 0);
-        if (acc.o3.length > 0) termStats.monthlyO3[monthIndex] = avgOrZero(acc.o3, 1);
-        if (acc.no2.length > 0) termStats.monthlyNo2[monthIndex] = avgOrZero(acc.no2, 1);
-        termStats.pm25Avg = avgOrZero(termStats.monthlyPm25.filter((v) => v > 0), 1);
-        termStats.aqiAvg = avgOrZero(termStats.monthlyAqi.filter((v) => v > 0), 0);
-        termStats.o3Avg = avgOrZero(termStats.monthlyO3.filter((v) => v > 0), 1);
-        termStats.no2Avg = avgOrZero(termStats.monthlyNo2.filter((v) => v > 0), 1);
-      }
-    }
-    await writeR2Json(env.AIR_DATA, termsKey, existingTerms, AGGREGATE_CACHE);
-  }
-
-  const trendsKey = `${prefix}/aggregates/yearly_trends.json`;
-  const storedTrends = await readR2Json<YearlyTrendsFile>(env.AIR_DATA, trendsKey);
-  const existingTrends = isImportedAggregate(storedTrends) ? storedTrends : null;
-  if (storedTrends && !existingTrends) {
-    console.warn(`[air-cron] ${trendsKey} 仍為示範資料，略過年度趨勢彙整；請先匯入真實歷史資料。`);
-  }
-  if (existingTrends?.rolledUpMonths?.includes(prevMonthPrefix)) {
-    console.warn(`[air-cron] ${prevMonthPrefix} 已併入年度趨勢，略過重複累加。`);
-  } else if (existingTrends) {
-    existingTrends.dataMode = 'live';
-    existingTrends.rolledUpMonths = [...(existingTrends.rolledUpMonths ?? []), prevMonthPrefix];
-    const isFullYearFinished = prevMonth === 12;
-
-    for (const [county, acc] of countyMonthAcc.entries()) {
-      const rec = existingTrends.counties?.[county];
-      if (!rec) continue;
-      const monthPm25 = avgOrNull(acc.pm25, 1);
-      const monthO3 = avgOrNull(acc.o3, 1);
-      const monthNo2 = avgOrNull(acc.no2, 1);
-
-      let yearEntry = rec.years.find((y) => y.year === prevYear);
-      if (!yearEntry) {
-        yearEntry = {
-          year: prevYear,
-          pm25Avg: monthPm25,
-          o3Avg: monthO3,
-          no2Avg: monthNo2,
-          aqiOver100Days: acc.over100Days,
-          isPartialYear: !isFullYearFinished,
-        };
-        rec.years.push(yearEntry);
-        rec.years.sort((a, b) => a.year - b.year);
-      } else {
-        const weight = 1 / Math.max(1, prevMonth);
-        if (monthPm25 !== null) {
-          yearEntry.pm25Avg =
-            yearEntry.pm25Avg !== null
-              ? roundTo(yearEntry.pm25Avg * (1 - weight) + monthPm25 * weight, 1)
-              : monthPm25;
-        }
-        if (monthO3 !== null) {
-          yearEntry.o3Avg =
-            yearEntry.o3Avg !== null
-              ? roundTo(yearEntry.o3Avg * (1 - weight) + monthO3 * weight, 1)
-              : monthO3;
-        }
-        if (monthNo2 !== null) {
-          yearEntry.no2Avg =
-            yearEntry.no2Avg !== null
-              ? roundTo(yearEntry.no2Avg * (1 - weight) + monthNo2 * weight, 1)
-              : monthNo2;
-        }
-        yearEntry.aqiOver100Days = (yearEntry.aqiOver100Days ?? 0) + acc.over100Days;
-        yearEntry.isPartialYear = !isFullYearFinished;
-      }
-    }
-
-    const countyYearRows = Object.values(existingTrends.counties)
-      .map((c) => c.years.find((y) => y.year === prevYear))
-      .filter((r): r is YearlyAirRecord => Boolean(r));
-
-    const natRow: YearlyAirRecord = {
-      year: prevYear,
-      pm25Avg: avgOrNull(countyYearRows.map((r) => r.pm25Avg), 1),
-      o3Avg: avgOrNull(countyYearRows.map((r) => r.o3Avg), 1),
-      no2Avg: avgOrNull(countyYearRows.map((r) => r.no2Avg), 1),
-      aqiOver100Days: avgOrNull(countyYearRows.map((r) => r.aqiOver100Days), 0),
-      isPartialYear: !isFullYearFinished,
-    };
-
-    const existingNatIdx = existingTrends.national.findIndex((y) => y.year === prevYear);
-    if (existingNatIdx >= 0) {
-      existingTrends.national[existingNatIdx] = natRow;
-    } else {
-      existingTrends.national.push(natRow);
-      existingTrends.national.sort((a, b) => a.year - b.year);
-    }
-
-    await writeR2Json(env.AIR_DATA, trendsKey, existingTrends, AGGREGATE_CACHE);
-  }
+  // 整月覆寫，重跑結果相同
+  const stationDaysFile: StationDaysFile = { month: prevMonthPrefix, stationDays };
+  await writeR2Json(
+    env.AIR_DATA,
+    `${prefix}/aggregates/station_days/${prevMonthPrefix}.json`,
+    stationDaysFile,
+    AGGREGATE_CACHE
+  );
 
   // 同步上月所屬年度冷索引與熱索引（確保跨年 1 月 1 日將前一年完整收斂為 86400s 長快取）
   if (Object.keys(rolledUpDates).length > 0) {

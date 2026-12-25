@@ -25,23 +25,32 @@
 
 ---
 
-## 3. 環境部歷年 CSV 批次清洗轉檔（`scripts/import-moenv-history.mjs`）
+## 3. 環境部歷年資料匯入（`scripts/import-moenv-history.mjs`）
 
 ### 3.1 執行方式
 ```bash
-# 將環境部歷年逐時 CSV 放進 raw_data/（已被 .gitignore 排除）後執行：
-node scripts/import-moenv-history.mjs --input raw_data --output dist-r2/data
+# 1. 到環境部空氣品質監測網「歷年監測資料」下載各年壓縮檔，解開後放進 raw_data/<年>/（已被 .gitignore 排除）
+# 2. 更新網站內建的彙整檔
+node scripts/import-moenv-history.mjs --input raw_data --output public/data
 ```
 
-### 3.2 核心清洗與防呆規格
-1. **不寫死年份**：依 `raw_data/` 實際匯入之 CSV 動態涵蓋 `2006–2026+`（甚至更早年度）。
-2. **雙格式相容**：同時支援環境部寬表格式（測站、日期、測項、`00`–`23` 小時欄位）與長表格式（逐列單站單時多指標）。
-3. **無效值過濾與正規化**：自動過濾 `#`、`*`、`x`、`A`、`-`、`NR`、`ND`、`-999`、空白、負值與含註記符號（如 `18#`）之讀值；統一將縣市字首「台」正規化為「臺」（並相容升格前舊縣市名稱）。
-4. **R2-ready 輸出**：
-   - `daily/YYYY-MM-DD.json`：單日逐時 22 縣市與各測站快照。
-   - `aggregates/terms_monthly.json`：2014–2026 跨三屆法定任期平均、秋冬空污季（10–3 月）、1–12 月曲線、AQI > 100／150 天數與全國／空品區基準線。
-   - `aggregates/yearly_trends.json`：全臺 22 縣市與全國平均動態年份趨勢（早期尚未建置 PM2.5 測站之年度安全輸出 `null`）。
-   - `index.json`：自動彙整全部有效日期與小時陣列，標註 `"dataMode": "live"`。
+- `--live <資料夾>`：併入從 R2 下載的 `aggregates/station_days/*.json`，只採用官方檔最後一天之後的日期。
+- `--daily`：另外輸出 `daily/YYYY-MM-DD.json`。
+- **不輸出 `index.json`**：該檔由 Worker 維護，覆蓋會弄丟即時資料的日期清單。
+- 原始檔不放進儲存庫；網站只放計算後的統計並註明環境部。壓縮檔內的執行檔一律不執行。
+
+### 3.2 讀檔規則（`scripts/air-history-tables.mjs`）
+1. **格式**：2018 年起為 UTF-8 CSV；2009–2011 年為 Big5 CSV；2008、2012–2017 年讀 ODS（同名 XLS 內容相同，略過）。
+2. **時制**：小時欄為 `1`–`24` 的舊檔往前移一小時，`1` 代表 00:00–00:59。
+3. **無效值**：過濾 `#`、`*`、`x`、`A`、`-`、`NR`、`ND`、`-999`、空白與負值；「台」統一為「臺」。
+4. **測站**：77 站的縣市與類型在 `scripts/air-history-stats.mjs` 的 `COUNTY_STATIONS`。查不到的測站直接報錯，不略過。
+
+### 3.3 計算規則（`scripts/air-history-stats.mjs`，Worker 月結共用）
+1. **日統計**：當日至少 16 小時有效；8 小時平均需超過 5 小時有效。
+2. **日 AQI**：各污染物副指標取最大值，**所有年份都用 2025 年起的分段**，舊年份會比當年公布的數字高。不得以單一小時的數值判斷超標。
+3. **縣市與全國平均**：只採一般測站，以測站日為單位合併。彰化縣的大城、員林不在下載檔內。
+4. **任期**：只採從起始日連續有資料的整月，零星月份不納入，實際涵蓋日寫入 `dataEnd`。
+5. **官方核對**：2016 年起逐年以全部測站和《空氣品質監測年報》比對，容許差距為 PM2.5、NO2 0.2、O3 平均 0.3、O3 8 小時 0.5、超標站日比率 1 個百分點。**任一項超過就不寫檔**。新增年份時把官方值補進 `OFFICIAL_ANNUAL`。
 
 ---
 
@@ -60,9 +69,8 @@ node scripts/import-moenv-history.mjs --input raw_data --output dist-r2/data
    - **斷線與異常防呆**：若環境部 API 維護失敗、逾時或有效縣市數低於安全門檻（10 縣市），立即安全跳過，絕不覆寫壞檔亦不將空時段加入 `index.json`。
 2. **每月 1 日排程（`30 1 1 * *`，臺灣時間 09:30）**：
    - 自動掃描上個月所有 `data/daily/YYYY-MM-*.json`，將已定案歷史日檔升級為 7 天長快取（`Cache-Control: public, max-age=604800`）。
-   - 逐月累加更新 `data/aggregates/terms_monthly.json` 與 `data/aggregates/yearly_trends.json`（`Cache-Control: public, max-age=3600`）。
-   - 任期月報依每日觀測日期對照 `termsMeta` 起訖日歸屬；不在任何已設定任期內的日期只寫警告、不寫入任期月報。年度趨勢以 `rolledUpMonths` 記錄已併入月份，同月重跑不重複累加。
-   - 兩份彙整檔僅在 `generatedFrom` 為 `scripts/import-moenv-history.mjs`（已匯入真實歷史資料）時才更新；示範檔或來源不明者只寫警告並略過，避免真實觀測混入示範數值。日檔長快取與年度索引不受影響。略過的月份不會自動補算，匯入歷史資料時須一併涵蓋。
+   - 將上個月各測站換算成日統計，寫入 `data/aggregates/station_days/YYYY-MM.json`。整月覆寫，重跑結果相同。
+   - **不更新任期與年度彙整**：單月資料無法正確併入多年平均，一律由匯入腳本合併歷年資料後重算，再隨網站部署（網站讀的是內建彙整檔）。
 3. **安全唯讀健康檢查端點（`fetch()`）**：
    - 回傳 `{ service, status: "ok", hasApiKey: Boolean(env.MOENV_API_KEY), hasR2: Boolean(env.AIR_DATA), crons }`（標頭含 `Cache-Control: no-store`），供部署後一秒確認環境變數與 R2 綁定狀態，絕不外洩任何金鑰內容。
 
@@ -86,7 +94,7 @@ node scripts/import-moenv-history.mjs --input raw_data --output dist-r2/data
 
 ### 5.3 Cloudflare Pages 與 Workers 路徑監看配合建議
 - **Cloudflare Pages（前端靜態站）**：建議關閉 `main` 分支自動建置，統一交由 `release-deploy.yml` 驗證通過後透過 Deploy Hook 觸發正式部署。
-- **Cloudflare Workers Builds（`workers/air-cron/`）**：根目錄設定為 `workers/air-cron`，並於 Build Watch Paths 限定僅監看 `workers/air-cron/**`，確保前端異動不會無謂觸發排程 Worker 重建。
+- **Cloudflare Workers Builds（`workers/air-cron/`）**：根目錄設定為 `workers/air-cron`，並於 Build Watch Paths 限定監看 `workers/air-cron/**`，以及 Worker 引用的 `lib/**` 與 `scripts/air-history-stats.mjs`，前端異動才不會無謂觸發重建。
 
 ---
 

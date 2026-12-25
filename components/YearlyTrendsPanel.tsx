@@ -29,7 +29,8 @@ import {
 } from '@/lib/powerPlantHistory';
 import {
   buildExportableTrendSvg,
-  buildSegmentedSmoothPaths,
+  buildTrendPaths,
+  CALIBRATION_LABEL,
   buildYearlyTrendSeries,
   formatSignedDelta,
   formatYearlyMetricValue,
@@ -211,13 +212,16 @@ export default function YearlyTrendsPanel({
     [coalOverlay, baseWidth, marginRight]
   );
 
-  const mainSmoothPaths = useMemo(() => buildSegmentedSmoothPaths(mainCoords), [mainCoords]);
+  const mainSmoothPaths = useMemo(
+    () => buildTrendPaths(mainCoords, series.calibrationIndex),
+    [mainCoords, series.calibrationIndex]
+  );
   const natSmoothPaths = useMemo(
-    () => (showNationalAvg ? buildSegmentedSmoothPaths(natCoords) : []),
-    [natCoords, showNationalAvg]
+    () => (showNationalAvg ? buildTrendPaths(natCoords, series.calibrationIndex) : []),
+    [natCoords, showNationalAvg, series.calibrationIndex]
   );
   const coalSmoothPaths = useMemo(
-    () => (hasCoalOverlayActive ? buildSegmentedSmoothPaths(coalCoords) : []),
+    () => (hasCoalOverlayActive ? buildTrendPaths(coalCoords, null) : []),
     [coalCoords, hasCoalOverlayActive]
   );
 
@@ -547,7 +551,7 @@ export default function YearlyTrendsPanel({
                   : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
               }`}
             >
-              {series.defaultRangeStart}–{series.allEndYear}（近三屆完整區間）
+              {series.defaultRangeStart}–{series.allEndYear}（近三屆）
             </button>
             <button
               type="button"
@@ -855,7 +859,9 @@ export default function YearlyTrendsPanel({
                             ? ` (${activePoint.yoyPercent > 0 ? '+' : ''}${activePoint.yoyPercent}%)`
                             : ''
                         }`
-                      : '無前一年基準'}
+                      : activePoint.isCalibrationStart
+                        ? '量測方式不同，不比較'
+                        : '無前一年基準'}
                   </strong>
                 </span>
 
@@ -1048,6 +1054,31 @@ export default function YearlyTrendsPanel({
                 </g>
               );
             })}
+
+            {/* 2014 年前後 PM2.5 量測方式不同的分界 */}
+            {series.calibrationIndex !== null && (
+              <g data-testid="trends-calibration-line">
+                <line
+                  x1={xOf(series.calibrationIndex) - stepX / 2}
+                  y1={plotTop}
+                  x2={xOf(series.calibrationIndex) - stepX / 2}
+                  y2={plotBottom}
+                  stroke={palette.axisText}
+                  strokeWidth="1.4"
+                  strokeDasharray="2 4"
+                />
+                <text
+                  x={xOf(series.calibrationIndex) - stepX / 2}
+                  y={plotTop - 6}
+                  textAnchor="middle"
+                  fontSize="13"
+                  fontWeight="600"
+                  fill={palette.axisText}
+                >
+                  {CALIBRATION_LABEL}
+                </text>
+              </g>
+            )}
 
             {/* Dual PM2.5 National Standard Dashed Reference Lines */}
             {metric === 'pm25' && showPm25Standards && (
@@ -1621,7 +1652,7 @@ export default function YearlyTrendsPanel({
               <span>
                 {IS_SEED
                   ? '歷年數字為示範資料，不是環境部統計。'
-                  : '資料依環境部歷年監測年報彙整，最新年份為累計至今。'}
+                  : `資料由環境部歷年監測資料計算，到 ${series.allEndYear} 年底。`}
               </span>
             </span>
             <span className="shrink-0 font-mono font-bold text-[#8A3B1E] castle:text-[#F2D591] xianxia:text-[#F2C96B]">

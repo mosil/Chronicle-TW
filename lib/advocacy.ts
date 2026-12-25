@@ -435,7 +435,6 @@ export interface ChronicleSeriesPoint {
   year: number;
   month: number; // 1..12
   dateIso: string; // YYYY-MM-15
-  termId: TermId;
   pm25: number;
   nationalPm25: number;
   over100Days: number;
@@ -446,126 +445,27 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /**
- * Computes deterministic, seasonally faithful monthly series (2014-12 .. 2026-11, 144 months)
- * for any county directly anchored to TERMS_AGGREGATE 3-term curves & exceedance totals.
- *
- * Within each 4-year term, values transition smoothly along the multi-year trajectory while
- * preserving each term's true seasonal shape and total AQI > 100 days.
+ * 縣市逐月實測序列。沒有足夠有效資料的月份直接略過，不補值也不推估。
  */
 export function buildCountyChronicleSeries(
   countyName: string,
   termsAggregate: TermsAggregateFile
 ): ChronicleSeriesPoint[] {
-  const canonical = normalizeCountyName(countyName);
-  const countyRec = termsAggregate.counties[canonical];
-  if (!countyRec) return [];
+  const { months, national, counties } = termsAggregate.monthlySeries;
+  const county = counties[normalizeCountyName(countyName)];
+  if (!county) return [];
 
-  const termOrder: TermId[] = ['2014-2018', '2018-2022', '2022-2026'];
-
-  // Precompute normalized monthly exceedance weight per term so sum of 48 months == aqiOver100Days
-  const buildMonthlyBadDayShares = (
-    monthlyAqi: number[],
-    totalTermOver100Days: number
-  ): number[] => {
-    const rawWeights = monthlyAqi.map((aqi) => Math.max(0.08, Math.pow(Math.max(0, aqi - 44), 1.65)));
-    const annualWeightSum = rawWeights.reduce((acc, w) => acc + w, 0);
-    const annualDays = totalTermOver100Days / 4;
-    return rawWeights.map((w) => (annualWeightSum > 0 ? (w / annualWeightSum) * annualDays : 0));
-  };
-
-  const countyMonthlyBadShares: Record<TermId, number[]> = {
-    '2014-2018': buildMonthlyBadDayShares(
-      countyRec.terms['2014-2018'].monthlyAqi,
-      countyRec.terms['2014-2018'].aqiOver100Days
-    ),
-    '2018-2022': buildMonthlyBadDayShares(
-      countyRec.terms['2018-2022'].monthlyAqi,
-      countyRec.terms['2018-2022'].aqiOver100Days
-    ),
-    '2022-2026': buildMonthlyBadDayShares(
-      countyRec.terms['2022-2026'].monthlyAqi,
-      countyRec.terms['2022-2026'].aqiOver100Days
-    ),
-  };
-
-  const natMonthlyBadShares: Record<TermId, number[]> = {
-    '2014-2018': buildMonthlyBadDayShares(
-      termsAggregate.nationalBaseline['2014-2018'].monthlyAqi,
-      termsAggregate.nationalBaseline['2014-2018'].aqiOver100Days
-    ),
-    '2018-2022': buildMonthlyBadDayShares(
-      termsAggregate.nationalBaseline['2018-2022'].monthlyAqi,
-      termsAggregate.nationalBaseline['2018-2022'].aqiOver100Days
-    ),
-    '2022-2026': buildMonthlyBadDayShares(
-      termsAggregate.nationalBaseline['2022-2026'].monthlyAqi,
-      termsAggregate.nationalBaseline['2022-2026'].aqiOver100Days
-    ),
-  };
-
-  const points: ChronicleSeriesPoint[] = [];
-
-  // 144 months starting 2014-12 through 2026-11
-  for (let i = 0; i < 144; i += 1) {
-    const totalMonth = 2014 * 12 + 11 + i; // 0-based month index (2014-12 = 11)
-    const year = Math.floor(totalMonth / 12);
-    const month0 = totalMonth % 12; // 0..11
-    const month = month0 + 1; // 1..12
-    const termIdx = Math.min(2, Math.floor(i / 48));
-    const termId = termOrder[termIdx];
-    const withinTermProgress = (i % 48) / 47; // 0..1 inside the 4-year term
-
-    const curCountyTerm = countyRec.terms[termId];
-    const curNatTerm = termsAggregate.nationalBaseline[termId];
-
-    // Gentle intra-term drift centered at 0 so the 4-year mean equals the exact term average
-    const prevTermId = termIdx > 0 ? termOrder[termIdx - 1] : termId;
-    const nextTermId = termIdx < 2 ? termOrder[termIdx + 1] : termId;
-    const prevVal = countyRec.terms[prevTermId].monthlyPm25[month0];
-    const curVal = curCountyTerm.monthlyPm25[month0];
-    const nextVal = countyRec.terms[nextTermId].monthlyPm25[month0];
-
-    const slope =
-      termIdx === 0
-        ? (nextVal - curVal) * 0.35
-        : termIdx === 2
-          ? (curVal - prevVal) * 0.3
-          : (nextVal - prevVal) * 0.22;
-    const driftOffset = (withinTermProgress - 0.5) * slope;
-
-    const natPrevVal = termsAggregate.nationalBaseline[prevTermId].monthlyPm25[month0];
-    const natCurVal = curNatTerm.monthlyPm25[month0];
-    const natNextVal = termsAggregate.nationalBaseline[nextTermId].monthlyPm25[month0];
-    const natSlope =
-      termIdx === 0
-        ? (natNextVal - natCurVal) * 0.35
-        : termIdx === 2
-          ? (natCurVal - natPrevVal) * 0.3
-          : (natNextVal - natPrevVal) * 0.22;
-    const natDrift = (withinTermProgress - 0.5) * natSlope;
-
-    const pm25 = round1(Math.max(3, curVal + driftOffset));
-    const nationalPm25 = round1(Math.max(3, natCurVal + natDrift));
-
-    const badShare = countyMonthlyBadShares[termId][month0];
-    const natBadShare = natMonthlyBadShares[termId][month0];
-    const badDriftFactor = 1 + (withinTermProgress - 0.5) * (termIdx === 2 ? -0.14 : -0.18);
-
-    const key = `${year}-${String(month).padStart(2, '0')}`;
-    points.push({
-      key,
-      year,
-      month,
-      dateIso: `${key}-15`,
-      termId,
-      pm25,
-      nationalPm25,
-      over100Days: round1(Math.max(0, badShare * badDriftFactor)),
-      nationalOver100Days: round1(Math.max(0, natBadShare * badDriftFactor)),
-    });
-  }
-
-  return points;
+  return months.flatMap((key, i) => {
+    const pm25 = county.pm25[i];
+    const over100Days = county.over100Days[i];
+    const nationalPm25 = national.pm25[i];
+    const nationalOver100Days = national.over100Days[i];
+    if (pm25 === null || over100Days === null || nationalPm25 === null || nationalOver100Days === null) {
+      return [];
+    }
+    const [year, month] = key.split('-').map(Number);
+    return [{ key, year, month, dateIso: `${key}-15`, pm25, nationalPm25, over100Days, nationalOver100Days }];
+  });
 }
 
 export interface AdvocacyFilterOptions {
@@ -659,21 +559,18 @@ export function computeEventAirQualityCrossRef(
     electionProximity: computeDaysBeforeNearestElection(event.date),
   };
 
-  const idx = series.findIndex((p) => p.key === monthKey);
-  if (idx < 0) return { ...base, hasAirData: false };
-  const point = series[idx];
-  const priorPoint = idx >= 12 ? series[idx - 12] : null;
+  const point = series.find((p) => p.key === monthKey);
+  if (!point) return { ...base, hasAirData: false };
+  const priorKey = `${point.year - 1}${monthKey.slice(4)}`;
+  const priorPoint = series.find((p) => p.key === priorKey);
 
-  // Compute island-wide rank for the exact same YYYY-MM across all 22 counties
-  const allCountyNames = Object.keys(termsAggregate.counties);
-  const monthValues = allCountyNames.map((name) => {
-    const s = buildCountyChronicleSeries(name, termsAggregate);
-    const matched = s.find((pt) => pt.key === point.key) ?? s[s.length - 1];
-    return { name, pm25: matched?.pm25 ?? 0 };
-  });
-  monthValues.sort((a, b) => b.pm25 - a.pm25);
-  const rankIndex = monthValues.findIndex((item) => item.name === canonical);
-  const islandRank = rankIndex >= 0 ? rankIndex + 1 : allCountyNames.length;
+  // 只和同月份有資料的縣市排名
+  const { months, counties } = termsAggregate.monthlySeries;
+  const monthIndex = months.indexOf(monthKey);
+  const monthValues = Object.values(counties)
+    .map((county) => county.pm25[monthIndex])
+    .filter((pm25) => pm25 !== null);
+  const islandRank = monthValues.filter((pm25) => pm25 > point.pm25).length + 1;
 
   const vsNationalPct =
     point.nationalPm25 > 0
@@ -701,7 +598,7 @@ export function computeEventAirQualityCrossRef(
     nationalMonthPm25: point.nationalPm25,
     vsNationalPct,
     islandRank,
-    totalCounties: allCountyNames.length,
+    totalCounties: monthValues.length,
     monthOver100Days: point.over100Days,
     yoyPriorPm25: priorPoint ? priorPoint.pm25 : null,
     yoyDeltaPm25,
@@ -719,6 +616,8 @@ export interface TermAdvocacyDensityRow {
   pm25VsNationalDelta: number;
   aqiOver100Days: number;
   eventCount: number;
+  /** 空品統計的截止日早於任期結束時才有值；密度只計到這一天 */
+  dataEnd: string | null;
   /** Events per 100 AQI > 100 bad-air days (null if aqiOver100Days === 0) */
   densityPer100BadDays: number | null;
 }
@@ -744,8 +643,11 @@ export function computeTermAdvocacyDensity(
         normalizeCountyName(ev.county) === canonical && getTermIdForDate(ev.date) === termMeta.termId
     );
     const eventCount = termEvents.length;
+    const { dataEnd, end } = termsAggregate.termsMeta.find((t) => t.termId === termMeta.termId)!;
+    // 分子分母須是同一段期間，否則資料截止後的事件會墊高密度
+    const coveredCount = termEvents.filter((ev) => ev.date <= dataEnd).length;
     const densityPer100BadDays =
-      stats.aqiOver100Days > 0 ? round2((eventCount / stats.aqiOver100Days) * 100) : null;
+      stats.aqiOver100Days > 0 ? round2((coveredCount / stats.aqiOver100Days) * 100) : null;
 
     return {
       termId: termMeta.termId,
@@ -756,6 +658,7 @@ export function computeTermAdvocacyDensity(
       pm25VsNationalDelta: round1(stats.pm25Avg - nat.pm25Avg),
       aqiOver100Days: stats.aqiOver100Days,
       eventCount,
+      dataEnd: dataEnd < end ? dataEnd : null,
       densityPer100BadDays,
     };
   });

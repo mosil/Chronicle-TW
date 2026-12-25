@@ -887,7 +887,9 @@ export default function AirQualityAtlas() {
                 ? '直接看分數、吸菸支數與紅綠燈，出門前 3 秒決定行動。'
                 : activeTab === 'params'
                   ? '7 項監測指標與雙時空拉簾，點縣市即看排放清冊與上風處電廠。'
-                  : '2014 年起跨屆對照歷年空品與環團發聲；歷年數字目前為示範資料。'}
+                  : isSeedAggregate(TERMS_AGGREGATE)
+                    ? '2014 年起跨屆對照歷年空品與環團發聲；歷年數字目前為示範資料。'
+                    : '2014 年起跨屆對照歷年空品與環團發聲。'}
             </p>
           </div>
 

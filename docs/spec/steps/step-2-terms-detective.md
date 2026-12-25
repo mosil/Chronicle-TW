@@ -18,7 +18,8 @@
   - **歷史彙整仍為示範資料時，即使達到門檻也不得開放跨屆比較**，真實觀測不能和示範數字相減。
   - 首長姓名與政黨待官方名錄查證後才補，不沿用上一屆。
 - **示範資料標示**：`isSeedAggregate()` 依彙整檔 `generatedFrom` 判斷；只有 `scripts/import-moenv-history.mjs` 產生的檔案視為真實觀測。示範時，任期對決、年度趨勢、編年史、圖例與匯出圖卡都須標明，且不得寫「資料來源：環境部」。
-- 支援中途罷免、代理或補選等特殊政治區間（如高雄市 `2018-2022` 拆分子區間年化統計），以中立文字清楚標註執政起迄日期。
+- 支援中途罷免、代理或補選等特殊政治區間（如高雄市 `2018-2022` 拆分子區間年化統計），以中立文字清楚標註執政起迄日期。子期間沒有涵蓋所選月份時（例如只有夏季的代理期）不顯示比較數字，改提示使用「同月份對照」。
+- **資料截止日**：最近一屆的統計未涵蓋到任期結束時，地圖標題與體檢卡須標明「資料到 …」。超標天數一律以「天/年」呈現。
 
 ### 1.2 四維度客觀體檢與去大環境趨勢校正
 - **左右雙地圖同步比對**：同時並列任期 A 與任期 B 之立體紙雕臺灣地圖，點擊或滑鼠移至任一縣市時兩側同步立體彈起。
@@ -41,7 +42,7 @@
 ---
 
 ## 3. 對應核心檔案與測試
-- 離線資料產製：`scripts/build-terms-data.mjs` ➔ `public/data/aggregates/terms_monthly.json`
+- 資料產製：`scripts/import-moenv-history.mjs` ➔ `public/data/aggregates/terms_monthly.json`
 - 因子資料：`public/data/factors/sources_and_plants.json`
 - 純邏輯與測試：`lib/analytics.ts`、`lib/analytics.test.ts`
 - 主要元件：`components/MayoralTermDuel.tsx`、`components/PollutionSourceDetective.tsx`

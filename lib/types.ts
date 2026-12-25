@@ -159,18 +159,24 @@ export interface TermBaselineMetrics {
   pm25WinterAvg: number;
   aqiAvg: number;
   aqiWinterAvg: number;
+  /** 每日最大 8 小時平均，和環境部年報、空氣品質標準一致 */
   o3Avg: number;
   o3WinterAvg: number;
+  /** 全日平均，只用於 AQHI 換算 */
+  o3HourlyAvg: number;
+  o3HourlyWinterAvg: number;
   no2Avg: number;
   no2WinterAvg: number;
+  /** 期間總天數（平均每站）；跨任期比較請用每月平均天數，避免任期長短不同 */
   aqiOver100Days: number;
-  aqiOver150Days: number;
-  aqiOver100WinterDays: number;
-  aqiOver150WinterDays: number;
   monthlyPm25: number[]; // Length 12 (Jan..Dec)
   monthlyAqi: number[];
   monthlyO3: number[];
+  monthlyO3Hourly: number[];
   monthlyNo2: number[];
+  /** 該月份平均每站超標天數，12 個月加總為每年天數 */
+  monthlyOver100Days: number[];
+  monthlyOver150Days: number[];
 }
 
 export interface CountyTermStats extends TermBaselineMetrics {
@@ -188,6 +194,8 @@ export interface CountySubPeriodStats extends TermBaselineMetrics {
   start: string;
   end: string;
   durationMonths: number;
+  /** 期間內實際有資料的月份；其他月份的數值是以期間平均代入，不可拿來比較 */
+  observedMonths: number[];
   note: string;
 }
 
@@ -206,10 +214,23 @@ export interface TermsAggregateFile {
     shortLabel: string;
     start: string;
     end: string;
+    /** 統計實際涵蓋到的最後一天；早於 end 時畫面須標示 */
+    dataEnd: string;
   }[];
   nationalBaseline: Record<TermId, TermBaselineMetrics>;
   zoneBaselines: Record<Exclude<AirQualityZoneId, 'all'>, Record<TermId, TermBaselineMetrics>>;
   counties: Record<string, CountyTermsRecord>;
+  monthlySeries: {
+    months: string[]; // YYYY-MM
+    national: AirMonthlySeries;
+    counties: Record<string, AirMonthlySeries>;
+  };
+}
+
+/** 逐月實測值，順序對應 monthlySeries.months；有效日數不足的月份為 null */
+export interface AirMonthlySeries {
+  pm25: (number | null)[];
+  over100Days: (number | null)[];
 }
 
 export type TermsSubView = 'duel' | 'trends' | 'chronicle';
@@ -238,6 +259,8 @@ export interface YearlyTrendsFile {
   dataNotice: string;
   generatedFrom: string;
   defaultRangeStart: number;
+  /** 這一年起 PM2.5 才經標準方法校正，與之前年份不可直接比較 */
+  pm25CalibratedSince?: number;
   national: YearlyAirRecord[];
   counties: Record<string, CountyYearlyTrendsRecord>;
 }
