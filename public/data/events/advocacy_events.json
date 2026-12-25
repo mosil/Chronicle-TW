@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.0",
   "dataMode": "curated_verified_search",
-  "dataNotice": "本編年史收錄 2015–2026 年全臺 12 縣市、167 筆民間環保與護樹團體公開倡議事件，每筆皆附已開啟核對的原始報導；連結失效時改連網頁備份，沒有備份就不顯示；僅供與客觀空品數據並置對照，不代表任何政黨或團體立場。",
+  "dataNotice": "本編年史收錄 2015–2026 年全臺 12 縣市、178 筆民間環保與護樹團體公開倡議事件，每筆皆附已開啟核對的原始報導；連結失效時改連網頁備份，沒有備份就不顯示；僅供與客觀空品數據並置對照，不代表任何政黨或團體立場。",
   "lastReviewed": "2026-12-25",
   "events": [
     {
@@ -153,6 +153,21 @@
       "sourceUrl": "https://e-info.org.tw/node/110456",
       "linkVerified": true,
       "verifyKeywords": ["空汙費", "環團"]
+    },
+    {
+      "id": "evt-2015-1017-nantou-puli-trees",
+      "date": "2015-10-17",
+      "county": "南投縣",
+      "title": "「護樹愛埔里」遊行，數百人反對移植南安路路樹",
+      "eventType": "protest",
+      "groups": ["埔里在地關懷護樹聯盟", "台灣護樹團體聯盟"],
+      "targets": ["local_gov"],
+      "isPreElection": false,
+      "summary": "遊行前演出行動劇表達反對移樹；鎮長表示移樹是為保障堤防與居民安全，鎮公所可以考慮退出計畫，但仍憂心堤防。",
+      "sourceName": "中國時報",
+      "sourceUrl": "https://www.chinatimes.com/realtimenews/20151017003490-260402",
+      "linkVerified": true,
+      "verifyKeywords": ["埔里", "護樹遊行"]
     },
     {
       "id": "evt-2015-1026-coal-ordinance-petition",
@@ -590,6 +605,21 @@
       "verifyKeywords": ["反空污", "遊行"]
     },
     {
+      "id": "evt-2018-0122-taipei-songyan-guard",
+      "date": "2018-01-22",
+      "county": "臺北市",
+      "title": "大巨蛋周邊行道樹移植開工，志工到場護樹",
+      "eventType": "protest",
+      "groups": ["松菸護樹志工團"],
+      "targets": ["local_gov", "facility"],
+      "isPreElection": false,
+      "summary": "志工在光復南路與忠孝東路阻擋移植 33 棵行道樹，質疑遠雄未完成改善、契約未重新議約；當天中午過後暫時停工。",
+      "sourceName": "Newtalk新聞",
+      "sourceUrl": "https://newtalk.tw/news/view/2018-01-22/111641",
+      "linkVerified": true,
+      "verifyKeywords": ["松菸老樹", "環團"]
+    },
+    {
       "id": "evt-2018-0314-newtaipei-shenao",
       "date": "2018-03-14",
       "county": "新北市",
@@ -633,6 +663,21 @@
       "sourceUrl": "https://www.cna.com.tw/news/ahel/201806250348.aspx",
       "linkVerified": true,
       "verifyKeywords": ["空污法", "環團"]
+    },
+    {
+      "id": "evt-2018-1025-taichung-dragon-steel-eia",
+      "date": "2018-10-25",
+      "county": "臺中市",
+      "title": "環團要求撤銷中龍鋼鐵環評變更，重做環評",
+      "eventType": "press",
+      "groups": ["環境權保障基金會", "主婦聯盟環境保護基金會台中分會", "彰化縣環境保護聯盟"],
+      "targets": ["local_gov", "facility"],
+      "isPreElection": true,
+      "summary": "團體在行政訴訟開庭前開記者會，質疑廢棄物大增卻只用變更內容對照表過關；市府表示審查依法辦理、符合規定。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/aloc/201810250137.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["中龍環評", "環團"]
     },
     {
       "id": "evt-2018-1030-newtaipei-tree-review",
@@ -740,6 +785,21 @@
       "verifyKeywords": ["台中空污", "環團"]
     },
     {
+      "id": "evt-2019-0108-taoyuan-guantang-halt",
+      "date": "2019-01-08",
+      "county": "桃園市",
+      "title": "環團指中油三接未審先動工，要求停工撤案",
+      "eventType": "press",
+      "groups": ["台灣蠻野心足生態協會"],
+      "targets": ["central_gov", "local_gov", "facility"],
+      "isPreElection": false,
+      "summary": "環團出示現場施工照片，指海岸利用審查尚未完成就動工，涉嫌違法，並呼籲行政院撤回觀塘三接政策。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/418862",
+      "linkVerified": true,
+      "verifyKeywords": ["觀塘三接", "環團要求中油停工"]
+    },
+    {
       "id": "evt-2019-0124-pingtung-hsinta-visit",
       "date": "2019-01-24",
       "county": "屏東縣",
@@ -785,6 +845,36 @@
       "verifyKeywords": ["興達燃氣機組", "燃煤"]
     },
     {
+      "id": "evt-2019-0306-taipei-pm25-invalid-data",
+      "date": "2019-03-06",
+      "county": "臺北市",
+      "title": "環團質疑 PM2.5 監測無效值兩年暴增近一倍",
+      "eventType": "press",
+      "groups": ["台灣健康空氣行動聯盟"],
+      "targets": ["central_gov"],
+      "isPreElection": false,
+      "summary": "團體指數據檢核無法反映真實空污；環保署表示無效值約占 2.2%，剔除後年均值反而上升，沒有美化數據。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/424616",
+      "linkVerified": true,
+      "verifyKeywords": ["假數據真空汙", "環團"]
+    },
+    {
+      "id": "evt-2019-0322-kaohsiung-dashe-sit-in",
+      "date": "2019-03-22",
+      "county": "高雄市",
+      "title": "環團與居民靜坐，籲大社工業區降編乙種",
+      "eventType": "protest",
+      "groups": ["大社環境守護聯盟", "地球公民基金會"],
+      "targets": ["local_gov", "facility"],
+      "isPreElection": false,
+      "summary": "團體在都委會開會前靜坐 20 分鐘，要求兌現降編承諾；都委會當天決議降編，市府表示尊重，全案須再送內政部審議。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/426495",
+      "linkVerified": true,
+      "verifyKeywords": ["環團", "大社"]
+    },
+    {
       "id": "evt-2019-0515-coal-cut-council-petition",
       "date": "2019-05-15",
       "county": "臺中市",
@@ -828,6 +918,21 @@
       "sourceUrl": "https://e-info.org.tw/node/218952",
       "linkVerified": true,
       "verifyKeywords": ["PM2.5", "空品標準"]
+    },
+    {
+      "id": "evt-2019-0710-taichung-air-standard-hearing",
+      "date": "2019-07-10",
+      "county": "臺中市",
+      "title": "空品標準臺中公聽會，環團批草案過於寬鬆",
+      "eventType": "hearing",
+      "groups": ["台灣健康空氣行動聯盟", "主婦聯盟環境保護基金會台中分會", "台灣生態學會"],
+      "targets": ["central_gov"],
+      "isPreElection": false,
+      "summary": "團體會前集結，要求比照 WHO 並納入重金屬、戴奧辛；環保署表示會參考 WHO 建議、蒐集意見後通盤考量。",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://news.ltn.com.tw/news/life/breakingnews/2848638",
+      "linkVerified": true,
+      "verifyKeywords": ["空品標準", "公聽會", "環團"]
     },
     {
       "id": "evt-2019-0717-coal-ash-landfill",
@@ -903,6 +1008,36 @@
       "sourceUrl": "https://e-info.org.tw/node/220304",
       "linkVerified": true,
       "verifyKeywords": ["中火", "減煤"]
+    },
+    {
+      "id": "evt-2019-1008-taoyuan-guantang-anniversary",
+      "date": "2019-10-08",
+      "county": "桃園市",
+      "title": "三接環差通過週年，環團赴總統府遞抗議書",
+      "eventType": "press",
+      "groups": ["搶救大潭藻礁行動聯盟", "台灣蠻野心足生態協會"],
+      "targets": ["central_gov", "facility"],
+      "isPreElection": false,
+      "summary": "環團召開第 93 次記者會並演出行動劇，要求中油停工、召開聽證會，並將大潭藻礁列為暫定自然地景。",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/220613",
+      "linkVerified": true,
+      "verifyKeywords": ["觀塘三接", "大潭藻礁"]
+    },
+    {
+      "id": "evt-2019-1014-taitung-incinerator-budget",
+      "date": "2019-10-14",
+      "county": "臺東縣",
+      "title": "46 團體連署反對重啟臺東焚化爐，籲刪補助",
+      "eventType": "press",
+      "groups": ["看守台灣協會", "台東環保聯盟", "荒野保護協會", "台灣蠻野心足生態協會"],
+      "targets": ["central_gov", "local_gov"],
+      "isPreElection": true,
+      "summary": "團體指當地垃圾量不足、重啟缺乏經濟效益，要求立法院刪除環保署 4.2 億元補助，改投入資源回收與堆肥。",
+      "sourceName": "環境資訊中心",
+      "sourceUrl": "https://e-info.org.tw/node/220698",
+      "linkVerified": true,
+      "verifyKeywords": ["循環經濟", "台東焚化爐"]
     },
     {
       "id": "evt-2019-1215-kaohsiung-march",
@@ -1445,6 +1580,21 @@
       "verifyKeywords": ["全國NGOs環境會議", "15環團", "反晶鼎自救會"]
     },
     {
+      "id": "evt-2024-0327-taipei-fuyuan-park",
+      "date": "2024-03-27",
+      "county": "臺北市",
+      "title": "居民與護樹團體反對撫遠公園砍 77 棵樹",
+      "eventType": "press",
+      "groups": ["撫遠公園護樹聯盟", "台灣樹人會"],
+      "targets": ["local_gov"],
+      "isPreElection": false,
+      "summary": "團體質疑樹木評估結果，要求暫緩並完整檢測；公園處表示當地褐根病嚴重、樹木多次倒塌，會再會勘通盤考量。",
+      "sourceName": "公視新聞網",
+      "sourceUrl": "https://news.pts.org.tw/article/687371",
+      "linkVerified": true,
+      "verifyKeywords": ["撫遠公園", "砍77樹"]
+    },
+    {
       "id": "evt-2024-0509-changhua-jingding-petition",
       "date": "2024-05-09",
       "county": "彰化縣",
@@ -1758,6 +1908,21 @@
       "sourceUrl": "https://www.cna.com.tw/news/ahel/202509230108.aspx",
       "linkVerified": true,
       "verifyKeywords": ["名間鄉", "焚化爐"]
+    },
+    {
+      "id": "evt-2025-0925-kaohsiung-sanmin-park",
+      "date": "2025-09-25",
+      "county": "高雄市",
+      "title": "三民公園改建擬移 61 棵樹，協會要求保留林蔭",
+      "eventType": "press",
+      "groups": ["森林城市協會"],
+      "targets": ["local_gov"],
+      "isPreElection": false,
+      "summary": "協會指改建將破壞林蔭大道，要求公開變更設計並辦說明會；經協調後保留 41 棵，僅移植危木等 20 棵。",
+      "sourceName": "中央社",
+      "sourceUrl": "https://www.cna.com.tw/news/aloc/202509250192.aspx",
+      "linkVerified": true,
+      "verifyKeywords": ["三民公園改建", "危木"]
     },
     {
       "id": "evt-2025-1003-nantou-tea-expo",

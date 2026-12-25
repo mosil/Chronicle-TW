@@ -115,12 +115,28 @@
       "sourceUrl": "https://money.udn.com/money/story/7307/9925862"
     },
     {
+      "id": "news-20261208-34",
+      "kind": "news",
+      "text": "臺北市室內空品認證可線上申請，「安心地圖」網站可查認證場所",
+      "date": "2026-12-08",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://news.ltn.com.tw/news/life/breakingnews/5666110"
+    },
+    {
       "id": "news-20261209-13",
       "kind": "news",
       "text": "環境部從碳費提撥 5 億元，補貼減碳貸款利息",
       "date": "2026-12-09",
       "sourceName": "環境資訊中心",
       "sourceUrl": "https://e-info.org.tw/node/244178"
+    },
+    {
+      "id": "news-20261209-35",
+      "kind": "news",
+      "text": "臺南保安工業區 1 家業者二甲苯等排放超標，環保局罰 200 餘萬元",
+      "date": "2026-12-09",
+      "sourceName": "台灣好新聞",
+      "sourceUrl": "https://taiwanhot.net/news/focus/1156662/%E8%87%BA%E5%8D%97%E7%92%B0%E4%BF%9D%E5%B1%80%E5%9F%B7%E8%A1%8C%E5%A4%A3%E6%B0%A3%E7%92%B0%E5%A2%83%E7%9B%A3%E6%B8%AC+%E4%BE%9D%E6%B3%95%E8%A3%81%E8%99%95%E9%81%95%E8%A6%8F%E6%A5%AD%E8%80%85200%E9%A4%98%E8%90%AC%E5%85%83/57/%E5%8F%B0%E5%8D%97"
     },
     {
       "id": "news-20261210-14",
@@ -233,6 +249,14 @@
       "date": "2026-12-18",
       "sourceName": "經濟部",
       "sourceUrl": "https://www.moea.gov.tw/MNS/populace/news/News.aspx?kind=1&menu_id=40&news_id=124893"
+    },
+    {
+      "id": "news-20261219-36",
+      "kind": "news",
+      "text": "南投 12 所小學與幼兒園裝微型空品感測器，異常時以 LINE 通知",
+      "date": "2026-12-19",
+      "sourceName": "自由時報",
+      "sourceUrl": "https://news.ltn.com.tw/news/life/breakingnews/5677468"
     },
     {
       "id": "news-20261221-25",
