@@ -1945,10 +1945,21 @@ export function findTermIdForDate(
   return termsMeta?.find((t) => t.start <= dateStr && dateStr <= t.end)?.termId ?? null;
 }
 
+/** 真實歷史彙整檔的來源標記，由 scripts/import-moenv-history.mjs 寫入 generatedFrom */
+const HISTORY_IMPORT_SOURCE = 'scripts/import-moenv-history.mjs';
+
+/**
+ * 是否為真實歷史彙整檔。示範檔或來源不明者一律回傳 false，避免真實觀測混入示範數值後被當成即時資料。
+ */
+function isImportedAggregate<T extends { generatedFrom: string }>(file: T | null): file is T {
+  return file?.generatedFrom === HISTORY_IMPORT_SOURCE;
+}
+
 /**
  * 每月 1 日排程（30 1 1 * *，臺灣時間 09:30）：
  * 讀取上個月所有 daily/*.json，更新 terms_monthly.json 與 yearly_trends.json，
  * 並將已定案歷史日檔套用長快取（max-age=604800）。
+ * 上述兩份彙整檔若仍為示範資料則不寫入；日檔與索引照常處理。
  */
 export async function runMonthlyRollup(env: Env, scheduledTime: number): Promise<void> {
   const prefix = (env.DATA_PREFIX || 'data').replace(/\/+$/, '');
@@ -1967,7 +1978,11 @@ export async function runMonthlyRollup(env: Env, scheduledTime: number): Promise
   }
 
   const termsKey = `${prefix}/aggregates/terms_monthly.json`;
-  const existingTerms = await readR2Json<TermsAggregateFile>(env.AIR_DATA, termsKey);
+  const storedTerms = await readR2Json<TermsAggregateFile>(env.AIR_DATA, termsKey);
+  const existingTerms = isImportedAggregate(storedTerms) ? storedTerms : null;
+  if (storedTerms && !existingTerms) {
+    console.warn(`[air-cron] ${termsKey} 仍為示範資料，略過任期月報彙整；請先匯入真實歷史資料。`);
+  }
 
   const rolledUpDates: Record<string, string[]> = {};
   // 年度趨勢採整月累計；任期月報則逐日歸屬，跨任期月份（如 12/25 交接）才不會混算
@@ -2041,7 +2056,11 @@ export async function runMonthlyRollup(env: Env, scheduledTime: number): Promise
   }
 
   const trendsKey = `${prefix}/aggregates/yearly_trends.json`;
-  const existingTrends = await readR2Json<YearlyTrendsFile>(env.AIR_DATA, trendsKey);
+  const storedTrends = await readR2Json<YearlyTrendsFile>(env.AIR_DATA, trendsKey);
+  const existingTrends = isImportedAggregate(storedTrends) ? storedTrends : null;
+  if (storedTrends && !existingTrends) {
+    console.warn(`[air-cron] ${trendsKey} 仍為示範資料，略過年度趨勢彙整；請先匯入真實歷史資料。`);
+  }
   if (existingTrends?.rolledUpMonths?.includes(prevMonthPrefix)) {
     console.warn(`[air-cron] ${prevMonthPrefix} 已併入年度趨勢，略過重複累加。`);
   } else if (existingTrends) {

@@ -530,9 +530,39 @@ function buildRollupDaily(date: string, aqi: number, pm25: number): string {
 }
 
 async function seedRollupAggregates(bucket: R2Bucket): Promise<void> {
+  // 月報只更新真實歷史彙整檔，故沿用示範檔結構並標記為匯入來源
+  const generatedFrom = 'scripts/import-moenv-history.mjs';
+  await bucket.put('data/aggregates/terms_monthly.json', JSON.stringify({ ...termsSeed, generatedFrom }));
+  await bucket.put('data/aggregates/yearly_trends.json', JSON.stringify({ ...trendsSeed, generatedFrom }));
+}
+
+test('runMonthlyRollup 遇到示範彙整檔時不寫入，日檔與索引仍照常處理', async () => {
+  const { bucket, store } = createMemoryR2Bucket();
   await bucket.put('data/aggregates/terms_monthly.json', JSON.stringify(termsSeed));
   await bucket.put('data/aggregates/yearly_trends.json', JSON.stringify(trendsSeed));
-}
+  await bucket.put('data/daily/2026-12-24.json', buildRollupDaily('2026-12-24', 150, 90));
+
+  await runMonthlyRollup({ AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env, Date.UTC(2027, 0, 1, 1, 30, 0));
+
+  assert.equal(store.get('data/aggregates/terms_monthly.json')!.body, JSON.stringify(termsSeed));
+  assert.equal(store.get('data/aggregates/yearly_trends.json')!.body, JSON.stringify(trendsSeed));
+  assert.equal(store.get('data/daily/2026-12-24.json')!.cacheControl, 'public, max-age=604800');
+  const index = JSON.parse(store.get('data/index/2026.json')!.body) as YearlyIndexFile;
+  assert.deepEqual(index.availableDates['2026-12-24'], ['10']);
+});
+
+test('runMonthlyRollup 逐檔判斷來源：只更新已匯入真實資料的那一份', async () => {
+  const { bucket, store } = createMemoryR2Bucket();
+  await seedRollupAggregates(bucket);
+  await bucket.put('data/aggregates/terms_monthly.json', JSON.stringify(termsSeed));
+  await bucket.put('data/daily/2026-12-24.json', buildRollupDaily('2026-12-24', 150, 90));
+
+  await runMonthlyRollup({ AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env, Date.UTC(2027, 0, 1, 1, 30, 0));
+
+  assert.equal(store.get('data/aggregates/terms_monthly.json')!.body, JSON.stringify(termsSeed));
+  const trends = JSON.parse(store.get('data/aggregates/yearly_trends.json')!.body);
+  assert.deepEqual(trends.rolledUpMonths, ['2026-12']);
+});
 
 test('runMonthlyRollup 跨任期月份僅將 12/24（含）以前的觀測計入 2022-2026 任期，年度趨勢仍採整月', async () => {
   const { bucket, store } = createMemoryR2Bucket();

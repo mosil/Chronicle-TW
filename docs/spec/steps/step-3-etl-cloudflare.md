@@ -62,6 +62,7 @@ node scripts/import-moenv-history.mjs --input raw_data --output dist-r2/data
    - 自動掃描上個月所有 `data/daily/YYYY-MM-*.json`，將已定案歷史日檔升級為 7 天長快取（`Cache-Control: public, max-age=604800`）。
    - 逐月累加更新 `data/aggregates/terms_monthly.json` 與 `data/aggregates/yearly_trends.json`（`Cache-Control: public, max-age=3600`）。
    - 任期月報依每日觀測日期對照 `termsMeta` 起訖日歸屬；不在任何已設定任期內的日期只寫警告、不寫入任期月報。年度趨勢以 `rolledUpMonths` 記錄已併入月份，同月重跑不重複累加。
+   - 兩份彙整檔僅在 `generatedFrom` 為 `scripts/import-moenv-history.mjs`（已匯入真實歷史資料）時才更新；示範檔或來源不明者只寫警告並略過，避免真實觀測混入示範數值。日檔長快取與年度索引不受影響。略過的月份不會自動補算，匯入歷史資料時須一併涵蓋。
 3. **安全唯讀健康檢查端點（`fetch()`）**：
    - 回傳 `{ service, status: "ok", hasApiKey: Boolean(env.MOENV_API_KEY), hasR2: Boolean(env.AIR_DATA), crons }`（標頭含 `Cache-Control: no-store`），供部署後一秒確認環境變數與 R2 綁定狀態，絕不外洩任何金鑰內容。
 
