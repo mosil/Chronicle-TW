@@ -355,3 +355,17 @@ test('分享碼與舊版網址仍接受全部 22 縣市，並將「台」正規�
     );
   }
 });
+
+test('新任期 2026-2030 可寫入分享碼並還原，未知任期一律忽略', () => {
+  const token = encodeAirShareState({
+    ...AIR_DEFAULTS,
+    tab: 'terms',
+    mode: 'terms',
+    termA: '2022-2026',
+    termB: '2026-2030',
+  });
+  const decoded = decodeAirShareToken(token, AVAILABLE_DATES, AIR_DEFAULTS);
+  assert.ok(decoded);
+  assert.equal(decoded.termA, '2022-2026');
+  assert.equal(decoded.termB, '2026-2030');
+});

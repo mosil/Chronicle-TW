@@ -1,17 +1,21 @@
 import { normalizeCountyName } from './air-quality';
+import { ACCUMULATING_TERM, getTimelineEndIso } from './currentTerm';
 import type {
   AdvocacyEventRecord,
   AdvocacyEventType,
   AdvocacyTarget,
   GoverningPartyCode,
   PreElectionFilterMode,
+  SelectableTermId,
   TermId,
   TermsAggregateFile,
 } from './types';
 
 export const TIMELINE_START_ISO = '2014-12-25';
-export const TIMELINE_END_ISO = '2026-12-24';
+/** 尚無新任期觀測時的時間軸終點；畫面應以 getTimelineEndIso() 依最新觀測取得 */
+export const TIMELINE_END_ISO = getTimelineEndIso(null);
 
+/** 已有完整統計的三屆任期；進行中的新任期見 lib/currentTerm.ts */
 export const TERM_BANDS_META: {
   termId: TermId;
   label: string;
@@ -211,7 +215,11 @@ export function getCountyPartySegments(countyName: string): PartyGovernanceSegme
   const canonical = normalizeCountyName(countyName);
   return (
     COUNTY_PARTY_SEGMENTS[canonical] ?? [
-      { start: TIMELINE_START_ISO, end: TIMELINE_END_ISO, party: 'ind' },
+      {
+        start: TIMELINE_START_ISO,
+        end: TERM_BANDS_META[TERM_BANDS_META.length - 1].end,
+        party: 'ind',
+      },
     ]
   );
 }
@@ -352,8 +360,9 @@ export function validateAdvocacyEvent(event: AdvocacyEventRecord): {
   return { valid: errors.length === 0, errors };
 }
 
-export function getTermIdForDate(dateStr: string): TermId {
+export function getTermIdForDate(dateStr: string): SelectableTermId {
   const ms = parseIsoDateUtcMs(dateStr);
+  if (ms >= parseIsoDateUtcMs(ACCUMULATING_TERM.start)) return ACCUMULATING_TERM.termId;
   const t1End = parseIsoDateUtcMs('2018-12-24');
   const t2End = parseIsoDateUtcMs('2022-12-24');
   if (ms <= t1End) return '2014-2018';
@@ -384,11 +393,14 @@ export function computeDaysBeforeNearestElection(dateStr: string): {
 }
 
 /**
- * Converts a YYYY-MM-DD date string to normalized [0..1] X fraction along 2014-12-25 ~ 2026-12-24.
+ * Converts a YYYY-MM-DD date string to normalized [0..1] X fraction along 2014-12-25 ~ endIso.
  */
-export function dateToTimelineFraction(dateStr: string): number {
+export function dateToTimelineFraction(
+  dateStr: string,
+  endIso: string = TIMELINE_END_ISO
+): number {
   const startMs = parseIsoDateUtcMs(TIMELINE_START_ISO);
-  const endMs = parseIsoDateUtcMs(TIMELINE_END_ISO);
+  const endMs = parseIsoDateUtcMs(endIso);
   const curMs = parseIsoDateUtcMs(dateStr);
   if (Number.isNaN(curMs)) return 0;
   const raw = (curMs - startMs) / (endMs - startMs);
@@ -573,10 +585,19 @@ export function filterAdvocacyEvents(
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export interface EventAirQualityCrossRef {
+interface EventCrossRefBase {
   monthKey: string;
-  termId: TermId;
+  termId: SelectableTermId;
   termLabel: string;
+  electionProximity: {
+    days: number;
+    electionLabel: string;
+    isWithin90Days: boolean;
+  } | null;
+}
+
+export interface EventAirQualityData {
+  hasAirData: true;
   monthPm25: number;
   nationalMonthPm25: number;
   vsNationalPct: number;
@@ -587,12 +608,11 @@ export interface EventAirQualityCrossRef {
   yoyDeltaPm25: number | null;
   yoyPct: number | null;
   yoyDirection: 'improved' | 'worsened' | 'unchanged' | 'unavailable';
-  electionProximity: {
-    days: number;
-    electionLabel: string;
-    isWithin90Days: boolean;
-  } | null;
 }
+
+/** 事件月份沒有歷年統計時 hasAirData 為 false，不以其他月份的數字頂替 */
+export type EventAirQualityCrossRef = EventCrossRefBase &
+  (EventAirQualityData | { hasAirData: false });
 
 /**
  * Automatically cross-references an advocacy event date against the county's air-quality
@@ -607,8 +627,18 @@ export function computeEventAirQualityCrossRef(
   if (series.length === 0) return null;
 
   const monthKey = event.date.slice(0, 7);
+  const termId = getTermIdForDate(event.date);
+  const base: EventCrossRefBase = {
+    monthKey,
+    termId,
+    termLabel:
+      [...TERM_BANDS_META, ACCUMULATING_TERM].find((t) => t.termId === termId)?.label ?? termId,
+    electionProximity: computeDaysBeforeNearestElection(event.date),
+  };
+
   const idx = series.findIndex((p) => p.key === monthKey);
-  const point = idx >= 0 ? series[idx] : series[series.length - 1];
+  if (idx < 0) return { ...base, hasAirData: false };
+  const point = series[idx];
   const priorPoint = idx >= 12 ? series[idx - 12] : null;
 
   // Compute island-wide rank for the exact same YYYY-MM across all 22 counties
@@ -629,7 +659,7 @@ export function computeEventAirQualityCrossRef(
 
   let yoyDeltaPm25: number | null = null;
   let yoyPct: number | null = null;
-  let yoyDirection: EventAirQualityCrossRef['yoyDirection'] = 'unavailable';
+  let yoyDirection: EventAirQualityData['yoyDirection'] = 'unavailable';
 
   if (priorPoint) {
     yoyDeltaPm25 = round1(point.pm25 - priorPoint.pm25);
@@ -641,12 +671,9 @@ export function computeEventAirQualityCrossRef(
       yoyDeltaPm25 < -0.1 ? 'improved' : yoyDeltaPm25 > 0.1 ? 'worsened' : 'unchanged';
   }
 
-  const termMeta = TERM_BANDS_META.find((t) => t.termId === point.termId);
-
   return {
-    monthKey: point.key,
-    termId: point.termId,
-    termLabel: termMeta?.label ?? point.termId,
+    ...base,
+    hasAirData: true,
     monthPm25: point.pm25,
     nationalMonthPm25: point.nationalPm25,
     vsNationalPct,
@@ -657,7 +684,6 @@ export function computeEventAirQualityCrossRef(
     yoyDeltaPm25,
     yoyPct,
     yoyDirection,
-    electionProximity: computeDaysBeforeNearestElection(event.date),
   };
 }
 

@@ -36,20 +36,28 @@ import {
   dateToTimelineFraction,
   filterAdvocacyEvents,
   getCountyPartySegments,
+  getTermIdForDate,
   validateAdvocacyEvent,
 } from '@/lib/advocacy';
+import { ACCUMULATING_TERM, getTimelineEndIso, isSeedAggregate } from '@/lib/currentTerm';
 import { ADVOCACY_EVENTS_DATA, TERMS_AGGREGATE } from '@/lib/dataset';
 import type {
   AdvocacyEventRecord,
   AdvocacyEventType,
   AdvocacyTarget,
   ChronicleMetricMode,
+  DataIndexFile,
   PreElectionFilterMode,
   WorldThemeId,
 } from '@/lib/types';
+import { useCurrentTermProgress } from '@/hooks/useCurrentTermProgress';
 import ExpandableNote from './ExpandableNote';
+import SeedDataBadge from './SeedDataBadge';
+
+const IS_HISTORY_SEED = isSeedAggregate(TERMS_AGGREGATE);
 
 interface AdvocacyChroniclePanelProps {
+  dataIndex: DataIndexFile;
   selectedCounty: string;
   worldTheme?: WorldThemeId;
   onSelectCounty: (county: string) => void;
@@ -104,6 +112,7 @@ function EventTypeIcon({
 }
 
 export default function AdvocacyChroniclePanel({
+  dataIndex,
   selectedCounty,
   worldTheme = 'papercraft',
   onSelectCounty,
@@ -187,6 +196,15 @@ export default function AdvocacyChroniclePanel({
     [selectedCounty]
   );
 
+  // 新任期只延長時間軸與標示最新觀測位置，不畫曲線，避免接在示範資料後面被誤讀
+  const { latestDate: latestObservedDate } = useCurrentTermProgress(dataIndex);
+  const timelineEndIso = getTimelineEndIso(latestObservedDate);
+  const accumulatingEventCount = useMemo(
+    () =>
+      filteredEvents.filter((ev) => getTermIdForDate(ev.date) === ACCUMULATING_TERM.termId).length,
+    [filteredEvents]
+  );
+
   const partySegments = useMemo(
     () => getCountyPartySegments(selectedCounty),
     [selectedCounty]
@@ -265,7 +283,7 @@ export default function AdvocacyChroniclePanel({
     const niceMax =
       metricMode === 'pm25' ? Math.ceil((rawMax * 1.18) / 5) * 5 : Math.ceil((rawMax * 1.2) / 2) * 2;
 
-    const xAt = (dateIso: string) => padL + dateToTimelineFraction(dateIso) * plotW;
+    const xAt = (dateIso: string) => padL + dateToTimelineFraction(dateIso, timelineEndIso) * plotW;
     const yAt = (v: number) => padT + plotH - (v / niceMax) * plotH;
 
     const cPath = series
@@ -296,7 +314,7 @@ export default function AdvocacyChroniclePanel({
     );
 
     return { maxVal: niceMax, countyPath: cPath, areaPath: aPath, nationalPath: nPath, yTicks: ticks };
-  }, [series, metricMode, padL, padT, plotW, plotH]);
+  }, [series, metricMode, padL, padT, plotW, plotH, timelineEndIso]);
 
   // Compute non-overlapping pin positions anchored directly on the air-quality curve
   const positionedMarkers = useMemo(() => {
@@ -305,11 +323,11 @@ export default function AdvocacyChroniclePanel({
       x: number;
       curveY: number;
       pinY: number;
-      metricVal: number;
+      metricVal: number | null;
     }[] = [];
 
     for (const ev of filteredEvents) {
-      const frac = dateToTimelineFraction(ev.date);
+      const frac = dateToTimelineFraction(ev.date, timelineEndIso);
       const x = padL + frac * plotW;
       const monthKey = ev.date.slice(0, 7);
       const matched = seriesLookup.get(monthKey);
@@ -317,8 +335,8 @@ export default function AdvocacyChroniclePanel({
         ? metricMode === 'pm25'
           ? matched.pm25
           : matched.over100Days
-        : 0;
-      const curveY = padT + plotH - (metricVal / maxVal) * plotH;
+        : null;
+      const curveY = padT + plotH - ((metricVal ?? 0) / maxVal) * plotH;
 
       // Smart vertical offset so pins sit cleanly above the curve without colliding with neighbors
       let pinY = Math.max(padT + 22, curveY - 24);
@@ -331,7 +349,7 @@ export default function AdvocacyChroniclePanel({
       placed.push({ event: ev, x, curveY, pinY, metricVal });
     }
     return placed;
-  }, [filteredEvents, seriesLookup, metricMode, maxVal, padL, padT, plotW, plotH]);
+  }, [filteredEvents, seriesLookup, metricMode, maxVal, padL, padT, plotW, plotH, timelineEndIso]);
 
   const previewMarker = useMemo(() => {
     const targetId = hoveredEvent?.id ?? activeEvent?.id ?? null;
@@ -339,7 +357,16 @@ export default function AdvocacyChroniclePanel({
     return positionedMarkers.find((m) => m.event.id === targetId) ?? null;
   }, [positionedMarkers, hoveredEvent, activeEvent]);
 
-  const yearsTicks = [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+  const yearsTicks = Array.from(
+    { length: Number(timelineEndIso.slice(0, 4)) - 2014 },
+    (_, i) => 2015 + i
+  );
+
+  const accumulatingX =
+    padL + dateToTimelineFraction(ACCUMULATING_TERM.start, timelineEndIso) * plotW;
+  const latestX = latestObservedDate
+    ? padL + dateToTimelineFraction(latestObservedDate, timelineEndIso) * plotW
+    : 0;
 
   const distinctPartiesInCounty = useMemo(() => {
     const seen = new Set<string>();
@@ -473,8 +500,9 @@ export default function AdvocacyChroniclePanel({
                   className="h-4 w-4 shrink-0 text-[#9A3412] castle:text-[#E5C17A] xianxia:text-[#F2C96B]"
                   aria-hidden="true"
                 />
-                <span>{selectedCounty} · 環團空污發聲與空品編年史（2014–2026）</span>
+                <span>{selectedCounty} · 環團空污發聲與空品編年史（2014–2030）</span>
               </h2>
+              {IS_HISTORY_SEED ? <SeedDataBadge label="空品數字為示範資料" /> : null}
               <span className="rounded-md border border-[#D4C4A8] bg-[#F5ECDB] px-2 py-0.5 font-mono text-[0.8125rem] font-semibold text-[#5C4B3B] tabular-nums whitespace-nowrap castle:border-[#4E4068] castle:bg-[#231B36] castle:text-[#D9C8EE] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#CBE0E3]">
                 符合篩選 {filteredEvents.length} 筆
               </span>
@@ -768,7 +796,12 @@ export default function AdvocacyChroniclePanel({
                   {previewMarker.event.title.slice(0, 26)}
                   {previewMarker.event.title.length > 26 ? '…' : ''}
                 </strong>{' '}
-                · {metricMode === 'pm25' ? `PM2.5 ${previewMarker.metricVal} µg/m³` : `${previewMarker.metricVal} 天/月`}
+                ·{' '}
+                {previewMarker.metricVal === null
+                  ? '該月尚無空品統計'
+                  : metricMode === 'pm25'
+                    ? `PM2.5 ${previewMarker.metricVal} µg/m³`
+                    : `${previewMarker.metricVal} 天/月`}
               </span>
             ) : (
               <span>點擊時間軸事件標記可展開事實查核手札卡</span>
@@ -782,7 +815,7 @@ export default function AdvocacyChroniclePanel({
             viewBox={`0 0 ${svgW} ${svgH}`}
             className="h-auto w-full min-w-[640px]"
             role="img"
-            aria-label={`${selectedCounty} 2014 至 2026 年空品變化與環團發聲編年史時間軸`}
+            aria-label={`${selectedCounty} 2014 年起空品變化與環團發聲編年史時間軸，2026 至 2030 新任期資料累積中`}
             data-testid="chronicle-timeline-svg"
           >
             {/* Plot Frame */}
@@ -800,8 +833,8 @@ export default function AdvocacyChroniclePanel({
             {/* Background Bands: Neutral Statutory Terms (DEFAULT) OR Opt-in Governing Party Bands */}
             {showPartyBands
               ? partySegments.map((seg, idx) => {
-                  const x1 = padL + dateToTimelineFraction(seg.start) * plotW;
-                  const x2 = padL + dateToTimelineFraction(seg.end) * plotW;
+                  const x1 = padL + dateToTimelineFraction(seg.start, timelineEndIso) * plotW;
+                  const x2 = padL + dateToTimelineFraction(seg.end, timelineEndIso) * plotW;
                   const segW = Math.max(0, x2 - x1);
                   const meta = GOVERNING_PARTY_META[seg.party];
                   return (
@@ -830,8 +863,8 @@ export default function AdvocacyChroniclePanel({
                   );
                 })
               : TERM_BANDS_META.map((term, idx) => {
-                  const x1 = padL + dateToTimelineFraction(term.start) * plotW;
-                  const x2 = padL + dateToTimelineFraction(term.end) * plotW;
+                  const x1 = padL + dateToTimelineFraction(term.start, timelineEndIso) * plotW;
+                  const x2 = padL + dateToTimelineFraction(term.end, timelineEndIso) * plotW;
                   const w = Math.max(0, x2 - x1);
                   const neutralFill = isCastle
                     ? idx === 1
@@ -861,9 +894,74 @@ export default function AdvocacyChroniclePanel({
                   );
                 })}
 
-            {/* Term Boundary Vertical Dividers (2018-12-25 & 2022-12-25) */}
-            {['2018-12-25', '2022-12-25'].map((iso) => {
-              const bx = padL + dateToTimelineFraction(iso) * plotW;
+            {/* 進行中的新任期：斜紋底、不畫曲線，政黨色帶開啟時也不沿用上一屆 */}
+            <g data-testid="timeline-accumulating-band">
+              <defs>
+                <pattern
+                  id="accumulating-term-hatch"
+                  width="7"
+                  height="7"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(45)"
+                >
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="7"
+                    stroke={isCastle ? '#4E4068' : isXianxia ? '#2E5466' : '#DCCBAE'}
+                    strokeWidth="2"
+                  />
+                </pattern>
+              </defs>
+              <rect
+                x={accumulatingX}
+                y={padT}
+                width={padL + plotW - accumulatingX}
+                height={plotH}
+                fill="url(#accumulating-term-hatch)"
+                opacity="0.6"
+              />
+              {['2026–30', '新任期', '累積中'].map((line, i) => (
+                <text
+                  key={line}
+                  x={(accumulatingX + padL + plotW) / 2}
+                  y={padT + 16 + i * 15}
+                  textAnchor="middle"
+                  fontSize="11.5"
+                  fontWeight="700"
+                  fill={isCastle ? '#F2D591' : isXianxia ? '#F2C96B' : '#5C3A0C'}
+                >
+                  {line}
+                </text>
+              ))}
+              {latestObservedDate ? (
+                <>
+                  <line
+                    x1={latestX}
+                    y1={padT - 6}
+                    x2={latestX}
+                    y2={padT + plotH}
+                    stroke={isCastle ? '#F4B266' : isXianxia ? '#7CE0C3' : '#9A3412'}
+                    strokeWidth="1.6"
+                  />
+                  <text
+                    x={Math.min(latestX, svgW - 52)}
+                    y={padT - 11}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={isCastle ? '#F4B266' : isXianxia ? '#7CE0C3' : '#9A3412'}
+                  >
+                    最新觀測 {latestObservedDate.slice(5).replace('-', '/')}
+                  </text>
+                </>
+              ) : null}
+            </g>
+
+            {/* Term Boundary Vertical Dividers (2018-12-25, 2022-12-25 & 2026-12-25) */}
+            {['2018-12-25', '2022-12-25', ACCUMULATING_TERM.start].map((iso) => {
+              const bx = padL + dateToTimelineFraction(iso, timelineEndIso) * plotW;
               return (
                 <line
                   key={iso}
@@ -943,9 +1041,9 @@ export default function AdvocacyChroniclePanel({
               />
             ) : null}
 
-            {/* X-Axis Year Ticks (2015..2026) */}
+            {/* X-Axis Year Ticks */}
             {yearsTicks.map((yr) => {
-              const x = padL + dateToTimelineFraction(`${yr}-01-01`) * plotW;
+              const x = padL + dateToTimelineFraction(`${yr}-01-01`, timelineEndIso) * plotW;
               return (
                 <g key={yr}>
                   <line
@@ -1113,7 +1211,7 @@ export default function AdvocacyChroniclePanel({
               })}
             </div>
             <span className="text-[10px] text-[#7A6855] castle:text-[#9C8EB4] xianxia:text-[#9EC2C7]">
-              含中途補選／代理或任內黨籍變更之客觀日期切分
+              含中途補選／代理或任內黨籍變更之客觀日期切分；2026 年底起的新任期待官方名錄查證後補上
             </span>
           </div>
         ) : (
@@ -1342,6 +1440,8 @@ export default function AdvocacyChroniclePanel({
                 </span>
               </div>
 
+              {activeCrossRef.hasAirData ? (
+                <>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
                 {/* 1. County PM2.5 vs National */}
                 <div className="min-w-0 overflow-hidden rounded-lg border border-[#DFD1B8] bg-[#FFFBF2] p-2.5 castle:border-[#4A3C63] castle:bg-[#1F1830] xianxia:border-[#2E5466] xianxia:bg-[#152936]">
@@ -1438,6 +1538,12 @@ export default function AdvocacyChroniclePanel({
                 </strong>
                 ；本交叉對照協助讀者獨立檢驗倡議時機與客觀空品狀態之關聯。
               </p>
+                </>
+              ) : (
+                <p className="mt-3 text-left text-[0.9375rem] leading-relaxed text-[#5C4B3B] castle:text-[#CEC3DE] xianxia:text-[#CBE0E3]">
+                  <strong>這個月還沒有空品統計。</strong>資料累積完成後才會顯示對照。
+                </p>
+              )}
             </div>
           </div>
         ) : (
@@ -1499,7 +1605,7 @@ export default function AdvocacyChroniclePanel({
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
-              並列三屆法定任期的四項客觀統計；發聲次數與密度指標會隨上方環團、訴求對象及選前 90 天篩選條件即時重算。
+              並列各屆法定任期的四項統計，新任期待資料累積後才計算；發聲次數與密度指標會隨上方環團、訴求對象及選前 90 天篩選條件即時重算。
             </p>
           </div>
           {hasActiveFilter ? (
@@ -1597,6 +1703,23 @@ export default function AdvocacyChroniclePanel({
                   </tr>
                 );
               })}
+              <tr
+                data-testid={`density-row-${ACCUMULATING_TERM.termId}`}
+                className="bg-[#FBF4E4] text-[#5C4B3B] castle:bg-[#1B1530] castle:text-[#CEC3DE] xianxia:bg-[#122A38] xianxia:text-[#CBE0E3]"
+              >
+                <td className="py-2.5 pr-3 whitespace-nowrap">
+                  <div className="font-serif font-bold text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
+                    {ACCUMULATING_TERM.label}
+                  </div>
+                  <div className="font-mono text-[0.8125rem]">2026-12 起</div>
+                </td>
+                <td className="px-3 py-2.5 text-right text-[0.8125rem]">資料累積中</td>
+                <td className="px-3 py-2.5 text-right text-[0.8125rem]">資料累積中</td>
+                <td className="px-3 py-2.5 text-right text-[0.8125rem]">
+                  {accumulatingEventCount > 0 ? `${accumulatingEventCount} 次` : '尚無紀錄'}
+                </td>
+                <td className="py-2.5 pl-3 text-right text-[0.8125rem]">暫不計算</td>
+              </tr>
             </tbody>
           </table>
         </div>

@@ -14,7 +14,11 @@ export type WorldThemeId = 'papercraft' | 'castlevania' | 'storybook' | 'wuxia' 
 
 export type PollutantKey = 'aqi' | 'pm25' | 'pm10' | 'o3' | 'no2' | 'so2' | 'co';
 
+/** 已有完整統計的任期 */
 export type TermId = '2014-2018' | '2018-2022' | '2022-2026';
+
+/** 介面可選擇的任期；2026-2030 仍在累積觀測，沒有統計數值（見 lib/currentTerm.ts） */
+export type SelectableTermId = TermId | '2026-2030';
 
 export type TermMetricKey = 'pm25' | 'aqi' | 'o3';
 

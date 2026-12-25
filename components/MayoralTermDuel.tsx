@@ -29,25 +29,36 @@ import {
   getAlignedTermMetricValue,
   rankCountiesByExcessImprovement,
 } from '@/lib/analytics';
+import {
+  ACCUMULATING_TERM,
+  isAccumulatingTerm,
+  isSeedAggregate,
+  toStatTermId,
+} from '@/lib/currentTerm';
 import { TERMS_AGGREGATE } from '@/lib/dataset';
 import { getCitizenMapVisual, getGoodAirScoreColor } from '@/lib/healthMetrics';
 import type {
   AirQualityZoneId,
+  DataIndexFile,
   MapLayerToggles,
   PaletteMode,
   PollutantReading,
   SeasonAlignMode,
-  TermId,
+  SelectableTermId,
   TermMetricKey,
   TermPerspective,
   WorldThemeId,
 } from '@/lib/types';
+import { useCurrentTermProgress } from '@/hooks/useCurrentTermProgress';
+import { AccumulatingTermCard, TermComparisonLockedNotice } from './AccumulatingTermCards';
 import WatercolorMap from './WatercolorMap';
 import ExpandableNote from './ExpandableNote';
+import SeedDataBadge from './SeedDataBadge';
 
 interface MayoralTermDuelProps {
-  termA: TermId;
-  termB: TermId;
+  termA: SelectableTermId;
+  termB: SelectableTermId;
+  dataIndex: DataIndexFile;
   termMetric: TermMetricKey;
   termCitizenMetric: 'score' | 'cigs';
   termPerspective: TermPerspective;
@@ -59,8 +70,9 @@ interface MayoralTermDuelProps {
   zone: AirQualityZoneId;
   selectedCounty: string;
   hoveredCounty: string | null;
-  onChangeTermA: (t: TermId) => void;
-  onChangeTermB: (t: TermId) => void;
+  onChangeTermA: (t: SelectableTermId) => void;
+  onChangeTermB: (t: SelectableTermId) => void;
+  onViewToday: () => void;
   onChangeTermMetric: (m: TermMetricKey) => void;
   onChangeTermCitizenMetric: (m: 'score' | 'cigs') => void;
   onChangeTermPerspective: (p: TermPerspective) => void;
@@ -86,6 +98,8 @@ const SEASON_OPTIONS: { id: SeasonAlignMode; label: string; desc: string }[] = [
   { id: 'winter', label: '秋冬空污季 (10–3月)', desc: '聚焦東北季風空污好發季' },
   { id: 'months', label: '同月份對照', desc: '自選月份消除跨季偏差' },
 ];
+
+const IS_HISTORY_SEED = isSeedAggregate(TERMS_AGGREGATE);
 
 /**
  * Handmade archival cardstock / obsidian grimoire SVG curve comparing Term A vs Term B across Jan–Dec.
@@ -335,8 +349,9 @@ function MonthlySeasonalitySvg({
 }
 
 export default function MayoralTermDuel({
-  termA,
-  termB,
+  termA: selectedTermA,
+  termB: selectedTermB,
+  dataIndex,
   termMetric,
   termCitizenMetric,
   termPerspective,
@@ -350,6 +365,7 @@ export default function MayoralTermDuel({
   hoveredCounty,
   onChangeTermA,
   onChangeTermB,
+  onViewToday,
   onChangeTermMetric,
   onChangeTermCitizenMetric,
   onChangeTermPerspective,
@@ -367,6 +383,16 @@ export default function MayoralTermDuel({
   const isWuxia = worldTheme === 'wuxia';
   const isXianxia = worldTheme === 'xianxia';
   const isCitizenView = termPerspective === 'citizen';
+
+  const isAccumulatingA = isAccumulatingTerm(selectedTermA);
+  const isAccumulatingB = isAccumulatingTerm(selectedTermB);
+  const isComparisonLocked = isAccumulatingA || isAccumulatingB;
+  const progress = useCurrentTermProgress(dataIndex);
+
+  // 累積中的一側沒有統計值，改以另一側代入讓下方計算維持有效；
+  // isComparisonLocked 時不顯示任何跨任期差異，也不顯示累積中那一側的數字。
+  const termA = toStatTermId(selectedTermA) ?? toStatTermId(selectedTermB) ?? '2022-2026';
+  const termB = toStatTermId(selectedTermB) ?? termA;
 
   const citizenVisualResolver = useMemo(() => {
     if (!isCitizenView) return undefined;
@@ -491,6 +517,12 @@ export default function MayoralTermDuel({
                 縣市首長任期客觀對決（2014/12/25 起跨屆實績校準）
               </h2>
             </div>
+            {IS_HISTORY_SEED ? (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[#5C4B3B] castle:text-[#CEC3DE] xianxia:text-[#CBE0E3]">
+                <SeedDataBadge />
+                <span>2014–2026 的任期數字是示範，不是環境部統計。</span>
+              </div>
+            ) : null}
             <p className="mt-1 text-left text-sm leading-relaxed text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
               與全國及同空品區基準線同步對照，客觀看出跨屆進步幅度。
             </p>
@@ -624,8 +656,9 @@ export default function MayoralTermDuel({
                   type="button"
                   onClick={() => onChangeSeasonMode(opt.id)}
                   aria-pressed={active}
+                  disabled={isComparisonLocked}
                   title={opt.desc}
-                  className={`rounded-lg px-2.5 py-1.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`disabled:cursor-not-allowed disabled:opacity-55 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                       : 'border border-[#D5C5AA] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#D3C6E2] castle:hover:bg-[#2B2240] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C8BFA9] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#ECE4D5] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#CBE0E3] xianxia:hover:bg-[#193545]'
@@ -635,27 +668,33 @@ export default function MayoralTermDuel({
                 </button>
               );
             })}
+            {isComparisonLocked ? (
+              <span className="text-sm font-semibold text-[#7A4E12] castle:text-[#F4D99B] xianxia:text-[#F7E3AA]">
+                尚未開放比較
+              </span>
+            ) : null}
           </div>
         </div>
 
         {/* ROW 3: Term A / Term B Selectors */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <label className="inline-flex items-center gap-1.5 font-medium text-[#332419] whitespace-nowrap castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 text-sm">
+            <label className="inline-flex max-w-full min-w-0 items-center gap-1.5 font-medium text-[#332419] whitespace-nowrap castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
               <span className="rounded-sm bg-[#A85A3B]/15 px-1.5 py-0.5 font-mono text-[0.8125rem] font-bold text-[#8E3C1F] castle:bg-[#3D1D1E] castle:text-[#FF9E80] xianxia:bg-[#341D26] xianxia:text-[#FFAE99]">
                 任期 A
               </span>
               <select
                 aria-label="選擇比較任期 A"
-                value={termA}
-                onChange={(e) => onChangeTermA(e.target.value as TermId)}
-                className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-sm text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#D8B878] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:focus:border-[#D8B872]"
+                value={selectedTermA}
+                onChange={(e) => onChangeTermA(e.target.value as SelectableTermId)}
+                className="min-w-0 rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-sm text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#D8B878] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:focus:border-[#D8B872]"
               >
                 {TERMS_AGGREGATE.termsMeta.map((t) => (
                   <option key={t.termId} value={t.termId}>
                     {t.label}
                   </option>
                 ))}
+                <option value={ACCUMULATING_TERM.termId}>{ACCUMULATING_TERM.label}（累積中）</option>
               </select>
             </label>
 
@@ -664,21 +703,22 @@ export default function MayoralTermDuel({
               aria-hidden="true"
             />
 
-            <label className="inline-flex items-center gap-1.5 font-medium text-[#332419] whitespace-nowrap castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
+            <label className="inline-flex max-w-full min-w-0 items-center gap-1.5 font-medium text-[#332419] whitespace-nowrap castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
               <span className="rounded-sm bg-[#2E6B52]/15 px-1.5 py-0.5 font-mono text-[0.8125rem] font-bold text-[#22533F] castle:bg-[#15342A] castle:text-[#6EE7B7] xianxia:bg-[#133535] xianxia:text-[#7CE0C3]">
                 任期 B
               </span>
               <select
                 aria-label="選擇比較任期 B"
-                value={termB}
-                onChange={(e) => onChangeTermB(e.target.value as TermId)}
-                className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-sm text-[#332419] focus:border-[#2E6B52] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#5FD9A6] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:focus:border-[#47B89B]"
+                value={selectedTermB}
+                onChange={(e) => onChangeTermB(e.target.value as SelectableTermId)}
+                className="min-w-0 rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-mono text-sm text-[#332419] focus:border-[#2E6B52] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#5FD9A6] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:focus:border-[#47B89B]"
               >
                 {TERMS_AGGREGATE.termsMeta.map((t) => (
                   <option key={t.termId} value={t.termId}>
                     {t.label}
                   </option>
                 ))}
+                <option value={ACCUMULATING_TERM.termId}>{ACCUMULATING_TERM.label}（累積中）</option>
               </select>
             </label>
           </div>
@@ -693,7 +733,7 @@ export default function MayoralTermDuel({
         </div>
 
         {/* Custom Same-Month Comparison Picker */}
-        {seasonMode === 'months' ? (
+        {seasonMode === 'months' && !isComparisonLocked ? (
           <div className="mt-3 rounded-lg border border-[#DFD1B8] bg-[#F7EFE0] px-3 py-2.5 castle:border-[#4A3C63] castle:bg-[#141020] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29]">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="inline-flex items-center gap-1.5 font-medium text-[#332419] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
@@ -754,12 +794,15 @@ export default function MayoralTermDuel({
       {/* Dual Pop-up Term Maps (Side-by-Side Synced Highlight) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="terms-dual-maps">
         <div className="space-y-2">
-          <div className="desk-cardstock flex items-center justify-between rounded-lg px-3.5 py-2 text-sm">
+          <div className="desk-cardstock flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-3.5 py-2 text-sm">
             <span className="font-serif font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
-              任期 A · {termAMeta?.label}
+              任期 A · {isAccumulatingA ? ACCUMULATING_TERM.label : termAMeta?.label}
             </span>
+            {IS_HISTORY_SEED && !isAccumulatingA ? <SeedDataBadge /> : null}
             <span className="font-mono text-[0.8125rem] text-[#6D5C4B] tabular-nums castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
-              {isCitizenView ? (
+              {isAccumulatingA ? (
+                progress.observedDays > 0 ? '真實觀測' : '等待觀測'
+              ) : isCitizenView ? (
                 termCitizenMetric === 'score' ? (
                   <>
                     全國平均好空氣分數{' '}
@@ -783,32 +826,39 @@ export default function MayoralTermDuel({
               )}
             </span>
           </div>
-          <WatercolorMap
-            mapId="terms-a"
-            snapshot={snapshotTermA}
-            metric={termMetric}
-            palette={palette}
-            worldTheme={worldTheme}
-            layers={mapLayersWithoutWind}
-            zone={zone}
-            focusedCounty={null}
-            highlightedCounty={selectedCounty}
-            hoveredCounty={hoveredCounty}
-            onHoverCounty={onHoverCounty}
-            onSelectCounty={onSelectCounty}
-            compact
-            labelOverlay={`任期 A · ${termAMeta?.shortLabel ?? termA}`}
-            customCountyVisual={citizenVisualResolver}
-          />
+          {isAccumulatingA ? (
+            <AccumulatingTermCard progress={progress} onViewToday={onViewToday} />
+          ) : (
+            <WatercolorMap
+              mapId="terms-a"
+              snapshot={snapshotTermA}
+              metric={termMetric}
+              palette={palette}
+              worldTheme={worldTheme}
+              layers={mapLayersWithoutWind}
+              zone={zone}
+              focusedCounty={null}
+              highlightedCounty={selectedCounty}
+              hoveredCounty={hoveredCounty}
+              onHoverCounty={onHoverCounty}
+              onSelectCounty={onSelectCounty}
+              compact
+              labelOverlay={`任期 A · ${termAMeta?.shortLabel ?? termA}`}
+              customCountyVisual={citizenVisualResolver}
+            />
+          )}
         </div>
 
         <div className="space-y-2">
-          <div className="desk-cardstock flex items-center justify-between rounded-lg px-3.5 py-2 text-sm">
+          <div className="desk-cardstock flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-3.5 py-2 text-sm">
             <span className="font-serif font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
-              任期 B · {termBMeta?.label}
+              任期 B · {isAccumulatingB ? ACCUMULATING_TERM.label : termBMeta?.label}
             </span>
+            {IS_HISTORY_SEED && !isAccumulatingB ? <SeedDataBadge /> : null}
             <span className="font-mono text-[0.8125rem] text-[#6D5C4B] tabular-nums castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
-              {isCitizenView ? (
+              {isAccumulatingB ? (
+                progress.observedDays > 0 ? '真實觀測' : '等待觀測'
+              ) : isCitizenView ? (
                 termCitizenMetric === 'score' ? (
                   <>
                     全國平均好空氣分數{' '}
@@ -832,28 +882,41 @@ export default function MayoralTermDuel({
               )}
             </span>
           </div>
-          <WatercolorMap
-            mapId="terms-b"
-            snapshot={snapshotTermB}
-            metric={termMetric}
-            palette={palette}
-            worldTheme={worldTheme}
-            layers={mapLayersWithoutWind}
-            zone={zone}
-            focusedCounty={null}
-            highlightedCounty={selectedCounty}
-            hoveredCounty={hoveredCounty}
-            onHoverCounty={onHoverCounty}
-            onSelectCounty={onSelectCounty}
-            compact
-            labelOverlay={`任期 B · ${termBMeta?.shortLabel ?? termB}`}
-            customCountyVisual={citizenVisualResolver}
-          />
+          {isAccumulatingB ? (
+            <AccumulatingTermCard progress={progress} onViewToday={onViewToday} />
+          ) : (
+            <WatercolorMap
+              mapId="terms-b"
+              snapshot={snapshotTermB}
+              metric={termMetric}
+              palette={palette}
+              worldTheme={worldTheme}
+              layers={mapLayersWithoutWind}
+              zone={zone}
+              focusedCounty={null}
+              highlightedCounty={selectedCounty}
+              hoveredCounty={hoveredCounty}
+              onHoverCounty={onHoverCounty}
+              onSelectCounty={onSelectCounty}
+              compact
+              labelOverlay={`任期 B · ${termBMeta?.shortLabel ?? termB}`}
+              customCountyVisual={citizenVisualResolver}
+            />
+          )}
         </div>
       </div>
 
       {/* 4-Metric Objective Comparison Card for Selected County */}
-      {comparison ? (
+      {isComparisonLocked ? (
+        <TermComparisonLockedNotice
+          observedDays={progress.observedDays}
+          isHistorySeed={IS_HISTORY_SEED}
+          onReset={() => {
+            onChangeTermA('2018-2022');
+            onChangeTermB('2022-2026');
+          }}
+        />
+      ) : comparison ? (
         <section
           className="desk-cardstock scroll-mt-20 rounded-xl p-4 sm:p-5"
           data-testid="term-comparison-scorecard"
@@ -1371,12 +1434,15 @@ export default function MayoralTermDuel({
           </div>
 
           <div className="mt-3 text-right text-[0.8125rem] text-[#7A6855] castle:text-[#9689A8] xianxia:text-[#9EC2C7]">
-            資料來源：環境部 2014–2026 歷年監測月報彙整・加拿大 AQHI 與 Berkeley Earth 科普換算
+            {IS_HISTORY_SEED
+              ? '2014–2026 為示範資料，不是環境部統計・依加拿大 AQHI 與 Berkeley Earth 科普換算'
+              : '資料來源：環境部 2014–2026 歷年監測月報彙整・加拿大 AQHI 與 Berkeley Earth 科普換算'}
           </div>
         </section>
       ) : null}
 
       {/* Full 22-County Excess Improvement Objective Ranking Table */}
+      {isComparisonLocked ? null : (
       <section className="desk-cardstock rounded-xl p-4">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <div>
@@ -1552,6 +1618,7 @@ export default function MayoralTermDuel({
           </table>
         </div>
       </section>
+      )}
     </div>
   );
 }

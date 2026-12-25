@@ -237,7 +237,7 @@ test('computeEventAirQualityCrossRef produces real PM2.5, island rank, and YoY d
   const khh2017 = ADVOCACY_EVENTS_DATA.events.find((e) => e.id === 'evt-2017-1217-taichung-kaohsiung');
   assert.ok(khh2017);
   const ref = computeEventAirQualityCrossRef(khh2017, TERMS_AGGREGATE);
-  assert.ok(ref);
+  assert.ok(ref?.hasAirData);
   assert.equal(ref.monthKey, '2017-12');
   assert.equal(ref.termId, '2014-2018');
   assert.ok(ref.monthPm25 > ref.nationalMonthPm25);

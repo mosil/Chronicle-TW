@@ -524,6 +524,8 @@ export interface ExportSvgOptions {
   showPm25Standards: boolean;
   showNeutralTermBands: boolean;
   dataNotice: string;
+  /** 為 true 時於標題下方標明示範資料，避免匯出圖卡被當成官方數字轉傳 */
+  isSeedData?: boolean;
 }
 
 /**
@@ -538,6 +540,7 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
     showPm25Standards,
     showNeutralTermBands,
     dataNotice,
+    isSeedData = false,
   } = options;
 
   const isCastle = worldTheme === 'castlevania';
@@ -735,7 +738,7 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
   <rect x="16" y="16" width="${chartWidth - 32}" height="${totalHeight - 32}" rx="18" fill="${cardBg}" stroke="${borderColor}" stroke-width="1.5" />
 
   <text x="40" y="50" font-size="20" font-weight="700" fill="${inkPrimary}" font-family="'Noto Serif TC', Georgia, serif">${escapeXml(titleText)}</text>
-  <text x="40" y="74" font-size="12.5" fill="${inkSecondary}" font-family="'Noto Sans TC', system-ui, sans-serif">${escapeXml(rangeSummaryText)}</text>
+  <text x="40" y="74" font-size="12.5" fill="${inkSecondary}" font-family="'Noto Sans TC', system-ui, sans-serif">${isSeedData ? '【示範資料，非環境部統計】' : ''}${escapeXml(rangeSummaryText)}</text>
 
   <text x="${marginLeft}" y="${plotTop - 16}" font-size="11" font-weight="600" fill="${inkSecondary}" font-family="'Noto Sans TC', system-ui, sans-serif">單位：${escapeXml(series.meta.unit)}</text>
   ${

@@ -20,6 +20,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { AIR_QUALITY_ZONES, normalizeCountyName } from '@/lib/air-quality';
+import { isSeedAggregate } from '@/lib/currentTerm';
 import { POWER_PLANT_HISTORY_DATA, YEARLY_TRENDS_DATA } from '@/lib/dataset';
 import {
   buildCountyCoalOverlaySeries,
@@ -45,6 +46,9 @@ import type {
   YearlyRangeMode,
 } from '@/lib/types';
 import ExpandableNote from './ExpandableNote';
+import SeedDataBadge from './SeedDataBadge';
+
+const IS_SEED = isSeedAggregate(YEARLY_TRENDS_DATA);
 
 interface YearlyTrendsPanelProps {
   selectedCounty: string;
@@ -228,6 +232,7 @@ export default function YearlyTrendsPanel({
         showPm25Standards,
         showNeutralTermBands,
         dataNotice: YEARLY_TRENDS_DATA.dataNotice,
+        isSeedData: IS_SEED,
       });
 
       const parser = new DOMParser();
@@ -453,7 +458,7 @@ export default function YearlyTrendsPanel({
         {/* Row 1: Title + Export PNG Button */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
+            <h2 className="flex flex-wrap items-center gap-2 font-serif text-lg font-bold text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
               <BarChart3
                 className="h-5 w-5 shrink-0 text-[#9A3412] castle:text-[#E5C17A] xianxia:text-[#F2C96B]"
                 aria-hidden="true"
@@ -461,6 +466,7 @@ export default function YearlyTrendsPanel({
               <span>
                 {series.county}・{series.meta.label}歷年年度趨勢
               </span>
+              {IS_SEED ? <SeedDataBadge /> : null}
             </h2>
             <p className="mt-1 text-left text-sm leading-relaxed text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
               {series.meta.description}；橫軸僅標示客觀年份，支援疊加主力電廠用煤曲線。
@@ -1612,7 +1618,11 @@ export default function YearlyTrendsPanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5">
               <Info className="h-3.5 w-3.5 shrink-0 text-[#9A3412] castle:text-[#E5C17A] xianxia:text-[#F2C96B]" aria-hidden="true" />
-              <span>資料依環境部歷年監測年報彙整，最新年份為累計至今。</span>
+              <span>
+                {IS_SEED
+                  ? '歷年數字為示範資料，不是環境部統計。'
+                  : '資料依環境部歷年監測年報彙整，最新年份為累計至今。'}
+              </span>
             </span>
             <span className="shrink-0 font-mono font-bold text-[#8A3B1E] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
               air.chronicle.tw

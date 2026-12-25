@@ -17,7 +17,7 @@ import type {
   MainTab,
   PollutantKey,
   SeasonAlignMode,
-  TermId,
+  SelectableTermId,
   TermPerspective,
   TermsSubView,
   ViewMode,
@@ -61,7 +61,12 @@ const VALID_CITIZEN_MODES = new Set<CitizenMetricMode>(['score', 'aqhi', 'cigs',
 const VALID_ACTIVITIES = new Set<ActivityKey>(['jogging', 'ventilation', 'sensitive', 'laundry']);
 const VALID_TERM_VIEWS = new Set<TermPerspective>(['citizen', 'pro']);
 const VALID_TERM_SUBS = new Set<TermsSubView>(['duel', 'trends', 'chronicle']);
-const VALID_TERMS = new Set<TermId>(['2014-2018', '2018-2022', '2022-2026']);
+const VALID_TERMS = new Set<SelectableTermId>([
+  '2014-2018',
+  '2018-2022',
+  '2022-2026',
+  '2026-2030',
+]);
 const VALID_SEASONS = new Set<SeasonAlignMode>(['full', 'winter', 'months']);
 const VALID_ZONES = new Set<AirQualityZoneId>(AIR_QUALITY_ZONES.map((z) => z.id));
 const VALID_POWER_TABS = new Set<PowerSubTab>(['live', 'transition', 'chronicle']);
@@ -313,14 +318,14 @@ export function decodeAirShareToken(
       ? (parseTimeSlotKey(raw.b, availableDates) ?? defaults.timeB)
       : defaults.timeB;
 
-  const termA: TermId | undefined =
-    rawTab === 'terms' && typeof raw.a === 'string' && VALID_TERMS.has(raw.a as TermId)
-      ? (raw.a as TermId)
+  const termA: SelectableTermId | undefined =
+    rawTab === 'terms' && typeof raw.a === 'string' && VALID_TERMS.has(raw.a as SelectableTermId)
+      ? (raw.a as SelectableTermId)
       : defaults.termA;
 
-  const termB: TermId | undefined =
-    rawTab === 'terms' && typeof raw.b === 'string' && VALID_TERMS.has(raw.b as TermId)
-      ? (raw.b as TermId)
+  const termB: SelectableTermId | undefined =
+    rawTab === 'terms' && typeof raw.b === 'string' && VALID_TERMS.has(raw.b as SelectableTermId)
+      ? (raw.b as SelectableTermId)
       : defaults.termB;
 
   const season: SeasonAlignMode | undefined =

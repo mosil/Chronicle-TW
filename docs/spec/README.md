@@ -85,6 +85,7 @@
 │   ├── yearlyTrends.ts               # 歷年動態年份序列、null 缺值平滑曲線與高解析 PNG 匯出 SVG 產生器
 │   ├── powerPlantHistory.ts          # Step 6 火力電廠用煤減量摘要、主場／鄰近匹配與次 Y 軸年份對齊
 │   ├── power.ts                      # Step 7《島嶼電流》備轉燈號、鴨子曲線、設施動態換算與 22 縣市綠電內插
+│   ├── currentTerm.ts                # 進行中新任期的定義、累積進度門檻與示範資料判斷
 │   ├── advocacy.ts                   # 環團事件查核驗證、2014–2026 編年史曲線、自動空品對照與聲量密度計算
 │   ├── map-geometry.ts               # taiwan-atlas TopoJSON 投影、固定 seed 手繪路徑與離島郵票
 │   ├── dataset.ts                    # 內建靜態 JSON 資料讀取層（支援 NEXT_PUBLIC_DATA_BASE_URL 抽離）
@@ -189,7 +190,7 @@
 | 階段 | 規格書連結 | 目前狀態 | 核心交付重點 |
 | :--- | :--- | :--- | :--- |
 | **Step 1** | [立體紙雕地圖與雙模式比較器](./steps/step-1-core-map.md) | **已完成** | `taiwan-atlas` 離線向量投影、Rough.js 固定 seed、離島郵票、單時／並排／拉簾對比、雙色階與 7 項指標 |
-| **Step 2** | [首長任期對決與污染成因偵探](./steps/step-2-terms-detective.md) | **已完成** | 2014–2026 三屆法定任期對決、全國／空品區基準校正、季節對齊、TEDS 13.0 與上風處電廠偵探面板 |
+| **Step 2** | [首長任期對決與污染成因偵探](./steps/step-2-terms-detective.md) | **已完成** | 2014–2026 三屆法定任期對決、2026–2030 新任期累積進度、全國／空品區基準校正、季節對齊、TEDS 13.0 與上風處電廠偵探面板 |
 | **Step 2.5** | [生活體感首頁、三主分頁與資料透明](./steps/step-2.5-home-ux.md) | **已完成** | 三主分頁重構、AQHI／好空氣分數／等效吸菸支數／四大生活紅綠燈、三層式資料來源與公式透明呈現 |
 | **Step 3** | [純 Cloudflare 定期排程、歷史 CSV 轉檔與開源發布](./steps/step-3-etl-cloudflare.md) | **已完成** | `NEXT_PUBLIC_DATA_BASE_URL` 抽離、環境部歷年 CSV 清洗轉檔、`workers/air-cron/` 每小時與每月 R2 排程、完整 SEO／JSON-LD 與 MIT 開源發布套件 |
 | **Step 4** | [多世界觀主題引擎](./steps/step-4-world-themes.md) | **已完成** | 主題切換架構（個人偏好改存 `localStorage` 跨頁記憶、網址列零 `?theme=` 污染，仍向下相容舊版 `?theme=castlevania\|ghost` 自動套用並清理網址）、主題 B「惡靈風」古堡靈體異象，以及主題 A「暖光紙雕」對稱紙雕生態動態圖層（摺紙紙鶴／口罩霧霾紙雲、風速風車、微縮暖燈與動態雲海） |

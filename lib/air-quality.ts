@@ -3,6 +3,7 @@ import type {
   PaletteMode,
   PollutantKey,
   PollutantReading,
+  SelectableTermId,
   StationType,
   TimeSlot,
   ViewMode,
@@ -377,8 +378,8 @@ export interface AppUrlState {
   timeB: TimeSlot;
   zone: AirQualityZoneId;
   county: string | null;
-  termA?: '2014-2018' | '2018-2022' | '2022-2026';
-  termB?: '2014-2018' | '2018-2022' | '2022-2026';
+  termA?: SelectableTermId;
+  termB?: SelectableTermId;
   season?: 'full' | 'winter' | 'months';
 }
 
@@ -388,7 +389,7 @@ const VALID_CITIZEN_MODES = new Set(['score', 'aqhi', 'cigs', 'activity']);
 const VALID_ACTIVITIES = new Set(['jogging', 'ventilation', 'sensitive', 'laundry']);
 const VALID_TERM_VIEWS = new Set(['citizen', 'pro']);
 const VALID_TERM_SUBS = new Set(['duel', 'trends', 'chronicle']);
-const VALID_TERM_IDS = new Set(['2014-2018', '2018-2022', '2022-2026']);
+const VALID_TERM_IDS = new Set(['2014-2018', '2018-2022', '2022-2026', '2026-2030']);
 const VALID_SEASONS = new Set(['full', 'winter', 'months']);
 
 const AIR_SHARE_PARAM_KEYS = [

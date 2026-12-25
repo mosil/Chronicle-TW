@@ -49,7 +49,9 @@ import {
   getHourSnapshot,
   getLatestAvailableSlot,
   getPreviousAvailableSlot,
+  TERMS_AGGREGATE,
 } from '@/lib/dataset';
+import { isSeedAggregate } from '@/lib/currentTerm';
 import { mergeAvailableDates } from '@/lib/index-tiering';
 import { prefersReducedMotion } from '@/lib/bookFlip';
 import {
@@ -77,6 +79,7 @@ import type {
   PaletteMode,
   PollutantKey,
   SeasonAlignMode,
+  SelectableTermId,
   TermId,
   TermMetricKey,
   TermPerspective,
@@ -116,8 +119,8 @@ interface AirSessionState {
   timeB: TimeSlot;
   zone: AirQualityZoneId;
   county: string | null;
-  termA: TermId;
-  termB: TermId;
+  termA: SelectableTermId;
+  termB: SelectableTermId;
   season: SeasonAlignMode;
 }
 
@@ -189,8 +192,8 @@ export default function AirQualityAtlas() {
   const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
   const [lastShareUrl, setLastShareUrl] = useState<string>('');
   const [sourcesModalOpen, setSourcesModalOpen] = useState<boolean>(false);
-  const [termA, setTermA] = useState<TermId>(DEFAULT_STATE.termA ?? '2018-2022');
-  const [termB, setTermB] = useState<TermId>(DEFAULT_STATE.termB ?? '2022-2026');
+  const [termA, setTermA] = useState<SelectableTermId>(DEFAULT_STATE.termA ?? '2018-2022');
+  const [termB, setTermB] = useState<SelectableTermId>(DEFAULT_STATE.termB ?? '2022-2026');
   const [termMetric, setTermMetric] = useState<TermMetricKey>('pm25');
   const [termCitizenMetric, setTermCitizenMetric] = useState<'score' | 'cigs'>('score');
   const [seasonMode, setSeasonMode] = useState<SeasonAlignMode>(DEFAULT_STATE.season ?? 'full');
@@ -881,7 +884,7 @@ export default function AirQualityAtlas() {
                 ? '直接看分數、吸菸支數與紅綠燈，出門前 3 秒決定行動。'
                 : activeTab === 'params'
                   ? '7 項監測指標與雙時空拉簾，點縣市即看排放清冊與上風處電廠。'
-                  : '2014 年起跨三屆客觀對照，同步檢驗歷年空品趨勢與環團發聲。'}
+                  : '2014 年起跨屆對照歷年空品與環團發聲；歷年數字目前為示範資料。'}
             </p>
           </div>
 
@@ -1373,6 +1376,8 @@ export default function AirQualityAtlas() {
                     <MayoralTermDuel
                       termA={termA}
                       termB={termB}
+                      dataIndex={activeDataIndex}
+                      onViewToday={() => handleChangeTab('home')}
                       termMetric={termMetric}
                       termCitizenMetric={termCitizenMetric}
                       termPerspective={termPerspective}
@@ -1402,6 +1407,7 @@ export default function AirQualityAtlas() {
                     />
                   ) : (
                     <AdvocacyChroniclePanel
+                      dataIndex={activeDataIndex}
                       selectedCounty={focusedCounty ?? '高雄市'}
                       worldTheme={worldTheme}
                       onSelectCounty={(county) => setFocusedCounty(normalizeCountyName(county))}
@@ -1765,6 +1771,7 @@ export default function AirQualityAtlas() {
               {/* Dual-Palette Legend Index Card (shown for map views; hidden on chronicle timeline) */}
               {activeTab === 'terms' && termsSubView === 'chronicle' ? null : (
                 <LegendBar
+                  isSeedData={activeTab === 'terms' && isSeedAggregate(TERMS_AGGREGATE)}
                   metric={activeTab === 'terms' ? termMetric : metric}
                   palette={palette}
                   worldTheme={worldTheme}
