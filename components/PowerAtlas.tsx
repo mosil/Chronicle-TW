@@ -52,7 +52,8 @@ import {
   getCountyRenewablesForYear,
   getFacilityBaselineMW,
   getFacilityDynamicState,
-  getReserveLightMeta,
+  buildDailyFromLive,
+  describeReserveBadge,
   POWER_ENERGY_META,
   type PowerDailyFile,
   type PowerEnergyCategory,
@@ -110,6 +111,10 @@ const DEFAULT_POWER_SHARE = {
   yearB: 2026,
   county: '彰化縣',
 };
+
+/** 沒有燈號時的中性樣式，避免看起來像台電的綠、黃、橘、紅燈 */
+const RESERVE_NEUTRAL_BADGE_CLASS =
+  'border-[#8E7B65] border-dashed bg-[#F3EDE0] text-[#4A3B2C] castle:border-[#8E7FA8] castle:bg-[#282138] castle:text-[#D5CBE4] storybook:border-[#A3917F] storybook:bg-[#EFE9DD] storybook:text-[#4A3B31] wuxia:border-[#7C878B] wuxia:bg-[#ECE6DA] wuxia:text-[#3A4347] xianxia:border-[#8FB3BC] xianxia:bg-[#1B3444] xianxia:text-[#D8EAEB]';
 
 export default function PowerAtlas() {
   const {
@@ -232,8 +237,11 @@ export default function PowerAtlas() {
         const targetDate = /^\d{4}-\d{2}-\d{2}/.test(live.lastUpdated)
           ? live.lastUpdated.slice(0, 10)
           : '2026-12-01';
-        const daily = await fetchPowerDaily(targetDate);
+        const fetchedDaily = await fetchPowerDaily(targetDate);
         if (cancelled) return;
+        // 逐時檔讀不到時：即時資料只顯示最新一筆，示範模式才用示範日
+        const daily =
+          fetchedDaily ?? (live.dataMode === 'live' ? buildDailyFromLive(live) : POWER_DAILY_20261201);
         setDailyData(daily);
         if (live.dataMode === 'live' && daily.hours.length > 0 && !hasInitialHourParamRef.current) {
           const latestHour = daily.hours[daily.hours.length - 1]?.hour;
@@ -307,10 +315,12 @@ export default function PowerAtlas() {
     [currentHourRecord]
   );
 
-  const reserveLight = useMemo(
-    () => getReserveLightMeta(currentHourRecord.reserveMarginPct),
-    [currentHourRecord.reserveMarginPct]
+  const reserveBadge = useMemo(
+    () => describeReserveBadge(currentHourRecord, dailyData.dataMode),
+    [currentHourRecord, dailyData.dataMode]
   );
+  const useReserveSeal =
+    isWuxia && reserveBadge.light !== null && currentHourRecord.reserveMarginPct < 6;
 
   const citizenInsight = useMemo(
     () => generatePlainLanguageGridInsight(currentHourRecord),
@@ -349,11 +359,11 @@ export default function PowerAtlas() {
   const powerObservationStatus = useMemo(
     () =>
       describeObservationStatus({
-        dataMode: liveData.dataMode,
+        dataMode: dailyData.dataMode,
         lastUpdated: liveData.lastUpdated,
         selectedDate: dailyData.date,
       }),
-    [liveData.dataMode, liveData.lastUpdated, dailyData.date]
+    [dailyData.dataMode, liveData.lastUpdated, dailyData.date]
   );
 
   const buildAirLink = (county: string) => buildAirCountyTrendHref(county);
@@ -604,25 +614,36 @@ export default function PowerAtlas() {
 
                     <div
                       data-testid="power-reserve-badge"
+                      data-reserve-source={
+                        dailyData.dataMode === 'seed'
+                          ? 'seed'
+                          : (currentHourRecord.reserveMarginSource ?? 'unrecorded')
+                      }
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[0.875rem] font-bold ${
-                        isWuxia && currentHourRecord.reserveMarginPct < 6
+                        useReserveSeal
                           ? 'wuxia-chop-seal'
-                          : `${reserveLight.badgeClass} wuxia:rounded-[3px]`
+                          : `${reserveBadge.light?.badgeClass ?? RESERVE_NEUTRAL_BADGE_CLASS} wuxia:rounded-[3px]`
                       }`}
                     >
-                      {!(isWuxia && currentHourRecord.reserveMarginPct < 6) ? (
+                      {reserveBadge.light && !useReserveSeal ? (
                         <span
                           className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: reserveLight.dotColor }}
+                          style={{ backgroundColor: reserveBadge.light.dotColor }}
                           aria-hidden="true"
                         />
                       ) : null}
-                      <span>{reserveLight.label}</span>
-                      <span className="font-mono">
-                        {currentHourRecord.reserveMarginPct.toFixed(1)}%
-                      </span>
+                      <span>{reserveBadge.label}</span>
+                      {reserveBadge.valueText ? (
+                        <span className="font-mono">{reserveBadge.valueText}</span>
+                      ) : null}
                     </div>
                   </div>
+                  <p
+                    data-testid="power-reserve-source-note"
+                    className="mt-2 text-left text-[0.875rem] leading-relaxed text-[#6B543E] castle:text-[#B3A4CC] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]"
+                  >
+                    {reserveBadge.sourceNote}
+                  </p>
 
                   {/* 一句話白話解讀（結論加粗先行） */}
                   <div

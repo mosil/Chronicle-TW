@@ -167,7 +167,10 @@ export interface PowerLiveFile {
   totalGenerationMW: number;
   totalLoadMW: number;
   reserveMarginPct: number;
+  /** 備轉容量率的來源；舊資料沒有此欄位 */
+  reserveMarginSource?: ReserveMarginSource;
   reserveStatus: ReserveLightLevel;
+  pumpedMode?: 'charging' | 'discharging' | 'standby';
   energyMix: PowerEnergyMixItem[];
   facilities: PowerFacilityRecord[];
 }
@@ -176,6 +179,7 @@ export interface PowerHourlyRecord {
   hour: string;
   totalLoadMW: number;
   reserveMarginPct: number;
+  reserveMarginSource?: ReserveMarginSource;
   gasMW: number;
   coalMW: number;
   solarMW: number;
@@ -935,6 +939,15 @@ export function parseTaipowerPlantLoads(rows: unknown[]): Record<string, number>
   return parseTaipowerPowerSnapshot(rows).plantLoads;
 }
 
+/**
+ * 備轉容量率的來源：
+ * - forecast_peak：台電公布的「今日預估尖峰備轉容量率」，不是該時段的即時值
+ * - current：台電公布的即時備轉容量率
+ * - estimated：台電資料缺值，由裝置容量與負載推估
+ * - unavailable：無法推估，數值僅為相容舊版前端的填補值，不得顯示
+ */
+export type ReserveMarginSource = 'forecast_peak' | 'current' | 'estimated' | 'unavailable';
+
 export function getReserveStatusLevel(reserveMarginPct: number): ReserveLightLevel {
   if (reserveMarginPct >= 10) return 'green';
   if (reserveMarginPct >= 6) return 'yellow';
@@ -942,14 +955,18 @@ export function getReserveStatusLevel(reserveMarginPct: number): ReserveLightLev
   return 'red';
 }
 
+export interface TaipowerReserveInfo {
+  reserveMarginPct: number | null;
+  /** 只有 reserveMarginPct 有值時才有來源 */
+  reserveMarginSource?: 'forecast_peak' | 'current';
+  totalLoadMW: number | null;
+}
+
 /**
  * 解析台電備轉容量開放資料（d006020/001.json）
  * 支援 records 陣列或頂層物件；單位「萬瓩」自動換算為 MW（×10）
  */
-export function parseTaipowerReservePayload(payload: unknown): {
-  reserveMarginPct: number | null;
-  totalLoadMW: number | null;
-} {
+export function parseTaipowerReservePayload(payload: unknown): TaipowerReserveInfo {
   const candidates: Record<string, unknown>[] = [];
   if (payload && typeof payload === 'object') {
     const obj = payload as Record<string, unknown>;
@@ -962,6 +979,7 @@ export function parseTaipowerReservePayload(payload: unknown): {
   }
 
   let reserveMarginPct: number | null = null;
+  let reserveMarginSource: TaipowerReserveInfo['reserveMarginSource'];
   let totalLoadMW: number | null = null;
 
   for (const rec of candidates) {
@@ -975,6 +993,8 @@ export function parseTaipowerReservePayload(payload: unknown): {
       const parsedPct = parseSignedNumber(rawPct, 100);
       if (parsedPct !== null && parsedPct >= 0) {
         reserveMarginPct = roundTo(parsedPct, 1);
+        reserveMarginSource =
+          rawPct === pickMoenvField(rec, ['fore_peak_resv_rate']) ? 'forecast_peak' : 'current';
       }
     }
 
@@ -988,7 +1008,11 @@ export function parseTaipowerReservePayload(payload: unknown): {
     }
   }
 
-  return { reserveMarginPct, totalLoadMW };
+  return {
+    reserveMarginPct,
+    ...(reserveMarginSource ? { reserveMarginSource } : {}),
+    totalLoadMW,
+  };
 }
 
 /**
@@ -998,7 +1022,7 @@ export function buildPowerLivePayload(
   snapshot: ParsedTaipowerPowerSnapshot,
   dateStr: string,
   hourStr: string,
-  reserveOverride?: { reserveMarginPct: number | null; totalLoadMW: number | null },
+  reserveOverride?: TaipowerReserveInfo,
   timestamps?: { fetchedAt?: string | null; sourceUpdatedAt?: string | null }
 ): PowerLiveFile {
   const totalGen = Math.max(1, snapshot.totalGenerationMW);
@@ -1010,19 +1034,22 @@ export function buildPowerLivePayload(
           snapshot.totalGenerationMW - snapshot.pumpedChargingMW - snapshot.storageChargingMW
         );
 
-  // 若台電備轉 API 暫時無法取得，依系統總裝置備裕安全推估並標明
-  const estimatedMargin =
-    snapshot.totalInstalledMW > totalLoadMW && totalLoadMW > 0
-      ? roundTo(
-          Math.min(28, Math.max(5.5, ((snapshot.totalInstalledMW * 0.82 - totalLoadMW) / totalLoadMW) * 100)),
-          1
-        )
-      : 10.5;
-
-  const reserveMarginPct =
-    reserveOverride?.reserveMarginPct !== null && reserveOverride?.reserveMarginPct !== undefined
-      ? reserveOverride.reserveMarginPct
-      : estimatedMargin;
+  // 台電備轉資料缺值時才推估，並以 reserveMarginSource 標明，前端不得顯示成正式燈號
+  const official = reserveOverride?.reserveMarginPct ?? null;
+  const canEstimate = snapshot.totalInstalledMW > totalLoadMW && totalLoadMW > 0;
+  const reserveMarginSource: ReserveMarginSource =
+    official !== null
+      ? (reserveOverride?.reserveMarginSource ?? 'forecast_peak')
+      : canEstimate
+        ? 'estimated'
+        : 'unavailable';
+  const estimatedMargin = canEstimate
+    ? roundTo(
+        Math.min(28, Math.max(5.5, ((snapshot.totalInstalledMW * 0.82 - totalLoadMW) / totalLoadMW) * 100)),
+        1
+      )
+    : 10.5;
+  const reserveMarginPct = official ?? estimatedMargin;
 
   const energyMix: PowerEnergyMixItem[] = ENERGY_MIX_META.map((meta) => {
     const mw = snapshot.categoriesMW[meta.id] ?? 0;
@@ -1050,7 +1077,9 @@ export function buildPowerLivePayload(
     totalGenerationMW: snapshot.totalGenerationMW,
     totalLoadMW,
     reserveMarginPct,
+    reserveMarginSource,
     reserveStatus: getReserveStatusLevel(reserveMarginPct),
+    pumpedMode: snapshot.pumpedMode,
     energyMix,
     facilities: snapshot.facilities,
   };
@@ -1394,10 +1423,7 @@ async function fetchTaipowerSnapshot(url: string): Promise<{
   }
 }
 
-async function fetchTaipowerReserveSafe(url: string): Promise<{
-  reserveMarginPct: number | null;
-  totalLoadMW: number | null;
-}> {
+async function fetchTaipowerReserveSafe(url: string): Promise<TaipowerReserveInfo> {
   try {
     const { data, status } = await fetchJsonWithRetry<unknown>(url, 1, 8000);
     const parsed = parseTaipowerReservePayload(data);
@@ -1787,7 +1813,7 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
       await writeR2Json(env.AIR_DATA, liveKey, livePayload, HOT_INDEX_CACHE);
       powerWrittenKeys.push(liveKey);
       console.log(
-        `[air-cron][r2] 已寫入 ${liveKey}（dataMode=live，總發電=${livePayload.totalGenerationMW} MW，備轉=${livePayload.reserveMarginPct}%，sourceUpdatedAt=${taipowerSourceUpdatedAt ?? 'null'}）`
+        `[air-cron][r2] 已寫入 ${liveKey}（dataMode=live，總發電=${livePayload.totalGenerationMW} MW，備轉=${livePayload.reserveMarginPct}%（${livePayload.reserveMarginSource}），sourceUpdatedAt=${taipowerSourceUpdatedAt ?? 'null'}）`
       );
 
       // B-2. 讀取並逐時合併寫入 data/power/daily/YYYY-MM-DD.json
@@ -1797,6 +1823,7 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
         hour: powerHourStr,
         totalLoadMW: livePayload.totalLoadMW,
         reserveMarginPct: livePayload.reserveMarginPct,
+        reserveMarginSource: livePayload.reserveMarginSource,
         gasMW: taipowerSnapshot.categoriesMW.gas,
         coalMW: taipowerSnapshot.categoriesMW.coal,
         solarMW: taipowerSnapshot.categoriesMW.solar,

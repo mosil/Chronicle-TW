@@ -6,7 +6,8 @@ import {
   AIR_QUALITY_ZONES,
   computeComparisonDelta,
   formatPollutantValue,
-  formatWindCompass,
+  formatWindDirection,
+  formatWindSpeed,
   getPollutantColor,
   getPollutantLevel,
   getZoneForCounty,
@@ -16,6 +17,7 @@ import {
 } from '@/lib/air-quality';
 import { getStationsForCounty } from '@/lib/dataset';
 import { getRpgLevelSubtitle, getXianxiaLevelSubtitle } from '@/lib/themes';
+import { readMetric } from '@/lib/reading';
 import type {
   HourSnapshot,
   PaletteMode,
@@ -81,7 +83,7 @@ export function ComparisonFloatingCard({
 
   if (mode === 'single') {
     if (!readingA) return null;
-    const val = readingA[metric];
+    const val = readMetric(readingA, metric);
     const level = getPollutantLevel(metric, val);
     const swatch = getPollutantColor(metric, val, palette, worldTheme);
 
@@ -96,7 +98,7 @@ export function ComparisonFloatingCard({
               {countyName}
             </h3>
             <span className="text-xs text-[#6E655D] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">
-              {zoneLabel}空品區 · {formatWindCompass(readingA.wd)} {readingA.ws} m/s
+              {zoneLabel}空品區 · {formatWindDirection(readingA)} {formatWindSpeed(readingA)}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -120,22 +122,24 @@ export function ComparisonFloatingCard({
   }
 
   const delta = computeComparisonDelta(metric, readingA, readingB);
-  if (!readingA || !readingB || !delta) return null;
+  if (!readingA || !readingB) return null;
 
-  const colorA = getPollutantColor(metric, delta.valueA, palette, worldTheme);
-  const colorB = getPollutantColor(metric, delta.valueB, palette, worldTheme);
+  const valueA = readMetric(readingA, metric);
+  const valueB = readMetric(readingB, metric);
+  const colorA = getPollutantColor(metric, valueA, palette, worldTheme);
+  const colorB = getPollutantColor(metric, valueB, palette, worldTheme);
 
   const deltaColor =
-    delta.direction === 'improved'
+    delta?.direction === 'improved'
       ? 'text-[#2B6649] castle:text-[#6EE7B7] storybook:text-[#355A44] wuxia:text-[#2D574C] xianxia:text-[#7CE0C3]'
-      : delta.direction === 'worsened'
+      : delta?.direction === 'worsened'
         ? 'text-[#A83828] castle:text-[#FF8599] storybook:text-[#C8533C] wuxia:text-[#B83B2E] xianxia:text-[#FFAE99]'
         : 'text-[#6E655D] castle:text-[#BDB2CD] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]';
 
   const DeltaIcon =
-    delta.direction === 'improved'
+    delta?.direction === 'improved'
       ? ArrowDownRight
-      : delta.direction === 'worsened'
+      : delta?.direction === 'worsened'
         ? ArrowUpRight
         : Minus;
 
@@ -162,7 +166,7 @@ export function ComparisonFloatingCard({
             />
             <span className="text-xs text-[#6E655D] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">A ({timeA.hour}時)</span>
             <span className="font-mono font-semibold text-[#2C2825] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6] tabular-nums">
-              {cfg.shortLabel} {formatPollutantValue(metric, delta.valueA)}
+              {cfg.shortLabel} {formatPollutantValue(metric, valueA)}
             </span>
           </div>
 
@@ -177,7 +181,7 @@ export function ComparisonFloatingCard({
             />
             <span className="text-xs text-[#6E655D] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">B ({timeB.hour}時)</span>
             <span className="font-mono font-semibold text-[#2C2825] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6] tabular-nums">
-              {cfg.shortLabel} {formatPollutantValue(metric, delta.valueB)}
+              {cfg.shortLabel} {formatPollutantValue(metric, valueB)}
             </span>
           </div>
 
@@ -188,15 +192,15 @@ export function ComparisonFloatingCard({
           {/* Explicit Direction + Signed Numeric Delta */}
           <div className={`flex items-center gap-1 font-mono text-xs font-semibold tabular-nums ${deltaColor}`}>
             <DeltaIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{delta.summaryLabel}</span>
+            <span>{delta?.summaryLabel ?? '有時段缺測，無法比較'}</span>
           </div>
         </div>
       </div>
 
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E655D] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6]">
         <span>
-          風場變化：{formatWindCompass(readingA.wd)} {readingA.ws} m/s ➔{' '}
-          {formatWindCompass(readingB.wd)} {readingB.ws} m/s
+          風場變化：{formatWindDirection(readingA)} {formatWindSpeed(readingA)} ➔{' '}
+          {formatWindDirection(readingB)} {formatWindSpeed(readingB)}
         </span>
         <span className="font-mono tabular-nums">
           {timeA.date.replace(/-/g, '/')} {timeA.hour}:00 vs {timeB.date.replace(/-/g, '/')} {timeB.hour}:00
@@ -249,7 +253,7 @@ export function CountyStationInspector({
             <div className="mt-1 flex items-center gap-3 text-xs text-[#5E554C] castle:text-[#C5BACF] xianxia:text-[#CBE0E3]">
               <span className="inline-flex items-center gap-1">
                 <Compass className="h-3.5 w-3.5 text-[#3E6B5C] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]" aria-hidden="true" />
-                {formatWindCompass(reading.wd)} ({reading.wd}°) · 風速 {reading.ws} m/s
+                {formatWindDirection(reading)} · {formatWindSpeed(reading)}
               </span>
             </div>
           ) : null}
@@ -269,7 +273,7 @@ export function CountyStationInspector({
       {reading ? (
         <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-7">
           {POLLUTANT_LIST.map((p) => {
-            const val = reading[p.key];
+            const val = readMetric(reading, p.key);
             const active = p.key === metric;
             const swatch = getPollutantColor(p.key, val, palette, worldTheme);
             return (
@@ -354,23 +358,23 @@ export function CountyStationInspector({
                       </span>
                     </td>
                     <td className="px-3 py-2 text-right font-mono font-semibold text-[#2C2825] castle:text-[#F5EFE2] xianxia:text-[#F2C96B] tabular-nums">
-                      {formatPollutantValue('aqi', stReading?.aqi)}
+                      {formatPollutantValue('aqi', readMetric(stReading, 'aqi'))}
                     </td>
                     <td className="px-3 py-2 text-right font-mono text-[#2C2825] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6] tabular-nums">
-                      {formatPollutantValue('pm25', stReading?.pm25)}
+                      {formatPollutantValue('pm25', readMetric(stReading, 'pm25'))}
                     </td>
                     <td className="px-3 py-2 text-right font-mono text-[#2C2825] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6] tabular-nums">
-                      {formatPollutantValue('o3', stReading?.o3)}
+                      {formatPollutantValue('o3', readMetric(stReading, 'o3'))}
                     </td>
                     <td className="px-3 py-2 text-right font-mono text-[#2C2825] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6] tabular-nums">
-                      {formatPollutantValue('no2', stReading?.no2)}
+                      {formatPollutantValue('no2', readMetric(stReading, 'no2'))}
                     </td>
                     <td className="px-3 py-2 text-right font-mono text-[#2C2825] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6] tabular-nums">
-                      {formatPollutantValue('so2', stReading?.so2)}
+                      {formatPollutantValue('so2', readMetric(stReading, 'so2'))}
                     </td>
                     <td className="px-3 py-2 text-right text-[#6E655D] castle:text-[#BDB2CD] xianxia:text-[#B9D3D6] whitespace-nowrap font-mono tabular-nums">
                       {stReading
-                        ? `${formatWindCompass(stReading.wd)} ${stReading.ws}m/s`
+                        ? `${formatWindDirection(stReading)} ${formatWindSpeed(stReading)}`
                         : '—'}
                     </td>
                   </tr>

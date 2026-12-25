@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildDailyFromLive,
   buildEnergySlicesFromHour,
   comparePowerYears,
   computeDuckCurveMetrics,
+  describeReserveBadge,
   generatePlainLanguageGridInsight,
   getCountyRenewableColor,
   getCountyRenewableRankings,
@@ -190,4 +192,31 @@ test('即時模式以同一份檔案的能源別出力為基準，不會把設�
   assert.equal(getFacilityDynamicState(taichung, { ...h13, coalMW: 6863 }, baseline).currentMW, 5104);
   assert.equal(getFacilityDynamicState(taichung, { ...h13, coalMW: 3431.5 }, baseline).currentMW, 2552);
   assert.equal(getFacilityBaselineMW(POWER_LIVE_DATA).coal, 9760);
+});
+
+test('供電燈號只用於台電公布值，推估與缺值不給燈號，示範資料另行標示', () => {
+  const rec = { reserveMarginPct: 15.9 };
+  const official = describeReserveBadge({ ...rec, reserveMarginSource: 'forecast_peak' }, 'live');
+  assert.equal(official.light?.status, 'green');
+  assert.match(official.sourceNote, /今日尖峰/);
+
+  const estimated = describeReserveBadge({ ...rec, reserveMarginSource: 'estimated' }, 'live');
+  assert.equal(estimated.light, null);
+  assert.match(estimated.label, /推估/);
+
+  const none = describeReserveBadge({ ...rec, reserveMarginSource: 'unavailable' }, 'live');
+  assert.equal(none.light, null);
+  assert.equal(none.valueText, null);
+
+  assert.match(describeReserveBadge(rec, 'live').sourceNote, /沒有記錄/);
+  assert.match(describeReserveBadge(rec, 'seed').label, /^示範/);
+});
+
+test('逐時檔讀不到時，只以即時資料組成一個時段，不混用示範日', () => {
+  const live = { ...POWER_LIVE_DATA, dataMode: 'live' as const, lastUpdated: '2026-12-26T09:00:00+08:00' };
+  const daily = buildDailyFromLive(live);
+  assert.equal(daily.dataMode, 'live');
+  assert.equal(daily.date, '2026-12-26');
+  assert.deepEqual(daily.hours.map((h) => h.hour), ['09']);
+  assert.equal(daily.hours[0].gasMW, live.energyMix.find((s) => s.id === 'gas')?.mw);
 });

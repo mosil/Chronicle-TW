@@ -14,6 +14,8 @@ import {
 import {
   formatPollutantValue,
   formatWindCompass,
+  formatWindDirection,
+  formatWindSpeed,
   getLevelIndex,
   getPollutantColor,
   normalizeCountyName,
@@ -24,9 +26,11 @@ import {
 import { SOURCES_AND_PLANTS } from '@/lib/dataset';
 import {
   buildCitizenHealthSummary,
-  calculateAQHI,
   calculateGoodAirScore,
+  calculateReadingAQHI,
+  formatHealthHudText,
 } from '@/lib/healthMetrics';
+import { readMetric, readWindDirection } from '@/lib/reading';
 import CharacterSensoryPopover from './CharacterSensoryPopover';
 import {
   StorybookAirSprite,
@@ -1165,7 +1169,7 @@ export default function WatercolorMap({
       const customVis = customCountyVisual
         ? customCountyVisual(county.name, reading)
         : null;
-      const val = reading ? reading[metric] : undefined;
+      const val = readMetric(reading, metric);
       const levelIdx = customVis ? customVis.levelIndex : getLevelIndex(metric, val);
       return levelIdx >= 2;
     });
@@ -1190,9 +1194,11 @@ export default function WatercolorMap({
       const customVis = customCountyVisual
         ? customCountyVisual(county.name, reading)
         : null;
-      const aqhi = calculateAQHI(reading);
+      // 缺測時不派出角色，避免以 0 判成好空氣
+      const aqhi = calculateReadingAQHI(reading);
+      if (aqhi === null) continue;
       const goodAirScore = calculateGoodAirScore(aqhi);
-      const val = reading[metric];
+      const val = readMetric(reading, metric);
       const levelIndex = customVis ? customVis.levelIndex : getLevelIndex(metric, val);
 
       const status = customVis
@@ -1205,7 +1211,7 @@ export default function WatercolorMap({
         : classifyAirSpirit({
             goodAirScore,
             aqhi,
-            aqi: metric === 'aqi' ? reading.aqi : undefined,
+            aqi: metric === 'aqi' ? (readMetric(reading, 'aqi') ?? undefined) : undefined,
             levelIndex,
             forceForFocus: isFocusProtagonist,
           });
@@ -1275,11 +1281,12 @@ export default function WatercolorMap({
     ];
 
     return anchors
-      .filter((a) => Boolean(a.r))
-      .map((a) => {
-        const flowDeg = ((a.r!.wd + 180) % 360);
-        const curve = buildGoldenWindCurve(a.cx, a.cy, flowDeg, a.r!.ws * 1.15, a.sign);
-        return { id: a.id, ...curve };
+      .flatMap((a) => {
+        const wd = readWindDirection(a.r);
+        const ws = readMetric(a.r, 'ws');
+        if (wd === null || ws === null) return [];
+        const curve = buildGoldenWindCurve(a.cx, a.cy, (wd + 180) % 360, ws * 1.15, a.sign);
+        return [{ id: a.id, ...curve }];
       });
   }, [snapshot]);
 
@@ -1288,9 +1295,11 @@ export default function WatercolorMap({
     if (!normalizedFocus || !snapshot) return [];
     const targetCounty = geometry.countyByName[normalizedFocus];
     const reading = snapshot.counties[normalizedFocus];
-    if (!targetCounty || !reading) return [];
+    const wd = readWindDirection(reading);
+    const ws = readMetric(reading, 'ws');
+    if (!targetCounty || wd === null || ws === null) return [];
 
-    const flowDeg = (reading.wd + 180) % 360;
+    const flowDeg = (wd + 180) % 360;
     const [[minX, minY], [maxX, maxY]] = targetCounty.focusBounds;
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
@@ -1301,11 +1310,11 @@ export default function WatercolorMap({
     return [
       {
         id: `focus-wind-1-${targetCounty.id}`,
-        ...buildGoldenWindCurve(cx - offset, cy - offset * 0.45, flowDeg, reading.ws, 1, lengthScale),
+        ...buildGoldenWindCurve(cx - offset, cy - offset * 0.45, flowDeg, ws, 1, lengthScale),
       },
       {
         id: `focus-wind-2-${targetCounty.id}`,
-        ...buildGoldenWindCurve(cx + offset * 0.85, cy + offset * 0.55, flowDeg, reading.ws, -1, lengthScale),
+        ...buildGoldenWindCurve(cx + offset * 0.85, cy + offset * 0.55, flowDeg, ws, -1, lengthScale),
       },
     ];
   }, [normalizedFocus, snapshot, geometry.countyByName]);
@@ -2367,7 +2376,7 @@ export default function WatercolorMap({
               const customVis = customCountyVisual
                 ? customCountyVisual(county.name, reading)
                 : null;
-              const val = reading ? reading[metric] : undefined;
+              const val = readMetric(reading, metric);
               const fillColor = customVis
                 ? customVis.fill
                 : getPollutantColor(metric, val, palette, worldTheme);
@@ -2549,7 +2558,7 @@ export default function WatercolorMap({
               const customVis = customCountyVisual
                 ? customCountyVisual(county.name, reading)
                 : null;
-              const val = reading ? reading[metric] : undefined;
+              const val = readMetric(reading, metric);
               const fillColor = customVis
                 ? customVis.fill
                 : getPollutantColor(metric, val, palette, worldTheme);
@@ -3374,7 +3383,7 @@ export default function WatercolorMap({
                 const labelItems: MapLabelItem[] = focusedStations.map((st) => {
                   const [sx, sy] = st.point;
                   const reading = snapshot?.stations[st.name];
-                  const val = reading ? reading[metric] : undefined;
+                  const val = readMetric(reading, metric);
                   const formatted = formatPollutantValue(metric, val);
                   const numericVal = typeof val === 'number' && Number.isFinite(val) ? val : 0;
                   const typeBonus = st.type === 'general' ? 0.5 : st.type === 'industrial' ? 0.35 : 0.1;
@@ -3409,7 +3418,7 @@ export default function WatercolorMap({
                 return focusedStations.map((st) => {
                   const [sx, sy] = st.point;
                   const reading = snapshot?.stations[st.name];
-                  const val = reading ? reading[metric] : undefined;
+                  const val = readMetric(reading, metric);
                   const stColor = getPollutantColor(metric, val, palette, worldTheme);
                   const meta = STATION_TYPE_META[st.type];
                   const formatted = formatPollutantValue(metric, val);
@@ -3601,7 +3610,7 @@ export default function WatercolorMap({
               const customVis = customCountyVisual
                 ? customCountyVisual(county.name, reading)
                 : null;
-              const val = reading ? reading[metric] : undefined;
+              const val = readMetric(reading, metric);
               const fillColor = customVis
                 ? customVis.fill
                 : getPollutantColor(metric, val, palette, worldTheme);
@@ -4041,7 +4050,7 @@ export default function WatercolorMap({
                       className="font-sans"
                     >
                       {reading && layers.wind
-                        ? `${formatWindCompass(reading.wd)} ${reading.ws}m/s`
+                        ? `${formatWindDirection(reading)} ${formatWindSpeed(reading)}`
                         : stamp.subtitle}
                     </text>
                   </g>
@@ -4626,11 +4635,11 @@ export default function WatercolorMap({
                   reading && customCountyVisual
                     ? customCountyVisual(spirit.countyName, reading)
                     : null;
-                const aqhi = reading ? calculateAQHI(reading) : 3;
+                const aqhi = calculateReadingAQHI(reading) ?? 3;
                 const goodAirScore = calculateGoodAirScore(aqhi);
                 const levelIndex = customVis
                   ? customVis.levelIndex
-                  : getLevelIndex(metric, reading ? reading[metric] : undefined);
+                  : getLevelIndex(metric, readMetric(reading, metric));
                 const tier = getStorybookAirSpriteTier({ goodAirScore, aqhi, levelIndex });
                 const sbLabel = getStorybookAirSpriteLabel(tier);
                 const isClean = tier === 'good' || tier === 'moderate';
@@ -4758,11 +4767,11 @@ export default function WatercolorMap({
                   reading && customCountyVisual
                     ? customCountyVisual(spirit.countyName, reading)
                     : null;
-                const aqhi = reading ? calculateAQHI(reading) : 3;
+                const aqhi = calculateReadingAQHI(reading) ?? 3;
                 const goodAirScore = calculateGoodAirScore(aqhi);
                 const levelIndex = customVis
                   ? customVis.levelIndex
-                  : getLevelIndex(metric, reading ? reading[metric] : undefined);
+                  : getLevelIndex(metric, readMetric(reading, metric));
                 const tier = getWuxiaAirSpriteTier({ goodAirScore, aqhi, levelIndex });
                 const wxLabel = getWuxiaAirSpriteLabel(tier);
                 const isClean = tier === 'good' || tier === 'moderate';
@@ -4890,11 +4899,11 @@ export default function WatercolorMap({
                   reading && customCountyVisual
                     ? customCountyVisual(spirit.countyName, reading)
                     : null;
-                const aqhi = reading ? calculateAQHI(reading) : 3;
+                const aqhi = calculateReadingAQHI(reading) ?? 3;
                 const goodAirScore = calculateGoodAirScore(aqhi);
                 const levelIndex = customVis
                   ? customVis.levelIndex
-                  : getLevelIndex(metric, reading ? reading[metric] : undefined);
+                  : getLevelIndex(metric, readMetric(reading, metric));
                 const tier = getXianxiaAirSpriteTier({ goodAirScore, aqhi, levelIndex });
                 const xxLabel = getXianxiaAirSpriteLabel(tier);
                 const isClean = tier === 'good' || tier === 'moderate';
@@ -5264,11 +5273,13 @@ export default function WatercolorMap({
                   .filter((c) => WIND_TRAIL_COUNTIES.has(c.name))
                   .map((county, idx) => {
                     const reading = snapshot.counties[county.name];
-                    if (!reading) return null;
-                    const flowDeg = (reading.wd + 180) % 360;
+                    const wd = readWindDirection(reading);
+                    const ws = readMetric(reading, 'ws');
+                    if (wd === null || ws === null) return null;
+                    const flowDeg = (wd + 180) % 360;
                     const [cx, cy] = county.centroid;
                     const curveSign = idx % 2 === 0 ? 1 : -1;
-                    const curve = buildGoldenWindCurve(cx, cy, flowDeg, reading.ws, curveSign);
+                    const curve = buildGoldenWindCurve(cx, cy, flowDeg, ws, curveSign);
 
                     return (
                       <g key={`fx-wind-${county.id}`} opacity={isCountyDimmed(county) ? 0.16 : isWuxia ? 0.88 : isXianxia ? 0.9 : 0.96}>
@@ -5389,7 +5400,7 @@ export default function WatercolorMap({
                   countyName={activeDetail.countyName}
                   characterLabel={activeDetail.label}
                   health={health}
-                  pm25={reading.pm25}
+                  pm25={readMetric(reading, 'pm25')}
                   worldTheme={worldTheme}
                   fontScale={fontScale}
                   activeActivityKey={activeActivityKey}
@@ -5452,13 +5463,13 @@ export default function WatercolorMap({
                     <span
                       className={`font-mono font-bold text-[#2C2017] tabular-nums castle:text-[#F6E2B3] wuxia:text-[#1F2426] xianxia:text-[#F2C96B] ${popoverValueTextClass}`}
                     >
-                      {formatWindCompass(stReading.wd)}・{stReading.ws} m/s
+                      {formatWindDirection(stReading)}・{formatWindSpeed(stReading)}
                     </span>
                   </div>
 
                   <div className={`grid gap-2 font-mono tabular-nums ${popoverGridColsClass}`}>
                     {POLLUTANT_LIST.map((cfg) => {
-                      const val = stReading[cfg.key];
+                      const val = readMetric(stReading, cfg.key);
                       const swatch = getPollutantColor(cfg.key, val, palette, worldTheme);
                       return (
                         <div
@@ -5500,11 +5511,11 @@ export default function WatercolorMap({
               const loadPct =
                 snapshot.plantLoads?.[activeDetail.plantId] ?? activeDetail.defaultLoadPct;
               const countyReading = snapshot.counties[activeDetail.countyName];
-              const windFrom = countyReading ? formatWindCompass(countyReading.wd) : '—';
-              const downwindTo = countyReading
-                ? formatWindCompass((countyReading.wd + 180) % 360)
-                : '—';
-              const wsText = countyReading ? `${countyReading.ws} m/s` : '';
+              const plantWind = readWindDirection(countyReading);
+              const windFrom = formatWindDirection(countyReading);
+              const downwindTo =
+                plantWind === null ? null : formatWindCompass((plantWind + 180) % 360);
+              const wsText = formatWindSpeed(countyReading);
               return (
                 <div className="space-y-3 text-left" data-testid="plant-detail-popover">
                   <div className="flex items-start justify-between gap-2 border-b border-[#E3D5BC] pb-2 castle:border-[#3D3155] wuxia:border-[#D4CBB8] xianxia:border-[#D8B872]/35">
@@ -5579,11 +5590,17 @@ export default function WatercolorMap({
                   <p
                     className={`rounded-lg border border-[#DFCEB2] bg-[#F5ECDC] px-3 py-2 leading-relaxed text-[#3B2B1E] castle:border-[#4A3C63] castle:bg-[#221A36] castle:text-[#E5DCF2] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] wuxia:text-[#1F2426] xianxia:border-[#47B89B]/40 xianxia:bg-[#183040] xianxia:text-[#EFF6F6] ${popoverLabelTextClass}`}
                   >
-                    目前盛行
+                    目前風況：
                     <strong>
                       {windFrom} {wsText}
                     </strong>
-                    ，煙流往<strong>{downwindTo}下風側</strong>擴散。
+                    {downwindTo === null ? (
+                      '，無法判斷煙流方向。'
+                    ) : (
+                      <>
+                        ，煙流往<strong>{downwindTo}下風側</strong>擴散。
+                      </>
+                    )}
                   </p>
 
                   <Link
@@ -5617,8 +5634,7 @@ export default function WatercolorMap({
             </strong>
             <span className="mx-1 text-[#A48B68] castle:text-[#6D5B8A] storybook:text-[#9AB0A1] wuxia:text-[#8D989C] xianxia:text-[#47B89B]">｜</span>
             <span className="font-mono font-semibold tabular-nums">
-              好空氣 {focusedHudSummary.score} 分・AQHI {focusedHudSummary.aqhi.toFixed(1)}・≈{' '}
-              {focusedHudSummary.cigsPerDay.toFixed(1)} 支菸/日
+              {formatHealthHudText(focusedHudSummary)}
             </span>
           </div>
           {onScrollToDetails ? (

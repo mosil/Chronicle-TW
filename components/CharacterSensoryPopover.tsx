@@ -14,6 +14,7 @@ import {
 import { formatPollutantValue } from '@/lib/air-quality';
 import {
   ACTIVITY_META,
+  formatOneDecimal,
   TRAFFIC_LIGHT_COLORS,
   type CitizenHealthSummary,
 } from '@/lib/healthMetrics';
@@ -46,7 +47,7 @@ export interface CharacterSensoryPopoverProps {
   countyName: string;
   characterLabel: string;
   health: CitizenHealthSummary;
-  pm25: number | undefined;
+  pm25: number | null;
   worldTheme: WorldThemeId;
   fontScale: FontScaleId;
   activeActivityKey?: ActivityKey | null;
@@ -341,7 +342,7 @@ export default function CharacterSensoryPopover({
                   好空氣分數
                 </div>
                 <div className={`mt-0.5 font-bold text-[#2C2017] castle:text-[#F6E2B3] xianxia:text-[#F2C96B] ${valueTextClass}`}>
-                  {health.score}{' '}
+                  {health.score ?? '—'}{' '}
                   <span className={`font-sans font-normal ${labelTextClass}`}>/ 100 分</span>
                 </div>
               </div>
@@ -350,7 +351,7 @@ export default function CharacterSensoryPopover({
                   健康風險 AQHI
                 </div>
                 <div className={`mt-0.5 font-bold text-[#2C2017] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6] ${valueTextClass}`}>
-                  {health.aqhi.toFixed(1)}{' '}
+                  {formatOneDecimal(health.aqhi)}{' '}
                   <span
                     className={`font-sans font-medium text-[#7A634C] castle:text-[#C5B4D9] xianxia:text-[#B9D3D6] ${labelTextClass}`}
                   >
@@ -372,7 +373,7 @@ export default function CharacterSensoryPopover({
                   等效吸菸（24h）
                 </div>
                 <div className={`mt-0.5 font-bold text-[#9A3412] castle:text-[#FF9EAA] xianxia:text-[#FFAE99] ${valueTextClass}`}>
-                  ≈ {health.cigsPerDay.toFixed(1)}{' '}
+                  ≈ {formatOneDecimal(health.cigsPerDay)}{' '}
                   <span className={`font-sans font-normal ${labelTextClass}`}>支/日</span>
                 </div>
               </div>

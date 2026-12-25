@@ -14,6 +14,7 @@ import {
   type CountyHourlyPoint,
 } from './dataset';
 import type { AirForecastFile } from './moenv-normalizer';
+import { readMetric, readWindDirection } from './reading';
 import type {
   AirQualityZoneId,
   CountyEmissionShare,
@@ -525,14 +526,16 @@ export interface PollutionSourceAnalysis {
   hourlySeries: CountyHourlyPoint[];
   trafficPeakInsight: {
     hasDoublePeak: boolean;
-    peakHour: string;
-    peakNo2: number;
-    peakCo: number;
+    /** 當日全部缺測時為 null */
+    peakHour: string | null;
+    peakNo2: number | null;
+    peakCo: number | null;
     summary: string;
   };
   industrialSo2Insight: {
-    peakHour: string;
-    peakSo2: number;
+    /** 當日全部缺測時為 null */
+    peakHour: string | null;
+    peakSo2: number | null;
     elevated: boolean;
     summary: string;
   };
@@ -547,6 +550,65 @@ export interface PollutionSourceAnalysis {
     matsuPm25: number | null;
   };
   powerPlantCorrelations: UpwindPlantCorrelation[];
+}
+
+interface HourlyPeak {
+  hour: string;
+  value: number;
+}
+
+function mean(values: readonly number[]): number {
+  return values.reduce((s, v) => s + v, 0) / values.length;
+}
+
+function buildTrafficPeakInsight(
+  peakNo2: HourlyPeak | null,
+  peakCo: number | null,
+  hasDoublePeak: boolean
+): PollutionSourceAnalysis['trafficPeakInsight'] {
+  if (peakNo2 === null) {
+    return {
+      hasDoublePeak: false,
+      peakHour: null,
+      peakNo2: null,
+      peakCo,
+      summary: '當日 NO2 缺測，無法判斷通勤影響。',
+    };
+  }
+  const no2 = round1(peakNo2.value);
+  const coText = peakCo === null ? '' : `、CO 最高 ${Math.round(peakCo * 100) / 100} ppm`;
+  return {
+    hasDoublePeak,
+    peakHour: peakNo2.hour,
+    peakNo2: no2,
+    peakCo: peakCo === null ? null : Math.round(peakCo * 100) / 100,
+    summary: hasDoublePeak
+      ? `尖峰時段（07–09、17–19 時）NO2 均值高於離峰，呈現明顯通勤交通雙峰指紋（最高 ${no2} ppb）。`
+      : `全天 NO2 變化較平緩（最高 ${no2} ppb${coText}），交通尖峰疊加效應相對溫和。`,
+  };
+}
+
+function buildSo2Insight(
+  peakSo2: HourlyPeak | null
+): PollutionSourceAnalysis['industrialSo2Insight'] {
+  if (peakSo2 === null) {
+    return {
+      peakHour: null,
+      peakSo2: null,
+      elevated: false,
+      summary: '當日 SO2 缺測，無法判斷燃煤與工業影響。',
+    };
+  }
+  const so2 = round1(peakSo2.value);
+  const elevated = so2 >= 3.2;
+  return {
+    peakHour: peakSo2.hour,
+    peakSo2: so2,
+    elevated,
+    summary: elevated
+      ? `SO2 最高達 ${so2} ppb（${peakSo2.hour}:00），具固定燃燒源／重工業排放特徵。`
+      : `SO2 全天維持低檔（最高 ${so2} ppb），燃煤與重工業固定煙氣影響有限。`,
+  };
 }
 
 export function analyzePollutionSources(
@@ -564,38 +626,36 @@ export function analyzePollutionSources(
   const stations = getStationsForCounty(canonical);
 
   // 1. Traffic 24h NO2 & CO rush-hour analysis (07-09 and 17-19)
-  let peakNo2Point = hourlySeries[0];
-  let peakCoPoint = hourlySeries[0];
-  let peakSo2Point = hourlySeries[0];
+  let peakNo2: HourlyPeak | null = null;
+  let peakCo: number | null = null;
+  let peakSo2: HourlyPeak | null = null;
   const rushNo2Values: number[] = [];
   const offPeakNo2Values: number[] = [];
 
   for (const pt of hourlySeries) {
-    if (pt.reading.no2 > (peakNo2Point?.reading.no2 ?? -1)) peakNo2Point = pt;
-    if (pt.reading.co > (peakCoPoint?.reading.co ?? -1)) peakCoPoint = pt;
-    if (pt.reading.so2 > (peakSo2Point?.reading.so2 ?? -1)) peakSo2Point = pt;
+    const no2 = readMetric(pt.reading, 'no2');
+    const co = readMetric(pt.reading, 'co');
+    const so2 = readMetric(pt.reading, 'so2');
+    if (co !== null && (peakCo === null || co > peakCo)) peakCo = co;
+    if (so2 !== null && (peakSo2 === null || so2 > peakSo2.value)) {
+      peakSo2 = { hour: pt.hour, value: so2 };
+    }
+    if (no2 === null) continue;
+    if (peakNo2 === null || no2 > peakNo2.value) peakNo2 = { hour: pt.hour, value: no2 };
     const h = Number(pt.hour);
     if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) {
-      rushNo2Values.push(pt.reading.no2);
+      rushNo2Values.push(no2);
     } else {
-      offPeakNo2Values.push(pt.reading.no2);
+      offPeakNo2Values.push(no2);
     }
   }
 
-  const rushAvg =
-    rushNo2Values.length > 0
-      ? rushNo2Values.reduce((s, v) => s + v, 0) / rushNo2Values.length
-      : currentReading.no2;
-  const offPeakAvg =
-    offPeakNo2Values.length > 0
-      ? offPeakNo2Values.reduce((s, v) => s + v, 0) / offPeakNo2Values.length
-      : currentReading.no2;
-  const hasDoublePeak = rushAvg >= offPeakAvg * 1.12;
-
-  const peakNo2 = round1(peakNo2Point?.reading.no2 ?? currentReading.no2);
-  const peakCo = Math.round((peakCoPoint?.reading.co ?? currentReading.co) * 100) / 100;
-  const peakSo2 = round1(peakSo2Point?.reading.so2 ?? currentReading.so2);
-  const elevatedSo2 = peakSo2 >= 3.2;
+  // 尖峰與離峰都要有實測值才比較，不以缺測填補的 0 推論
+  const hasDoublePeak =
+    rushNo2Values.length > 0 &&
+    offPeakNo2Values.length > 0 &&
+    mean(rushNo2Values) > 0 &&
+    mean(rushNo2Values) >= mean(offPeakNo2Values) * 1.12;
 
   // 2. Station-type comparison within county
   const grouped: Record<StationType, PollutantReading[]> = {
@@ -664,7 +724,9 @@ export function analyzePollutionSources(
 
   // Meteorological wind direction `wd` is where wind blows FROM.
   // So wind blows TOWARD `(wd + 180) % 360`.
-  const windFlowToward = (currentReading.wd + 180) % 360;
+  // 風向缺測或靜風時無從判斷上下風，不列任何上風電廠
+  const windFrom = readWindDirection(currentReading);
+  const windFlowToward = windFrom === null ? null : (windFrom + 180) % 360;
 
   const powerPlantCorrelations: UpwindPlantCorrelation[] = SOURCES_AND_PLANTS.powerPlants
     .map((plant) => {
@@ -676,9 +738,12 @@ export function analyzePollutionSources(
         computeBearingDeg(plant.lon, plant.lat, countyLon, countyLat)
       );
       const sameCounty = plant.county === canonical;
-      const angleDiff = angularDiffDeg(bearingFromPlantToCounty, windFlowToward);
       // Upwind if plume travels within ±44° toward the county within 115 km (or same county & <= 40 km)
-      const isUpwind = (distanceKm <= 115 && angleDiff <= 44) || (sameCounty && distanceKm <= 38);
+      const isUpwind =
+        windFlowToward !== null &&
+        ((distanceKm <= 115 &&
+          angularDiffDeg(bearingFromPlantToCounty, windFlowToward) <= 44) ||
+          (sameCounty && distanceKm <= 38));
 
       return {
         plant,
@@ -706,23 +771,8 @@ export function analyzePollutionSources(
     currentReading,
     teds,
     hourlySeries,
-    trafficPeakInsight: {
-      hasDoublePeak,
-      peakHour: peakNo2Point?.hour ?? hour,
-      peakNo2,
-      peakCo,
-      summary: hasDoublePeak
-        ? `尖峰時段（07–09、17–19 時）NO2 均值高於離峰，呈現明顯通勤交通雙峰指紋（最高 ${peakNo2} ppb）。`
-        : `全天 NO2 變化較平緩（最高 ${peakNo2} ppb、CO 最高 ${peakCo} ppm），交通尖峰疊加效應相對溫和。`,
-    },
-    industrialSo2Insight: {
-      peakHour: peakSo2Point?.hour ?? hour,
-      peakSo2,
-      elevated: elevatedSo2,
-      summary: elevatedSo2
-        ? `SO2 最高達 ${peakSo2} ppb（${peakSo2Point?.hour ?? hour}:00），具固定燃燒源／重工業排放特徵。`
-        : `SO2 全天維持低檔（最高 ${peakSo2} ppb），燃煤與重工業固定煙氣影響有限。`,
-    },
+    trafficPeakInsight: buildTrafficPeakInsight(peakNo2, peakCo, hasDoublePeak),
+    industrialSo2Insight: buildSo2Insight(peakSo2),
     stationGroupAverages,
     trafficIncrementPm25,
     trafficIncrementNo2,

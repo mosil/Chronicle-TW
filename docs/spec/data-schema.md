@@ -79,7 +79,7 @@ public/data/
 ```
 
 - Worker 略過缺縣市或站名的紀錄。AQI、PM2.5、PM10、O3 全部缺值時也略過該站。至少 10 個有效縣市才寫入當小時資料。`plantLoads` 只列成功配對的電廠，無配對時省略。
-- 空白、負值、`-999`、`ND`、`x`、設備維護標記與超出範圍的值一律排除，不得混入縣市平均。各測項分別取有效值平均，資料檔不用縣市平均補站值（地圖氣泡卡缺站值時會改顯示縣市讀數）。缺值列在選填陣列 `missing`，為相容而填的 0 不得當成實測值。**前端換算與排行目前尚未排除 `missing`**，見[已知落差](./README.md#53-已知落差程式尚未做到)。
+- 空白、負值、`-999`、`ND`、`x`、設備維護標記與超出範圍的值一律排除，不得混入縣市平均。各測項分別取有效值平均，資料檔不用縣市平均補站值（地圖氣泡卡缺站值時會改顯示縣市讀數）。缺值列在選填陣列 `missing`，為相容而填的 0 不得當成實測值。前端一律用 `lib/reading.ts` 的 `readMetric()` 取值，缺測為 `null`，不進入換算、排行與平均。2026-12-25 19 時以前的日檔沒有 `missing`，載入時把污染物與 AQI 的 0 補標為缺測，只改記憶體中的副本。
 - `wd` 為來風角度（北風 0°、東風 90°），順風方向為 `(wd + 180) % 360`。縣市代表風向只採風向有效且風速 `ws` ≥ 0.5 m/s 的測站，取等權單位向量平均。一致度 < 0.3 改採風速最大站。全縣靜風不判代表風向，`wd` 記 0。完全沒有成對風向、風速才把 `wd` 列入 `missing`。
 
 ### 2.3 `public/data/aggregates/terms_monthly.json`
@@ -249,11 +249,13 @@ Worker 每月 1 日彙整上月日檔，根欄位為 `month`、`stationDays`，�
 
 內建快照、日檔和歷年結構檔都是 `seed`。Worker 另寫入遠端快照及日檔。即時資料也可能含推估值。
 
-1. **`live.json`** 記錄 `lastUpdated`、`fetchedAt`、`sourceUpdatedAt`、發電總量 `totalGenerationMW`、總負載 `totalLoadMW`、備轉容量率 `reserveMarginPct`、本站燈號 `reserveStatus`、能源別 `energyMix` 與設施 `facilities`。
+1. **`live.json`** 記錄 `lastUpdated`、`fetchedAt`、`sourceUpdatedAt`、發電總量 `totalGenerationMW`、總負載 `totalLoadMW`、備轉容量率 `reserveMarginPct` 與來源 `reserveMarginSource`、本站燈號 `reserveStatus`、抽蓄狀態 `pumpedMode`、能源別 `energyMix` 與設施 `facilities`。
    - 備轉容量率由高到低判定，≥ 10% 為 `green`，≥ 6% 為 `yellow`，≥ 3% 為 `orange`，其餘為 `red`。
-   - 總負載缺值或不大於 0 時，以發電量減抽蓄與儲能充電功率估算，最低為 0。缺備轉容量率且裝置容量 > 負載 > 0 時，用 `clamp((裝置容量 × 0.82 − 負載) / 負載 × 100, 5.5, 28)`，四捨五入至小數一位。若不符合推估條件，缺值採 10.5%。部分設施按能源別總出力乘區域權重推估。
+   - 總負載缺值或不大於 0 時，以發電量減抽蓄與儲能充電功率估算，最低為 0。缺備轉容量率且裝置容量 > 負載 > 0 時，用 `clamp((裝置容量 × 0.82 − 負載) / 負載 × 100, 5.5, 28)`，四捨五入至小數一位。若不符合推估條件，數值填 10.5%，不得顯示。
+   - `reserveMarginSource` 為選填：`forecast_peak`（台電今日預估尖峰）、`current`（台電即時值）、`estimated`（本站推估）、`unavailable`（無法推估）。舊資料沒有此欄位。只有台電公布的數值才顯示燈號。
+   - 部分設施按能源別總出力乘區域權重推估。
    - 能源別為 `gas`、`coal`、`solar`、`wind`、`hydro_pumped`、`cogen`、`storage`、`nuclear`。設施列出位置、狀態、容量、出力、負載率與選填的 `airLinkCounty`。
-2. **`daily/YYYY-MM-DD.json`** 的 `hours` 按排程的臺北小時（`00`–`23`）合併，同小時覆寫，每日最多 24 筆。每筆含負載、備轉容量率、各能源出力與 `pumpedMode`（`charging`、`discharging`、`standby`）。淨負載為 `max(0, totalLoadMW − solarMW − windMW)`。日檔讀取失敗或沒有時段時，`fetchPowerDaily()` 回傳內建 2026-12-01 示範日，即使快照已是即時資料。
+2. **`daily/YYYY-MM-DD.json`** 的 `hours` 按排程的臺北小時（`00`–`23`）合併，同小時覆寫，每日最多 24 筆。每筆含負載、備轉容量率與來源、各能源出力與 `pumpedMode`（`charging`、`discharging`、`standby`）。淨負載為 `max(0, totalLoadMW − solarMW − windMW)`。日檔讀取失敗或沒有時段時，`fetchPowerDaily()` 回傳 `null`。快照為即時資料時，畫面只用快照組成一個時段。快照也是示範時才用 2026-12-01 示範日。
 3. **`history_mix.json`** 含 2014–2026 年 `years`（發電占比、`carbonFactorKgPerKwh`、再生能源總裝置容量 `totalRenewableMW`）、縣市基準與機組商轉、除役事件 `unitEvents`。內建 2026 年為累計推估（`isPartialYear: true`）。
    - 2015–2025 年縣市裝置容量（MW）由 `countyRenewables2014`、`countyRenewables2026` 內插。以 R 表示各年全臺 `totalRenewableMW`，進度 `t = clamp((R當年 − R2014) / max(1, R2026 − R2014), 0, 1)`。太陽能、水力用 t，風力用 t 的 1.35 次方。各項取 `round(起值 + (終值 − 起值) × 進度)` 再加總。
    - `scripts/import-power-history.mjs` 缺縣市或事件資料時可沿用基準檔。即使輸出標為 `live`，也可能含示範值。

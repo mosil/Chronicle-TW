@@ -28,6 +28,7 @@ import type {
   PowerLiveFile,
 } from './power';
 import { normalizeCountyName } from './air-quality';
+import { markLegacyMissing } from './reading';
 import type { YearlyIndexFile } from './index-tiering';
 import type { AirForecastFile } from './moenv-normalizer';
 
@@ -182,8 +183,9 @@ export async function fetchDailyDataset(
     noStore: true,
   });
   if (remote && remote.hours) {
-    DAILY_MAP[date] = remote;
-    return remote;
+    const daily = markLegacyMissing({ ...remote, date });
+    DAILY_MAP[date] = daily;
+    return daily;
   }
   return DAILY_MAP[date] ?? null;
 }
@@ -310,20 +312,16 @@ export async function fetchPowerLive(
   return data;
 }
 
+/** 讀取逐時電力；讀不到時回傳 null，由呼叫端決定如何告知使用者，不默默換成示範日 */
 export async function fetchPowerDaily(
-  date: string = '2026-12-01',
+  date: string,
   baseUrl: string = DATA_BASE_URL
-): Promise<PowerDailyFile> {
-  if (!DATE_PATTERN.test(date)) {
-    return POWER_DAILY_20261201;
-  }
+): Promise<PowerDailyFile | null> {
+  if (!DATE_PATTERN.test(date)) return null;
   const remote = await fetchJsonSafely<PowerDailyFile>(`power/daily/${date}.json`, baseUrl, {
     noStore: true,
   });
-  if (remote && Array.isArray(remote.hours) && remote.hours.length > 0) {
-    return remote;
-  }
-  return POWER_DAILY_20261201;
+  return remote && Array.isArray(remote.hours) && remote.hours.length > 0 ? remote : null;
 }
 
 export async function fetchPowerHistoryMix(

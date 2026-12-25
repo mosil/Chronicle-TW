@@ -102,6 +102,7 @@ test('evaluateActivities applies exact v1.3 Section 4.1 green / yellow / red thr
   assert.equal(pmActs.laundry.light, 'red');
 
   const summary = buildCitizenHealthSummary('高雄市', heavyPm);
+  assert.ok(summary.score !== null);
   assert.ok(summary.plainSummary.includes('高雄市'));
   assert.ok(summary.score < 60);
   assert.ok(summary.plainConclusion.length > 0 && summary.plainConclusion.length <= 12);

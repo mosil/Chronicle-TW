@@ -9,6 +9,7 @@ import type {
   ViewMode,
   WorldThemeId,
 } from './types';
+import { isCalmWind, readMetric, readWindDirection } from './reading';
 import { getThemePollutantFill, resolveWorldTheme } from './themes';
 
 export interface PollutantConfig {
@@ -279,9 +280,9 @@ export function computeComparisonDelta(
   readingA: PollutantReading | undefined,
   readingB: PollutantReading | undefined
 ): ComparisonDelta | null {
-  if (!readingA || !readingB) return null;
-  const valueA = readingA[metric];
-  const valueB = readingB[metric];
+  const valueA = readMetric(readingA, metric);
+  const valueB = readMetric(readingB, metric);
+  if (valueA === null || valueB === null) return null;
   const rawDelta = valueB - valueA;
   const decimals = POLLUTANT_CONFIGS[metric].decimals;
   const factor = Math.pow(10, decimals);
@@ -362,6 +363,19 @@ export function formatWindCompass(wd: number): string {
   const labels = ['北風', '東北風', '東風', '東南風', '南風', '西南風', '西風', '西北風'];
   const idx = Math.round(normalized / 45) % 8;
   return labels[idx];
+}
+
+/** 風向文字；缺測與靜風時不顯示方位，避免把填補的 0 度寫成北風 */
+export function formatWindDirection(reading: PollutantReading | null | undefined): string {
+  if (isCalmWind(reading)) return '靜風';
+  const wd = readWindDirection(reading);
+  return wd === null ? '風向缺測' : formatWindCompass(wd);
+}
+
+/** 風速文字（含單位） */
+export function formatWindSpeed(reading: PollutantReading | null | undefined): string {
+  const ws = readMetric(reading, 'ws');
+  return ws === null ? '風速缺測' : `${ws} m/s`;
 }
 
 export interface AppUrlState {

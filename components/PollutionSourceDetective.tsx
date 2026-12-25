@@ -23,7 +23,8 @@ import {
 import { describeWeatherSignal, type CountyAirAttributionResult } from '@/lib/air-attribution';
 import {
   formatPollutantValue,
-  formatWindCompass,
+  formatWindDirection,
+  formatWindSpeed,
   getPollutantColor,
   POLLUTANT_LIST,
   STATION_TYPE_META,
@@ -31,6 +32,7 @@ import {
 import { analyzeCountyWeather, analyzePollutionSources } from '@/lib/analytics';
 import { getStationsForCounty, POWER_PLANT_HISTORY_DATA } from '@/lib/dataset';
 import { formatTaipeiDisplayTime } from '@/lib/freshness';
+import { readMetric, readWindDirection } from '@/lib/reading';
 import type { AirForecastFile } from '@/lib/moenv-normalizer';
 import {
   getNearbyHistoryPlantForCounty,
@@ -340,7 +342,7 @@ function ChemicalFingerprintChart({
   isWuxia = false,
   isXianxia = false,
 }: {
-  series: { hour: string; no2: number; co: number; so2: number }[];
+  series: { hour: string; no2: number | null; co: number | null; so2: number | null }[];
   activeHour: string;
   mode: 'traffic' | 'industrial';
   isCastle?: boolean;
@@ -359,26 +361,50 @@ function ChemicalFingerprintChart({
 
   const xForHour = (h: number) => padL + (h / 23) * plotW;
 
-  const maxNo2 = Math.max(36, ...series.map((d) => d.no2 * 1.15));
-  const maxCo = Math.max(0.9, ...series.map((d) => d.co * 1.2));
-  const maxSo2 = Math.max(6, ...series.map((d) => d.so2 * 1.25));
+  const maxNo2 = Math.max(36, ...series.map((d) => (d.no2 ?? 0) * 1.15));
+  const maxCo = Math.max(0.9, ...series.map((d) => (d.co ?? 0) * 1.2));
+  const maxSo2 = Math.max(6, ...series.map((d) => (d.so2 ?? 0) * 1.25));
 
   const yNo2 = (v: number) => padT + plotH - (v / maxNo2) * plotH;
   const yCo = (v: number) => padT + plotH - (v / maxCo) * plotH;
   const ySo2 = (v: number) => padT + plotH - (v / maxSo2) * plotH;
 
-  const buildPath = (fn: (pt: (typeof series)[number]) => number) =>
-    series
-      .map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${xForHour(Number(pt.hour)).toFixed(1)},${fn(pt).toFixed(1)}`)
+  // 缺測時段留白：曲線在該處中斷，不畫成 0，也不跨越相連
+  const buildSegments = (
+    key: 'no2' | 'co' | 'so2',
+    toY: (v: number) => number
+  ): { x: number; y: number }[][] => {
+    const segments: { x: number; y: number }[][] = [];
+    let current: { x: number; y: number }[] | null = null;
+    for (const pt of series) {
+      const value = pt[key];
+      if (value === null) {
+        current = null;
+        continue;
+      }
+      if (current === null) {
+        current = [];
+        segments.push(current);
+      }
+      current.push({ x: xForHour(Number(pt.hour)), y: toY(value) });
+    }
+    return segments;
+  };
+  const toLine = (points: { x: number; y: number }[]) =>
+    points
+      .map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
       .join(' ');
 
-  const no2Path = buildPath((pt) => yNo2(pt.no2));
-  const coPath = buildPath((pt) => yCo(pt.co));
-  const so2Path = buildPath((pt) => ySo2(pt.so2));
-  const so2Area =
-    series.length > 0
-      ? `${so2Path} L${xForHour(Number(series[series.length - 1].hour)).toFixed(1)},${padT + plotH} L${xForHour(Number(series[0].hour)).toFixed(1)},${padT + plotH} Z`
-      : '';
+  const no2Path = buildSegments('no2', yNo2).map(toLine).join(' ');
+  const coPath = buildSegments('co', yCo).map(toLine).join(' ');
+  const so2Segments = buildSegments('so2', ySo2);
+  const so2Path = so2Segments.map(toLine).join(' ');
+  const so2Area = so2Segments
+    .map(
+      (seg) =>
+        `${toLine(seg)} L${seg[seg.length - 1].x.toFixed(1)},${padT + plotH} L${seg[0].x.toFixed(1)},${padT + plotH} Z`
+    )
+    .join(' ');
 
   const activeX = xForHour(Number(activeHour));
   const activePt = series.find((s) => s.hour === activeHour);
@@ -476,6 +502,7 @@ function ChemicalFingerprintChart({
           <path d={coPath} fill="none" stroke={coStroke} strokeWidth="1.8" strokeDasharray="4 2.5" />
           <path d={no2Path} fill="none" stroke={no2Stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           {series.map((pt) => {
+            if (pt.no2 === null) return null;
             const isCur = pt.hour === activeHour;
             return (
               <circle
@@ -489,7 +516,7 @@ function ChemicalFingerprintChart({
               />
             );
           })}
-          {activePt ? (
+          {activePt && activePt.co !== null ? (
             <circle
               cx={xForHour(Number(activePt.hour))}
               cy={yCo(activePt.co)}
@@ -507,6 +534,7 @@ function ChemicalFingerprintChart({
           ) : null}
           <path d={so2Path} fill="none" stroke={so2Stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           {series.map((pt) => {
+            if (pt.so2 === null) return null;
             const isCur = pt.hour === activeHour;
             return (
               <circle
@@ -618,11 +646,12 @@ export default function PollutionSourceDetective({
     powerPlantCorrelations,
   } = analysis;
 
+  const windFrom = readWindDirection(currentReading);
   const chartSeries = hourlySeries.map((pt) => ({
     hour: pt.hour,
-    no2: pt.reading.no2,
-    co: pt.reading.co,
-    so2: pt.reading.so2,
+    no2: readMetric(pt.reading, 'no2'),
+    co: readMetric(pt.reading, 'co'),
+    so2: readMetric(pt.reading, 'so2'),
   }));
 
   const maxGroupPm25 = Math.max(25, ...stationGroupAverages.map((g) => g.pm25));
@@ -658,9 +687,10 @@ export default function PollutionSourceDetective({
                 className="h-3.5 w-3.5 text-[#3B6253] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]"
                 aria-hidden="true"
               />
-              {formatWindCompass(currentReading.wd)} ({currentReading.wd}°) · 風速{' '}
+              {formatWindDirection(currentReading)}
+              {windFrom === null ? '' : ` (${windFrom}°)`} ·{' '}
               <span className="font-mono font-semibold tabular-nums castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
-                {currentReading.ws} m/s
+                {formatWindSpeed(currentReading)}
               </span>
             </span>
           </div>
@@ -714,7 +744,7 @@ export default function PollutionSourceDetective({
       {/* Compact 7-Pollutant Ribbon */}
       <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-7">
         {POLLUTANT_LIST.map((p) => {
-          const val = currentReading[p.key];
+          const val = readMetric(currentReading, p.key);
           const active = p.key === metric;
           const swatch = getPollutantColor(p.key, val, palette, worldTheme);
           return (
@@ -850,7 +880,7 @@ export default function PollutionSourceDetective({
                     交通特徵 (NO2 / CO)
                   </span>
                   <span className="font-mono text-[#B4533C] tabular-nums castle:text-[#FF8A75] xianxia:text-[#FFAE99]">
-                    峰 {trafficPeakInsight.peakNo2} ppb
+                    峰 {trafficPeakInsight.peakNo2 ?? '—'} ppb
                   </span>
                 </div>
                 <ChemicalFingerprintChart
@@ -873,7 +903,7 @@ export default function PollutionSourceDetective({
                     燃煤工業 (SO2)
                   </span>
                   <span className="font-mono text-[#7A4972] tabular-nums castle:text-[#C894FF] storybook:text-[#8F6289] wuxia:text-[#5B7B8C] xianxia:text-[#F2C96B]">
-                    峰 {industrialSo2Insight.peakSo2} ppb
+                    峰 {industrialSo2Insight.peakSo2 ?? '—'} ppb
                   </span>
                 </div>
                 <ChemicalFingerprintChart
@@ -1016,7 +1046,8 @@ export default function PollutionSourceDetective({
               </div>
               <span className="inline-flex items-center gap-1 text-[0.8125rem] text-[#7A6855] castle:text-[#B4A7C9] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                 <Wind className="h-3.5 w-3.5" aria-hidden="true" />
-                {formatWindCompass(currentReading.wd)}流向
+                {formatWindDirection(currentReading)}
+                {windFrom === null ? '，不判斷上下風' : '流向'}
               </span>
             </div>
 
@@ -1306,23 +1337,23 @@ export default function PollutionSourceDetective({
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right font-mono font-semibold text-[#332419] tabular-nums castle:text-[#F5EFE2] xianxia:text-[#F2C96B]">
-                        {formatPollutantValue('aqi', stReading?.aqi)}
+                        {formatPollutantValue('aqi', readMetric(stReading, 'aqi'))}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE] xianxia:text-[#EFF6F6]">
-                        {formatPollutantValue('pm25', stReading?.pm25)}
+                        {formatPollutantValue('pm25', readMetric(stReading, 'pm25'))}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE] xianxia:text-[#EFF6F6]">
-                        {formatPollutantValue('o3', stReading?.o3)}
+                        {formatPollutantValue('o3', readMetric(stReading, 'o3'))}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE] xianxia:text-[#EFF6F6]">
-                        {formatPollutantValue('no2', stReading?.no2)}
+                        {formatPollutantValue('no2', readMetric(stReading, 'no2'))}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-[#332419] tabular-nums castle:text-[#E5DBEE] xianxia:text-[#EFF6F6]">
-                        {formatPollutantValue('so2', stReading?.so2)}
+                        {formatPollutantValue('so2', readMetric(stReading, 'so2'))}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-[#6D5C4B] whitespace-nowrap tabular-nums castle:text-[#B4A7C9] xianxia:text-[#B9D3D6]">
                         {stReading
-                          ? `${formatWindCompass(stReading.wd)} ${stReading.ws}m/s`
+                          ? `${formatWindDirection(stReading)} ${formatWindSpeed(stReading)}`
                           : '—'}
                       </td>
                     </tr>

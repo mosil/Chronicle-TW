@@ -8,6 +8,7 @@ import {
   POLLUTANT_CONFIGS,
   type AppUrlState,
 } from './air-quality';
+import { isValidIsoDate } from './index-tiering';
 import type { PowerShareState } from './preferences';
 import type { PowerSubTab } from './power';
 import type {
@@ -20,6 +21,7 @@ import type {
   SelectableTermId,
   TermPerspective,
   TermsSubView,
+  TimeSlot,
   ViewMode,
 } from './types';
 
@@ -242,6 +244,51 @@ export function encodeAirShareState(state: AppUrlState): string {
 }
 
 /**
+ * 分享連結指定的觀測時段。
+ *
+ * 內建索引只有示範日期，正式站的日期要等遠端索引載入後才查得到，
+ * 因此先保留連結的原始時段，不能一查不到就換成預設日期。
+ */
+export interface SharedSlots {
+  timeA: TimeSlot | null;
+  timeB: TimeSlot | null;
+}
+
+/** 只檢查格式，不檢查是否有資料 */
+export function parseSharedSlot(raw: unknown): TimeSlot | null {
+  if (typeof raw !== 'string') return null;
+  const match = raw.match(/^(\d{4}-\d{2}-\d{2})_([01]\d|2[0-3])$/);
+  return match && isValidIsoDate(match[1]) ? { date: match[1], hour: match[2] } : null;
+}
+
+export function readSharedSlotsFromQuery(params: URLSearchParams): SharedSlots {
+  return {
+    timeA: parseSharedSlot(params.get('timeA') ?? params.get('tA')),
+    timeB: parseSharedSlot(params.get('timeB') ?? params.get('tB')),
+  };
+}
+
+function parseShareTokenObject(token: string): Record<string, unknown> | null {
+  const jsonStr = decodeBase64UrlToUtf8(token);
+  if (!jsonStr) return null;
+  try {
+    const parsed: unknown = JSON.parse(jsonStr);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 讀出分享碼指定的時段（只檢查格式），待遠端索引載入後再確認有沒有資料 */
+export function readSharedSlotsFromToken(token: string): SharedSlots {
+  const raw = parseShareTokenObject(token);
+  if (!raw || raw.t === 'terms') return { timeA: null, timeB: null };
+  return { timeA: parseSharedSlot(raw.a), timeB: parseSharedSlot(raw.b) };
+}
+
+/**
  * 解碼《島嶼氣息》`#v=` 精簡壓縮碼，並以白名單與有效時段表嚴格防呆。
  * 若字串損毀、超長或非法格式，安全回傳 null。
  */
@@ -250,19 +297,8 @@ export function decodeAirShareToken(
   availableDates: Record<string, string[]>,
   defaults: AppUrlState
 ): AppUrlState | null {
-  const jsonStr = decodeBase64UrlToUtf8(token);
-  if (!jsonStr) return null;
-
-  let raw: Record<string, unknown>;
-  try {
-    const parsed = JSON.parse(jsonStr);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return null;
-    }
-    raw = parsed as Record<string, unknown>;
-  } catch {
-    return null;
-  }
+  const raw = parseShareTokenObject(token);
+  if (!raw) return null;
 
   const rawTab = typeof raw.t === 'string' && VALID_TABS.has(raw.t as MainTab) ? (raw.t as MainTab) : null;
   if (!rawTab) return null;

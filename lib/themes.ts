@@ -459,6 +459,12 @@ export const CASTLEVANIA_TRAFFIC_BADGES = {
     border: '#B8293D',
     dot: '#B8293D',
   },
+  unknown: {
+    badgeBg: '#282138',
+    badgeText: '#D5CBE4',
+    border: '#6D5B8A',
+    dot: '#8E7FA8',
+  },
 } as const;
 
 export const STORYBOOK_TRAFFIC_BADGES = {
@@ -479,6 +485,12 @@ export const STORYBOOK_TRAFFIC_BADGES = {
     badgeText: '#8C3020',
     border: '#E06B53',
     dot: '#E06B53',
+  },
+  unknown: {
+    badgeBg: '#EFE9DD',
+    badgeText: '#4A3B31',
+    border: '#A3917F',
+    dot: '#8B7A6A',
   },
 } as const;
 
@@ -501,6 +513,12 @@ export const WUXIA_TRAFFIC_BADGES = {
     border: '#B83B2E',
     dot: '#B83B2E',
   },
+  unknown: {
+    badgeBg: '#ECE6DA',
+    badgeText: '#3A4347',
+    border: '#8D989C',
+    dot: '#7C878B',
+  },
 } as const;
 
 export const XIANXIA_TRAFFIC_BADGES = {
@@ -521,6 +539,12 @@ export const XIANXIA_TRAFFIC_BADGES = {
     badgeText: '#FFA6AC',
     border: '#CC4B52',
     dot: '#CC4B52',
+  },
+  unknown: {
+    badgeBg: '#1B3444',
+    badgeText: '#D8EAEB',
+    border: '#5A8596',
+    dot: '#8FB3BC',
   },
 } as const;
 

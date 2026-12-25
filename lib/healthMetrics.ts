@@ -5,25 +5,30 @@ import type {
   PollutantReading,
   WorldThemeId,
 } from './types';
+import { readMetric } from './reading';
 import { WORLD_THEMES } from './themes';
 
-export type TrafficLight = 'green' | 'yellow' | 'red';
+/** unknown：判斷所需的測項缺測，不給燈號 */
+export type TrafficLight = 'green' | 'yellow' | 'red' | 'unknown';
 
 export interface ActivityAdvice {
   key: ActivityKey;
   title: string;
   light: TrafficLight;
-  statusLabel: '適合' | '留意' | '不建議';
+  statusLabel: '適合' | '留意' | '不建議' | '資料不足';
   reason: string;
 }
 
+/** 換算所需的測項缺測時，數值為 null、分級為「資料不足」，不以 0 代入 */
 export interface CitizenHealthSummary {
-  aqhiRaw: number;
-  aqhi: number; // Rounded to 1 decimal place
-  aqhiBand: '低風險' | '中風險' | '高風險' | '極高風險';
-  score: number; // 0-100 Good Air Score
-  scoreBand: '森林清新' | '舒適宜人' | '尚可留意' | '空污警戒';
-  cigsPerDay: number; // Berkeley Earth equivalent cigarettes / 24h
+  aqhiRaw: number | null;
+  aqhi: number | null; // Rounded to 1 decimal place
+  aqhiBand: '低風險' | '中風險' | '高風險' | '極高風險' | '資料不足';
+  score: number | null; // 0-100 Good Air Score
+  scoreBand: '森林清新' | '舒適宜人' | '尚可留意' | '空污警戒' | '資料不足';
+  cigsPerDay: number | null; // Berkeley Earth equivalent cigarettes / 24h
+  /** 缺測而無法換算分數與 AQHI 的測項，供畫面說明原因 */
+  missingLabels: string[];
   activities: Record<ActivityKey, ActivityAdvice>;
   plainConclusion: string;
   plainAction: string;
@@ -129,6 +134,22 @@ export function calculateAQHI(reading: Pick<PollutantReading, 'pm25' | 'o3' | 'n
   return round1(calculateRawAQHI(reading));
 }
 
+const AQHI_INPUTS = [
+  ['pm25', 'PM2.5'],
+  ['o3', '臭氧'],
+  ['no2', '二氧化氮'],
+] as const;
+
+/** 由監測讀數計算 AQHI；三項測項任一缺測即為 null */
+export function calculateReadingAQHI(reading: PollutantReading | null | undefined): number | null {
+  const pm25 = readMetric(reading, 'pm25');
+  const o3 = readMetric(reading, 'o3');
+  const no2 = readMetric(reading, 'no2');
+  return pm25 === null || o3 === null || no2 === null
+    ? null
+    : calculateAQHI({ pm25, o3, no2 });
+}
+
 export function getAqhiRiskBand(aqhi: number): '低風險' | '中風險' | '高風險' | '極高風險' {
   if (aqhi < 3.5) return '低風險';
   if (aqhi < 6.5) return '中風險';
@@ -170,13 +191,45 @@ export function calculateAnnualCigarettes(pm25Avg: number): number {
 }
 
 /**
- * Evaluates all 4 everyday lifestyle action traffic lights per v1.3 Section 4.1 thresholds.
+ * 依既有門檻判斷四項生活行動燈號。
+ * 所需測項缺測時不給燈號；但現有測項已超過「不建議」門檻時，仍如實給紅燈。
  */
 export function evaluateActivities(
-  reading: Pick<PollutantReading, 'pm25' | 'pm10' | 'o3' | 'no2'>,
-  precomputedAqhi?: number
+  reading: Pick<PollutantReading, 'pm25' | 'pm10' | 'o3' | 'no2' | 'missing'>
 ): Record<ActivityKey, ActivityAdvice> {
-  const aqhi = precomputedAqhi ?? calculateAQHI(reading);
+  const full = reading as PollutantReading;
+  const known = evaluateKnownActivities(reading);
+  const pm25 = readMetric(full, 'pm25');
+  const pm10 = readMetric(full, 'pm10');
+  const o3 = readMetric(full, 'o3');
+  const hasAqhi = calculateReadingAQHI(full) !== null;
+
+  const resolve = (
+    advice: ActivityAdvice,
+    complete: boolean,
+    alreadyRed: boolean
+  ): ActivityAdvice =>
+    complete || alreadyRed
+      ? advice
+      : { ...advice, light: 'unknown', statusLabel: '資料不足', reason: '測站缺測，暫不判斷' };
+
+  return {
+    jogging: resolve(known.jogging, hasAqhi, o3 !== null && o3 > 85),
+    ventilation: resolve(known.ventilation, hasAqhi, pm25 !== null && pm25 > 35),
+    sensitive: resolve(known.sensitive, hasAqhi, false),
+    laundry: resolve(
+      known.laundry,
+      pm25 !== null && pm10 !== null,
+      (pm25 !== null && pm25 > 45) || (pm10 !== null && pm10 > 110)
+    ),
+  };
+}
+
+/** 僅套用門檻，不檢查缺測；呼叫端須先排除缺測的判斷 */
+function evaluateKnownActivities(
+  reading: Pick<PollutantReading, 'pm25' | 'pm10' | 'o3' | 'no2'>
+): Record<ActivityKey, ActivityAdvice> {
+  const aqhi = calculateAQHI(reading);
   const { pm25, pm10, o3 } = reading;
 
   // 1. 戶外慢跑: AQHI <= 4 && O3 <= 65 -> green; AQHI <= 6.5 && O3 <= 85 -> yellow; else red
@@ -294,15 +347,27 @@ export function evaluateActivities(
   return { jogging, ventilation, sensitive, laundry };
 }
 
+function listMissingAqhiInputs(reading: PollutantReading): string[] {
+  return AQHI_INPUTS.filter(([key]) => readMetric(reading, key) === null).map(
+    ([, label]) => label
+  );
+}
+
 /**
  * 依 ADHD／閱讀障礙友善原則產出「結論先行：15 字內行動建議」。
  */
 export function buildPlainLanguageParts(
   reading: PollutantReading,
-  metrics?: { aqhi: number; score: number }
 ): { plainConclusion: string; plainAction: string } {
-  const aqhi = metrics?.aqhi ?? calculateAQHI(reading);
-  const score = metrics?.score ?? calculateGoodAirScore(aqhi);
+  const aqhi = calculateReadingAQHI(reading);
+  if (aqhi === null) {
+    return {
+      plainConclusion: '資料不足',
+      plainAction: `${listMissingAqhiInputs(reading).join('、')}缺測，暫不給建議。`,
+    };
+  }
+  const score = calculateGoodAirScore(aqhi);
+  const ws = readMetric(reading, 'ws');
 
   if (score >= 90) {
     return {
@@ -329,7 +394,7 @@ export function buildPlainLanguageParts(
         plainAction: '午後臭氧偏高，劇烈運動放緩。',
       };
     }
-    if (reading.ws <= 2.2) {
+    if (ws !== null && ws <= 2.2) {
       return {
         plainConclusion: '尚可留意',
         plainAction: '擴散偏慢，敏感族外出帶口罩。',
@@ -348,7 +413,7 @@ export function buildPlainLanguageParts(
       plainAction: '臭氧偏高，暫停慢跑改傍晚出門。',
     };
   }
-  if (reading.ws <= 2.2) {
+  if (ws !== null && ws <= 2.2) {
     return {
       plainConclusion: '空污警戒',
       plainAction: '污染累積，關窗開清淨機戴口罩。',
@@ -365,10 +430,9 @@ export function buildPlainLanguageParts(
  */
 export function generatePlainLanguageSummary(
   countyName: string,
-  reading: PollutantReading,
-  metrics?: { aqhi: number; score: number; cigsPerDay: number }
+  reading: PollutantReading
 ): string {
-  const { plainConclusion, plainAction } = buildPlainLanguageParts(reading, metrics);
+  const { plainConclusion, plainAction } = buildPlainLanguageParts(reading);
   return `${countyName}${plainConclusion}：${plainAction}`;
 }
 
@@ -376,14 +440,15 @@ export function buildCitizenHealthSummary(
   countyName: string,
   reading: PollutantReading
 ): CitizenHealthSummary {
-  const aqhiRaw = calculateRawAQHI(reading);
-  const aqhi = round1(aqhiRaw);
-  const aqhiBand = getAqhiRiskBand(aqhi);
-  const score = calculateGoodAirScore(aqhi);
-  const scoreBand = getGoodAirScoreBand(score);
-  const cigsPerDay = calculateEquivalentCigarettes(reading.pm25);
-  const activities = evaluateActivities(reading, aqhi);
-  const { plainConclusion, plainAction } = buildPlainLanguageParts(reading, { aqhi, score });
+  const aqhi = calculateReadingAQHI(reading);
+  const aqhiRaw = aqhi === null ? null : calculateRawAQHI(reading);
+  const aqhiBand = aqhi === null ? '資料不足' : getAqhiRiskBand(aqhi);
+  const score = aqhi === null ? null : calculateGoodAirScore(aqhi);
+  const scoreBand = score === null ? '資料不足' : getGoodAirScoreBand(score);
+  const pm25 = readMetric(reading, 'pm25');
+  const cigsPerDay = pm25 === null ? null : calculateEquivalentCigarettes(pm25);
+  const activities = evaluateActivities(reading);
+  const { plainConclusion, plainAction } = buildPlainLanguageParts(reading);
   const plainSummary = `${countyName}${plainConclusion}：${plainAction}`;
 
   return {
@@ -393,6 +458,7 @@ export function buildCitizenHealthSummary(
     score,
     scoreBand,
     cigsPerDay,
+    missingLabels: listMissingAqhiInputs(reading),
     activities,
     plainConclusion,
     plainAction,
@@ -428,6 +494,13 @@ export const TRAFFIC_LIGHT_COLORS: Record<
     badgeBg: '#FBE8E4',
     badgeText: '#8C2518',
     border: '#C95A49',
+  },
+  unknown: {
+    watercolor: '#A3988A',
+    official: '#D9D9D9',
+    badgeBg: '#ECE6DA',
+    badgeText: '#4A3F35',
+    border: '#B7AB99',
   },
 };
 
@@ -472,12 +545,21 @@ export function getCitizenMapVisual(
     };
   }
 
-  const aqhi = calculateAQHI(reading);
-  const score = calculateGoodAirScore(aqhi);
-  const cigs = calculateEquivalentCigarettes(reading.pm25);
+  const { aqhi, score, cigsPerDay: cigs, activities } = buildCitizenHealthSummary(
+    countyName,
+    reading
+  );
+  const insufficient: CitizenMapVisual = {
+    fill: themeSpec.noDataFill,
+    valueText: '—',
+    shortStatus: '資料不足',
+    levelIndex: -1,
+    ariaText: `${countyName} 測站缺測，資料不足`,
+  };
   const scale = palette === 'watercolor' ? themeSpec.citizenScoreScale : OFFICIAL_6;
 
   if (citizenMode === 'score') {
+    if (score === null) return insufficient;
     const { fill, levelIndex } = getGoodAirScoreColor(score, palette, worldTheme);
     const band = getGoodAirScoreBand(score);
     return {
@@ -490,6 +572,7 @@ export function getCitizenMapVisual(
   }
 
   if (citizenMode === 'aqhi') {
+    if (aqhi === null) return insufficient;
     const band = getAqhiRiskBand(aqhi);
     let idx = 0;
     if (aqhi <= 2.5) idx = 0;
@@ -509,6 +592,7 @@ export function getCitizenMapVisual(
   }
 
   if (citizenMode === 'cigs') {
+    if (cigs === null) return insufficient;
     let idx = 0;
     let status = '極低負擔';
     if (cigs <= 0.5) {
@@ -539,8 +623,9 @@ export function getCitizenMapVisual(
     };
   }
 
-  // Activity map (Green / Yellow / Red)
-  const advice = evaluateActivities(reading, aqhi)[activityKey];
+  // Activity map (Green / Yellow / Red；缺測時沿用無資料底色)
+  const advice = activities[activityKey];
+  if (advice.light === 'unknown') return insufficient;
   const colorSet = TRAFFIC_LIGHT_COLORS[advice.light];
   return {
     fill:
@@ -552,4 +637,17 @@ export function getCitizenMapVisual(
     levelIndex: advice.light === 'red' ? 3 : advice.light === 'yellow' ? 1 : 0,
     ariaText: `${countyName} ${advice.title}：${advice.statusLabel}`,
   };
+}
+
+/** 地圖底部摘要條的一行健康摘要；缺測時說明缺了哪些測項 */
+export function formatHealthHudText(health: CitizenHealthSummary): string {
+  if (health.score === null) {
+    const cigs = health.cigsPerDay === null ? '' : `・≈ ${health.cigsPerDay.toFixed(1)} 支菸/日`;
+    return `資料不足（${health.missingLabels.join('、')}缺測）${cigs}`;
+  }
+  return `好空氣 ${health.score} 分・AQHI ${formatOneDecimal(health.aqhi)}・≈ ${formatOneDecimal(health.cigsPerDay)} 支菸/日`;
+}
+
+export function formatOneDecimal(value: number | null): string {
+  return value === null ? '—' : value.toFixed(1);
 }

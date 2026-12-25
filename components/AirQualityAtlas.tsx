@@ -56,6 +56,7 @@ import {
 import { isSeedAggregate } from '@/lib/currentTerm';
 import { mergeAvailableDates } from '@/lib/index-tiering';
 import { prefersReducedMotion } from '@/lib/bookFlip';
+import { readMetric } from '@/lib/reading';
 import type { AirForecastFile } from '@/lib/moenv-normalizer';
 import {
   AIR_SESSION_STATE_KEY,
@@ -70,7 +71,11 @@ import {
   buildAirShareUrl,
   decodeAirShareToken,
   extractShareTokenFromHash,
+  readSharedSlotsFromQuery,
+  readSharedSlotsFromToken,
+  type SharedSlots,
 } from '@/lib/shareCodec';
+import { getYearsToLoad, resolveSharedSlots } from '@/lib/shared-slots';
 import { isValidWorldThemeToken, resolveWorldTheme, WORLD_THEMES } from '@/lib/themes';
 import type {
   ActivityKey,
@@ -216,14 +221,19 @@ export default function AirQualityAtlas() {
   const hasHydratedSessionRef = useRef<boolean>(false);
   const hasIncomingShareRef = useRef<boolean>(false);
   const userChangedTimeRef = useRef<boolean>(false);
+  // 分享連結指定的時段，等遠端索引載入後才確認；還原完成即清空
+  const [sharedSlots, setSharedSlots] = useState<SharedSlots | null>(null);
+  const [sharedSlotsNotFound, setSharedSlotsNotFound] = useState<TimeSlot[]>([]);
 
   const handleUserChangeTimeA = useCallback((slot: TimeSlot) => {
     userChangedTimeRef.current = true;
+    setSharedSlotsNotFound([]);
     setTimeA(slot);
   }, []);
 
   const handleUserChangeTimeB = useCallback((slot: TimeSlot) => {
     userChangedTimeRef.current = true;
+    setSharedSlotsNotFound([]);
     setTimeB(slot);
   }, []);
 
@@ -295,8 +305,11 @@ export default function AirQualityAtlas() {
         if (shareMetric === 'pm25' || shareMetric === 'aqi' || shareMetric === 'o3') {
           setTermMetric(shareMetric);
         }
-        setTimeA(parsedShare.timeA);
-        setTimeB(parsedShare.timeB);
+        setSharedSlots(
+          decodedHashShare && hashToken
+            ? readSharedSlotsFromToken(hashToken)
+            : readSharedSlotsFromQuery(params)
+        );
         setZone(parsedShare.zone);
         setFocusedCounty(parsedShare.county);
         if (parsedShare.termA) setTermA(parsedShare.termA);
@@ -343,8 +356,9 @@ export default function AirQualityAtlas() {
           if (decoded.metric === 'pm25' || decoded.metric === 'aqi' || decoded.metric === 'o3') {
             setTermMetric(decoded.metric);
           }
-          setTimeA(decoded.timeA);
-          setTimeB(decoded.timeB);
+          userChangedTimeRef.current = false;
+          setSharedSlotsNotFound([]);
+          setSharedSlots(readSharedSlotsFromToken(nextToken));
           setZone(decoded.zone);
           setFocusedCounty(decoded.county);
           if (decoded.termA) setTermA(decoded.termA);
@@ -394,6 +408,36 @@ export default function AirQualityAtlas() {
       active = false;
     };
   }, []);
+
+  // 遠端索引到位後還原分享時段；近期索引沒有的日期，再載入該年度索引確認
+  useEffect(() => {
+    if (!indexSynced || !sharedSlots) return;
+    let active = true;
+    const restore = async () => {
+      const years = getYearsToLoad(sharedSlots, activeDataIndex.availableDates);
+      const yearly = await Promise.all(years.map((year) => fetchYearlyIndex(year)));
+      if (!active) return;
+      const availableDates = yearly.reduce(
+        (dates, file) => (file ? mergeAvailableDates(dates, file.availableDates) : dates),
+        activeDataIndex.availableDates
+      );
+      const resolved = resolveSharedSlots(sharedSlots, availableDates);
+      setSharedSlots(null);
+      if (yearly.some(Boolean)) {
+        yearly.forEach((file, i) => file && loadedYearsRef.current.add(years[i]));
+        setActiveDataIndex((prev) => ({ ...prev, availableDates }));
+      }
+      // 等待期間使用者已自行選時，以使用者的選擇為準
+      if (!resolved || userChangedTimeRef.current) return;
+      setTimeA(resolved.timeA);
+      setTimeB(resolved.timeB);
+      setSharedSlotsNotFound(resolved.notFound);
+    };
+    void restore();
+    return () => {
+      active = false;
+    };
+  }, [indexSynced, sharedSlots, activeDataIndex.availableDates]);
 
   // 按需懶載入歷史年度冷索引（data/index/YYYY.json），純記憶體合併絕不污染網址列
   const handleLoadYear = useCallback(async (year: number) => {
@@ -577,6 +621,7 @@ export default function AirQualityAtlas() {
     (bm: BookmarkPreset) => {
       setIsPlaying(false);
       userChangedTimeRef.current = true;
+      setSharedSlotsNotFound([]);
       const parsedA = parseTimeSlotKey(bm.timeA, activeDataIndex.availableDates);
       const parsedB = parseTimeSlotKey(bm.timeB, activeDataIndex.availableDates);
       if (parsedA) setTimeA(parsedA);
@@ -616,6 +661,7 @@ export default function AirQualityAtlas() {
     (dir: 1 | -1) => {
       setIsPlaying(false);
       userChangedTimeRef.current = true;
+      setSharedSlotsNotFound([]);
       setTimeA((prev) => stepAvailableHour(prev, activeDataIndex.availableDates, dir));
     },
     [activeDataIndex.availableDates]
@@ -687,17 +733,18 @@ export default function AirQualityAtlas() {
 
   // Compute island-wide ranking summary for current snapshotA (Tab 2)
   const rankingSummary = useMemo(() => {
-    if (!snapshotA) return { highest: [], lowest: [], avg: 0 };
-    const entries = Object.entries(snapshotA.counties).map(([name, r]) => ({
-      name,
-      value: r[metric],
-    }));
+    if (!snapshotA) return { highest: [], lowest: [], avg: null };
+    // 缺測縣市不列入排行與平均
+    const entries = Object.entries(snapshotA.counties).flatMap(([name, r]) => {
+      const value = readMetric(r, metric);
+      return value === null ? [] : [{ name, value }];
+    });
     entries.sort((a, b) => b.value - a.value);
     const sum = entries.reduce((acc, item) => acc + item.value, 0);
     return {
       highest: entries.slice(0, 4),
       lowest: entries.slice(-4).reverse(),
-      avg: entries.length > 0 ? sum / entries.length : 0,
+      avg: entries.length > 0 ? sum / entries.length : null,
     };
   }, [snapshotA, metric]);
 
@@ -863,6 +910,20 @@ export default function AirQualityAtlas() {
             testId="air-freshness-alert-banner"
           />
         </div>
+
+        {sharedSlotsNotFound.length > 0 ? (
+          <p
+            role="status"
+            data-testid="shared-slot-not-found"
+            className="mb-3 rounded-xl border border-[#D69B46] bg-[#FEF3DF] px-3.5 py-2.5 text-left text-[0.9375rem] leading-relaxed text-[#663E0B] castle:border-[#E0A338]/75 castle:bg-[#332212] castle:text-[#FDE68A] wuxia:rounded-[3px] wuxia:border-[#C28E56] wuxia:bg-[#F7EFE2] wuxia:text-[#5E3A12] xianxia:border-[#E0B354]/75 xianxia:bg-[#2C2415] xianxia:text-[#FDE68A]"
+          >
+            <strong className="font-bold">分享的時段沒有資料：</strong>
+            {sharedSlotsNotFound
+              .map((slot) => `${slot.date.replace(/-/g, '/')} ${slot.hour}:00`)
+              .join('、')}
+            。目前改看 {timeA.date.replace(/-/g, '/')} {timeA.hour}:00。
+          </p>
+        ) : null}
 
         {/* Lamp-Lit / Moonlight / Storybook / Wuxia / Xianxia Heading Band */}
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-[#5B4330]/60 pb-3.5 castle:border-[#41335A] storybook:border-[#B8C8CF] wuxia:border-[#CFC5B3] xianxia:border-[#D8B872]/35">

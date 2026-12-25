@@ -24,7 +24,8 @@ import {
 } from 'lucide-react';
 import {
   AIR_QUALITY_ZONES,
-  formatWindCompass,
+  formatWindDirection,
+  formatWindSpeed,
   getZoneForCounty,
   normalizeCountyName,
   parseTimeSlotKey,
@@ -36,6 +37,7 @@ import {
   ACTIVITY_META,
   buildCitizenHealthSummary,
   CITIZEN_MODE_OPTIONS,
+  formatOneDecimal,
   getCitizenMapVisual,
   getGoodAirScoreColor,
   TRAFFIC_LIGHT_COLORS,
@@ -201,14 +203,19 @@ export default function HomeAirJournal({
 
   // All-Taiwan citizen score ranking for quick browsing
   const islandCitizenRank = useMemo(() => {
-    if (!snapshotA) return { freshest: [], alert: [], avgScore: 0 };
-    const list = Object.entries(snapshotA.counties).map(([name, r]) => {
+    if (!snapshotA) return { freshest: [], alert: [], avgScore: null };
+    // 缺測縣市沒有分數，不列入排行與平均
+    const list = Object.entries(snapshotA.counties).flatMap(([name, r]) => {
       const h = buildCitizenHealthSummary(name, r);
-      return { name, score: h.score, band: h.scoreBand, cigs: h.cigsPerDay };
+      return h.score === null
+        ? []
+        : [{ name, score: h.score, band: h.scoreBand, cigs: h.cigsPerDay }];
     });
     list.sort((a, b) => b.score - a.score);
     const avgScore =
-      list.length > 0 ? Math.round(list.reduce((s, item) => s + item.score, 0) / list.length) : 0;
+      list.length > 0
+        ? Math.round(list.reduce((s, item) => s + item.score, 0) / list.length)
+        : null;
     return {
       freshest: list.slice(0, 3),
       alert: list.slice(-3).reverse(),
@@ -237,9 +244,48 @@ export default function HomeAirJournal({
     [snapshotA]
   );
 
-  const scoreDiff = healthA && healthB ? healthB.score - healthA.score : null;
+  const scoreA = healthA?.score ?? null;
+  const scoreB = healthB?.score ?? null;
+  const cigsA = healthA?.cigsPerDay ?? null;
+  const cigsB = healthB?.cigsPerDay ?? null;
+  const scoreDiff = scoreA !== null && scoreB !== null ? scoreB - scoreA : null;
   const cigsDiff =
-    healthA && healthB ? Math.round((healthB.cigsPerDay - healthA.cigsPerDay) * 10) / 10 : null;
+    cigsA !== null && cigsB !== null ? Math.round((cigsB - cigsA) * 10) / 10 : null;
+
+  const scoreBadgeStyle = ((): React.CSSProperties | undefined => {
+    if (scoreA === null) {
+      const { badgeBg, badgeText } = isCastle
+        ? CASTLEVANIA_TRAFFIC_BADGES.unknown
+        : isStorybook
+          ? STORYBOOK_TRAFFIC_BADGES.unknown
+          : isWuxia
+            ? WUXIA_TRAFFIC_BADGES.unknown
+            : isXianxia
+              ? XIANXIA_TRAFFIC_BADGES.unknown
+              : TRAFFIC_LIGHT_COLORS.unknown;
+      return { backgroundColor: badgeBg, color: badgeText };
+    }
+    if (isWuxia && scoreA < 60) return undefined;
+    return {
+      backgroundColor: getGoodAirScoreColor(scoreA, palette, worldTheme).fill,
+      color:
+        isCastle && scoreA >= 60 && scoreA < 70
+          ? '#1E1608'
+          : isXianxia
+            ? scoreA >= 60
+              ? '#0F1D28'
+              : '#EFF6F6'
+            : isStorybook
+              ? scoreA >= 30
+                ? '#2C2017'
+                : '#FDF9F0'
+              : isWuxia
+                ? '#1F2426'
+                : !isCastle && scoreA >= 60
+                  ? '#24301E'
+                  : '#FAF4E6',
+    };
+  })();
 
   return (
     <div className="space-y-4" data-testid="home-air-journal">
@@ -357,7 +403,7 @@ export default function HomeAirJournal({
             <span>
               全臺平均：
               <strong className="ml-1 font-mono text-sm font-bold text-[#332419] tabular-nums castle:text-[#F2D591] wuxia:text-[#1F2426] xianxia:text-[#F2C96B]">
-                {islandCitizenRank.avgScore} 分
+                {islandCitizenRank.avgScore ?? '—'} 分
               </strong>
             </span>
           </div>
@@ -441,7 +487,7 @@ export default function HomeAirJournal({
           </div>
 
           {/* Curtain Live Comparison Strip when comparing A vs B */}
-          {compareCurtain && healthA && healthB && scoreDiff !== null && cigsDiff !== null ? (
+          {compareCurtain && healthA && healthB ? (
             <div
               data-testid="home-curtain-delta-bar"
               className="desk-cardstock flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm"
@@ -451,32 +497,36 @@ export default function HomeAirJournal({
                   {activeCounty}
                 </strong>
                 <span className="font-mono text-[#5C4B3B] tabular-nums castle:text-[#D5C9E2] xianxia:text-[#CBE0E3]">
-                  好空氣分數：{healthA.score} ➔{' '}
-                  <strong className="castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">{healthB.score} 分</strong>
+                  好空氣分數：{scoreA ?? '—'} ➔{' '}
+                  <strong className="castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">{scoreB ?? '—'} 分</strong>
                 </span>
                 <span
                   className={`inline-flex items-center gap-0.5 font-mono font-semibold tabular-nums ${
-                    scoreDiff > 0
+                    scoreDiff !== null && scoreDiff > 0
                       ? 'text-[#2B6649] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]'
-                      : scoreDiff < 0
+                      : scoreDiff !== null && scoreDiff < 0
                         ? 'text-[#A83828] castle:text-[#FF8A96] xianxia:text-[#FFAE99]'
                         : 'text-[#6D5C4B] castle:text-[#B4A7C9] xianxia:text-[#B9D3D6]'
                   }`}
                 >
-                  {scoreDiff >= 0 ? (
+                  {scoreDiff === null ? null : scoreDiff >= 0 ? (
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   ) : (
                     <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
                   )}
-                  {scoreDiff > 0 ? `+${scoreDiff}` : scoreDiff} 分
+                  {scoreDiff === null
+                    ? '缺測，無法比較'
+                    : `${scoreDiff > 0 ? '+' : ''}${scoreDiff} 分`}
                 </span>
               </div>
               <div className="font-mono text-[0.8125rem] text-[#5C4B3B] tabular-nums castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
-                等效吸菸：{healthA.cigsPerDay.toFixed(1)} ➔{' '}
+                等效吸菸：{formatOneDecimal(cigsA)} ➔{' '}
                 <strong className="text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
-                  {healthB.cigsPerDay.toFixed(1)} 支/日
+                  {formatOneDecimal(cigsB)} 支/日
                 </strong>
-                （{cigsDiff > 0 ? `+${cigsDiff.toFixed(1)}` : cigsDiff.toFixed(1)} 支）
+                {cigsDiff === null
+                  ? '（缺測，無法比較）'
+                  : `（${cigsDiff > 0 ? '+' : ''}${cigsDiff.toFixed(1)} 支）`}
               </div>
             </div>
           ) : null}
@@ -878,7 +928,7 @@ export default function HomeAirJournal({
                       aria-hidden="true"
                     />
                     <span>
-                      {formatWindCompass(activeReading.wd)} {activeReading.ws} m/s ·{' '}
+                      {formatWindDirection(activeReading)} {formatWindSpeed(activeReading)} ·{' '}
                       <span className="font-mono tabular-nums castle:text-[#E8DFF2] xianxia:text-[#EFF6F6]">
                         {timeA.date.replace(/-/g, '/')} {timeA.hour}:00
                       </span>
@@ -913,37 +963,11 @@ export default function HomeAirJournal({
                     </span>
                     <span
                       className={`rounded-md px-2.5 py-0.5 text-[0.8125rem] font-bold whitespace-nowrap ${
-                        isWuxia && healthA.score < 60 ? 'wuxia-chop-seal' : 'wuxia:rounded-[2px]'
+                        isWuxia && scoreA !== null && scoreA < 60
+                          ? 'wuxia-chop-seal'
+                          : 'wuxia:rounded-[2px]'
                       }`}
-                      style={
-                        isWuxia && healthA.score < 60
-                          ? undefined
-                          : {
-                              backgroundColor: getGoodAirScoreColor(
-                                healthA.score,
-                                palette,
-                                worldTheme
-                              ).fill,
-                              color:
-                                isCastle && healthA.score >= 60 && healthA.score < 70
-                                  ? '#1E1608'
-                                  : isXianxia
-                                    ? healthA.score >= 60
-                                      ? '#0F1D28'
-                                      : '#EFF6F6'
-                                    : isStorybook
-                                      ? healthA.score >= 30
-                                        ? '#2C2017'
-                                        : '#FDF9F0'
-                                      : isWuxia
-                                        ? healthA.score >= 60
-                                          ? '#1F2426'
-                                          : '#FAF6EE'
-                                        : !isCastle && healthA.score >= 60
-                                          ? '#24301E'
-                                          : '#FAF4E6',
-                            }
-                      }
+                      style={scoreBadgeStyle}
                     >
                       {healthA.scoreBand}
                     </span>
@@ -955,18 +979,18 @@ export default function HomeAirJournal({
                         data-testid="citizen-good-air-score"
                         className="text-4xl font-bold tracking-tight text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]"
                       >
-                        {healthA.score}
+                        {scoreA ?? '—'}
                       </span>
                       <span className="text-sm font-medium text-[#6B5947] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
                         / 100 分
                       </span>
                     </div>
-                    {isCastle && showRpgSubtitles ? (
+                    {isCastle && showRpgSubtitles && scoreA !== null ? (
                       <span
                         data-testid="rpg-score-subtitle"
                         className="rounded-sm border border-[#B89962]/45 bg-[#2A203E] px-2 py-0.5 font-serif text-[0.8125rem] font-semibold text-[#E8C984]"
                       >
-                        {getRpgScoreSubtitle(healthA.score)}
+                        {getRpgScoreSubtitle(scoreA)}
                       </span>
                     ) : null}
                   </div>
@@ -977,12 +1001,11 @@ export default function HomeAirJournal({
                       <div
                         className="h-full rounded-full transition-all"
                         style={{
-                          width: `${healthA.score}%`,
-                          backgroundColor: getGoodAirScoreColor(
-                            healthA.score,
-                            palette,
-                            worldTheme
-                          ).fill,
+                          width: `${scoreA ?? 0}%`,
+                          backgroundColor:
+                            scoreA === null
+                              ? 'transparent'
+                              : getGoodAirScoreColor(scoreA, palette, worldTheme).fill,
                         }}
                       />
                       <div
@@ -1012,11 +1035,11 @@ export default function HomeAirJournal({
                     </div>
                     <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                       <span className="font-mono text-xl font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
-                        {healthA.aqhi.toFixed(1)}
+                        {formatOneDecimal(healthA.aqhi)}
                       </span>
                       <span className="text-sm font-semibold text-[#5E4935] castle:text-[#D8B878] wuxia:text-[#2D574C] xianxia:text-[#F2C96B]">
                         {healthA.aqhiBand}
-                        {isCastle && showRpgSubtitles
+                        {isCastle && showRpgSubtitles && healthA.aqhi !== null
                           ? ` · ${getRpgAqhiSubtitle(healthA.aqhi)}`
                           : ''}
                       </span>
@@ -1033,7 +1056,7 @@ export default function HomeAirJournal({
                     </div>
                     <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                       <span className="font-mono text-xl font-bold text-[#332419] tabular-nums castle:text-[#F5EFE2] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
-                        {healthA.cigsPerDay.toFixed(1)}
+                        {formatOneDecimal(healthA.cigsPerDay)}
                       </span>
                       <span className="text-[0.8125rem] text-[#5E4E3F] castle:text-[#BEB2D1] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
                         支／日（24h 估算）
@@ -1288,7 +1311,7 @@ export default function HomeAirJournal({
                         <span className="wuxia-kai-font">{item.name}</span>
                       </span>
                       <span className="font-mono text-[#9A3412] font-semibold tabular-nums castle:text-[#FF8A96] wuxia:text-[#96261B] xianxia:text-[#FFAE99]">
-                        {item.score} 分 · {item.cigs.toFixed(1)}支
+                        {item.score} 分 · {formatOneDecimal(item.cigs)}支
                       </span>
                     </button>
                   ))}

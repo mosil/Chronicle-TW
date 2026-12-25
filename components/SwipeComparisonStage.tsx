@@ -3,7 +3,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, MoveHorizontal } from 'lucide-react';
 import { normalizeCountyName } from '@/lib/air-quality';
-import { buildCitizenHealthSummary } from '@/lib/healthMetrics';
+import { buildCitizenHealthSummary, formatHealthHudText } from '@/lib/healthMetrics';
 import WatercolorMap, { type CustomCountyVisualResult } from './WatercolorMap';
 import type {
   AirQualityZoneId,
@@ -226,8 +226,7 @@ export default function SwipeComparisonStage({
             </strong>
             <span className="mx-1 text-[#A48B68] castle:text-[#6D5B8A] storybook:text-[#B8A692] wuxia:text-[#8D989C] xianxia:text-[#3A6475]">｜</span>
             <span className="font-mono font-semibold tabular-nums">
-              好空氣 {focusedHudSummary.score} 分・AQHI {focusedHudSummary.aqhi.toFixed(1)}・≈{' '}
-              {focusedHudSummary.cigsPerDay.toFixed(1)} 支菸/日
+              {formatHealthHudText(focusedHudSummary)}
             </span>
           </div>
           {onScrollToDetails ? (

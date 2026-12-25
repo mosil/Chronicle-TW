@@ -296,7 +296,7 @@ test('parseTaipowerReservePayload 可解析台電開放平台 d006020 的多筆 
         { yday_peak_dema_load: '3231.7', yday_peak_resv_rate: '27.40' },
       ],
     }),
-    { reserveMarginPct: 15.4, totalLoadMW: 28047 }
+    { reserveMarginPct: 15.4, reserveMarginSource: 'forecast_peak', totalLoadMW: 28047 }
   );
 });
 
@@ -317,6 +317,20 @@ test('parseTaipowerReservePayload 與 mergePowerDailyHour 正確處理萬瓩換�
   assert.equal(live.fetchedAt, '2026-12-01T05:15:00.000Z');
   assert.equal(live.sourceUpdatedAt, '2026-12-01T05:10:00.000Z');
   assert.equal(live.energyMix.length, 8);
+
+  assert.equal(live.reserveMarginSource, 'forecast_peak');
+  assert.equal(
+    buildPowerLivePayload(snapshot, '2026-12-01', '13', { reserveMarginPct: null, totalLoadMW: 1000 })
+      .reserveMarginSource,
+    'estimated'
+  );
+  assert.equal(
+    buildPowerLivePayload(snapshot, '2026-12-01', '13', {
+      reserveMarginPct: null,
+      totalLoadMW: 9_999_999,
+    }).reserveMarginSource,
+    'unavailable'
+  );
 
   const first = mergePowerDailyHour(null, '2026-12-01', {
     hour: '14',

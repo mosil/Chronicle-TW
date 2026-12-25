@@ -13,6 +13,14 @@ export type PowerEnergyCategory =
 
 export type PowerSubTab = 'live' | 'transition' | 'chronicle';
 export type PowerReserveStatus = 'green' | 'yellow' | 'orange' | 'red';
+/**
+ * 備轉容量率的來源：
+ * - forecast_peak：台電公布的「今日預估尖峰備轉容量率」，不是該時段的即時值
+ * - current：台電公布的即時備轉容量率
+ * - estimated：台電資料缺值，由裝置容量與負載推估
+ * - unavailable：無法推估，數值不得顯示
+ */
+export type ReserveMarginSource = 'forecast_peak' | 'current' | 'estimated' | 'unavailable';
 export type FacilityStatus = 'operating' | 'standby' | 'decommissioned' | 'ramping';
 export type PumpedHydroMode = 'charging' | 'discharging' | 'standby';
 
@@ -51,7 +59,11 @@ export interface PowerLiveFile {
   totalGenerationMW: number;
   totalLoadMW: number;
   reserveMarginPct: number;
+  /** 舊資料沒有此欄位 */
+  reserveMarginSource?: ReserveMarginSource;
   reserveStatus: PowerReserveStatus;
+  /** 舊資料沒有此欄位 */
+  pumpedMode?: PumpedHydroMode;
   energyMix: PowerEnergySlice[];
   facilities: PowerFacility[];
 }
@@ -60,6 +72,8 @@ export interface PowerHourlyRecord {
   hour: string; // "00".."23"
   totalLoadMW: number;
   reserveMarginPct: number;
+  /** 舊資料沒有此欄位 */
+  reserveMarginSource?: ReserveMarginSource;
   gasMW: number;
   coalMW: number;
   solarMW: number;
@@ -314,6 +328,98 @@ export function getReserveLightMeta(reserveMarginPct: number): ReserveLightMeta 
   };
 }
 
+export interface ReserveBadge {
+  /** null 時不給燈號顏色（推估值或沒有資料） */
+  light: ReserveLightMeta | null;
+  label: string;
+  valueText: string | null;
+  /** 說明數值從何而來 */
+  sourceNote: string;
+}
+
+/**
+ * 供電燈號的顯示內容。只有台電公布的數值才給燈號；
+ * 推估值只列數字，示範資料的燈號另加「示範」字樣。
+ */
+export function describeReserveBadge(
+  hourRec: Pick<PowerHourlyRecord, 'reserveMarginPct' | 'reserveMarginSource'>,
+  dataMode: 'seed' | 'live'
+): ReserveBadge {
+  const valueText = `${hourRec.reserveMarginPct.toFixed(1)}%`;
+  const light = getReserveLightMeta(hourRec.reserveMarginPct);
+  if (dataMode === 'seed') {
+    return {
+      light,
+      label: `示範・${light.label}`,
+      valueText,
+      sourceNote: '示範資料，不是實際供電狀況。',
+    };
+  }
+  switch (hourRec.reserveMarginSource) {
+    case 'unavailable':
+      return {
+        light: null,
+        label: '供電燈號暫無資料',
+        valueText: null,
+        sourceNote: '台電沒有提供備轉容量率，也無法推估。',
+      };
+    case 'estimated':
+      return {
+        light: null,
+        label: '推估備轉',
+        valueText: `約 ${valueText}`,
+        sourceNote: '台電沒有提供備轉容量率，這是依裝置容量推估的數字，不給燈號。',
+      };
+    case 'current':
+      return { light, label: light.label, valueText, sourceNote: '台電公布的即時備轉容量率。' };
+    case 'forecast_peak':
+      return {
+        light,
+        label: light.label,
+        valueText,
+        sourceNote: '台電預估的今日尖峰備轉容量率，不是這個時段的即時值。',
+      };
+    default:
+      return {
+        light,
+        label: light.label,
+        valueText,
+        sourceNote: '備轉容量率；這個時段沒有記錄數值來源。',
+      };
+  }
+}
+
+/**
+ * 逐時檔讀不到時，以最新一筆即時資料組成只有一個時段的日檔，不混用示範日。
+ */
+export function buildDailyFromLive(live: PowerLiveFile): PowerDailyFile {
+  const mw = (id: PowerEnergyCategory) => live.energyMix.find((s) => s.id === id)?.mw ?? 0;
+  return {
+    schemaVersion: '1.0',
+    dataMode: live.dataMode,
+    date: live.lastUpdated.slice(0, 10),
+    scenarioTitle: '今天的逐時資料暫時讀不到',
+    scenarioNote: '目前只顯示最新一筆即時資料。',
+    hours: [
+      {
+        hour: live.lastUpdated.slice(11, 13),
+        totalLoadMW: live.totalLoadMW,
+        reserveMarginPct: live.reserveMarginPct,
+        ...(live.reserveMarginSource ? { reserveMarginSource: live.reserveMarginSource } : {}),
+        gasMW: mw('gas'),
+        coalMW: mw('coal'),
+        solarMW: mw('solar'),
+        windMW: mw('wind'),
+        hydroPumpedMW: mw('hydro_pumped'),
+        nuclearMW: mw('nuclear'),
+        cogenMW: mw('cogen'),
+        storageMW: mw('storage'),
+        pumpedMode: live.pumpedMode ?? 'standby',
+      },
+    ],
+  };
+}
+
 /**
  * 依據單小時電力快照計算各能源別即時占比與總發電量
  */
@@ -369,7 +475,7 @@ export function generatePlainLanguageGridInsight(hourRec: PowerHourlyRecord): st
     return `日落鴨子曲線爬坡：${hourRec.hour}:00 光電退場，燃氣拉升至 ${hourRec.gasMW.toLocaleString()} MW，抽蓄與儲能補位。`;
   }
   if (h >= 0 && h <= 5) {
-    return `深夜用電低谷：${hourRec.hour}:00 負載約 ${(hourRec.totalLoadMW / 1000).toFixed(1)} GW，備轉達 ${hourRec.reserveMarginPct.toFixed(1)}%，海風穩定供電。`;
+    return `深夜用電低谷：${hourRec.hour}:00 負載約 ${(hourRec.totalLoadMW / 1000).toFixed(1)} GW，外海風電供應 ${hourRec.windMW.toLocaleString()} MW。`;
   }
   if (h >= 20) {
     return `夜間基載平穩：${hourRec.hour}:00 燃氣與燃煤主力供電，外海風電維持 ${hourRec.windMW.toLocaleString()} MW。`;
