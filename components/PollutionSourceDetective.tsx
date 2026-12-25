@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   Activity,
   ArrowRight,
+  CircleAlert,
   CloudSun,
   Compass,
   Factory,
@@ -31,7 +32,7 @@ import {
 } from '@/lib/air-quality';
 import { analyzeCountyWeather, analyzePollutionSources } from '@/lib/analytics';
 import { getStationsForCounty, POWER_PLANT_HISTORY_DATA } from '@/lib/dataset';
-import { formatTaipeiDisplayTime } from '@/lib/freshness';
+import { describeStaleForecast, formatTaipeiDisplayTime } from '@/lib/freshness';
 import { readMetric, readWindDirection } from '@/lib/reading';
 import type { AirForecastFile } from '@/lib/moenv-normalizer';
 import {
@@ -100,6 +101,8 @@ function AtmosphereEvidence({
   const basis = regional.basis.filter((text) => text !== windLabel);
   const national = summarizeNationalSignals(regional.national);
   const forecastTime = formatTaipeiDisplayTime(sourceUpdatedAt, 'datetime');
+  const staleForecastNotice =
+    isToday && forecastMode === 'live' ? describeStaleForecast(sourceUpdatedAt) : null;
 
   return (
     <div
@@ -122,6 +125,16 @@ function AtmosphereEvidence({
       </div>
 
       <p className={`mt-3 text-base leading-relaxed ${ATMOSPHERE_TITLE}`}>{attribution.headline}</p>
+
+      {staleForecastNotice ? (
+        <p
+          data-testid="detective-stale-forecast"
+          className="mt-2 flex items-start gap-1.5 rounded-md border border-[#B3833A]/55 bg-[#C78F37]/15 px-2.5 py-1.5 text-[0.875rem] leading-relaxed font-semibold text-[#6D470F] castle:border-[#D8B878]/55 castle:bg-[#332714] castle:text-[#F4DF7E] storybook:border-[#D9A83F]/60 storybook:bg-[#FBF1D6] storybook:text-[#6B4812] wuxia:rounded-[2px] wuxia:border-[#7F5E34]/50 wuxia:bg-[#EFE4D2] wuxia:text-[#5C4528] xianxia:border-[#D8B872]/55 xianxia:bg-[#2A2C22] xianxia:text-[#F2C96B]"
+        >
+          <CircleAlert className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{staleForecastNotice}</span>
+        </p>
+      ) : null}
 
       <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-3">

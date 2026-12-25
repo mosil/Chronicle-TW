@@ -6,7 +6,7 @@ const SITE_URL = 'https://chronicle.tw';
 const PAGE_URL = `${SITE_URL}/air`;
 const PAGE_TITLE = '島嶼氣息 — 臺灣空品立體紙雕視覺化與時空比對平台';
 const PAGE_DESCRIPTION =
-  '結合多層立體書紙雕工藝美學與環境數據科學的臺灣 22 縣市空氣品質互動地圖，提供今日空氣手札、好空氣分數、加拿大 AQHI、暖光紙雕與惡靈風雙世界觀主題、雙時空拉簾比對、火力電廠減煤對照、首長任期對決、歷年年度趨勢與環團事件編年史。';
+  '結合多層立體書紙雕工藝美學與環境數據科學的臺灣 22 縣市空氣品質互動地圖，提供今日空氣手札、好空氣分數、加拿大 AQHI、暖光紙雕與惡靈風雙世界觀主題、雙時空拉簾比對、火力電廠減煤對照、首長任期空品比較、歷年年度趨勢與環團事件編年史。';
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     '火力電廠減煤',
     '中火用煤量',
     '立體紙雕地圖',
-    '首長任期空品對決',
+    '首長任期空品比較',
     '環團空污編年史',
   ],
   alternates: {

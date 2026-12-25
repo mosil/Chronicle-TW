@@ -163,6 +163,23 @@ export function formatDurationZh(minutes: number): string {
   return `${days} 天`;
 }
 
+/** 預報發布超過此時數仍沒有新版本，視為暫停更新 */
+export const STALE_FORECAST_HOURS = 24;
+
+/**
+ * 預報停更提醒；沒有發布時間、未滿 24 小時或時間無法解析時為 null。
+ * 以發布時間判斷，不看排程抓取時間：排程每小時都會重抓同一份舊預報。
+ */
+export function describeStaleForecast(
+  sourceUpdatedAt: string | null | undefined,
+  nowMs: number = Date.now()
+): string | null {
+  const ageMinutes = calcAgeMinutes(parseTaipeiTimeToIso(sourceUpdatedAt), nowMs);
+  if (ageMinutes === null || ageMinutes <= STALE_FORECAST_HOURS * 60) return null;
+  const publishedAt = formatTaipeiDisplayTime(sourceUpdatedAt, 'mdhm');
+  return `環境部預報超過 ${STALE_FORECAST_HOURS} 小時沒有更新，目前用的是 ${publishedAt} 發布的舊預報。`;
+}
+
 export function getAgencyName(source: FreshnessSource): string {
   return source === 'air' ? '環境部' : '台電';
 }

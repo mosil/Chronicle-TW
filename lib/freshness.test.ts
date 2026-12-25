@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  describeStaleForecast,
   evaluateFreshness,
   formatDurationZh,
   formatTaipeiDisplayTime,
@@ -134,4 +135,17 @@ test('evaluateFreshness marks network fallback clearly', () => {
   assert.equal(result.status, 'fallback');
   assert.equal(result.cause, 'network_fallback');
   assert.ok(result.badgeText.includes('離線基準'));
+});
+
+test('describeStaleForecast 只在預報發布超過 24 小時才提醒，並寫出發布時間', () => {
+  const published = '2026-12-24T02:30:00.000Z';
+  const at = (hours: number) => Date.parse(published) + hours * 3_600_000;
+  assert.equal(describeStaleForecast(published, at(6)), null);
+  assert.equal(describeStaleForecast(published, at(24)), null);
+  assert.equal(
+    describeStaleForecast(published, at(25)),
+    '環境部預報超過 24 小時沒有更新，目前用的是 12/24 10:30 發布的舊預報。'
+  );
+  assert.equal(describeStaleForecast(null, at(25)), null);
+  assert.equal(describeStaleForecast('不是時間', at(25)), null);
 });

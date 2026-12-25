@@ -34,7 +34,7 @@
 
 ### 2.3 `WatercolorMap.tsx` 與 `SwipeComparisonStage.tsx` 主題適配
 
-地圖與拉簾依 `worldTheme` 切換插畫與配色。雙圖並排、拉簾與任期對決必須用 `mapId` 前綴隔離 SVG `<defs>`。
+地圖與拉簾依 `worldTheme` 切換插畫與配色。雙圖並排、拉簾與任期空品比較必須用 `mapId` 前綴隔離 SVG `<defs>`。
 
 開啟角色圖層且有縣市讀值時，五種主題先由 `classifyAirSpirit` 篩選角色。依序判斷，各類符合任一條件即可。等級指 `levelIndex`，分數指好空氣分數。只有一般 AQI 地圖在此步直接傳入 AQI。
 

@@ -3,7 +3,7 @@
 import React from 'react';
 import { CircleAlert, Clock, CloudSun, Info, TriangleAlert } from 'lucide-react';
 import type { AttributionBadge, CountyAirAttributionResult } from '@/lib/air-attribution';
-import { formatTaipeiDisplayTime } from '@/lib/freshness';
+import { describeStaleForecast, formatTaipeiDisplayTime } from '@/lib/freshness';
 import { summarizeNationalSignals } from '@/lib/regional-attribution';
 import type { TimeSlot } from '@/lib/types';
 import ExpandableNote from './ExpandableNote';
@@ -62,6 +62,8 @@ export default function WeatherAirCard({
   const forecastTime = isToday
     ? formatTaipeiDisplayTime(atmosphere.sourceUpdatedAt, 'datetime')
     : null;
+  const staleForecastNotice =
+    isToday && forecastMode === 'live' ? describeStaleForecast(atmosphere.sourceUpdatedAt) : null;
   const title = isToday ? '今日天氣與空氣' : '這天的天氣與空氣';
 
   return (
@@ -104,6 +106,16 @@ export default function WeatherAirCard({
       >
         {attribution.headline}
       </p>
+
+      {staleForecastNotice ? (
+        <p
+          data-testid="weather-air-stale-forecast"
+          className={`mt-2 flex items-start gap-1.5 rounded-md border px-2.5 py-1.5 text-[0.875rem] leading-relaxed font-semibold wuxia:rounded-[2px] ${BADGE_TONES.warn.className}`}
+        >
+          <CircleAlert className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{staleForecastNotice}</span>
+        </p>
+      ) : null}
 
       {nationalSummary ? (
         <p

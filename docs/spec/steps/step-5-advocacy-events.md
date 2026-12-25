@@ -8,7 +8,7 @@
 
 ## 1. 功能定位與整合位置
 
-在 `/air` 的「首長任期與事件編年史」，用三個按鈕切換「跨屆任期地圖對決」、「歷年年度趨勢」與「環團發聲與空品編年史」。子檢視與縣市存入 `sessionStorage`，分享使用 `#v=`。舊連結 `?tab=terms&sub=chronicle` 仍可還原。
+在 `/air` 的「首長任期與事件編年史」，用三個按鈕切換「任期空品比較」、「歷年年度趨勢」與「環團發聲與空品編年史」。子檢視與縣市存入 `sessionStorage`，分享使用 `#v=`。舊連結 `?tab=terms&sub=chronicle` 仍可還原。
 
 `components/AdvocacyChroniclePanel.tsx` 提供 14 個縣市快選按鈕。下拉選單列出任期資料檔的全部縣市，兩者都可能包含尚無事件的縣市。面板直接讀取內建事件與任期月報，`fetchAdvocacyEvents()` 尚未串接此面板。
 

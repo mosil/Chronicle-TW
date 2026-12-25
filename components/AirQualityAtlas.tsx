@@ -941,7 +941,7 @@ export default function AirQualityAtlas() {
                         : '今日空氣手札 · 3 秒看懂呼吸體感'
                 : activeTab === 'params'
                   ? '專業化學參數與污染成因偵探'
-                  : '首長任期對決與環團事件編年史'}
+                  : '首長任期空品比較與環團事件編年史'}
             </h1>
             <p className="mt-1 text-sm leading-relaxed tracking-[0.02em] text-[#D5C3AA] sm:text-[0.9375rem] castle:text-[#BEB2D1] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
               {activeTab === 'home'
@@ -967,7 +967,7 @@ export default function AirQualityAtlas() {
                   ·
                 </span>
                 <span>
-                  對決區間：
+                  比較任期：
                   <span className="font-mono text-[#FAF0DD] tabular-nums castle:text-[#F0E8D8] storybook:font-semibold storybook:text-[#3D2E25] wuxia:font-semibold wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
                     {termA} vs {termB}
                   </span>
@@ -1044,7 +1044,7 @@ export default function AirQualityAtlas() {
           />
         ) : (
           /* =====================================================================
-              TAB 2 (專業參數與成因偵探) & TAB 3 (首長任期對決)
+              TAB 2 (專業參數與成因偵探) & TAB 3 (首長任期空品比較)
           ===================================================================== */
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[316px_minmax(0,1fr)]">
             {/* LEFT ARCHIVAL INDEX CARD CONTROL COLUMN */}
@@ -1054,13 +1054,13 @@ export default function AirQualityAtlas() {
                   <div className="mb-2.5 flex items-center gap-1.5">
                     <Bookmark className="h-4 w-4 text-[#9A3412] castle:text-[#E5C17A] xianxia:text-[#F2C96B]" aria-hidden="true" />
                     <h2 className="font-serif text-sm font-bold text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
-                      精選任期對決書籤
+                      精選任期比較書籤
                     </h2>
                   </div>
                   <div className="space-y-2">
                     {[
                       {
-                        title: '近兩屆秋冬空污季對決',
+                        title: '近兩屆秋冬空污季比較',
                         subtitle: '2018–2022 ➔ 2022–2026 · 鎖定 10–3 月東北季風季',
                         a: '2018-2022' as TermId,
                         b: '2022-2026' as TermId,
@@ -1386,7 +1386,7 @@ export default function AirQualityAtlas() {
                     <div
                       className="inline-flex flex-wrap gap-0.5 rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] wuxia:rounded-[4px] wuxia:border-[#2A3033]/70 wuxia:bg-[#E4DCCB] xianxia:border-[#2E5466] xianxia:bg-[#0D1A24]"
                       role="group"
-                      aria-label="切換任期對決、歷年趨勢與環團事件編年史"
+                      aria-label="切換任期空品比較、歷年趨勢與環團事件編年史"
                       data-testid="terms-subview-switch"
                     >
                       <button
@@ -1401,7 +1401,7 @@ export default function AirQualityAtlas() {
                         }`}
                       >
                         <Scale className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>跨屆任期地圖對決</span>
+                        <span>任期空品比較</span>
                       </button>
                       <button
                         type="button"

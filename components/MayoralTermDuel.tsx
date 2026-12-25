@@ -538,7 +538,7 @@ export default function MayoralTermDuel({
                 aria-hidden="true"
               />
               <h2 className="font-serif text-base font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
-                縣市首長任期客觀對決（2014/12/25 起跨屆實績校準）
+                縣市首長任期空品比較（2014/12/25 起跨屆校準）
               </h2>
             </div>
             {IS_HISTORY_SEED ? (
@@ -572,7 +572,7 @@ export default function MayoralTermDuel({
             <div
               className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 castle:border-[#4A3C63] castle:bg-[#141020] storybook:border-[#C9B9A6] storybook:bg-[#EFE7D8] wuxia:border-[#C5BBA8] wuxia:bg-[#E9E1D2] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29]"
               role="group"
-              aria-label="切換任期對決視角"
+              aria-label="切換任期空品比較視角"
               data-testid="terms-perspective-switch"
             >
               <button
