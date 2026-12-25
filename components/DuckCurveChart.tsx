@@ -43,10 +43,10 @@ export default function DuckCurveChart({
   const isWuxia = worldTheme === 'wuxia';
   const isXianxia = worldTheme === 'xianxia';
   const metrics = useMemo(() => computeDuckCurveMetrics(daily.hours), [daily.hours]);
-  const selectedIndex = Math.max(
-    0,
-    daily.hours.findIndex((h) => h.hour === selectedHour)
-  );
+  // 選取的時段尚無資料時，改顯示最新一筆，與地圖一致
+  const matchedIndex = daily.hours.findIndex((h) => h.hour === selectedHour);
+  const selectedIndex = matchedIndex >= 0 ? matchedIndex : Math.max(0, daily.hours.length - 1);
+  const hasEveningData = daily.hours.some((h) => Number(h.hour) >= 17 && Number(h.hour) <= 20);
   const currentRec: PowerHourlyRecord = daily.hours[selectedIndex] ?? daily.hours[0];
 
   // SVG 幾何座標
@@ -173,14 +173,17 @@ export default function DuckCurveChart({
 
           <div className="flex flex-wrap items-center gap-1.5">
             {QUICK_HOURS.map(({ hour, label, sub, icon: Icon }) => {
-              const active = selectedHour === hour;
+              const hasData = daily.hours.some((h) => h.hour === hour);
+              const active = hasData && selectedHour === hour;
               return (
                 <button
                   key={hour}
                   type="button"
                   onClick={() => onSelectHour(hour)}
+                  disabled={!hasData}
+                  title={hasData ? undefined : '這個時段還沒有資料'}
                   data-testid={`duck-preset-${hour}`}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors ${
+                  className={`inline-flex disabled:cursor-not-allowed disabled:opacity-60 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors ${
                     active
                       ? 'border-[#A66A24] bg-[#2D1F14] text-[#FCE6BA] castle:border-[#D8B878] castle:bg-[#3A2857] castle:text-[#F8E2B0] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                       : 'border-[#D5C3A5] bg-[#FAF2E2] text-[#5B4531] hover:bg-[#EFE2C8] castle:border-[#493A63] castle:bg-[#191426] castle:text-[#BDB0D4] castle:hover:text-[#F3E9D8] storybook:border-[#D6C7B2] storybook:bg-[#FAF5EB] storybook:text-[#5B483D] storybook:hover:bg-[#EFE6D4] wuxia:border-[#CFC5B3] wuxia:bg-[#FAF6EE] wuxia:text-[#4A5357] wuxia:hover:bg-[#EFE8D9] wuxia:hover:text-[#1F2426] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#B9D3D6] xianxia:hover:bg-[#173242] xianxia:hover:text-[#EFF6F6]'
@@ -225,7 +228,7 @@ export default function DuckCurveChart({
             傍晚淨負載爬坡
           </p>
           <p className="font-mono text-base font-bold text-[#B04922] castle:text-[#FB923C] storybook:text-[#C8533C] wuxia:text-[#B83B2E] xianxia:text-[#FFAE99]">
-            +{metrics.eveningRampMW.toLocaleString()} MW
+            {hasEveningData ? `+${metrics.eveningRampMW.toLocaleString()} MW` : '傍晚後才有資料'}
           </p>
         </div>
         <div className="rounded-xl border border-[#DFCEB2] bg-[#FAF3E4]/85 px-3 py-2.5 castle:border-[#3D3157] castle:bg-[#171225] storybook:border-[#DDD0BC] storybook:bg-[#F5EFE2] wuxia:border-[#CFC5B3] wuxia:bg-[#EFE8D9] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
@@ -512,7 +515,7 @@ export default function DuckCurveChart({
             data-testid="duck-hour-slider"
             type="range"
             min={0}
-            max={23}
+            max={Math.max(0, daily.hours.length - 1)}
             step={1}
             value={selectedIndex}
             onChange={(e) => {

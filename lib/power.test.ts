@@ -8,6 +8,7 @@ import {
   getCountyRenewableColor,
   getCountyRenewableRankings,
   getCountyRenewablesForYear,
+  getFacilityBaselineMW,
   getFacilityDynamicState,
   getReserveLightMeta,
   POWER_ENERGY_META,
@@ -172,4 +173,21 @@ test('編年史事件包含火力電廠連動 /air 縣市與電力資料網址�
     resolveDataUrl('power/live.json', 'https://air-data.chronicle.tw/data/'),
     'https://air-data.chronicle.tw/data/power/live.json'
   );
+});
+
+test('即時模式以同一份檔案的能源別出力為基準，不會把設施出力重複縮放', () => {
+  const h13 = POWER_DAILY_20261201.hours.find((h) => h.hour === '13')!;
+  const live = {
+    dataMode: 'live' as const,
+    energyMix: POWER_LIVE_DATA.energyMix.map((s) => (s.id === 'coal' ? { ...s, mw: 6863 } : s)),
+  };
+  const taichung = {
+    ...POWER_LIVE_DATA.facilities.find((f) => f.id === 'coal-taichung')!,
+    capacityMW: 7113,
+    currentMW: 5104,
+  };
+  const baseline = getFacilityBaselineMW(live);
+  assert.equal(getFacilityDynamicState(taichung, { ...h13, coalMW: 6863 }, baseline).currentMW, 5104);
+  assert.equal(getFacilityDynamicState(taichung, { ...h13, coalMW: 3431.5 }, baseline).currentMW, 2552);
+  assert.equal(getFacilityBaselineMW(POWER_LIVE_DATA).coal, 9760);
 });

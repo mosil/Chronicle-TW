@@ -5,6 +5,7 @@ import workerHandler, {
   extractLatestMoenvPublishTime,
   extractMoenvRecords,
   extractTaipowerSourceUpdatedAt,
+  findTermIdForDate,
   mergePowerDailyHour,
   parseTaipowerPlantLoads,
   parseTaipowerPowerSnapshot,
@@ -18,6 +19,8 @@ import workerHandler, {
   type PowerLiveFile,
 } from './index';
 import type { YearlyIndexFile } from '../../../lib/index-tiering';
+import termsSeed from '../../../public/data/aggregates/terms_monthly.json';
+import trendsSeed from '../../../public/data/aggregates/yearly_trends.json';
 
 /**
  * 記憶體版模擬 R2Bucket，供測試雙管線寫入、分層索引與錯誤隔離
@@ -220,6 +223,77 @@ test('parseTaipowerPowerSnapshot 正確彙總全臺 8 大能源別並嚴格排�
   assert.equal(snapshot.plantLoads.taichung, 70);
 });
 
+/** 取自台電 d006001/001.json 於 2026-12-25 11:20 的實際欄位與數值（節錄） */
+function taipowerRow(fuel: string, unit: string, cap: string, net: string, note = ' ') {
+  return {
+    機組類型: fuel,
+    機組名稱: unit,
+    '裝置容量(MW)': cap,
+    '淨發電量(MW)': net,
+    '淨發電量/裝置容量比(%)': '-',
+    備註: note,
+  };
+}
+
+test('parseTaipowerPowerSnapshot 支援台電現行物件格式，新機組、抽蓄、電池與燃料油皆歸類正確', () => {
+  const storageLoad = '儲能負載(Energy Storage System Load)</b>';
+  const snapshot = parseTaipowerPowerSnapshot([
+    taipowerRow('燃氣', '興達新CC#1', '1300.0', '1260.2'),
+    taipowerRow('燃氣', '興達新CC#2(註10)', '-', '1270.4'),
+    taipowerRow('燃氣', '小計', '17216.3(27.989%)', '10615.3(37.847%)', ''),
+    taipowerRow('燃煤', '台中#3', '550.0', '472.0', '友善降載減排'),
+    taipowerRow('燃料油', '協和#4', '500.0', '140.6'),
+    taipowerRow('燃料油', '核二Gas1', '-', '10.0'),
+    taipowerRow('燃料油', '離島其它(註4)', '44.2', 'N/A'),
+    taipowerRow('風力', '台中港', '35.0', '22.6'),
+    taipowerRow('風力', '海洋竹南', '128.0', '121.2'),
+    taipowerRow('風力', '海能風', '376.0', '335.2'),
+    taipowerRow('水力', '谷關#3', '54.4', '17.8'),
+    taipowerRow('儲能', '明潭#1', '267.0', '100.0'),
+    taipowerRow('儲能', '電池(註16)', '868.4', '50.0'),
+    taipowerRow('其它再生能源', '生質能(Biofuel)', '60.7', '37.4'),
+    taipowerRow(storageLoad, '大觀二#1', '-', '-243.3'),
+    taipowerRow(storageLoad, '電池(註16)', '-', '-472.6'),
+  ]);
+
+  assert.equal(snapshot.skippedSummaryRows, 1);
+  assert.equal(snapshot.categoriesMW.gas, 2531); // 含未公告容量的新機組
+  assert.equal(snapshot.categoriesMW.coal, 472);
+  assert.equal(snapshot.categoriesMW.cogen, 188); // 燃料油 150.6 + 生質能 37.4
+  assert.equal(snapshot.categoriesMW.nuclear, 0); // 核二備用燃油機組不是核能
+  assert.equal(snapshot.categoriesMW.wind, 479);
+  assert.equal(snapshot.categoriesMW.hydro_pumped, 118); // 明潭抽蓄歸回水力
+  assert.equal(snapshot.categoriesMW.storage, 50);
+  assert.equal(snapshot.pumpedChargingMW, 243);
+  assert.equal(snapshot.storageChargingMW, 473);
+  assert.equal(snapshot.pumpedMode, 'charging');
+
+  assert.equal(snapshot.plantLoads.taichung, 86); // 不混入「台中港」風力
+  assert.equal(snapshot.plantLoads.hsinta, 97); // 未公告容量者不列入負載率
+
+  const facility = (id: string) => snapshot.facilities.find((f) => f.id === id)!;
+  assert.equal(facility('wind-miaoli').currentMW, 456);
+  assert.equal(facility('wind-miaoli').capacityMW, 504);
+  assert.equal(facility('gas-hsinta').currentMW, 2531);
+  assert.ok(facility('gas-hsinta').note.includes('含 1 部尚未公告裝置容量'));
+  assert.ok(facility('coal-mailiao').note.includes('未列出此電廠'));
+  assert.equal(facility('nuclear-npp2').status, 'decommissioned');
+});
+
+test('parseTaipowerReservePayload 可解析台電開放平台 d006020 的多筆 records 格式', () => {
+  assert.deepEqual(
+    parseTaipowerReservePayload({
+      success: 'true',
+      records: [
+        { curr_load: '2804.7', curr_util_rate: '73' },
+        { fore_peak_dema_load: '2830.0', fore_peak_resv_rate: '15.40', fore_peak_resv_indicator: 'G' },
+        { yday_peak_dema_load: '3231.7', yday_peak_resv_rate: '27.40' },
+      ],
+    }),
+    { reserveMarginPct: 15.4, totalLoadMW: 28047 }
+  );
+});
+
 test('parseTaipowerReservePayload 與 mergePowerDailyHour 正確處理萬瓩換算與逐時排序合併', () => {
   const reserve = parseTaipowerReservePayload({
     records: [{ curr_load: '3424.0', fore_peak_resv_rate: '12.6' }],
@@ -289,7 +363,7 @@ test('runHourlySync 錯誤隔離與電力雙時間戳記：環境部 API 失敗�
         { status: 200, headers: { 'content-type': 'application/json' } }
       );
     }
-    if (url.includes('loadpara.json')) {
+    if (url.includes('d006020/001.json')) {
       return new Response(
         JSON.stringify({ records: [{ curr_load: '1420.0', fore_peak_resv_rate: '11.4' }] }),
         { status: 200, headers: { 'content-type': 'application/json' } }
@@ -429,6 +503,83 @@ test('runMonthlyRollup 跨年 1 月執行時，將上年度冷索引升級為 86
   assert.ok(hotEntry);
   const hotJson = JSON.parse(hotEntry.body) as DataIndexFile;
   assert.deepEqual(hotJson.availableDates['2025-12-31'], ['10']);
+});
+
+function buildRollupDaily(date: string, aqi: number, pm25: number): string {
+  return JSON.stringify({
+    date,
+    scenarioTitle: date,
+    scenarioNote: 'test',
+    hours: {
+      '10': {
+        counties: {
+          臺北市: { aqi, pm25, pm10: 25, o3: 32, no2: 11, so2: 2, co: 0.3, wd: 45, ws: 3 },
+        },
+        stations: {},
+      },
+    },
+  });
+}
+
+async function seedRollupAggregates(bucket: R2Bucket): Promise<void> {
+  await bucket.put('data/aggregates/terms_monthly.json', JSON.stringify(termsSeed));
+  await bucket.put('data/aggregates/yearly_trends.json', JSON.stringify(trendsSeed));
+}
+
+test('runMonthlyRollup 跨任期月份僅將 12/24（含）以前的觀測計入 2022-2026 任期，年度趨勢仍採整月', async () => {
+  const { bucket, store } = createMemoryR2Bucket();
+  await seedRollupAggregates(bucket);
+  await bucket.put('data/daily/2026-12-24.json', buildRollupDaily('2026-12-24', 50, 10));
+  await bucket.put('data/daily/2026-12-25.json', buildRollupDaily('2026-12-25', 150, 90));
+
+  await runMonthlyRollup({ AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env, Date.UTC(2027, 0, 1, 1, 30, 0));
+
+  const terms = JSON.parse(store.get('data/aggregates/terms_monthly.json')!.body);
+  assert.equal(terms.counties['臺北市'].terms['2022-2026'].monthlyPm25[11], 10);
+  assert.equal(terms.counties['臺北市'].terms['2022-2026'].monthlyAqi[11], 50);
+
+  const findYear = (file: typeof trendsSeed) =>
+    file.counties['臺北市'].years.find((y) => y.year === 2026)!;
+  const trends = JSON.parse(store.get('data/aggregates/yearly_trends.json')!.body) as typeof trendsSeed;
+  assert.equal(findYear(trends).aqiOver100Days, findYear(trendsSeed).aqiOver100Days + 1);
+});
+
+test('runMonthlyRollup 遇到尚未設定的新任期時，不覆寫任何既有任期月報', async () => {
+  const { bucket, store } = createMemoryR2Bucket();
+  await seedRollupAggregates(bucket);
+  const before = store.get('data/aggregates/terms_monthly.json')!.body;
+  await bucket.put('data/daily/2027-01-10.json', buildRollupDaily('2027-01-10', 150, 90));
+
+  await runMonthlyRollup({ AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env, Date.UTC(2027, 1, 1, 1, 30, 0));
+
+  assert.deepEqual(JSON.parse(store.get('data/aggregates/terms_monthly.json')!.body), JSON.parse(before));
+});
+
+test('runMonthlyRollup 同月份重跑結果一致，不重複累加超標天數', async () => {
+  const { bucket, store } = createMemoryR2Bucket();
+  await seedRollupAggregates(bucket);
+  await bucket.put('data/daily/2026-12-24.json', buildRollupDaily('2026-12-24', 150, 40));
+  const env = { AIR_DATA: bucket, MOENV_API_KEY: 'TEST' } as Env;
+  const runAt = Date.UTC(2027, 0, 1, 1, 30, 0);
+
+  await runMonthlyRollup(env, runAt);
+  const firstTrends = store.get('data/aggregates/yearly_trends.json')!.body;
+  const firstTerms = store.get('data/aggregates/terms_monthly.json')!.body;
+  await runMonthlyRollup(env, runAt);
+
+  assert.equal(store.get('data/aggregates/yearly_trends.json')!.body, firstTrends);
+  assert.equal(store.get('data/aggregates/terms_monthly.json')!.body, firstTerms);
+});
+
+test('findTermIdForDate 依起訖日期判定任期，超出範圍回傳 null', () => {
+  const meta = [
+    { termId: '2018-2022', start: '2018-12-25', end: '2022-12-24' },
+    { termId: '2022-2026', start: '2022-12-25', end: '2026-12-24' },
+  ];
+  assert.equal(findTermIdForDate(meta, '2022-12-24'), '2018-2022');
+  assert.equal(findTermIdForDate(meta, '2022-12-25'), '2022-2026');
+  assert.equal(findTermIdForDate(meta, '2026-12-25'), null);
+  assert.equal(findTermIdForDate(undefined, '2024-01-01'), null);
 });
 
 test('Worker fetch() 健康檢查僅回傳唯讀布林狀態且絕不外洩金鑰', async () => {

@@ -51,6 +51,7 @@ import {
   buildEnergySlicesFromHour,
   generatePlainLanguageGridInsight,
   getCountyRenewablesForYear,
+  getFacilityBaselineMW,
   getFacilityDynamicState,
   getReserveLightMeta,
   POWER_ENERGY_META,
@@ -263,12 +264,14 @@ export default function PowerAtlas() {
     if (!isPlaying24h) return;
     const timer = window.setInterval(() => {
       setSelectedHour((prev) => {
-        const next = (Number(prev) + 1) % 24;
-        return String(next).padStart(2, '0');
+        // 即時資料當天只有已發生的時段，僅在有資料的時段間輪播
+        const hours = dailyData.hours;
+        const idx = hours.findIndex((h) => h.hour === prev);
+        return hours[(idx + 1) % hours.length]?.hour ?? prev;
       });
     }, 1350);
     return () => window.clearInterval(timer);
-  }, [isPlaying24h]);
+  }, [isPlaying24h, dailyData.hours]);
 
   // 平時操作以 sessionStorage 保留探索進度，絕不改寫網址列 querystring
   useEffect(() => {
@@ -308,7 +311,7 @@ export default function PowerAtlas() {
   }, [activeTab, selectedHour, yearA, yearB, selectedCounty, worldTheme]);
 
   const currentHourRecord = useMemo(() => {
-    return dailyData.hours.find((h) => h.hour === selectedHour) ?? dailyData.hours[13] ?? dailyData.hours[0];
+    return dailyData.hours.find((h) => h.hour === selectedHour) ?? dailyData.hours[dailyData.hours.length - 1];
   }, [dailyData.hours, selectedHour]);
 
   const { totalGenerationMW, slices } = useMemo(
@@ -336,10 +339,12 @@ export default function PowerAtlas() {
     return liveData.facilities.find((f) => f.id === targetId) ?? liveData.facilities[0];
   }, [liveData.facilities, hoveredFacilityId, selectedFacilityId]);
 
+  const facilityBaselineMW = useMemo(() => getFacilityBaselineMW(liveData), [liveData]);
+
   const activeFacilityState = useMemo(() => {
     if (!activeFacility) return null;
-    return getFacilityDynamicState(activeFacility, currentHourRecord);
-  }, [activeFacility, currentHourRecord]);
+    return getFacilityDynamicState(activeFacility, currentHourRecord, facilityBaselineMW);
+  }, [activeFacility, currentHourRecord, facilityBaselineMW]);
 
   const activeCountyName = hoveredCounty ?? selectedCounty;
   const activeCountyRenewable = counties2026[activeCountyName];
@@ -557,6 +562,7 @@ export default function PowerAtlas() {
                     worldTheme={worldTheme}
                     facilities={liveData.facilities}
                     hourRecord={currentHourRecord}
+                    facilityBaselineMW={facilityBaselineMW}
                     countyRenewables={counties2026}
                     showRenewableChoropleth={showRenewableChoropleth}
                     badgeText={

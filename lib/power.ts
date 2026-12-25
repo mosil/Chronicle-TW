@@ -451,12 +451,34 @@ export function computeDuckCurveMetrics(hours: PowerHourlyRecord[]): DuckCurveSu
   };
 }
 
+/** 示範資料各能源別的基準出力（MW），對應 public/data/power/live.json 的 13:00 示範情境 */
+const SEED_FACILITY_BASELINE_MW: Partial<Record<PowerEnergyCategory, number>> = {
+  solar: 6380,
+  wind: 2440,
+  gas: 13980,
+  coal: 9760,
+  hydro_pumped: 870,
+  storage: 450,
+};
+
+/**
+ * 取得設施出力對應的各能源別基準。即時資料必須以同一份檔案的能源別出力為基準，
+ * 沿用示範基準會把已經是即時值的設施出力再縮放一次。
+ */
+export function getFacilityBaselineMW(
+  live: Pick<PowerLiveFile, 'dataMode' | 'energyMix'>
+): Partial<Record<PowerEnergyCategory, number>> {
+  if (live.dataMode !== 'live') return SEED_FACILITY_BASELINE_MW;
+  return Object.fromEntries(live.energyMix.map((slice) => [slice.id, slice.mw]));
+}
+
 /**
  * 依據 24h 鴨子曲線選取之小時，動態換算單一設施的即時發電量、負載率與動畫參數
  */
 export function getFacilityDynamicState(
   facility: PowerFacility,
-  hourRec: PowerHourlyRecord | null
+  hourRec: PowerHourlyRecord | null,
+  baselineMW: Partial<Record<PowerEnergyCategory, number>> = SEED_FACILITY_BASELINE_MW
 ): {
   currentMW: number;
   loadPct: number;
@@ -484,12 +506,17 @@ export function getFacilityDynamicState(
     };
   }
 
+  // 基準為 0（例如夜間光電）時無從換算比例，保留檔案內的原始出力
+  const scaleFrom = (hourMW: number) => {
+    const base = baselineMW[facility.category] ?? 0;
+    return base > 0 ? hourMW / base : 1;
+  };
   let scale = 1;
   let statusLabel = '穩定運轉中';
 
   switch (facility.category) {
     case 'solar': {
-      scale = hourRec.solarMW / 6380;
+      scale = scaleFrom(hourRec.solarMW);
       statusLabel =
         hourRec.solarMW <= 50
           ? '夜間無日照待命'
@@ -499,22 +526,22 @@ export function getFacilityDynamicState(
       break;
     }
     case 'wind': {
-      scale = hourRec.windMW / 2440;
+      scale = scaleFrom(hourRec.windMW);
       statusLabel = hourRec.windMW >= 2500 ? '強風高效併網發電' : '海風穩定發電中';
       break;
     }
     case 'gas': {
-      scale = hourRec.gasMW / 13980;
+      scale = scaleFrom(hourRec.gasMW);
       statusLabel = hourRec.gasMW >= 18500 ? '傍晚尖峰滿載衝刺' : '主力基載運轉中';
       break;
     }
     case 'coal': {
-      scale = hourRec.coalMW / 9760;
+      scale = scaleFrom(hourRec.coalMW);
       statusLabel = hourRec.coalMW <= 9900 ? '日間減煤降載運轉' : '基載供電運轉中';
       break;
     }
     case 'hydro_pumped': {
-      scale = hourRec.hydroPumpedMW / 870;
+      scale = scaleFrom(hourRec.hydroPumpedMW);
       statusLabel =
         hourRec.pumpedMode === 'charging'
           ? '午間／離峰抽水蓄能中'
@@ -524,7 +551,7 @@ export function getFacilityDynamicState(
       break;
     }
     case 'storage': {
-      scale = hourRec.storageMW / 450;
+      scale = scaleFrom(hourRec.storageMW);
       statusLabel = hourRec.storageMW >= 650 ? '尖峰放電穩頻支援' : '即時調頻輔助中';
       break;
     }

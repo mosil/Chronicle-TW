@@ -46,6 +46,7 @@ export interface PowerTaiwanMapProps {
   worldTheme: WorldThemeId;
   facilities?: PowerFacility[];
   hourRecord?: PowerHourlyRecord | null;
+  facilityBaselineMW?: Partial<Record<PowerEnergyCategory, number>>;
   countyRenewables?: Record<string, CountyRenewableRecord>;
   showRenewableChoropleth?: boolean;
   yearLabel?: string;
@@ -80,6 +81,7 @@ export default function PowerTaiwanMap({
   worldTheme,
   facilities = [],
   hourRecord = null,
+  facilityBaselineMW,
   countyRenewables = {},
   showRenewableChoropleth = false,
   yearLabel,
@@ -113,11 +115,11 @@ export default function PowerTaiwanMap({
         const pt = geometry.projectPoint(f.lon, f.lat, f.county);
         if (!pt) return null;
         const [x, y] = pt;
-        const dynamic = getFacilityDynamicState(f, hourRecord);
+        const dynamic = getFacilityDynamicState(f, hourRecord, facilityBaselineMW);
         return { facility: f, x, y, dynamic };
       })
       .filter((item): item is NonNullable<typeof item> => Boolean(item));
-  }, [mode, facilities, activeCategories, geometry, hourRecord]);
+  }, [mode, facilities, activeCategories, geometry, hourRecord, facilityBaselineMW]);
 
   // 歷史模式時，呈現重點縣市再生能源樞紐光點
   const historyHighlights = useMemo(() => {
