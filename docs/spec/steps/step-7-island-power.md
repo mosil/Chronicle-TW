@@ -6,7 +6,7 @@
 
 ## 1. 階段目標與核心體驗
 
-`components/PowerAtlas.tsx` 整合三個主分頁，支援五種主題。`PowerTaiwanMap.tsx` 沿用本機 `taiwan-atlas`、`d3-geo`、`topojson-client` 與 `roughjs` 繪製立體紙雕地圖。
+`components/PowerAtlas.tsx` 整合四個主分頁，支援五種主題。`PowerTaiwanMap.tsx` 沿用本機 `taiwan-atlas`、`d3-geo`、`topojson-client` 與 `roughjs` 繪製立體紙雕地圖。
 
 一般操作維持 `/power`，將分頁、時段、比較年份、縣市及設施存入 `sessionStorage`。進站優先解析 `#v=`，其次為舊版 `?tab=` 等查詢參數，再讀取工作階段。還原後清理網址。分享碼排除個人偏好，各分頁分享範圍如下。
 
@@ -22,6 +22,11 @@
 3. **機組除役與新商轉編年史**（`chronicle`，只分享分頁）
    - `PowerChroniclePanel.tsx` 依能源別、商轉或除役篩選 `unitEvents`，按日期由新至舊排列，統計事件數及新增、退場容量。
    - 只有 `airCounty` 有值的事件才顯示跨冊按鈕。事件的 `buildAirTrendHref()` 與設施連結都呼叫 `buildAirCountyTrendHref()` 產生 `/air#v=…`，還原縣市與歷年年度趨勢。
+4. **歷史出力分析**（`history`，可分享電廠清單、區間快選／自訂起迄日、顯示模式與解析度）
+   - `PowerHistoryPanel.tsx` 僅在進入本分頁且完成狀態還原後才按需載入 `power/index.json`、月彙整與（≤14 天逐時）日檔，頁首 `DataFreshnessBadge` 同步切換為歷史索引狀態。
+   - 納管全臺總計（`__all__`）與 16 座台電直讀實測電廠（不含按比例推估之區域風光儲能），支援多選上限 8 座（`__all__` 與個別電廠互斥）。
+   - 提供 6 張誠實統計指標卡：裝置容量（含中途變動範圍與 `unratedUnits` 註記）、期間發電量（GWh）、容量因數（成對排除未知容量，日／月模式標註日末容量估算）、最高逐時出力、零出力時數（多廠僅在 ≤14 天逐時共同有效小時計算，其餘誠實標示限制）、有效資料時數（涵蓋率低於 90% 警示）。
+   - 離線純 SVG 堆疊面積圖搭配 `ResizeObserver`（SVG 字級 ≥ 13px）、缺測斷段底紋、孤立單點柱條、裝置容量虛線參考線、底部迷你縮圖雙端 Brush 拖拉與鍵盤滑桿、可展開數值明細表與 `ExpandableNote` 計算公式說明。
 
 ---
 
@@ -32,7 +37,9 @@
 | 檔案 | 內容與取用方式 |
 | --- | --- |
 | `power/live.json` | 快照含 `energyMix`、`facilities`、`fetchedAt` 與 `sourceUpdatedAt`。內建示範時段為 2026-12-01 13:00。 |
-| `power/daily/YYYY-MM-DD.json` | 即時日檔逐時累積，最多 24 小時。內建 `2026-12-01.json` 含 00–23 時。讀不到即時日檔時，只以即時快照顯示最新一個時段。 |
+| `power/daily/YYYY-MM-DD.json` | 即時日檔逐時累積，最多 24 小時。內建 `2026-12-01.json` 含 00–23 時，另有 `2026-12-31.json` 示範日供歷史分析 24h 逐時視窗驗證。讀不到即時日檔時，只以即時快照顯示最新一個時段。 |
+| `power/index.json` | 電力歷史分層索引（`dataMode: 'seed'` 內建示範範圍 2026-11-27–2026-12-31）。 |
+| `power/aggregates/daily/YYYY-MM.json` | 電力月彙整檔（含 `__all__` 與 16 座直讀電廠日統計）。 |
 | `power/history_mix.json` | 內建 2014–2026 年全臺資料、兩端縣市基準與機組事件。2026 年為累計推估，`isPartialYear` 為真。 |
 
 快照與日檔使用 `cache: 'no-store'`。時段選取、設施換算與歷年轉檔詳見 [Step 8](step-8-power-etl.md)。

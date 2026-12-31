@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import {
   ArrowUpRight,
+  BarChart3,
   Check,
   GitCompareArrows,
   Info,
@@ -19,6 +20,10 @@ import PowerTaiwanMap from '@/components/PowerTaiwanMap';
 import DuckCurveChart from '@/components/DuckCurveChart';
 import PowerTransitionPanel from '@/components/PowerTransitionPanel';
 import PowerChroniclePanel from '@/components/PowerChroniclePanel';
+import PowerHistoryPanel, {
+  type PowerHistoryFreshnessInfo,
+  type PowerHistoryPanelState,
+} from '@/components/PowerHistoryPanel';
 import ExpandableNote from '@/components/ExpandableNote';
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
 import { WuxiaScrollBackdrop } from '@/components/WuxiaIllustrations';
@@ -83,6 +88,11 @@ const SUB_TABS: Array<{
     label: '機組除役與新商轉編年史',
     icon: ScrollText,
   },
+  {
+    id: 'history',
+    label: '歷史出力分析',
+    icon: BarChart3,
+  },
 ];
 
 const FACILITY_LAYER_FILTERS: PowerEnergyCategory[] = [
@@ -102,7 +112,15 @@ interface PowerSessionState {
   yearB: number;
   selectedCounty: string;
   selectedFacilityId: string | null;
+  historyState?: PowerHistoryPanelState;
 }
+
+const DEFAULT_HISTORY_STATE: PowerHistoryPanelState = {
+  plants: ['__all__'],
+  range: '30d',
+  displayMode: 'stack_fuel',
+  resolution: 'auto',
+};
 
 const DEFAULT_POWER_SHARE = {
   tab: 'live' as PowerSubTab,
@@ -110,6 +128,10 @@ const DEFAULT_POWER_SHARE = {
   yearA: 2014,
   yearB: 2026,
   county: '彰化縣',
+  historyPlants: DEFAULT_HISTORY_STATE.plants,
+  historyRange: DEFAULT_HISTORY_STATE.range,
+  historyDisplay: DEFAULT_HISTORY_STATE.displayMode,
+  historyResolution: DEFAULT_HISTORY_STATE.resolution,
 };
 
 /** 沒有燈號時的中性樣式，避免看起來像台電的綠、黃、橘、紅燈 */
@@ -134,6 +156,10 @@ export default function PowerAtlas() {
   const [isPlaying24h, setIsPlaying24h] = useState(false);
   const [yearA, setYearA] = useState<number>(DEFAULT_POWER_SHARE.yearA);
   const [yearB, setYearB] = useState<number>(DEFAULT_POWER_SHARE.yearB);
+  const [historyState, setHistoryState] = useState<PowerHistoryPanelState>(DEFAULT_HISTORY_STATE);
+  const [historyResetKey, setHistoryResetKey] = useState(0);
+  const [historyFreshness, setHistoryFreshness] = useState<PowerHistoryFreshnessInfo | null>(null);
+  const [hasHydrated, setHasHydrated] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [lastShareUrl, setLastShareUrl] = useState('');
 
@@ -182,6 +208,18 @@ export default function PowerAtlas() {
         setYearA(parsedShare.yearA);
         setYearB(parsedShare.yearB);
         if (parsedShare.county) setSelectedCounty(parsedShare.county);
+        if (parsedShare.tab === 'history') {
+          setHistoryState({
+            plants: parsedShare.historyPlants ?? DEFAULT_HISTORY_STATE.plants,
+            range: parsedShare.historyRange ?? DEFAULT_HISTORY_STATE.range,
+            startDate: parsedShare.historyStart,
+            endDate: parsedShare.historyEnd,
+            displayMode: parsedShare.historyDisplay ?? DEFAULT_HISTORY_STATE.displayMode,
+            resolution: parsedShare.historyResolution ?? DEFAULT_HISTORY_STATE.resolution,
+          });
+          setHistoryResetKey((k) => k + 1);
+          setHistoryFreshness(null);
+        }
       } else if (savedSession) {
         if (savedSession.activeTab) setActiveTab(savedSession.activeTab);
         if (savedSession.selectedHour) setSelectedHour(savedSession.selectedHour);
@@ -191,11 +229,15 @@ export default function PowerAtlas() {
         if (savedSession.selectedFacilityId !== undefined) {
           setSelectedFacilityId(savedSession.selectedFacilityId);
         }
+        if (savedSession.historyState) {
+          setHistoryState(savedSession.historyState);
+        }
       }
       if (shouldCleanUrl) {
         cleanBrowserUrlQuery(window);
       }
       hasHydratedRef.current = true;
+      setHasHydrated(true);
     });
 
     const handleHashChange = () => {
@@ -209,6 +251,18 @@ export default function PowerAtlas() {
           setYearA(decoded.yearA);
           setYearB(decoded.yearB);
           if (decoded.county) setSelectedCounty(decoded.county);
+          if (decoded.tab === 'history') {
+            setHistoryState({
+              plants: decoded.historyPlants ?? DEFAULT_HISTORY_STATE.plants,
+              range: decoded.historyRange ?? DEFAULT_HISTORY_STATE.range,
+              startDate: decoded.historyStart,
+              endDate: decoded.historyEnd,
+              displayMode: decoded.historyDisplay ?? DEFAULT_HISTORY_STATE.displayMode,
+              resolution: decoded.historyResolution ?? DEFAULT_HISTORY_STATE.resolution,
+            });
+            setHistoryResetKey((k) => k + 1);
+            setHistoryFreshness(null);
+          }
         }
       }
       if (window.location.hash || window.location.search) {
@@ -280,8 +334,9 @@ export default function PowerAtlas() {
       yearB,
       selectedCounty,
       selectedFacilityId,
+      historyState,
     });
-  }, [activeTab, selectedHour, yearA, yearB, selectedCounty, selectedFacilityId]);
+  }, [activeTab, selectedHour, yearA, yearB, selectedCounty, selectedFacilityId, historyState]);
 
   const handleCopyShareUrl = useCallback(async () => {
     const baseUrl =
@@ -294,6 +349,16 @@ export default function PowerAtlas() {
       yearA,
       yearB,
       county: selectedCounty,
+      ...(activeTab === 'history'
+        ? {
+            historyPlants: historyState.plants,
+            historyRange: historyState.range,
+            historyStart: historyState.startDate,
+            historyEnd: historyState.endDate,
+            historyDisplay: historyState.displayMode,
+            historyResolution: historyState.resolution,
+          }
+        : {}),
     });
     setLastShareUrl(fullUrl);
     try {
@@ -304,7 +369,25 @@ export default function PowerAtlas() {
       setCopiedUrl(true);
       window.setTimeout(() => setCopiedUrl(false), 2200);
     }
-  }, [activeTab, selectedHour, yearA, yearB, selectedCounty]);
+  }, [activeTab, selectedHour, yearA, yearB, selectedCounty, historyState]);
+
+  const isHistoryPendingFreshness = activeTab === 'history' && !historyFreshness;
+  const badgeSource =
+    activeTab === 'history' && historyFreshness
+      ? {
+          dataMode: historyFreshness.dataMode,
+          fetchedAt: historyFreshness.fetchedAt,
+          sourceUpdatedAt: historyFreshness.sourceUpdatedAt,
+          legacyUpdatedAt: historyFreshness.lastUpdated,
+          isFallback: historyFreshness.isFallback,
+        }
+      : {
+          dataMode: liveData.dataMode,
+          fetchedAt: liveData.fetchedAt,
+          sourceUpdatedAt: liveData.sourceUpdatedAt,
+          legacyUpdatedAt: liveData.lastUpdated,
+          isFallback: isPowerFallback,
+        };
 
   const currentHourRecord = useMemo(() => {
     return dailyData.hours.find((h) => h.hour === selectedHour) ?? dailyData.hours[dailyData.hours.length - 1];
@@ -430,6 +513,9 @@ export default function PowerAtlas() {
         navTestId="power-subtab-nav"
         activeTab={activeTab}
         onSelectTab={(id) => {
+          if (id === 'history' && activeTab !== 'history') {
+            setHistoryFreshness(null);
+          }
           setActiveTab(id);
           if (id !== 'live') setIsPlaying24h(false);
         }}
@@ -456,31 +542,42 @@ export default function PowerAtlas() {
           </div>
         }
         rightMeta={
-          <DataFreshnessBadge
-            source="power"
-            dataMode={liveData.dataMode}
-            fetchedAt={liveData.fetchedAt}
-            sourceUpdatedAt={liveData.sourceUpdatedAt}
-            legacyUpdatedAt={liveData.lastUpdated}
-            isFallback={isPowerFallback}
-            testId="power-observation-status"
-          />
+          isHistoryPendingFreshness ? (
+            <span
+              data-testid="power-observation-status"
+              className="inline-flex items-center rounded-full border border-[#8E7B65] bg-[#2D2118]/90 px-3 py-1 text-[0.8125rem] font-semibold text-[#EADCC5] castle:border-[#5D4C7A] castle:bg-[#1E1730] castle:text-[#D9CCED] storybook:border-[#C9B9A6] storybook:bg-[#FAF5EB] storybook:text-[#5B483D] wuxia:border-[#6E7470] wuxia:bg-[#EFE8D9] wuxia:text-[#2D3538] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#B9D3D6]"
+            >
+              正在確認歷史索引來源…
+            </span>
+          ) : (
+            <DataFreshnessBadge
+              source="power"
+              dataMode={badgeSource.dataMode}
+              fetchedAt={badgeSource.fetchedAt}
+              sourceUpdatedAt={badgeSource.sourceUpdatedAt}
+              legacyUpdatedAt={badgeSource.legacyUpdatedAt}
+              isFallback={badgeSource.isFallback}
+              testId="power-observation-status"
+            />
+          )
         }
       />
 
       {/* 主工作區 */}
       <main className="book-page-arrive relative z-10 mx-auto max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6">
         <div className="mb-4 empty:hidden">
-          <DataFreshnessBadge
-            source="power"
-            dataMode={liveData.dataMode}
-            fetchedAt={liveData.fetchedAt}
-            sourceUpdatedAt={liveData.sourceUpdatedAt}
-            legacyUpdatedAt={liveData.lastUpdated}
-            isFallback={isPowerFallback}
-            variant="banner"
-            testId="power-freshness-alert-banner"
-          />
+          {!isHistoryPendingFreshness ? (
+            <DataFreshnessBadge
+              source="power"
+              dataMode={badgeSource.dataMode}
+              fetchedAt={badgeSource.fetchedAt}
+              sourceUpdatedAt={badgeSource.sourceUpdatedAt}
+              legacyUpdatedAt={badgeSource.legacyUpdatedAt}
+              isFallback={badgeSource.isFallback}
+              variant="banner"
+              testId="power-freshness-alert-banner"
+            />
+          ) : null}
         </div>
         {/* 子分頁 1：即時電力手札與鴨子曲線 */}
         {activeTab === 'live' ? (
@@ -896,6 +993,17 @@ export default function PowerAtlas() {
           <PowerChroniclePanel events={historyData.unitEvents} worldTheme={worldTheme} />
         ) : null}
 
+        {/* 子分頁 4：歷史出力分析（僅於進入本分頁且完成狀態還原後才按需載入歷史資料；key 確保同分頁再次套用 #v= 完整還原） */}
+        {activeTab === 'history' && hasHydrated ? (
+          <PowerHistoryPanel
+            key={historyResetKey}
+            worldTheme={worldTheme}
+            initialState={historyState}
+            onChangeState={setHistoryState}
+            onReportFreshness={setHistoryFreshness}
+          />
+        ) : null}
+
         {/* 資料出處與科普免責頁尾 */}
         <footer className="relative z-10 mt-8 rounded-2xl border border-[#5B4430]/60 bg-[#231912]/90 px-4 py-4 text-[0.875rem] leading-relaxed text-[#D8C7B0] castle:border-[#3D3157] castle:bg-[#120E1D]/92 castle:text-[#B8AAD1] storybook:border-[#D5C6AE] storybook:bg-[#FAF5EB]/95 storybook:text-[#5B483D] wuxia:rounded-[4px] wuxia:border-[1.5px] wuxia:border-[#2A3033] wuxia:bg-[#EFE8D9]/95 wuxia:text-[#4A5357] xianxia:border-[#D8B872]/50 xianxia:bg-[#0E1E29]/95 xianxia:text-[#B9D3D6]">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -912,9 +1020,11 @@ export default function PowerAtlas() {
                   className="mt-2"
                 >
                   <p className="text-[0.875rem] leading-relaxed text-[#3E2C1E] castle:text-[#D8CCE9] storybook:text-[#5B483D] wuxia:text-[#3A4347] xianxia:text-[#CBE0E3]">
-                    {liveData.dataMode === 'seed'
-                      ? '目前為「示範觀測基準」模式（public/data/power/），重現 2014–2026 能源轉型與日夜鴨子曲線；設定 NEXT_PUBLIC_DATA_BASE_URL 後將自動對接即時電力資料。'
-                      : '目前已連線至 Cloudflare R2 即時電力資料管線（data/power/live.json 與逐日鴨子曲線）。'}
+                    {isHistoryPendingFreshness
+                      ? '正在確認歷史索引資料來源，完成後將如實標示為示範觀測基準或即時資料管線。'
+                      : badgeSource.dataMode === 'seed'
+                        ? '目前為「示範觀測基準」模式（public/data/power/），重現 2014–2026 能源轉型與日夜鴨子曲線；設定 NEXT_PUBLIC_DATA_BASE_URL 後將自動對接即時電力資料。'
+                        : '目前已連線至 Cloudflare R2 即時電力資料管線（data/power/live.json、逐日鴨子曲線與歷史彙整索引）。'}
                   </p>
                 </ExpandableNote>
               </div>

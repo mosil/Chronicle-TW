@@ -11,6 +11,16 @@ import {
 import { isValidIsoDate } from './index-tiering';
 import type { PowerShareState } from './preferences';
 import type { PowerSubTab } from './power';
+import { isValidCalendarDate } from './power-history';
+import {
+  normalizeHistoryPlantSelection,
+  VALID_POWER_HISTORY_DISPLAYS,
+  VALID_POWER_HISTORY_RANGES,
+  VALID_POWER_HISTORY_RESOLUTIONS,
+  type PowerHistoryDisplayMode,
+  type PowerHistoryRangePreset,
+  type PowerHistoryResolution,
+} from './power-history-view';
 import type {
   ActivityKey,
   AirQualityZoneId,
@@ -51,7 +61,7 @@ const VALID_TERMS = new Set<SelectableTermId>([
 ]);
 const VALID_SEASONS = new Set<SeasonAlignMode>(['full', 'winter', 'months']);
 const VALID_ZONES = new Set<AirQualityZoneId>(AIR_QUALITY_ZONES.map((z) => z.id));
-const VALID_POWER_TABS = new Set<PowerSubTab>(['live', 'transition', 'chronicle']);
+const VALID_POWER_TABS = new Set<PowerSubTab>(['live', 'transition', 'chronicle', 'history']);
 
 /**
  * 將任意 UTF-8 字串（完整支援正體中文如「臺中市」「澎湖縣」）編碼為無填充字元的 URL-safe Base64。
@@ -386,16 +396,28 @@ export function decodeAirShareToken(
 }
 
 interface PowerCompactPayload {
-  /** tab: live | transition | chronicle */
+  /** 分頁：live | transition | chronicle | history */
   t: PowerSubTab;
-  /** live: hour (00..23) */
+  /** 即時電力：小時（00..23） */
   h?: string;
-  /** live: county */
+  /** 即時電力：縣市 */
   c?: string;
-  /** transition: yearA (2014..2026) */
+  /** 能源轉型：起始年（2014..2026） */
   a?: number;
-  /** transition: yearB (2014..2026) */
+  /** 能源轉型：結束年（2014..2026） */
   b?: number;
+  /** 歷史出力：電廠清單（__all__ 或最多 8 座直讀電廠 ID） */
+  p?: string[];
+  /** 歷史出力：區間快選 */
+  r?: PowerHistoryRangePreset;
+  /** 歷史出力：自訂起始日（YYYY-MM-DD） */
+  s?: string;
+  /** 歷史出力：自訂結束日（YYYY-MM-DD） */
+  e?: string;
+  /** 歷史出力：顯示模式 */
+  d?: PowerHistoryDisplayMode;
+  /** 歷史出力：解析度 */
+  g?: PowerHistoryResolution;
 }
 
 /**
@@ -419,6 +441,27 @@ export function encodePowerShareState(state: PowerShareState): string {
     }
     if (Number.isInteger(state.yearB) && state.yearB >= 2014 && state.yearB <= 2026) {
       payload.b = state.yearB;
+    }
+  } else if (tab === 'history') {
+    payload.p = normalizeHistoryPlantSelection(state.historyPlants);
+    if (state.historyRange && VALID_POWER_HISTORY_RANGES.has(state.historyRange)) {
+      payload.r = state.historyRange;
+    }
+    if (
+      state.historyRange === 'custom' &&
+      state.historyStart &&
+      state.historyEnd &&
+      isValidCalendarDate(state.historyStart) &&
+      isValidCalendarDate(state.historyEnd)
+    ) {
+      payload.s = state.historyStart <= state.historyEnd ? state.historyStart : state.historyEnd;
+      payload.e = state.historyStart <= state.historyEnd ? state.historyEnd : state.historyStart;
+    }
+    if (state.historyDisplay && VALID_POWER_HISTORY_DISPLAYS.has(state.historyDisplay)) {
+      payload.d = state.historyDisplay;
+    }
+    if (state.historyResolution && VALID_POWER_HISTORY_RESOLUTIONS.has(state.historyResolution)) {
+      payload.g = state.historyResolution;
     }
   }
 
@@ -472,6 +515,45 @@ export function decodePowerShareToken(
 
   const county = parseCountyName(raw.c) ?? defaults.county ?? null;
 
+  const historyPlants =
+    tab === 'history' && Array.isArray(raw.p)
+      ? normalizeHistoryPlantSelection(raw.p.filter((v): v is string => typeof v === 'string'))
+      : defaults.historyPlants;
+
+  const historyRange: PowerHistoryRangePreset | undefined =
+    tab === 'history' &&
+    typeof raw.r === 'string' &&
+    VALID_POWER_HISTORY_RANGES.has(raw.r as PowerHistoryRangePreset)
+      ? (raw.r as PowerHistoryRangePreset)
+      : defaults.historyRange;
+
+  let historyStart = defaults.historyStart;
+  let historyEnd = defaults.historyEnd;
+  if (
+    tab === 'history' &&
+    typeof raw.s === 'string' &&
+    typeof raw.e === 'string' &&
+    isValidCalendarDate(raw.s) &&
+    isValidCalendarDate(raw.e)
+  ) {
+    historyStart = raw.s <= raw.e ? raw.s : raw.e;
+    historyEnd = raw.s <= raw.e ? raw.e : raw.s;
+  }
+
+  const historyDisplay: PowerHistoryDisplayMode | undefined =
+    tab === 'history' &&
+    typeof raw.d === 'string' &&
+    VALID_POWER_HISTORY_DISPLAYS.has(raw.d as PowerHistoryDisplayMode)
+      ? (raw.d as PowerHistoryDisplayMode)
+      : defaults.historyDisplay;
+
+  const historyResolution: PowerHistoryResolution | undefined =
+    tab === 'history' &&
+    typeof raw.g === 'string' &&
+    VALID_POWER_HISTORY_RESOLUTIONS.has(raw.g as PowerHistoryResolution)
+      ? (raw.g as PowerHistoryResolution)
+      : defaults.historyResolution;
+
   return {
     tab,
     hour,
@@ -479,6 +561,12 @@ export function decodePowerShareToken(
     yearB,
     county,
     hasHourParam,
+    ...(historyPlants ? { historyPlants } : {}),
+    ...(historyRange ? { historyRange } : {}),
+    ...(historyStart ? { historyStart } : {}),
+    ...(historyEnd ? { historyEnd } : {}),
+    ...(historyDisplay ? { historyDisplay } : {}),
+    ...(historyResolution ? { historyResolution } : {}),
   };
 }
 

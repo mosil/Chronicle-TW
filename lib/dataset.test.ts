@@ -2,13 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCountyAirAttribution } from './air-attribution';
 import {
+  clearPowerHistoryCache,
   DATA_INDEX,
   describeObservationStatus,
   fetchAirForecast,
   fetchDailyDataset,
   fetchDataIndex,
   fetchPowerDaily,
+  fetchPowerDailyValidatedResult,
+  fetchPowerHistoryIndexWithStatus,
   fetchPowerLive,
+  fetchPowerMonthlyAggregateResult,
   getLatestAvailableSlot,
   getPreviousAvailableSlot,
   getTaiwanTodayIsoDate,
@@ -170,4 +174,123 @@ test('fetchAirForecast 接受新舊格式，格式不符或連線失敗時回傳
     throw new Error('離線');
   }) as typeof fetch;
   assert.equal(await fetchAirForecast('https://air-data.chronicle.tw/data'), null);
+});
+
+test('電力歷史載入器嚴禁 seed/live 混源、區分 404 與錯誤、快取鍵隨 indexRevision 失效並擋重複小時', async (t) => {
+  const originalFetch = globalThis.fetch;
+  clearPowerHistoryCache();
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    clearPowerHistoryCache();
+  });
+
+  // 遠端索引壞檔應誠實標示 isFallback=true 且 status=error，回退內建 seed
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({ schemaVersion: '1.0', dataMode: 'live', broken: true }), {
+      status: 200,
+    })) as typeof fetch;
+  const badIdx = await fetchPowerHistoryIndexWithStatus('https://air-data.chronicle.tw/data');
+  assert.equal(badIdx.status, 'error');
+  assert.equal(badIdx.isFallback, true);
+  assert.equal(badIdx.data.dataMode, 'seed');
+
+  // 月檔若回傳 seed 但期待 live，必須攔截回傳 error（嚴禁混源）
+  const seedMonth = {
+    schemaVersion: '1.0',
+    dataMode: 'seed',
+    month: '2026-11',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    days: {},
+  };
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify(seedMonth), { status: 200 })) as typeof fetch;
+  const mixedRes = await fetchPowerMonthlyAggregateResult('2026-11', {
+    baseUrl: 'https://air-data.chronicle.tw/data',
+    expectedDataMode: 'live',
+    indexRevision: 'rev-1',
+  });
+  assert.equal(mixedRes.status, 'error');
+
+  // 404 回傳 not_found，不可誤報為 error
+  globalThis.fetch = (async () => new Response(null, { status: 404 })) as typeof fetch;
+  const notFoundRes = await fetchPowerMonthlyAggregateResult('2026-10', {
+    baseUrl: 'https://air-data.chronicle.tw/data',
+    expectedDataMode: 'live',
+    indexRevision: 'rev-1',
+  });
+  assert.equal(notFoundRes.status, 'not_found');
+
+  // 快取鍵隨 indexRevision 失效
+  let fetchCount = 0;
+  const validLiveMonth = { ...seedMonth, dataMode: 'live' };
+  globalThis.fetch = (async () => {
+    fetchCount += 1;
+    return new Response(JSON.stringify(validLiveMonth), { status: 200 });
+  }) as typeof fetch;
+  await fetchPowerMonthlyAggregateResult('2026-11', {
+    baseUrl: 'https://air-data.chronicle.tw/data',
+    expectedDataMode: 'live',
+    indexRevision: 'rev-1',
+  });
+  await fetchPowerMonthlyAggregateResult('2026-11', {
+    baseUrl: 'https://air-data.chronicle.tw/data',
+    expectedDataMode: 'live',
+    indexRevision: 'rev-1',
+  });
+  assert.equal(fetchCount, 1, '同 indexRevision 應命中快取');
+  await fetchPowerMonthlyAggregateResult('2026-11', {
+    baseUrl: 'https://air-data.chronicle.tw/data',
+    expectedDataMode: 'live',
+    indexRevision: 'rev-2',
+  });
+  assert.equal(fetchCount, 2, 'indexRevision 更新後快取應失效重抓');
+
+  // 逐時日檔若含有重複小時必須攔截
+  const dupHourDaily = {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    date: '2026-12-30',
+    scenarioTitle: '',
+    scenarioNote: '',
+    hours: [
+      { hour: '08', totalLoadMW: 1000, reserveMarginPct: 10, gasMW: 1000, coalMW: 0, solarMW: 0, windMW: 0, hydroPumpedMW: 0, nuclearMW: 0, cogenMW: 0, storageMW: 0, pumpedMode: 'standby' },
+      { hour: '08', totalLoadMW: 1000, reserveMarginPct: 10, gasMW: 1000, coalMW: 0, solarMW: 0, windMW: 0, hydroPumpedMW: 0, nuclearMW: 0, cogenMW: 0, storageMW: 0, pumpedMode: 'standby' },
+    ],
+  };
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify(dupHourDaily), { status: 200 })) as typeof fetch;
+  const dupRes = await fetchPowerDailyValidatedResult('2026-12-30', {
+    baseUrl: 'https://air-data.chronicle.tw/data',
+    expectedDataMode: 'live',
+    indexRevision: 'rev-1',
+  });
+  assert.equal(dupRes.status, 'error');
+
+  // useSeedOnly 讀取內建 2026-12-31 示範日檔與 2026-12 月檔
+  const seedDailyRes = await fetchPowerDailyValidatedResult('2026-12-31', {
+    expectedDataMode: 'seed',
+    indexRevision: 'seed',
+    useSeedOnly: true,
+  });
+  assert.equal(seedDailyRes.status, 'ok');
+  const seedMonthRes = await fetchPowerMonthlyAggregateResult('2026-12', {
+    expectedDataMode: 'seed',
+    indexRevision: 'seed',
+    useSeedOnly: true,
+  });
+  assert.equal(seedMonthRes.status, 'ok');
+
+  // M4: useSeedOnly=true 但 expectedDataMode='live' 時必須拒絕回傳示範資料
+  const refusedSeedMonth = await fetchPowerMonthlyAggregateResult('2026-12', {
+    expectedDataMode: 'live',
+    indexRevision: 'rev-1',
+    useSeedOnly: true,
+  });
+  assert.equal(refusedSeedMonth.status, 'error');
+  const refusedSeedDaily = await fetchPowerDailyValidatedResult('2026-12-31', {
+    expectedDataMode: 'live',
+    indexRevision: 'rev-1',
+    useSeedOnly: true,
+  });
+  assert.equal(refusedSeedDaily.status, 'error');
 });

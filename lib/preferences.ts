@@ -1,6 +1,11 @@
 import { normalizeCountyName, parseCountyName } from './air-quality';
 import { isValidWorldThemeToken, resolveWorldTheme, WORLD_THEME_STORAGE_KEY } from './themes';
 import type { PowerSubTab } from './power';
+import type {
+  PowerHistoryDisplayMode,
+  PowerHistoryRangePreset,
+  PowerHistoryResolution,
+} from './power-history-view';
 import type { MapLayerToggles, PaletteMode, WorldThemeId } from './types';
 
 export const USER_PREFERENCES_STORAGE_KEY = 'chronicle-tw-user-prefs-v1';
@@ -257,6 +262,12 @@ export interface PowerShareState {
   yearB: number;
   county?: string | null;
   theme?: WorldThemeId;
+  historyPlants?: string[];
+  historyRange?: PowerHistoryRangePreset;
+  historyStart?: string;
+  historyEnd?: string;
+  historyDisplay?: PowerHistoryDisplayMode;
+  historyResolution?: PowerHistoryResolution;
 }
 
 const POWER_SHARE_PARAM_KEYS = ['tab', 'hour', 'yA', 'yB', 'yearA', 'yearB', 'county', 'theme'];
@@ -292,7 +303,7 @@ export function parsePowerShareParams(
 ): PowerShareState & { legacyTheme?: WorldThemeId } {
   const rawTab = searchParams.get('tab');
   const tab: PowerSubTab =
-    rawTab === 'transition' || rawTab === 'chronicle' || rawTab === 'live'
+    rawTab === 'transition' || rawTab === 'chronicle' || rawTab === 'live' || rawTab === 'history'
       ? rawTab
       : defaults.tab;
 

@@ -26,7 +26,7 @@ export type PowerEnergyCategory =
   | 'cogen'
   | 'storage';
 
-export type PowerSubTab = 'live' | 'transition' | 'chronicle';
+export type PowerSubTab = 'live' | 'transition' | 'chronicle' | 'history';
 export type PowerReserveStatus = 'green' | 'yellow' | 'orange' | 'red';
 /**
  * 備轉容量率的來源：

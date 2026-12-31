@@ -9,7 +9,11 @@ import daily20260718 from '../public/data/daily/2026-07-18.json';
 import daily20261130 from '../public/data/daily/2026-11-30.json';
 import powerLiveJson from '../public/data/power/live.json';
 import powerDaily20261201Json from '../public/data/power/daily/2026-12-01.json';
+import powerDaily20261231Json from '../public/data/power/daily/2026-12-31.json';
 import powerHistoryMixJson from '../public/data/power/history_mix.json';
+import powerHistoryIndexJson from '../public/data/power/index.json';
+import powerAgg202611Json from '../public/data/power/aggregates/daily/2026-11.json';
+import powerAgg202612Json from '../public/data/power/aggregates/daily/2026-12.json';
 import type {
   AdvocacyEventsFile,
   DailyAirQualityFile,
@@ -24,9 +28,17 @@ import type {
 } from './types';
 import type {
   PowerDailyFile,
+  PowerHistoryIndexFile,
   PowerHistoryMixFile,
   PowerLiveFile,
+  PowerMonthlyDailyAggregateFile,
 } from './power';
+import {
+  isValidCalendarDate,
+  isValidPowerHistoryIndexFile,
+  isValidPowerMonthlyAggregateFile,
+  isValidYearMonth,
+} from './power-history';
 import { normalizeCountyName } from './air-quality';
 import { markLegacyMissing } from './reading';
 import type { YearlyIndexFile } from './index-tiering';
@@ -74,7 +86,18 @@ export const ADVOCACY_EVENTS_DATA = advocacyEventsJson as AdvocacyEventsFile;
 export const POWER_PLANT_HISTORY_DATA = powerPlantHistoryJson as PowerPlantHistoryFile;
 export const POWER_LIVE_DATA = powerLiveJson as PowerLiveFile;
 export const POWER_DAILY_20261201 = powerDaily20261201Json as PowerDailyFile;
+export const POWER_DAILY_20261231 = powerDaily20261231Json as PowerDailyFile;
 export const POWER_HISTORY_MIX = powerHistoryMixJson as PowerHistoryMixFile;
+export const POWER_HISTORY_INDEX_SEED = powerHistoryIndexJson as PowerHistoryIndexFile;
+
+const SEED_POWER_MONTHLY_MAP: Record<string, PowerMonthlyDailyAggregateFile> = {
+  '2026-11': powerAgg202611Json as PowerMonthlyDailyAggregateFile,
+  '2026-12': powerAgg202612Json as PowerMonthlyDailyAggregateFile,
+};
+
+const SEED_POWER_DAILY_HISTORY_MAP: Record<string, PowerDailyFile> = {
+  '2026-12-31': POWER_DAILY_20261231,
+};
 
 const DAILY_MAP: Record<string, DailyAirQualityFile> = {
   '2025-12-10': daily20251210 as DailyAirQualityFile,
@@ -332,6 +355,209 @@ export async function fetchPowerHistoryMix(
     return remote;
   }
   return POWER_HISTORY_MIX;
+}
+
+export type FetchResourceResult<T> =
+  | { status: 'ok'; data: T }
+  | { status: 'not_found' }
+  | { status: 'error' };
+
+async function fetchJsonWithStatus<T>(
+  relativePath: string,
+  baseUrl: string = DATA_BASE_URL,
+  options?: { noStore?: boolean }
+): Promise<FetchResourceResult<T>> {
+  if (typeof fetch !== 'function') return { status: 'error' };
+  try {
+    const url = resolveDataUrl(relativePath, baseUrl);
+    const init: RequestInit = {
+      headers: { Accept: 'application/json' },
+      ...(options?.noStore ? { cache: 'no-store' as RequestCache } : {}),
+    };
+    const res = await fetch(url, init);
+    if (res.status === 404) return { status: 'not_found' };
+    if (!res.ok) return { status: 'error' };
+    return { status: 'ok', data: (await res.json()) as T };
+  } catch {
+    return { status: 'error' };
+  }
+}
+
+const POWER_MONTHLY_CACHE = new Map<string, PowerMonthlyDailyAggregateFile>();
+const POWER_MONTHLY_INFLIGHT = new Map<string, Promise<FetchResourceResult<PowerMonthlyDailyAggregateFile>>>();
+const POWER_DAILY_HISTORY_CACHE = new Map<string, PowerDailyFile>();
+const POWER_DAILY_HISTORY_INFLIGHT = new Map<string, Promise<FetchResourceResult<PowerDailyFile>>>();
+
+/** 清除電力歷史月彙整與逐時日檔之記憶體快取（供測試或手動重試使用） */
+export function clearPowerHistoryCache(): void {
+  POWER_MONTHLY_CACHE.clear();
+  POWER_MONTHLY_INFLIGHT.clear();
+  POWER_DAILY_HISTORY_CACHE.clear();
+  POWER_DAILY_HISTORY_INFLIGHT.clear();
+}
+
+function isValidPowerDailyForHistory(
+  value: unknown,
+  expectedDate: string,
+  expectedDataMode: 'seed' | 'live'
+): value is PowerDailyFile {
+  if (!isPlainObject(value)) return false;
+  if (value.schemaVersion !== '1.0') return false;
+  if (value.dataMode !== expectedDataMode) return false;
+  if (value.date !== expectedDate) return false;
+  if (!Array.isArray(value.hours) || value.hours.length === 0) return false;
+  const seenHours = new Set<string>();
+  for (const h of value.hours) {
+    if (!isPlainObject(h)) return false;
+    if (typeof h.hour !== 'string' || !/^([01]\d|2[0-3])$/.test(h.hour)) return false;
+    if (seenHours.has(h.hour)) return false;
+    seenHours.add(h.hour);
+  }
+  return true;
+}
+
+/**
+ * 讀取電力歷史分層索引（`power/index.json`）：
+ * - 一律使用 `cache: 'no-store'` 並以 `isValidPowerHistoryIndexFile()` 嚴格驗證
+ * - 取得失敗或驗證不通過時降級為內建示範索引（`dataMode: 'seed'`），並以 `isFallback` 誠實告知呼叫端
+ */
+export async function fetchPowerHistoryIndexWithStatus(
+  baseUrl: string = DATA_BASE_URL
+): Promise<{ status: 'ok' | 'not_found' | 'error'; data: PowerHistoryIndexFile; isFallback: boolean }> {
+  const res = await fetchJsonWithStatus<unknown>('power/index.json', baseUrl, { noStore: true });
+  if (res.status === 'ok') {
+    if (isValidPowerHistoryIndexFile(res.data)) {
+      return { status: 'ok', data: res.data, isFallback: false };
+    }
+    return {
+      status: 'error',
+      data: POWER_HISTORY_INDEX_SEED,
+      isFallback: true,
+    };
+  }
+  return {
+    status: res.status,
+    data: POWER_HISTORY_INDEX_SEED,
+    isFallback: isRemoteDataSourceConfigured(baseUrl),
+  };
+}
+
+/**
+ * 讀取電力歷史月彙整檔（`power/aggregates/daily/YYYY-MM.json`）：
+ * - 嚴禁 `seed` / `live` 混源：必須符合 `expectedDataMode`
+ * - `useSeedOnly` 為真（遠端索引失敗降級為示範模式）時僅讀內建示範檔，絕不混入遠端
+ * - 快取鍵綁定 `baseUrl`、`expectedDataMode`、`indexRevision` 與月份；失敗與當月不長期快取
+ */
+export async function fetchPowerMonthlyAggregateResult(
+  month: string,
+  options: {
+    baseUrl?: string;
+    expectedDataMode: 'seed' | 'live';
+    indexRevision: string;
+    isCurrentMonth?: boolean;
+    useSeedOnly?: boolean;
+  }
+): Promise<FetchResourceResult<PowerMonthlyDailyAggregateFile>> {
+  if (!isValidYearMonth(month)) return { status: 'error' };
+  const baseUrl = options.baseUrl ?? DATA_BASE_URL;
+
+  if (options.useSeedOnly) {
+    if (options.expectedDataMode !== 'seed') return { status: 'error' };
+    const seedFile = SEED_POWER_MONTHLY_MAP[month];
+    if (seedFile && isValidPowerMonthlyAggregateFile(seedFile, month)) {
+      return { status: 'ok', data: seedFile };
+    }
+    return { status: 'not_found' };
+  }
+
+  const cacheKey = `${baseUrl}::${options.expectedDataMode}::${options.indexRevision}::${month}`;
+  if (!options.isCurrentMonth && POWER_MONTHLY_CACHE.has(cacheKey)) {
+    const cached = POWER_MONTHLY_CACHE.get(cacheKey);
+    if (cached) return { status: 'ok', data: cached };
+  }
+
+  const inflight = POWER_MONTHLY_INFLIGHT.get(cacheKey);
+  if (inflight) return inflight;
+
+  const task = fetchJsonWithStatus<unknown>(`power/aggregates/daily/${month}.json`, baseUrl, {
+    noStore: Boolean(options.isCurrentMonth),
+  })
+    .then((res): FetchResourceResult<PowerMonthlyDailyAggregateFile> => {
+      if (res.status !== 'ok') return res;
+      if (
+        !isValidPowerMonthlyAggregateFile(res.data, month) ||
+        res.data.dataMode !== options.expectedDataMode
+      ) {
+        return { status: 'error' };
+      }
+      if (!options.isCurrentMonth) {
+        POWER_MONTHLY_CACHE.set(cacheKey, res.data);
+      }
+      return { status: 'ok', data: res.data };
+    })
+    .finally(() => {
+      POWER_MONTHLY_INFLIGHT.delete(cacheKey);
+    });
+
+  POWER_MONTHLY_INFLIGHT.set(cacheKey, task);
+  return task;
+}
+
+/**
+ * 讀取電力歷史分析專用之逐時日檔（`power/daily/YYYY-MM-DD.json`）：
+ * - 嚴格驗證 `schemaVersion`、`dataMode`、`date` 與小時唯一性（不影響既有即時分頁 `fetchPowerDaily`）
+ * - 嚴禁混源；快取鍵含 `indexRevision`；最新日與失敗結果不長期快取
+ */
+export async function fetchPowerDailyValidatedResult(
+  date: string,
+  options: {
+    baseUrl?: string;
+    expectedDataMode: 'seed' | 'live';
+    indexRevision: string;
+    isLatestDate?: boolean;
+    useSeedOnly?: boolean;
+  }
+): Promise<FetchResourceResult<PowerDailyFile>> {
+  if (!isValidCalendarDate(date)) return { status: 'error' };
+  const baseUrl = options.baseUrl ?? DATA_BASE_URL;
+
+  if (options.useSeedOnly) {
+    if (options.expectedDataMode !== 'seed') return { status: 'error' };
+    const seedDaily = SEED_POWER_DAILY_HISTORY_MAP[date];
+    if (seedDaily && isValidPowerDailyForHistory(seedDaily, date, 'seed')) {
+      return { status: 'ok', data: seedDaily };
+    }
+    return { status: 'not_found' };
+  }
+
+  const cacheKey = `${baseUrl}::${options.expectedDataMode}::${options.indexRevision}::${date}`;
+  if (!options.isLatestDate && POWER_DAILY_HISTORY_CACHE.has(cacheKey)) {
+    const cached = POWER_DAILY_HISTORY_CACHE.get(cacheKey);
+    if (cached) return { status: 'ok', data: cached };
+  }
+
+  const inflight = POWER_DAILY_HISTORY_INFLIGHT.get(cacheKey);
+  if (inflight) return inflight;
+
+  const task = fetchJsonWithStatus<unknown>(`power/daily/${date}.json`, baseUrl, {
+    noStore: Boolean(options.isLatestDate),
+  })
+    .then((res): FetchResourceResult<PowerDailyFile> => {
+      if (res.status !== 'ok') return res;
+      if (!isValidPowerDailyForHistory(res.data, date, options.expectedDataMode)) {
+        return { status: 'error' };
+      }
+      if (!options.isLatestDate) {
+        POWER_DAILY_HISTORY_CACHE.set(cacheKey, res.data);
+      }
+      return { status: 'ok', data: res.data };
+    })
+    .finally(() => {
+      POWER_DAILY_HISTORY_INFLIGHT.delete(cacheKey);
+    });
+
+  POWER_DAILY_HISTORY_INFLIGHT.set(cacheKey, task);
+  return task;
 }
 
 /**

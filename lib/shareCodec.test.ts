@@ -352,3 +352,71 @@ test('新任期 2026-2030 可寫入分享碼並還原，未知任期一律忽略
   assert.equal(decoded.termA, '2022-2026');
   assert.equal(decoded.termB, '2026-2030');
 });
+
+test('電力歷史分析 #v= 分享碼支援最長 8 廠與自訂起迄且不超過 512 字元，並強制白名單與互斥', () => {
+  const longest8Plants = [
+    'thermal-hsiehho',
+    'coal-taichung',
+    'hydro-mingtan',
+    'thermal-dalin',
+    'nuclear-npp1',
+    'nuclear-npp2',
+    'nuclear-npp3',
+    'hydro-daguan',
+  ];
+  const token = encodePowerShareState({
+    tab: 'history',
+    hour: '13',
+    yearA: 2014,
+    yearB: 2026,
+    county: '臺中市',
+    theme: 'xianxia',
+    historyPlants: longest8Plants,
+    historyRange: 'custom',
+    historyStart: '2026-11-27',
+    historyEnd: '2026-12-31',
+    historyDisplay: 'stack_plant',
+    historyResolution: 'daily',
+  });
+  assert.ok(
+    token.length < MAX_SHARE_TOKEN_LENGTH,
+    `最長 8 廠分享碼長度 ${token.length} 必須小於 ${MAX_SHARE_TOKEN_LENGTH}`
+  );
+  assert.equal(decodeBase64UrlToUtf8(token)?.includes('xianxia'), false);
+
+  const decoded = decodePowerShareToken(token, POWER_DEFAULTS);
+  assert.ok(decoded);
+  assert.equal(decoded.tab, 'history');
+  assert.deepEqual(decoded.historyPlants, longest8Plants);
+  assert.equal(decoded.historyRange, 'custom');
+  assert.equal(decoded.historyStart, '2026-11-27');
+  assert.equal(decoded.historyEnd, '2026-12-31');
+  assert.equal(decoded.historyDisplay, 'stack_plant');
+  assert.equal(decoded.historyResolution, 'daily');
+
+  // __all__ 互斥、非法廠 ID 過濾、無效日期與非法列舉安全回退
+  const hostileHistory = encodeUtf8ToBase64Url(
+    JSON.stringify({
+      t: 'history',
+      p: ['__all__', 'coal-taichung', 'evil-plant'],
+      r: 'forever',
+      s: '2026-02-30',
+      e: '2026-12-31',
+      d: 'invalid',
+      g: 'secondly',
+    })
+  );
+  const safe = decodePowerShareToken(hostileHistory, {
+    ...POWER_DEFAULTS,
+    historyPlants: ['coal-taichung'],
+    historyRange: '90d',
+    historyDisplay: 'stack_fuel',
+    historyResolution: 'auto',
+  });
+  assert.ok(safe);
+  assert.deepEqual(safe.historyPlants, ['__all__']);
+  assert.equal(safe.historyRange, '90d');
+  assert.equal(safe.historyStart, undefined);
+  assert.equal(safe.historyDisplay, 'stack_fuel');
+  assert.equal(safe.historyResolution, 'auto');
+});
