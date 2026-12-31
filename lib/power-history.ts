@@ -681,3 +681,211 @@ export function mergePowerHistoryIndex(
     plants,
   };
 }
+
+const VALID_POWER_HISTORY_FUELS: ReadonlySet<string> = new Set<PowerHistoryFuelKey>([
+  'coal',
+  'gas',
+  'oil',
+  'nuclear',
+  'hydro_pumped',
+  'solar',
+  'wind',
+  'storage',
+  'cogen',
+]);
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+const STRICT_ISO_TIMESTAMP_RE =
+  /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+
+/** 嚴格驗證 YYYY-MM 是否為合法月份（01–12，擋掉 2026-00 / 2026-13） */
+export function isValidYearMonth(monthStr: string): boolean {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(monthStr);
+}
+
+function isValidIsoTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const match = STRICT_ISO_TIMESTAMP_RE.exec(value);
+  if (!match) return false;
+  if (!isValidCalendarDate(match[1])) return false;
+  return Number.isFinite(Date.parse(value));
+}
+
+function isValidFuelNumberMap(value: unknown): value is Partial<Record<PowerHistoryFuelKey, number>> {
+  if (!isPlainRecord(value)) return false;
+  return Object.entries(value).every(
+    ([fuelKey, rawVal]) =>
+      VALID_POWER_HISTORY_FUELS.has(fuelKey) &&
+      typeof rawVal === 'number' &&
+      Number.isFinite(rawVal) &&
+      rawVal >= 0
+  );
+}
+
+function isValidDailyPlantAggregate(value: unknown): value is PowerDailyPlantAggregate {
+  if (!isPlainRecord(value)) return false;
+  if (typeof value.capacityMW !== 'number' || !Number.isFinite(value.capacityMW) || value.capacityMW < 0) {
+    return false;
+  }
+  if (typeof value.maxHourlyMW !== 'number' || !Number.isFinite(value.maxHourlyMW) || value.maxHourlyMW < 0) {
+    return false;
+  }
+  if (
+    typeof value.validHours !== 'number' ||
+    !Number.isInteger(value.validHours) ||
+    value.validHours < 0 ||
+    value.validHours > 24
+  ) {
+    return false;
+  }
+  if (
+    typeof value.zeroOutputHours !== 'number' ||
+    !Number.isInteger(value.zeroOutputHours) ||
+    value.zeroOutputHours < 0 ||
+    value.zeroOutputHours > value.validHours
+  ) {
+    return false;
+  }
+  if (
+    value.unratedUnits !== undefined &&
+    (typeof value.unratedUnits !== 'number' ||
+      !Number.isInteger(value.unratedUnits) ||
+      value.unratedUnits < 0)
+  ) {
+    return false;
+  }
+  return isValidFuelNumberMap(value.sumMWhByFuel) && isValidFuelNumberMap(value.avgMWByFuel);
+}
+
+/** 嚴格驗證 YYYY-MM-DD 是否為真實存在的日曆日期（例如擋掉 2026-02-30） */
+export function isValidCalendarDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const utc = new Date(Date.UTC(y, m - 1, d));
+  return utc.getUTCFullYear() === y && utc.getUTCMonth() === m - 1 && utc.getUTCDate() === d;
+}
+
+/** 深度驗證電力月彙整檔必填欄位、月份一致性、日期與各電廠數值結構 */
+export function isValidPowerMonthlyAggregateFile(
+  value: unknown,
+  expectedMonth?: string
+): value is PowerMonthlyDailyAggregateFile {
+  if (!isPlainRecord(value)) return false;
+  if (value.schemaVersion !== '1.0') return false;
+  if (value.dataMode !== 'live' && value.dataMode !== 'seed') return false;
+  if (!isValidIsoTimestamp(value.updatedAt)) return false;
+  if (typeof value.month !== 'string' || !isValidYearMonth(value.month)) return false;
+  if (expectedMonth && value.month !== expectedMonth) return false;
+  if (!isPlainRecord(value.days)) return false;
+  return Object.entries(value.days).every(([dateKey, dayEntry]) => {
+    if (!isValidCalendarDate(dateKey) || !dateKey.startsWith(`${value.month}-`)) return false;
+    if (!isPlainRecord(dayEntry)) return false;
+    return Object.values(dayEntry).every((plantAgg) => isValidDailyPlantAggregate(plantAgg));
+  });
+}
+
+function isValidIndexPlantEntry(value: unknown): value is PowerHistoryIndexPlantEntry {
+  if (!isPlainRecord(value)) return false;
+  if (typeof value.id !== 'string' || value.id.length === 0) return false;
+  if (typeof value.name !== 'string' || value.name.length === 0) return false;
+  if (typeof value.county !== 'string' || value.county.length === 0) return false;
+  if (value.directMeasured !== true) return false;
+  if (!Array.isArray(value.fuels)) return false;
+  if (!value.fuels.every((f) => typeof f === 'string' && VALID_POWER_HISTORY_FUELS.has(f))) {
+    return false;
+  }
+  if (
+    value.firstMeasuredDate !== undefined &&
+    (typeof value.firstMeasuredDate !== 'string' || !isValidCalendarDate(value.firstMeasuredDate))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/** 深度驗證電力歷史分層索引必填欄位、時間戳記與陣列元素內容 */
+export function isValidPowerHistoryIndexFile(value: unknown): value is PowerHistoryIndexFile {
+  if (!isPlainRecord(value)) return false;
+  if (value.schemaVersion !== '1.0') return false;
+  if (value.dataMode !== 'live' && value.dataMode !== 'seed') return false;
+  if (!isValidIsoTimestamp(value.lastUpdated)) return false;
+  if (value.fetchedAt !== undefined && value.fetchedAt !== null && !isValidIsoTimestamp(value.fetchedAt)) {
+    return false;
+  }
+  if (
+    value.sourceUpdatedAt !== undefined &&
+    value.sourceUpdatedAt !== null &&
+    !isValidIsoTimestamp(value.sourceUpdatedAt)
+  ) {
+    return false;
+  }
+  const firstOk =
+    value.firstDate === null ||
+    (typeof value.firstDate === 'string' && isValidCalendarDate(value.firstDate));
+  const lastOk =
+    value.lastDate === null ||
+    (typeof value.lastDate === 'string' && isValidCalendarDate(value.lastDate));
+  if (!firstOk || !lastOk) return false;
+  if (
+    typeof value.firstDate === 'string' &&
+    typeof value.lastDate === 'string' &&
+    value.firstDate > value.lastDate
+  ) {
+    return false;
+  }
+  if (
+    !Array.isArray(value.recentDates) ||
+    !value.recentDates.every((d) => typeof d === 'string' && isValidCalendarDate(d))
+  ) {
+    return false;
+  }
+  if (
+    !Array.isArray(value.months) ||
+    !value.months.every((m) => typeof m === 'string' && isValidYearMonth(m))
+  ) {
+    return false;
+  }
+  if (!Array.isArray(value.plants) || !value.plants.every((p) => isValidIndexPlantEntry(p))) {
+    return false;
+  }
+  return true;
+}
+
+/** 取兩個時間字串中較晚者（嚴格驗證 ISO-8601，不退回字串比較；皆無效則拋錯） */
+export function pickLaterIsoTimestamp(a: string | undefined, b: string): string {
+  const validA = isValidIsoTimestamp(a);
+  const validB = isValidIsoTimestamp(b);
+
+  if (validA && validB) {
+    return Date.parse(a) > Date.parse(b) ? a : b;
+  }
+  if (validA) return a;
+  if (validB) return b;
+  throw new Error(`無效的 ISO 時間戳記：${String(a ?? '')} / ${b}`);
+}
+
+/**
+ * 合併單日彙整物件。預設（overwriteExisting=false）：
+ * - 保留既有中本次未涵蓋之單廠實測紀錄（防止缺少 `plants` 的舊日檔洗掉單廠資料）
+ * - 同鍵時若本次 `validHours` 少於既有紀錄，保留較完整的既有紀錄
+ */
+export function mergeDayAggregatePreservingPlants(
+  existing: Record<string, PowerDailyPlantAggregate> | undefined,
+  incoming: Record<string, PowerDailyPlantAggregate>,
+  overwriteExisting = false
+): Record<string, PowerDailyPlantAggregate> {
+  if (overwriteExisting || !existing) return { ...incoming };
+  const merged: Record<string, PowerDailyPlantAggregate> = { ...existing };
+  for (const [key, incAgg] of Object.entries(incoming)) {
+    const prevAgg = existing[key];
+    if (!prevAgg || incAgg.validHours >= prevAgg.validHours) {
+      merged[key] = incAgg;
+    }
+  }
+  return merged;
+}

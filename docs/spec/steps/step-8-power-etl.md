@@ -52,6 +52,26 @@
 - B-3 與月結讀取既有 R2 月彙整／索引時區分「不存在」與「解析／讀取失敗」，若損毀則略過寫入以保護既有歷史。
 - 每月 1 日 `runMonthlyRollup` 以獨立錯誤隔離執行空品與電力月結：僅收錄上月 `live` 且非空之日檔，升級為 `max-age=604800`、重算並封存月彙整（`max-age=86400`）與同步 `data/power/index.json`（刷新 `lastUpdated` 且不倒退）。
 
+**既有電力日檔離線回補腳本（Phase 2）**
+
+```bash
+# 遠端模式（建議先加 --dry-run 預覽）
+npx tsx scripts/backfill-power-aggregates.ts \
+  --base-url https://air-data.chronicle.tw/data \
+  --from 2026-12-01 --to 2026-12-31 \
+  --output-dir dist-r2/power --dry-run
+
+# 本機模式
+npx tsx scripts/backfill-power-aggregates.ts \
+  --input-dir ./tmp/power-daily --output-dir dist-r2/power
+```
+
+- 直接共用 `lib/power-history.ts` 之驗證器、彙整與合併函式，與 Worker 行為一致。
+- 預設只收 `live`；`--allow-seed` 僅收 `seed` 且嚴禁與既有 `live` 混源（須改用獨立 `--output-dir`）。
+- 預設保護既有同日單廠實測紀錄，避免以缺少 `plants` 的舊日檔洗掉較完整資料（需覆寫才加 `--overwrite-existing`）；明確保留既有 `fetchedAt` 與 `sourceUpdatedAt`，且 `lastUpdated` 不倒退。
+- 遇既有損毀月檔／索引、零有效日檔或遠端非 404 錯誤（除非明示 `--ignore-fetch-errors`）一律中止不寫入；寫出採 `.tmp` + `rename` 原子置換（先寫月檔，最後發布 `index.json`）。
+- **上傳提醒**：將產出之 `aggregates/daily/*.json` 與 `index.json` 上傳至 R2 前，請避開每小時第 15 分排程，避免與 Worker 寫入發生覆寫競態。
+
 **前端選時與設施換算**
 
 1. `PowerAtlas.tsx` 依快照 `lastUpdated` 讀日檔，預設日期為 2026-12-01。日檔讀取失敗或無時段時，`fetchPowerDaily()` 回傳 `null`，由 `buildDailyFromLive()` 以快照組成一個時段。快照也是示範時才用該示範日檔。

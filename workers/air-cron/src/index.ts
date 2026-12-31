@@ -40,9 +40,13 @@ import {
 } from '../../../lib/moenv-normalizer';
 import {
   classifyTaipowerPlantFuel,
+  isValidPowerHistoryIndexFile,
+  isValidPowerMonthlyAggregateFile,
   matchPowerHistoryPlant,
+  mergeDayAggregatePreservingPlants,
   mergePowerHistoryIndex,
   mergePowerMonthlyAggregate,
+  pickLaterIsoTimestamp,
   summarizePowerDailyForAggregate,
   type PowerDailyPlantAggregate,
   type PowerHistoryFuelKey,
@@ -1152,6 +1156,9 @@ export function mergePowerDailyHour(
   dateStr: string,
   hourRecord: PowerHourlyRecord
 ): PowerDailyFile {
+  if (existing && existing.dataMode !== 'live') {
+    throw new Error(`拒絕將既有 ${existing.dataMode} 電力日檔混源合併為 live`);
+  }
   const existingHours = Array.isArray(existing?.hours) ? existing.hours : [];
   const filtered = existingHours.filter((item) => item.hour !== hourRecord.hour);
   const mergedHours = [...filtered, hourRecord].sort((a, b) => a.hour.localeCompare(b.hour));
@@ -1273,46 +1280,6 @@ type ReadR2JsonResult<T> =
   | { status: 'ok'; data: T }
   | { status: 'missing' }
   | { status: 'corrupt'; error: unknown };
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-function isValidPowerMonthlyAggregateFile(
-  value: unknown
-): value is PowerMonthlyDailyAggregateFile {
-  if (!isPlainObject(value)) return false;
-  if (value.schemaVersion !== '1.0') return false;
-  if (value.dataMode !== 'live' && value.dataMode !== 'seed') return false;
-  if (typeof value.updatedAt !== 'string' || value.updatedAt.length === 0) return false;
-  if (typeof value.month !== 'string' || !/^\d{4}-\d{2}$/.test(value.month)) return false;
-  if (!isPlainObject(value.days)) return false;
-  return Object.values(value.days).every((dayEntry) => isPlainObject(dayEntry));
-}
-
-function isValidPowerHistoryIndexFile(value: unknown): value is PowerHistoryIndexFile {
-  if (!isPlainObject(value)) return false;
-  return (
-    value.schemaVersion === '1.0' &&
-    (value.dataMode === 'live' || value.dataMode === 'seed') &&
-    typeof value.lastUpdated === 'string' &&
-    (value.firstDate === null || typeof value.firstDate === 'string') &&
-    (value.lastDate === null || typeof value.lastDate === 'string') &&
-    Array.isArray(value.recentDates) &&
-    Array.isArray(value.months) &&
-    Array.isArray(value.plants)
-  );
-}
-
-function pickLaterIsoTimestamp(a: string | undefined, b: string): string {
-  if (!a) return b;
-  const msA = Date.parse(a);
-  const msB = Date.parse(b);
-  if (Number.isFinite(msA) && Number.isFinite(msB)) {
-    return msA > msB ? a : b;
-  }
-  return a > b ? a : b;
-}
 
 /** 完整分頁列出 R2 物件；若達上限仍 truncated 則標記 incomplete，避免以不完整清單覆寫彙整 */
 async function listAllR2Objects(
@@ -1972,99 +1939,126 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
       // B-2. 讀取並逐時合併寫入 data/power/daily/YYYY-MM-DD.json
       const powerDailyKey = `${prefix}/power/daily/${powerDateStr}.json`;
       const existingPowerDaily = await readR2Json<PowerDailyFile>(env.AIR_DATA, powerDailyKey);
-      const hasPlantReadings = Object.keys(taipowerSnapshot.plantReadings).length > 0;
-      const hourRecord: PowerHourlyRecord = {
-        hour: powerHourStr,
-        totalLoadMW: livePayload.totalLoadMW,
-        reserveMarginPct: livePayload.reserveMarginPct,
-        reserveMarginSource: livePayload.reserveMarginSource,
-        gasMW: taipowerSnapshot.categoriesMW.gas,
-        coalMW: taipowerSnapshot.categoriesMW.coal,
-        solarMW: taipowerSnapshot.categoriesMW.solar,
-        windMW: taipowerSnapshot.categoriesMW.wind,
-        hydroPumpedMW: taipowerSnapshot.categoriesMW.hydro_pumped,
-        nuclearMW: taipowerSnapshot.categoriesMW.nuclear,
-        cogenMW: taipowerSnapshot.categoriesMW.cogen,
-        storageMW: taipowerSnapshot.categoriesMW.storage,
-        pumpedMode: taipowerSnapshot.pumpedMode,
-        totalInstalledMW: taipowerSnapshot.totalInstalledMW,
-        ...(hasPlantReadings ? { plants: taipowerSnapshot.plantReadings } : {}),
-      };
+      if (existingPowerDaily && existingPowerDaily.dataMode !== 'live') {
+        console.error(
+          `[air-cron][power] 既有日檔 ${powerDailyKey} 為 ${existingPowerDaily.dataMode} 模式，拒絕混源合併改標為 live，略過 B-2 與 B-3。`
+        );
+      } else {
+        const hasPlantReadings = Object.keys(taipowerSnapshot.plantReadings).length > 0;
+        const hourRecord: PowerHourlyRecord = {
+          hour: powerHourStr,
+          totalLoadMW: livePayload.totalLoadMW,
+          reserveMarginPct: livePayload.reserveMarginPct,
+          reserveMarginSource: livePayload.reserveMarginSource,
+          gasMW: taipowerSnapshot.categoriesMW.gas,
+          coalMW: taipowerSnapshot.categoriesMW.coal,
+          solarMW: taipowerSnapshot.categoriesMW.solar,
+          windMW: taipowerSnapshot.categoriesMW.wind,
+          hydroPumpedMW: taipowerSnapshot.categoriesMW.hydro_pumped,
+          nuclearMW: taipowerSnapshot.categoriesMW.nuclear,
+          cogenMW: taipowerSnapshot.categoriesMW.cogen,
+          storageMW: taipowerSnapshot.categoriesMW.storage,
+          pumpedMode: taipowerSnapshot.pumpedMode,
+          totalInstalledMW: taipowerSnapshot.totalInstalledMW,
+          ...(hasPlantReadings ? { plants: taipowerSnapshot.plantReadings } : {}),
+        };
 
-      const mergedPowerDaily = mergePowerDailyHour(existingPowerDaily, powerDateStr, hourRecord);
-      await writeR2Json(env.AIR_DATA, powerDailyKey, mergedPowerDaily, SHORT_CACHE);
-      powerWrittenKeys.push(powerDailyKey);
-      console.log(
-        `[air-cron][r2] 已寫入 ${powerDailyKey}（時段=${powerHourStr}:00，累積時段數=${mergedPowerDaily.hours.length}）`
-      );
-
-      // B-3. 更新電力日彙整月檔與歷史索引（獨立 try/catch，失敗不影響 B-1 / B-2）
-      try {
-        const powerMonth = powerDateStr.slice(0, 7);
-        const dayAgg = summarizePowerDailyForAggregate(
-          mergedPowerDaily,
-          taipowerSnapshot.totalInstalledMW
+        const mergedPowerDaily = mergePowerDailyHour(existingPowerDaily, powerDateStr, hourRecord);
+        await writeR2Json(env.AIR_DATA, powerDailyKey, mergedPowerDaily, SHORT_CACHE);
+        powerWrittenKeys.push(powerDailyKey);
+        console.log(
+          `[air-cron][r2] 已寫入 ${powerDailyKey}（時段=${powerHourStr}:00，累積時段數=${mergedPowerDaily.hours.length}）`
         );
 
-        const monthlyAggKey = `${prefix}/power/aggregates/daily/${powerMonth}.json`;
-        const existingMonthlyAggRes = await readR2JsonStrict(
-          env.AIR_DATA,
-          monthlyAggKey,
-          isValidPowerMonthlyAggregateFile
-        );
-        if (existingMonthlyAggRes.status === 'corrupt') {
-          console.error(
-            `[air-cron][power] 既有月彙整 ${monthlyAggKey} 解析失敗，略過覆寫以保護歷史資料：${String(existingMonthlyAggRes.error)}`
+        // B-3. 更新電力日彙整月檔與歷史索引（獨立 try/catch，失敗不影響 B-1 / B-2）
+        try {
+          const powerMonth = powerDateStr.slice(0, 7);
+          const dayAgg = summarizePowerDailyForAggregate(
+            mergedPowerDaily,
+            taipowerSnapshot.totalInstalledMW
           );
-        } else {
-          const mergedMonthlyAgg = mergePowerMonthlyAggregate(
-            existingMonthlyAggRes.status === 'ok' ? existingMonthlyAggRes.data : null,
-            {
+
+          const monthlyAggKey = `${prefix}/power/aggregates/daily/${powerMonth}.json`;
+          const existingMonthlyAggRes = await readR2JsonStrict(
+            env.AIR_DATA,
+            monthlyAggKey,
+            (v): v is PowerMonthlyDailyAggregateFile => isValidPowerMonthlyAggregateFile(v, powerMonth)
+          );
+          const existingMonthData =
+            existingMonthlyAggRes.status === 'ok' && existingMonthlyAggRes.data.dataMode === 'live'
+              ? existingMonthlyAggRes.data
+              : null;
+          // 保留既有更完整的單廠實測紀錄（防止缺 plants 或較少 validHours 覆蓋）
+          const safeDayAgg = mergeDayAggregatePreservingPlants(
+            existingMonthData?.days?.[powerDateStr],
+            dayAgg
+          );
+
+          if (existingMonthlyAggRes.status === 'corrupt') {
+            console.error(
+              `[air-cron][power] 既有月彙整 ${monthlyAggKey} 解析失敗，略過覆寫以保護歷史資料：${String(existingMonthlyAggRes.error)}`
+            );
+          } else if (
+            existingMonthlyAggRes.status === 'ok' &&
+            existingMonthlyAggRes.data.dataMode !== 'live'
+          ) {
+            console.error(
+              `[air-cron][power] 既有月彙整 ${monthlyAggKey} 為 ${existingMonthlyAggRes.data.dataMode} 模式，拒絕混源覆寫為 live。`
+            );
+          } else {
+            const mergedMonthlyAgg = mergePowerMonthlyAggregate(existingMonthData, {
               month: powerMonth,
               dateStr: powerDateStr,
-              dayAgg,
+              dayAgg: safeDayAgg,
               updatedAt: fetchedAt,
               dataMode: 'live',
-            }
-          );
-          await writeR2Json(env.AIR_DATA, monthlyAggKey, mergedMonthlyAgg, HOT_INDEX_CACHE);
-          powerWrittenKeys.push(monthlyAggKey);
-        }
+            });
+            await writeR2Json(env.AIR_DATA, monthlyAggKey, mergedMonthlyAgg, HOT_INDEX_CACHE);
+            powerWrittenKeys.push(monthlyAggKey);
+          }
 
-        const powerIndexKey = `${prefix}/power/index.json`;
-        const existingPowerIndexRes = await readR2JsonStrict(
-          env.AIR_DATA,
-          powerIndexKey,
-          isValidPowerHistoryIndexFile
-        );
-        if (existingPowerIndexRes.status === 'corrupt') {
+          const powerIndexKey = `${prefix}/power/index.json`;
+          const existingPowerIndexRes = await readR2JsonStrict(
+            env.AIR_DATA,
+            powerIndexKey,
+            isValidPowerHistoryIndexFile
+          );
+          if (existingPowerIndexRes.status === 'corrupt') {
+            console.error(
+              `[air-cron][power] 既有電力索引 ${powerIndexKey} 解析失敗，略過覆寫以保護索引資料：${String(existingPowerIndexRes.error)}`
+            );
+          } else if (
+            existingPowerIndexRes.status === 'ok' &&
+            existingPowerIndexRes.data.dataMode !== 'live'
+          ) {
+            console.error(
+              `[air-cron][power] 既有電力索引 ${powerIndexKey} 為 ${existingPowerIndexRes.data.dataMode} 模式，拒絕混源覆寫為 live。`
+            );
+          } else {
+            const mergedPowerIndex = mergePowerHistoryIndex(
+              existingPowerIndexRes.status === 'ok' ? existingPowerIndexRes.data : null,
+              {
+                dateStr: powerDateStr,
+                month: powerMonth,
+                lastUpdated: livePayload.lastUpdated,
+                fetchedAt,
+                sourceUpdatedAt: taipowerSourceUpdatedAt,
+                dayAgg: safeDayAgg,
+                dataMode: 'live',
+              }
+            );
+            await writeR2Json(env.AIR_DATA, powerIndexKey, mergedPowerIndex, HOT_INDEX_CACHE);
+            powerWrittenKeys.push(powerIndexKey);
+          }
+
+          console.log(
+            `[air-cron][r2] 電力月彙整／索引步驟完成（直讀電廠數=${Object.keys(taipowerSnapshot.plantReadings).length}）`
+          );
+        } catch (aggErr) {
           console.error(
-            `[air-cron][power] 既有電力索引 ${powerIndexKey} 解析失敗，略過覆寫以保護索引資料：${String(existingPowerIndexRes.error)}`
+            `[air-cron][power] 電力月彙整／索引更新失敗（已隔離，不影響 live 與 daily 寫入）：${String(aggErr)}`
           );
-        } else {
-          const mergedPowerIndex = mergePowerHistoryIndex(
-            existingPowerIndexRes.status === 'ok' ? existingPowerIndexRes.data : null,
-            {
-              dateStr: powerDateStr,
-              month: powerMonth,
-              lastUpdated: livePayload.lastUpdated,
-              fetchedAt,
-              sourceUpdatedAt: taipowerSourceUpdatedAt,
-              dayAgg,
-              dataMode: 'live',
-            }
-          );
-          await writeR2Json(env.AIR_DATA, powerIndexKey, mergedPowerIndex, HOT_INDEX_CACHE);
-          powerWrittenKeys.push(powerIndexKey);
         }
-
-        console.log(
-          `[air-cron][r2] 電力月彙整／索引步驟完成（直讀電廠數=${Object.keys(taipowerSnapshot.plantReadings).length}）`
-        );
-      } catch (aggErr) {
-        console.error(
-          `[air-cron][power] 電力月彙整／索引更新失敗（已隔離，不影響 live 與 daily 寫入）：${String(aggErr)}`
-        );
       }
     }
   } catch (err) {
@@ -2282,24 +2276,44 @@ export async function runMonthlyRollup(env: Env, scheduledTime: number): Promise
       const existingMonthlyAggRes = await readR2JsonStrict(
         env.AIR_DATA,
         monthlyAggKey,
-        isValidPowerMonthlyAggregateFile
+        (v): v is PowerMonthlyDailyAggregateFile =>
+          isValidPowerMonthlyAggregateFile(v, prevMonthPrefix)
       );
+
+      const indexSeedConflict =
+        existingPowerIndexRes.status === 'ok' && existingPowerIndexRes.data.dataMode !== 'live';
+      const monthlySeedConflict =
+        existingMonthlyAggRes.status === 'ok' && existingMonthlyAggRes.data.dataMode !== 'live';
+      const skipMonthlyWrite = existingMonthlyAggRes.status === 'corrupt' || monthlySeedConflict;
+      const skipIndexWrite = existingPowerIndexRes.status === 'corrupt' || indexSeedConflict;
 
       if (existingPowerIndexRes.status === 'corrupt') {
         console.error(
           `[air-cron][power] 月結時既有電力索引 ${powerIndexKey} 解析失敗，將略過覆寫索引：${String(existingPowerIndexRes.error)}`
+        );
+      } else if (indexSeedConflict) {
+        console.error(
+          `[air-cron][power] 月結時既有電力索引 ${powerIndexKey} 為 ${existingPowerIndexRes.data.dataMode} 模式，拒絕混源覆寫為 live。`
         );
       }
       if (existingMonthlyAggRes.status === 'corrupt') {
         console.error(
           `[air-cron][power] 月結時既有月彙整 ${monthlyAggKey} 解析失敗，將略過覆寫月彙整：${String(existingMonthlyAggRes.error)}`
         );
+      } else if (monthlySeedConflict) {
+        console.error(
+          `[air-cron][power] 月結時既有月彙整 ${monthlyAggKey} 為 ${existingMonthlyAggRes.data.dataMode} 模式，拒絕混源覆寫為 live。`
+        );
       }
 
       let mergedMonthlyAgg: PowerMonthlyDailyAggregateFile | null =
-        existingMonthlyAggRes.status === 'ok' ? existingMonthlyAggRes.data : null;
+        !skipMonthlyWrite && existingMonthlyAggRes.status === 'ok'
+          ? existingMonthlyAggRes.data
+          : null;
       let nextPowerIndex: PowerHistoryIndexFile | null =
-        existingPowerIndexRes.status === 'ok' ? existingPowerIndexRes.data : null;
+        !skipIndexWrite && existingPowerIndexRes.status === 'ok'
+          ? existingPowerIndexRes.data
+          : null;
       const rollupLastUpdated = `${nowTw.dateStr}T${nowTw.hourStr}:00:00+08:00`;
       const effectiveLastUpdated = pickLaterIsoTimestamp(
         nextPowerIndex?.lastUpdated,
@@ -2322,32 +2336,37 @@ export async function runMonthlyRollup(env: Env, scheduledTime: number): Promise
           summarizePowerDailyForAggregate(daily);
         if (Object.keys(dayAgg).length === 0) continue;
 
+        const safeDayAgg = mergeDayAggregatePreservingPlants(
+          mergedMonthlyAgg?.days?.[daily.date],
+          dayAgg
+        );
+
         await writeR2Json(env.AIR_DATA, obj.key, daily, ARCHIVE_CACHE);
         archivedCount += 1;
 
-        if (existingMonthlyAggRes.status !== 'corrupt') {
+        if (!skipMonthlyWrite) {
           mergedMonthlyAgg = mergePowerMonthlyAggregate(mergedMonthlyAgg, {
             month: prevMonthPrefix,
             dateStr: daily.date,
-            dayAgg,
+            dayAgg: safeDayAgg,
             updatedAt: fetchedAt,
             dataMode: 'live',
           });
         }
-        if (existingPowerIndexRes.status !== 'corrupt') {
+        if (!skipIndexWrite) {
           nextPowerIndex = mergePowerHistoryIndex(nextPowerIndex, {
             dateStr: daily.date,
             month: prevMonthPrefix,
             lastUpdated: effectiveLastUpdated,
             fetchedAt,
             sourceUpdatedAt: nextPowerIndex?.sourceUpdatedAt ?? null,
-            dayAgg,
+            dayAgg: safeDayAgg,
             dataMode: 'live',
           });
         }
       }
 
-      if (existingMonthlyAggRes.status !== 'corrupt' && mergedMonthlyAgg) {
+      if (!skipMonthlyWrite && mergedMonthlyAgg) {
         await writeR2Json(
           env.AIR_DATA,
           monthlyAggKey,
@@ -2355,7 +2374,7 @@ export async function runMonthlyRollup(env: Env, scheduledTime: number): Promise
           HISTORICAL_YEAR_INDEX_CACHE
         );
       }
-      if (existingPowerIndexRes.status !== 'corrupt' && nextPowerIndex) {
+      if (!skipIndexWrite && nextPowerIndex) {
         await writeR2Json(env.AIR_DATA, powerIndexKey, nextPowerIndex, HOT_INDEX_CACHE);
       }
       console.log(

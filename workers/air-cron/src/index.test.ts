@@ -1187,3 +1187,238 @@ test('runMonthlyRollup 支援 R2 cursor 完整分頁封存且不讓較新的 ind
   assert.equal(idx.lastUpdated, '2026-12-01T12:00:00+08:00');
 });
 
+test('Worker B-3 與月結遇既有 dataMode=seed 之月檔或索引時拒絕混源覆寫為 live', async () => {
+  const originalFetch = globalThis.fetch;
+  const { bucket, store } = createMemoryR2Bucket();
+  const seedAgg = JSON.stringify({
+    schemaVersion: '1.0',
+    dataMode: 'seed',
+    month: '2026-12',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    days: {},
+  });
+  const seedIdx = JSON.stringify({
+    schemaVersion: '1.0',
+    dataMode: 'seed',
+    lastUpdated: '2026-12-01T08:00:00+08:00',
+    firstDate: null,
+    lastDate: null,
+    recentDates: [],
+    months: [],
+    plants: [],
+  });
+  await bucket.put('data/power/aggregates/daily/2026-12.json', seedAgg);
+  await bucket.put('data/power/index.json', seedIdx);
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (urlStr.includes('/aqx_p_432')) return new Response('down', { status: 503 });
+    if (urlStr.includes('d006001/001.json')) {
+      return new Response(
+        JSON.stringify({
+          '': '2026-12-01 13:10',
+          aaData: [['<b>燃煤(Coal)</b>', '台中#1', '550.0', '440.0', '80.0%', '']],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    return new Response('Not Found', { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const res = await runHourlySync(
+      { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+      Date.UTC(2026, 11, 1, 5, 15, 0)
+    );
+    assert.equal(res.powerWrittenKeys.includes('data/power/aggregates/daily/2026-12.json'), false);
+    assert.equal(res.powerWrittenKeys.includes('data/power/index.json'), false);
+    assert.equal(store.get('data/power/aggregates/daily/2026-12.json')?.body, seedAgg);
+    assert.equal(store.get('data/power/index.json')?.body, seedIdx);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // 月結遇既有 seed 月檔與索引也必須拒絕混源覆寫
+  const prevSeedAgg = JSON.stringify({
+    schemaVersion: '1.0',
+    dataMode: 'seed',
+    month: '2026-11',
+    updatedAt: '2026-11-30T00:00:00.000Z',
+    days: {},
+  });
+  await bucket.put('data/power/aggregates/daily/2026-11.json', prevSeedAgg);
+  await bucket.put(
+    'data/power/daily/2026-11-30.json',
+    JSON.stringify({
+      schemaVersion: '1.0',
+      dataMode: 'live',
+      date: '2026-11-30',
+      scenarioTitle: 'test',
+      scenarioNote: 'test',
+      hours: [
+        {
+          hour: '10',
+          totalLoadMW: 30000,
+          reserveMarginPct: 12,
+          gasMW: 14000,
+          coalMW: 10000,
+          solarMW: 3000,
+          windMW: 2000,
+          hydroPumpedMW: 500,
+          nuclearMW: 0,
+          cogenMW: 400,
+          storageMW: 100,
+          pumpedMode: 'standby',
+          totalInstalledMW: 55000,
+        },
+      ],
+    })
+  );
+
+  await runMonthlyRollup(
+    { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+    Date.UTC(2026, 11, 1, 1, 30, 0)
+  );
+  assert.equal(store.get('data/power/aggregates/daily/2026-11.json')?.body, prevSeedAgg);
+  assert.equal(store.get('data/power/index.json')?.body, seedIdx);
+});
+
+test('mergePowerDailyHour 與 B-2 拒絕既有 seed 日檔混源，且 B-3／月結保留既有較完整單廠紀錄', async () => {
+  // 1. mergePowerDailyHour 直接拒絕 seed 日檔
+  assert.throws(
+    () =>
+      mergePowerDailyHour(
+        {
+          schemaVersion: '1.0',
+          dataMode: 'seed',
+          date: '2026-12-01',
+          scenarioTitle: 'seed',
+          scenarioNote: 'seed',
+          hours: [],
+        },
+        '2026-12-01',
+        {
+          hour: '13',
+          totalLoadMW: 30000,
+          reserveMarginPct: 12,
+          gasMW: 14000,
+          coalMW: 10000,
+          solarMW: 3000,
+          windMW: 2000,
+          hydroPumpedMW: 500,
+          nuclearMW: 0,
+          cogenMW: 400,
+          storageMW: 100,
+          pumpedMode: 'standby',
+        }
+      ),
+    /拒絕將既有 seed 電力日檔混源合併/
+  );
+
+  // 2. runHourlySync B-2 遇既有 seed 日檔時略過 B-2 與 B-3（保留原檔）
+  const originalFetch = globalThis.fetch;
+  const { bucket, store } = createMemoryR2Bucket();
+  const seedDaily = JSON.stringify({
+    schemaVersion: '1.0',
+    dataMode: 'seed',
+    date: '2026-12-01',
+    scenarioTitle: 'seed',
+    scenarioNote: 'seed',
+    hours: [],
+  });
+  await bucket.put('data/power/daily/2026-12-01.json', seedDaily);
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (urlStr.includes('/aqx_p_432')) return new Response('down', { status: 503 });
+    if (urlStr.includes('d006001/001.json')) {
+      return new Response(
+        JSON.stringify({
+          '': '2026-12-01 13:10',
+          aaData: [['<b>燃煤(Coal)</b>', '台中#1', '550.0', '440.0', '80.0%', '']],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    return new Response('Not Found', { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const res = await runHourlySync(
+      { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+      Date.UTC(2026, 11, 1, 5, 15, 0)
+    );
+    assert.equal(res.powerWrittenKeys.includes('data/power/live.json'), true);
+    assert.equal(res.powerWrittenKeys.includes('data/power/daily/2026-12-01.json'), false);
+    assert.equal(res.powerWrittenKeys.includes('data/power/aggregates/daily/2026-12.json'), false);
+    assert.equal(store.get('data/power/daily/2026-12-01.json')?.body, seedDaily);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // 3. B-3 與月結遇到既有 coal-taichung validHours=5 時，不被 validHours=1 的日檔蓋掉
+  const richerMonth: PowerMonthlyDailyAggregateFile = {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    month: '2026-11',
+    updatedAt: '2026-11-30T10:00:00.000Z',
+    days: {
+      '2026-11-30': {
+        [POWER_HISTORY_ALL_KEY]: {
+          capacityMW: 55000,
+          validHours: 5,
+          maxHourlyMW: 32000,
+          zeroOutputHours: 0,
+          sumMWhByFuel: { coal: 50000 },
+          avgMWByFuel: { coal: 10000 },
+        },
+        'coal-taichung': {
+          capacityMW: 7078,
+          validHours: 5,
+          maxHourlyMW: 5000,
+          zeroOutputHours: 0,
+          sumMWhByFuel: { coal: 15000 },
+          avgMWByFuel: { coal: 3000 },
+        },
+      },
+    },
+  };
+  await bucket.put('data/power/aggregates/daily/2026-11.json', JSON.stringify(richerMonth));
+  await bucket.put(
+    'data/power/daily/2026-11-30.json',
+    JSON.stringify({
+      schemaVersion: '1.0',
+      dataMode: 'live',
+      date: '2026-11-30',
+      scenarioTitle: 'shorter',
+      scenarioNote: 'shorter',
+      hours: [
+        {
+          hour: '10',
+          totalLoadMW: 30000,
+          reserveMarginPct: 12,
+          gasMW: 14000,
+          coalMW: 10000,
+          solarMW: 3000,
+          windMW: 2000,
+          hydroPumpedMW: 500,
+          nuclearMW: 0,
+          cogenMW: 400,
+          storageMW: 100,
+          pumpedMode: 'standby',
+          totalInstalledMW: 55000,
+        },
+      ],
+    })
+  );
+  await runMonthlyRollup(
+    { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+    Date.UTC(2026, 11, 1, 1, 30, 0)
+  );
+  const afterRollup = JSON.parse(
+    store.get('data/power/aggregates/daily/2026-11.json')!.body
+  ) as PowerMonthlyDailyAggregateFile;
+  assert.equal(afterRollup.days['2026-11-30']['coal-taichung'].validHours, 5);
+  assert.equal(afterRollup.days['2026-11-30'][POWER_HISTORY_ALL_KEY].validHours, 5);
+});
+

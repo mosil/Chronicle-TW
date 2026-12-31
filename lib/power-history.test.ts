@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   classifyTaipowerPlantFuel,
+  isValidPowerHistoryIndexFile,
+  isValidPowerMonthlyAggregateFile,
   matchPowerHistoryPlant,
+  mergeDayAggregatePreservingPlants,
   mergePowerHistoryIndex,
   mergePowerMonthlyAggregate,
+  pickLaterIsoTimestamp,
   POWER_HISTORY_ALL_KEY,
   POWER_HISTORY_PLANTS,
   summarizePowerDailyForAggregate,
@@ -309,4 +313,141 @@ test('summarizePowerDailyForAggregate 全臺 8 類皆為無效讀值時不輸出
     ],
   });
   assert.equal(agg[POWER_HISTORY_ALL_KEY], undefined);
+});
+
+test('深度 schema 驗證器擋掉損毀單廠物件、非法燃料鍵與無效索引內容', () => {
+  const validAgg = {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    month: '2026-12',
+    updatedAt: '2026-12-01T05:15:00.000Z',
+    days: {
+      '2026-12-01': {
+        'coal-taichung': {
+          capacityMW: 7078,
+          validHours: 2,
+          maxHourlyMW: 5000,
+          zeroOutputHours: 0,
+          sumMWhByFuel: { coal: 6000 },
+          avgMWByFuel: { coal: 3000 },
+        },
+      },
+    },
+  };
+  assert.equal(isValidPowerMonthlyAggregateFile(validAgg, '2026-12'), true);
+  assert.equal(isValidPowerMonthlyAggregateFile({ ...validAgg, month: '2026-13' }), false);
+  assert.equal(isValidPowerMonthlyAggregateFile({ ...validAgg, updatedAt: 'Dec 31, 2026' }, '2026-12'), false);
+  assert.equal(isValidPowerMonthlyAggregateFile({ ...validAgg, updatedAt: '2026-02-30T10:00:00Z' }, '2026-12'), false);
+  assert.equal(isValidPowerMonthlyAggregateFile({ ...validAgg, updatedAt: 'not-a-date' }, '2026-12'), false);
+  assert.equal(
+    isValidPowerMonthlyAggregateFile(
+      {
+        ...validAgg,
+        days: { '2026-12-01': { 'coal-taichung': { capacityMW: 100 } } },
+      },
+      '2026-12'
+    ),
+    false
+  );
+  assert.equal(
+    isValidPowerMonthlyAggregateFile(
+      {
+        ...validAgg,
+        days: {
+          '2026-12-01': {
+            'coal-taichung': {
+              capacityMW: 7078,
+              validHours: 1,
+              maxHourlyMW: 5000,
+              zeroOutputHours: 0,
+              sumMWhByFuel: { invalid_fuel: 100 },
+              avgMWByFuel: { coal: 100 },
+            },
+          },
+        },
+      },
+      '2026-12'
+    ),
+    false
+  );
+
+  const validIdx = {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    lastUpdated: '2026-12-01T13:00:00+08:00',
+    fetchedAt: null,
+    sourceUpdatedAt: null,
+    firstDate: '2026-12-01',
+    lastDate: '2026-12-02',
+    recentDates: ['2026-12-01', '2026-12-02'],
+    months: ['2026-12'],
+    plants: [
+      {
+        id: 'coal-taichung',
+        name: '臺中電廠',
+        shortName: '臺中電廠',
+        county: '臺中市',
+        fuels: ['coal'],
+        directMeasured: true,
+      },
+    ],
+  };
+  assert.equal(isValidPowerHistoryIndexFile(validIdx), true);
+  assert.equal(isValidPowerHistoryIndexFile({ ...validIdx, months: ['2026-13'] }), false);
+  assert.equal(isValidPowerHistoryIndexFile({ ...validIdx, lastUpdated: 'Dec 31, 2026' }), false);
+  assert.equal(isValidPowerHistoryIndexFile({ ...validIdx, firstDate: '2026-12-05' }), false);
+  assert.equal(isValidPowerHistoryIndexFile({ ...validIdx, recentDates: ['2026-02-30'] }), false);
+  assert.equal(isValidPowerHistoryIndexFile({ ...validIdx, plants: [{}] }), false);
+});
+
+test('mergeDayAggregatePreservingPlants 預設保留較完整 validHours 且 pickLaterIsoTimestamp 拒絕雙無效時間', () => {
+  const existing = {
+    'coal-taichung': {
+      capacityMW: 7078,
+      validHours: 5,
+      maxHourlyMW: 5500,
+      zeroOutputHours: 0,
+      sumMWhByFuel: { coal: 15000 },
+      avgMWByFuel: { coal: 3000 },
+    },
+  };
+  const shorterIncoming = {
+    'coal-taichung': {
+      capacityMW: 7078,
+      validHours: 2,
+      maxHourlyMW: 4000,
+      zeroOutputHours: 0,
+      sumMWhByFuel: { coal: 6000 },
+      avgMWByFuel: { coal: 3000 },
+    },
+    'gas-datan': {
+      capacityMW: 7220,
+      validHours: 2,
+      maxHourlyMW: 5000,
+      zeroOutputHours: 0,
+      sumMWhByFuel: { gas: 8000 },
+      avgMWByFuel: { gas: 4000 },
+    },
+  };
+  const merged = mergeDayAggregatePreservingPlants(existing, shorterIncoming, false);
+  assert.equal(merged['coal-taichung'].validHours, 5);
+  assert.equal(merged['gas-datan'].validHours, 2);
+
+  const overwritten = mergeDayAggregatePreservingPlants(existing, shorterIncoming, true);
+  assert.equal(overwritten['coal-taichung'].validHours, 2);
+
+  assert.equal(
+    pickLaterIsoTimestamp('2026-12-01T12:00:00+08:00', '2026-12-01T09:00:00+08:00'),
+    '2026-12-01T12:00:00+08:00'
+  );
+  assert.equal(
+    pickLaterIsoTimestamp('bad-ts', '2026-12-01T09:00:00+08:00'),
+    '2026-12-01T09:00:00+08:00'
+  );
+  assert.equal(
+    pickLaterIsoTimestamp('Dec 31, 2026', '2026-12-01T09:00:00+08:00'),
+    '2026-12-01T09:00:00+08:00'
+  );
+  assert.throws(() => pickLaterIsoTimestamp('Dec 31, 2026', 'bad-b'), /無效的 ISO/);
+  assert.throws(() => pickLaterIsoTimestamp('bad-a', 'bad-b'), /無效的 ISO/);
 });
