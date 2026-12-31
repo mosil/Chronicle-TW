@@ -43,6 +43,7 @@ import {
 import {
   DATA_INDEX,
   describeObservationStatus,
+  fetchAirCemsSummaryWithStatus,
   fetchAirForecast,
   fetchDailyDataset,
   fetchDataIndexWithStatus,
@@ -52,6 +53,7 @@ import {
   getPreviousAvailableSlot,
   getTaiwanTodayIsoDate,
   TERMS_AGGREGATE,
+  type CemsSummaryFetchResult,
 } from '@/lib/dataset';
 import { isSeedAggregate } from '@/lib/currentTerm';
 import { mergeAvailableDates } from '@/lib/index-tiering';
@@ -209,6 +211,14 @@ export default function AirQualityAtlas() {
 
   const [dataVersion, setDataVersion] = useState<number>(0);
   const [airForecast, setAirForecast] = useState<AirForecastFile | null>(null);
+  const [todayDate, setTodayDate] = useState<string>(() => getTaiwanTodayIsoDate());
+  const [cemsEntry, setCemsEntry] = useState<{
+    seq: number;
+    key: string;
+    date: string;
+    result: CemsSummaryFetchResult;
+  } | null>(null);
+  const cemsSeqRef = useRef<number>(0);
   const [indexSynced, setIndexSynced] = useState<boolean>(false);
   const [isAirFallback, setIsAirFallback] = useState<boolean>(false);
   const [loadingYear, setLoadingYear] = useState<number | null>(null);
@@ -461,6 +471,12 @@ export default function AirQualityAtlas() {
   useEffect(() => {
     if (!indexSynced) return;
     let active = true;
+    // 每次日期組合或可用日期更新時先遞增 seq 並於 microtask 使舊摘要失效，避免 A→B→A 閃現舊摘要
+    const seq = cemsSeqRef.current + 1;
+    cemsSeqRef.current = seq;
+    queueMicrotask(() => {
+      setCemsEntry((prev) => (prev && prev.seq === seq ? prev : null));
+    });
     const uniqueDates = Array.from(new Set([timeA.date, timeB.date])).filter((d) =>
       Boolean(activeDataIndex.availableDates[d])
     );
@@ -474,16 +490,39 @@ export default function AirQualityAtlas() {
       .catch(() => {
         // 保持既有快取與內建基準資料
       });
-    // 預報只適用於今天，跟著今天的日檔一起更新；讀取失敗時保留先前讀到的預報，不補示範資料
-    if (uniqueDates.includes(getTaiwanTodayIsoDate())) {
+    // 預報與 CEMS 監測摘要只適用於今天，跟著今天的日檔一起更新
+    if (uniqueDates.includes(todayDate)) {
       void fetchAirForecast().then((forecast) => {
         if (active && forecast) setAirForecast(forecast);
+      });
+      const targetDate = todayDate;
+      const targetKey = `${todayDate}::${timeA.date}::${timeB.date}`;
+      void fetchAirCemsSummaryWithStatus().then((res) => {
+        if (active && cemsSeqRef.current === seq) {
+          setCemsEntry({ seq, key: targetKey, date: targetDate, result: res });
+        }
       });
     }
     return () => {
       active = false;
     };
-  }, [indexSynced, activeDataIndex.availableDates, timeA.date, timeB.date]);
+  }, [indexSynced, activeDataIndex.availableDates, timeA.date, timeB.date, todayDate]);
+
+  // 掛載、頁面恢復可見或跨過午夜時重新校準臺灣日期，避免靜態建置日不同或昨日 CEMS 卡片殘留
+  useEffect(() => {
+    const syncToday = () => {
+      const next = getTaiwanTodayIsoDate();
+      setTodayDate((prev) => (prev === next ? prev : next));
+    };
+    const rafId = window.requestAnimationFrame(syncToday);
+    const timer = window.setInterval(syncToday, 60_000);
+    document.addEventListener('visibilitychange', syncToday);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncToday);
+    };
+  }, []);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -760,7 +799,8 @@ export default function AirQualityAtlas() {
     [activeDataIndex.dataMode, activeDataIndex.lastUpdated, timeA.date]
   );
   const isSeedMode = observationStatus.isSeedMode;
-  const isObservationToday = timeA.date === getTaiwanTodayIsoDate();
+  const isObservationToday = timeA.date === todayDate;
+  const activeCemsKey = `${todayDate}::${timeA.date}::${timeB.date}`;
   const themeSpec = WORLD_THEMES[worldTheme];
   const isCastle = worldTheme === 'castlevania';
   const isStorybook = worldTheme === 'storybook';
@@ -1832,6 +1872,13 @@ export default function AirQualityAtlas() {
                       snapshot={snapshotA}
                       timeSlot={timeA}
                       airForecast={airForecast}
+                      cemsResult={
+                        isObservationToday &&
+                        cemsEntry?.date === todayDate &&
+                        cemsEntry?.key === activeCemsKey
+                          ? cemsEntry.result
+                          : null
+                      }
                       isToday={isObservationToday}
                       isSeedMode={isSeedMode}
                       onClose={() => setFocusedCounty(null)}

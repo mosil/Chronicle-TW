@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aggregateCemsSummary,
+  CEMS_SUMMARY_SCHEMA_VERSION,
   extractMoenvRecords,
+  isAbnormalFlareDesc,
+  isActiveFlareDesc,
+  isAuxiliaryCemsItem,
+  isExceededCemsDesc,
   isSandstormImpactNotice,
   normalizeAqfForecast,
   normalizeRecordKeys,
@@ -258,6 +263,7 @@ test('aggregateCemsSummary 過濾舊小時與停爐校正，精準聚合 byCount
     fetchedAt: '2026-12-06T05:15:00.000Z',
   });
 
+  assert.equal(summary.schemaVersion, CEMS_SUMMARY_SCHEMA_VERSION);
   assert.equal(summary.sourceUpdatedAt, '2026-12-06T05:00:00.000Z');
   assert.equal(summary.latestDataHour, '2026-12-06 13:00');
   assert.equal(summary.totalOperatingStacks, 3);
@@ -283,6 +289,748 @@ test('aggregateCemsSummary 過濾舊小時與停爐校正，精準聚合 byCount
   assert.equal(taichungPlant.operatingStacks, 1);
   assert.equal(taichungPlant.pollutants.so2?.maxValue, 50);
   assert.equal(taichungPlant.pollutants.nox?.maxValue, 45);
+});
+
+test('CEMS 誤判修復：排除未逾限、過濾停車/起火/歲(檢)修、精準區分輔助測項與 SO2/NO2/CO2、聚合前去重', () => {
+  // 否定詞與輔助測項純函式邊界驗證
+  assert.equal(isExceededCemsDesc('固定污染源正常運轉，監測設施正常，數值未逾限'), false);
+  assert.equal(isExceededCemsDesc('數值逾限'), true);
+  assert.equal(isExceededCemsDesc('固定污染源超過排放標準限值'), true);
+  assert.equal(isExceededCemsDesc('固定污染源未超過排放標準限值'), false);
+
+  assert.equal(isAuxiliaryCemsItem('氧氣監測設施一小時數據平均值'), true);
+  assert.equal(isAuxiliaryCemsItem('含氧率(O2)'), true);
+  assert.equal(isAuxiliaryCemsItem('溫度監測設施一小時數據平均值'), true);
+  assert.equal(isAuxiliaryCemsItem('排放流率監測設施一小時數據平均值'), true);
+  assert.equal(isAuxiliaryCemsItem('二氧化硫(SO2)'), false);
+  assert.equal(isAuxiliaryCemsItem('氮氧化物(NO2)'), false);
+  assert.equal(isAuxiliaryCemsItem('二氧化碳(CO2)'), false);
+  assert.equal(isAuxiliaryCemsItem('二氧化硫(SO₂)'), false);
+  assert.equal(isAuxiliaryCemsItem('氮氧化物(NO₂)'), false);
+  assert.equal(isAuxiliaryCemsItem('二氧化碳(CO₂)'), false);
+  assert.equal(isAuxiliaryCemsItem('氧氣(O₂)'), true);
+  assert.equal(isAuxiliaryCemsItem('不透光率(%)'), false);
+
+  // 燃燒塔否定詞驗證（H2）
+  assert.equal(isAbnormalFlareDesc('未超標'), false);
+  assert.equal(isAbnormalFlareDesc('無異常'), false);
+  assert.equal(isAbnormalFlareDesc('異常排放'), true);
+  assert.equal(isActiveFlareDesc('未啟用'), false);
+  assert.equal(isActiveFlareDesc('正常使用'), true);
+
+  const realLikeRecords = [
+    // 1. 正常未逾限（舊版誤判為 exceeded）
+    {
+      epb: '基隆市',
+      cno: 'C1400170',
+      abbr: '台灣電力股份有限公司協和發電廠',
+      polno: 'P401',
+      itemdesc: '二氧化硫監測設施一小時數據平均值',
+      m_val: '141.3',
+      std: '250',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '固定污染源正常運轉，防制設施正常運轉/核定使用監測設施/監測設施正常，數值未逾限',
+      m_time: '2026-12-31 08:00:00',
+    },
+    // 2. 停車期間／起火期間／歲(檢)修期間（須全部過濾，不計入 operatingStacks）
+    {
+      epb: '桃園市',
+      cno: 'H4604568',
+      abbr: '長生電力股份有限公司',
+      polno: 'P004',
+      itemdesc: '氮氧化物監測設施一小時數據平均值',
+      m_val: '0.08',
+      std: '40',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '固定污染源停車期間，防制設施正常運轉，數值未逾限',
+      m_time: '2026-12-31 08:00:00',
+    },
+    {
+      epb: '高雄市',
+      cno: 'E5600111',
+      abbr: '某工廠',
+      polno: 'P001',
+      itemdesc: '氮氧化物(NOx)',
+      m_val: '10',
+      std: '40',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '固定污染源起火期間，數值未逾限',
+      m_time: '2026-12-31 08:00:00',
+    },
+    {
+      epb: '高雄市',
+      cno: 'E5600112',
+      abbr: '另一工廠',
+      polno: 'P002',
+      itemdesc: '氮氧化物(NOx)',
+      m_val: '10',
+      std: '40',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '歲(檢)修期間，數值未逾限',
+      m_time: '2026-12-31 08:00:00',
+    },
+    // 3. 溫度高於標準但官方明示未逾限（且為輔助測項）→ 不得算超標
+    {
+      epb: '屏東縣',
+      cno: 'T4200001',
+      abbr: '某焚化廠',
+      polno: 'P001',
+      itemdesc: '溫度監測設施一小時數據平均值',
+      m_val: '203.97',
+      std: '120',
+      unit: '℃',
+      code2: '10',
+      code2desc: '固定污染源正常運轉，數值未逾限',
+      m_time: '2026-12-31 08:00:00',
+    },
+    // 4. 澎湖真超標出現重複列 2 筆 → 聚合前去重，exceededCount 必須為 1 而非 2
+    {
+      epb: '澎湖縣',
+      cno: 'X0501232',
+      abbr: '尖山發電廠',
+      polno: 'P011',
+      itemdesc: '氮氧化物監測設施一小時數據平均值',
+      m_val: '506.3',
+      std: '363',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '固定污染源正常運轉，防制設施正常運轉，數值逾限',
+      m_time: '2026-12-31 08:00:00',
+    },
+    {
+      epb: '澎湖縣',
+      cno: 'X0501232',
+      abbr: '尖山發電廠',
+      polno: 'P011',
+      itemdesc: '氮氧化物監測設施一小時數據平均值',
+      m_val: '506.3',
+      std: '363',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '固定污染源正常運轉，防制設施正常運轉，數值逾限',
+      m_time: '2026-12-31 08:00:00',
+    },
+  ];
+
+  const fixed = aggregateCemsSummary({
+    cemsPayload: { records: realLikeRecords },
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+
+  assert.equal(fixed.schemaVersion, '1.1');
+  assert.equal(fixed.totalOperatingStacks, 3, '基隆協和 + 屏東焚化(有效連線) + 澎湖尖山');
+  assert.equal(fixed.totalExceededCount, 1, '只有澎湖 1 筆真超標（且已去重）');
+  assert.equal(fixed.byCounty['基隆市'].exceededCount, 0);
+  assert.equal(fixed.byCounty['桃園市'].operatingStacks.total, 0);
+  assert.equal(fixed.byCounty['高雄市'].operatingStacks.total, 0);
+  assert.equal(fixed.byCounty['屏東縣'].exceededCount, 0);
+  assert.equal(fixed.byCounty['澎湖縣'].exceededCount, 1);
+  assert.equal(fixed.byCounty['澎湖縣'].exceededItems.length, 1);
+
+  // M2: 同鍵同時間異值去重必須不受輸入順序影響（保留較高比率／測值），且燃燒塔缺 cno 以 abbr 區分
+  const r110 = {
+    epb: '高雄市',
+    cno: 'E1234567',
+    abbr: '測試廠',
+    polno: 'P001',
+    itemdesc: '二氧化硫(SO2)',
+    m_val: '110',
+    std: '100',
+    unit: 'ppm',
+    code2: '10',
+    code2desc: '數值逾限',
+    m_time: '2026-12-31 08:00:00',
+  };
+  const r180 = { ...r110, m_val: '180' };
+  const flaresNoCno = [
+    { epb: '高雄市', abbr: '甲廠', polno: 'F001', flow: '10', code2desc: '啟用', m_time: '2026-12-31 08:00:00' },
+    { epb: '高雄市', abbr: '乙廠', polno: 'F001', flow: '12', code2desc: '啟用', m_time: '2026-12-31 08:00:00' },
+    { epb: '高雄市', abbr: '丙廠', polno: 'F001', flow: '0', code2desc: '未超標', m_time: '2026-12-31 08:00:00' },
+  ];
+  const orderA = aggregateCemsSummary({
+    cemsPayload: [r110, r180],
+    flarePayload: flaresNoCno,
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  const orderB = aggregateCemsSummary({
+    cemsPayload: [r180, r110],
+    flarePayload: flaresNoCno,
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(orderA.byCounty['高雄市'].exceededItems[0].value, 180);
+  assert.equal(orderB.byCounty['高雄市'].exceededItems[0].value, 180);
+  assert.equal(orderA.byCounty['高雄市'].flareActiveCount, 2, '缺 cno 不可把甲乙兩廠誤合併');
+  assert.equal(orderA.byCounty['高雄市'].flareAbnormalCount, 0, '未超標不可判為異常');
+
+  // 第二輪回歸：H2 進階否定語句、M1 Unicode 下標電廠歸類與去重、M2 比率相同比原值、燃燒塔較新停用覆蓋舊啟用
+  assert.equal(isAbnormalFlareDesc('沒有異常'), false);
+  assert.equal(isAbnormalFlareDesc('未發生異常'), false);
+  assert.equal(isActiveFlareDesc('沒有啟用'), false);
+
+  const unicodeSo2 = {
+    epb: '臺中市',
+    cno: 'L0200476',
+    abbr: '台中發電廠',
+    polno: 'P001',
+    itemdesc: 'SO₂',
+    m_val: '80',
+    std: '60',
+    unit: 'ppm',
+    code2: '10',
+    code2desc: '數值逾限',
+    m_time: '2026-12-31 08:00:00',
+  };
+  const asciiSo2 = { ...unicodeSo2, itemdesc: 'SO2' };
+  const uniAgg = aggregateCemsSummary({
+    cemsPayload: [unicodeSo2, asciiSo2],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(uniAgg.totalExceededCount, 1, 'SO₂ 與 SO2 必須去重為 1 筆');
+  assert.equal(uniAgg.byPlant['taichung']?.pollutants.so2?.maxValue, 80, 'SO₂ 必須寫入電廠 so2 峰值');
+
+  const tieA = { ...r110, m_val: '110', std: '100' };
+  const tieB = { ...r110, m_val: '220', std: '200' };
+  const tieOrder1 = aggregateCemsSummary({ cemsPayload: [tieA, tieB], fetchedAt: '2026-12-31T03:15:00.000Z' });
+  const tieOrder2 = aggregateCemsSummary({ cemsPayload: [tieB, tieA], fetchedAt: '2026-12-31T03:15:00.000Z' });
+  assert.equal(tieOrder1.byCounty['高雄市'].exceededItems[0].value, 220, '同比率應保留較高原始測值');
+  assert.equal(tieOrder2.byCounty['高雄市'].exceededItems[0].value, 220, '反轉順序結果必須一致');
+
+  const flareStop = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      { epb: '高雄市', cno: 'E999', abbr: '丁廠', polno: 'F001', flow: '0', code2desc: '啟用', m_time: '2026-12-31 08:00:00' },
+      { epb: '高雄市', cno: 'E999', abbr: '丁廠', polno: 'F001', flow: '0', code2desc: '停用', m_time: '2026-12-31 09:00:00' },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(flareStop.byCounty['高雄市'].flareActiveCount, 0, '較新停用紀錄必須覆蓋舊啟用紀錄');
+
+  // 第三輪回歸：H2 聚合層級否定語句、M2 缺標準與同數值全序決定性去重
+  const flareNegAgg = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      { epb: '高雄市', cno: 'E888', abbr: '戊廠', polno: 'F001', flow: '0', code2desc: '未發生排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E888', abbr: '戊廠', polno: 'F002', flow: '0', code2desc: '無黑煙排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E888', abbr: '戊廠', polno: 'F003', flow: '0', code2desc: '無異常排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E888', abbr: '戊廠', polno: 'F004', flow: '0', code2desc: '無異常，但正常使用', m_time: '2026-12-31 09:00:00' },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(flareNegAgg.byCounty['高雄市'].flareActiveCount, 1, '只有「無異常，但正常使用」為啟用');
+  assert.equal(flareNegAgg.byCounty['高雄市'].flareAbnormalCount, 0);
+
+  const transA = { ...r110, m_val: '110', std: '50' }; // ratio 2.2
+  const transB = { ...r110, m_val: '180', std: '' }; // 無標準
+  const transC = { ...r110, m_val: '220', std: '200' }; // ratio 1.1
+  const perm1 = aggregateCemsSummary({ cemsPayload: [transA, transB, transC], fetchedAt: '2026-12-31T03:15:00.000Z' });
+  const perm2 = aggregateCemsSummary({ cemsPayload: [transC, transB, transA], fetchedAt: '2026-12-31T03:15:00.000Z' });
+  const perm3 = aggregateCemsSummary({ cemsPayload: [transB, transC, transA], fetchedAt: '2026-12-31T03:15:00.000Z' });
+  assert.equal(perm1.byCounty['高雄市'].exceededItems[0].value, 110, '缺標準不應破壞比率遞移性');
+  assert.equal(perm2.byCounty['高雄市'].exceededItems[0].value, 110);
+  assert.equal(perm3.byCounty['高雄市'].exceededItems[0].value, 110);
+
+  const flareDesc1 = { epb: '高雄市', cno: 'E777', abbr: '己廠', polno: 'F001', flow: '10', temp: '200', code2desc: '啟用', m_time: '2026-12-31 09:00:00' };
+  const flareDesc2 = { ...flareDesc1, code2desc: '正常使用' };
+  const fOrder1 = aggregateCemsSummary({ cemsPayload: [], flarePayload: [flareDesc1, flareDesc2], fetchedAt: '2026-12-31T03:15:00.000Z' });
+  const fOrder2 = aggregateCemsSummary({ cemsPayload: [], flarePayload: [flareDesc2, flareDesc1], fetchedAt: '2026-12-31T03:15:00.000Z' });
+  assert.equal(
+    fOrder1.byCounty['高雄市'].flareItems[0].statusDesc,
+    fOrder2.byCounty['高雄市'].flareItems[0].statusDesc,
+    '燃燒塔同時間同狀態同流量同溫度，反轉順序必須保留相同 statusDesc'
+  );
+  assert.equal(fOrder1.byCounty['高雄市'].flareItems[0].statusDesc, '正常使用');
+
+  // 第四輪回歸：H2 複合否定語句與子句掃描、M2 全輸出欄位反轉順序 deepEqual + JSON.stringify 一致
+  const flareCompoundAgg = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      { epb: '高雄市', cno: 'E666', abbr: '庚廠', polno: 'F001', flow: '0', code2desc: '無異常廢氣排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E666', abbr: '庚廠', polno: 'F002', flow: '0', code2desc: '未發生黑煙或異常排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E666', abbr: '庚廠', polno: 'F003', flow: '0', code2desc: '未啟用排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E666', abbr: '庚廠', polno: 'F004', flow: '0', code2desc: '無異常，但正常使用', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E666', abbr: '庚廠', polno: 'F005', flow: '0', code2desc: '正常使用且無異常', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E666', abbr: '庚廠', polno: 'F006', flow: '0', code2desc: '啟用（無異常）', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E666', abbr: '庚廠', polno: 'F007', flow: '0', code2desc: '未發生異常，但有黑煙', m_time: '2026-12-31 09:00:00' },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(flareCompoundAgg.byCounty['高雄市'].flareActiveCount, 4, '僅 4 筆肯定啟用／異常紀錄生效');
+  assert.equal(flareCompoundAgg.byCounty['高雄市'].flareAbnormalCount, 1, '僅「未發生異常，但有黑煙」判為異常');
+  assert.equal(isActiveFlareDesc('非計畫性排放'), true);
+
+  const detStacks = [
+    {
+      epb: '臺中市',
+      cno: 'L0200476',
+      abbr: '台中發電廠',
+      polno: 'P001',
+      itemdesc: '二氧化硫(SO2)',
+      m_val: '80',
+      std: '60',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '數值逾限',
+      m_time: '2026-12-31 09:00:00',
+    },
+    {
+      epb: '臺中市',
+      cno: 'L0200476',
+      abbr: '台中發電廠',
+      polno: 'P001',
+      itemdesc: '二氧化硫(SO₂)',
+      m_val: '80',
+      std: '60',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '數值逾限',
+      m_time: '2026-12-31 09:00:00',
+    },
+    {
+      epb: '高雄市',
+      cno: 'E5600111',
+      abbr: '興達發電廠',
+      polno: 'P002',
+      itemdesc: '氮氧化物(NOx)',
+      m_val: '120',
+      std: '100',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '數值逾限',
+      m_time: '2026-12-31 09:00:00',
+    },
+  ];
+  const detFlares = [
+    { epb: '高雄市', cno: 'E777', abbr: '己廠A', polno: 'F001', flow: '10', temp: '200', code2desc: '正常使用', m_time: '2026-12-31 09:00:00' },
+    { epb: '高雄市', cno: 'E777', abbr: '己廠B', polno: 'F001', flow: '10', temp: '200', code2desc: '正常使用', m_time: '2026-12-31 09:00:00' },
+  ];
+  const detForward = aggregateCemsSummary({
+    cemsPayload: detStacks,
+    flarePayload: detFlares,
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  const detReverse = aggregateCemsSummary({
+    cemsPayload: [...detStacks].reverse(),
+    flarePayload: [...detFlares].reverse(),
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.deepEqual(detForward, detReverse, '反轉輸入順序後完整物件必須相等');
+  assert.equal(JSON.stringify(detForward), JSON.stringify(detReverse), '反轉輸入順序後 JSON 序列化必須完全一致');
+
+  // 第五輪回歸：H2 並列子句切分與否定範圍、M2-① pollutants 鍵順序固定、M2-② 煙道 cno 最終決勝
+  const flareParallelAgg = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      { epb: '高雄市', cno: 'E555', abbr: '辛廠', polno: 'F001', flow: '0', code2desc: '無異常且正常使用', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E555', abbr: '辛廠', polno: 'F002', flow: '0', code2desc: '無異常並正常使用', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E555', abbr: '辛廠', polno: 'F003', flow: '0', code2desc: '未超標且有黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E555', abbr: '辛廠', polno: 'F004', flow: '0', code2desc: '無異常並沒有黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E555', abbr: '辛廠', polno: 'F005', flow: '0', code2desc: '未發生黑煙或異常排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E555', abbr: '辛廠', polno: 'F006', flow: '0', code2desc: '無異常且無黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E555', abbr: '辛廠', polno: 'F007', flow: '0', code2desc: '不再排放', m_time: '2026-12-31 09:00:00' },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(flareParallelAgg.byCounty['高雄市'].flareActiveCount, 3, '並列肯定子句必須保留（F001/F002/F003）');
+  assert.equal(flareParallelAgg.byCounty['高雄市'].flareAbnormalCount, 1, '「未超標且有黑煙」必須判為異常');
+  assert.deepEqual(
+    flareParallelAgg.byCounty['高雄市'].flareItems.map((item) => [item.polNo, item.status]),
+    [
+      ['F003', 'abnormal'],
+      ['F001', 'active'],
+      ['F002', 'active'],
+    ],
+    '逐筆核對並列子句燃燒塔編號與狀態'
+  );
+
+  // 第六輪回歸：H2 補齊「並沒／並不／沒／不曾／不見／不具」對稱否定詞，逐筆斷言 (polNo, status)
+  const flareMeiAgg = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      { epb: '高雄市', cno: 'E444', abbr: '壬廠', polno: 'F001', flow: '0', code2desc: '無異常且正常使用', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E444', abbr: '壬廠', polno: 'F002', flow: '0', code2desc: '無異常並正常使用', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E444', abbr: '壬廠', polno: 'F003', flow: '0', code2desc: '未超標且有黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E444', abbr: '壬廠', polno: 'F004', flow: '0', code2desc: '無異常且並沒排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E444', abbr: '壬廠', polno: 'F005', flow: '0', code2desc: '未超標且並沒黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E444', abbr: '壬廠', polno: 'F006', flow: '0', code2desc: '無異常且沒黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E444', abbr: '壬廠', polno: 'F007', flow: '0', code2desc: '並沒黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E444', abbr: '壬廠', polno: 'F008', flow: '0', code2desc: '無異常且並不排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E444', abbr: '壬廠', polno: 'F009', flow: '0', code2desc: '未超標且不見黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E444', abbr: '壬廠', polno: 'F010', flow: '0', code2desc: '不斷排放', m_time: '2026-12-31 09:00:00' },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(flareMeiAgg.byCounty['高雄市'].flareActiveCount, 4);
+  assert.equal(flareMeiAgg.byCounty['高雄市'].flareAbnormalCount, 1);
+  assert.deepEqual(
+    flareMeiAgg.byCounty['高雄市'].flareItems.map((item) => [item.polNo, item.status]),
+    [
+      ['F003', 'abnormal'],
+      ['F001', 'active'],
+      ['F002', 'active'],
+      ['F010', 'active'],
+    ],
+    '逐筆核對「並沒／並不／沒／不見」否定詞排除與「不斷排放」肯定保留'
+  );
+
+  // 第七輪回歸：H2 移除無條件「並無／並未／並沒／並不」，改由「並」切分子句後交給嚴格前瞻規則處理
+  const flareBingBuAgg = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      { epb: '高雄市', cno: 'E333', abbr: '癸廠', polno: 'F001', flow: '0', code2desc: '設備運轉並不斷排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E333', abbr: '癸廠', polno: 'F002', flow: '0', code2desc: '設備運轉並不斷冒出黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E333', abbr: '癸廠', polno: 'F003', flow: '0', code2desc: '正常使用並不斷冒出黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E333', abbr: '癸廠', polno: 'F004', flow: '0', code2desc: '並不時出現黑煙', m_time: '2026-12-31 09:00:00' },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(flareBingBuAgg.byCounty['高雄市'].flareActiveCount, 4);
+  assert.equal(flareBingBuAgg.byCounty['高雄市'].flareAbnormalCount, 3);
+  assert.deepEqual(
+    flareBingBuAgg.byCounty['高雄市'].flareItems.map((item) => [item.polNo, item.status]),
+    [
+      ['F002', 'abnormal'],
+      ['F003', 'abnormal'],
+      ['F004', 'abnormal'],
+      ['F001', 'active'],
+    ],
+    '逐筆核對「並不斷／並不時」肯定語境保留'
+  );
+
+  // 第八輪回歸：H2 收斂為「否定優先＋固定肯定副詞排除」，覆蓋「並不會／並不冒」與既有肯定對照
+  const flareNegPriorityAgg = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      { epb: '高雄市', cno: 'E222', abbr: '甲子廠', polno: 'F001', flow: '0', code2desc: '並不會排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E222', abbr: '甲子廠', polno: 'F002', flow: '0', code2desc: '正常使用並不冒黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E222', abbr: '甲子廠', polno: 'F003', flow: '0', code2desc: '並不會出現黑煙', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E222', abbr: '甲子廠', polno: 'F004', flow: '0', code2desc: '設備運轉並不斷排放', m_time: '2026-12-31 09:00:00' },
+      { epb: '高雄市', cno: 'E222', abbr: '甲子廠', polno: 'F005', flow: '0', code2desc: '並不時出現黑煙', m_time: '2026-12-31 09:00:00' },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(flareNegPriorityAgg.byCounty['高雄市'].flareActiveCount, 3);
+  assert.equal(flareNegPriorityAgg.byCounty['高雄市'].flareAbnormalCount, 1);
+  assert.deepEqual(
+    flareNegPriorityAgg.byCounty['高雄市'].flareItems.map((item) => [item.polNo, item.status]),
+    [
+      ['F005', 'abnormal'],
+      ['F002', 'active'],
+      ['F004', 'active'],
+    ],
+    '逐筆核對「並不會／並不冒」排除與「不斷／不時」保留'
+  );
+
+  // 第九輪回歸：H3 官方 AQX_P_493 FlareNo 別名、H4 M_Value 依 Item/ItemDesc/Unit 嚴格分流與同小時多測項合併
+  const officialTempOnly = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AA02',
+        Item: 'A281',
+        ItemDesc: '母火溫度',
+        M_Value: '24.83',
+        Unit: '℃',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AA03',
+        Item: 'A281',
+        M_Value: '24.83',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AA04',
+        Item: 'A248',
+        ItemDesc: '淨熱值',
+        M_Value: '8500',
+        Unit: 'kcal/Nm3',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.ok(officialTempOnly.sourceUpdatedAt, '官方 FlareNo 紀錄不得遭略過');
+  assert.equal(officialTempOnly.byCounty['雲林縣'].flareActiveCount, 0, '溫度／熱值／無單位純代碼 M_Value 絕不可誤判為啟用');
+  assert.deepEqual(officialTempOnly.byCounty['雲林縣'].flareItems, []);
+
+  const officialMultiMetric = [
+    {
+      Epb_County: '雲林縣',
+      CNO: 'P5801234',
+      Abbr: '某石化廠',
+      FlareNo: 'AA02',
+      Item: 'A281',
+      ItemDesc: '母火溫度',
+      M_Value: '24.83',
+      Unit: '℃',
+      Code2Desc: '正常',
+      M_Time: '2026-12-31 09:00:00',
+    },
+    {
+      Epb_County: '雲林縣',
+      CNO: 'P5801234',
+      Abbr: '某石化廠',
+      FlareNo: 'AA02',
+      Item: 'A282',
+      ItemDesc: '排放流率',
+      M_Value: '320.5',
+      Unit: 'Nm3/hr',
+      Code2Desc: '正常',
+      M_Time: '2026-12-31 09:00:00',
+    },
+  ];
+  const offFwd = aggregateCemsSummary({ cemsPayload: [], flarePayload: officialMultiMetric, fetchedAt: '2026-12-31T03:15:00.000Z' });
+  const offRev = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [...officialMultiMetric].reverse(),
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(offFwd.byCounty['雲林縣'].flareActiveCount, 1);
+  assert.equal(offFwd.byCounty['雲林縣'].flareItems[0].polNo, 'AA02');
+  assert.equal(offFwd.byCounty['雲林縣'].flareItems[0].flowRate, 320.5);
+  assert.equal(offFwd.byCounty['雲林縣'].flareItems[0].temp, 24.8);
+  assert.deepEqual(offFwd, offRev, '同座燃燒塔多測項正反序物件必須相等');
+  assert.equal(JSON.stringify(offFwd), JSON.stringify(offRev), '同座燃燒塔多測項正反序 JSON 必須完全一致');
+
+  // 第十輪回歸：H4-1 單位優先與嚴格互斥分流（交錯名稱與純體積單位）
+  const officialCrossCases = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AB01',
+        Item: 'A281',
+        ItemDesc: '流量計溫度',
+        M_Value: '24.83',
+        Unit: '℃',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AB02',
+        Item: 'A248',
+        ItemDesc: '流量加權淨熱值',
+        M_Value: '8500',
+        Unit: 'kcal/Nm3',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AB03',
+        Item: 'A299',
+        ItemDesc: '累積體積',
+        M_Value: '24.83',
+        Unit: 'Nm3',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.ok(officialCrossCases.sourceUpdatedAt, '交錯情境有效紀錄不得遭略過');
+  assert.equal(officialCrossCases.byCounty['雲林縣'].flareActiveCount, 0, '溫度／熱值／純體積單位不得誤判啟用');
+  assert.deepEqual(officialCrossCases.byCounty['雲林縣'].flareItems, []);
+
+  const officialTempAndFlow = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AB04',
+        Item: 'A281',
+        ItemDesc: '流量計溫度',
+        M_Value: '24.83',
+        Unit: '℃',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AB04',
+        Item: 'A282',
+        ItemDesc: '廢氣排放流率',
+        M_Value: '320.5',
+        Unit: 'Nm3/hr',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(officialTempAndFlow.byCounty['雲林縣'].flareActiveCount, 1);
+  assert.equal(officialTempAndFlow.byCounty['雲林縣'].flareItems[0].flowRate, 320.5);
+  assert.equal(officialTempAndFlow.byCounty['雲林縣'].flareItems[0].temp, 24.8);
+  assert.equal(officialTempAndFlow.byCounty['雲林縣'].flareItems[0].status, 'active');
+
+  // 第十一輪回歸：H4-1a itemCode 參與關鍵詞分類、H4-1b 移除 sc?m 中的 sm 誤放行
+  const officialItemCodeAndUnit = aggregateCemsSummary({
+    cemsPayload: [],
+    flarePayload: [
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AC01',
+        Item: 'TEMP',
+        ItemDesc: '',
+        M_Value: '24.83',
+        Unit: 'Nm3/hr',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AC02',
+        Item: 'FLOW',
+        ItemDesc: '',
+        M_Value: '24.83',
+        Unit: '',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AC03',
+        Item: 'FLOW',
+        ItemDesc: '',
+        M_Value: '24.83',
+        Unit: 'Nm3',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+      {
+        Epb_County: '雲林縣',
+        CNO: 'P5801234',
+        Abbr: '某石化廠',
+        FlareNo: 'AC04',
+        Item: 'A282',
+        ItemDesc: '廢氣排放流率',
+        M_Value: '24.83',
+        Unit: 'sm',
+        Code2Desc: '正常',
+        M_Time: '2026-12-31 09:00:00',
+      },
+    ],
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.equal(officialItemCodeAndUnit.byCounty['雲林縣'].flareActiveCount, 2);
+  assert.deepEqual(
+    officialItemCodeAndUnit.byCounty['雲林縣'].flareItems.map((item) => [
+      item.polNo,
+      item.status,
+      item.flowRate,
+    ]),
+    [
+      ['AC02', 'active', 24.83],
+      ['AC03', 'active', 24.83],
+    ],
+    '逐筆核對 itemCode 參與分類與移除 sm 非白名單單位'
+  );
+
+  const multiPollutantRows = [
+    {
+      epb: '臺中市',
+      cno: 'L0200476',
+      abbr: '台中發電廠',
+      polno: 'P001',
+      itemdesc: 'SO₂',
+      m_val: '50',
+      std: '60',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '正常',
+      m_time: '2026-12-31 09:00:00',
+    },
+    {
+      epb: '臺中市',
+      cno: 'L0200476',
+      abbr: '台中發電廠',
+      polno: 'P001',
+      itemdesc: 'NOx',
+      m_val: '45',
+      std: '100',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '正常',
+      m_time: '2026-12-31 09:00:00',
+    },
+  ];
+  const mpFwd = aggregateCemsSummary({ cemsPayload: multiPollutantRows, fetchedAt: '2026-12-31T03:15:00.000Z' });
+  const mpRev = aggregateCemsSummary({
+    cemsPayload: [...multiPollutantRows].reverse(),
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.deepEqual(mpFwd, mpRev, '同電廠多污染物正反序物件必須相等');
+  assert.equal(JSON.stringify(mpFwd), JSON.stringify(mpRev), '同電廠多污染物 pollutants 鍵順序必須固定');
+
+  const cnoTieRows = [
+    {
+      epb: '臺中市',
+      cno: 'L0200476',
+      abbr: 'L0200476',
+      polno: 'P001',
+      itemdesc: 'SO2',
+      m_val: '80',
+      std: '60',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '數值逾限',
+      m_time: '2026-12-31 09:00:00',
+    },
+    {
+      epb: '臺中市',
+      cno: '',
+      abbr: 'L0200476',
+      polno: 'P001',
+      itemdesc: 'SO2',
+      m_val: '80',
+      std: '60',
+      unit: 'ppm',
+      code2: '10',
+      code2desc: '數值逾限',
+      m_time: '2026-12-31 09:00:00',
+    },
+  ];
+  const cnoFwd = aggregateCemsSummary({ cemsPayload: cnoTieRows, fetchedAt: '2026-12-31T03:15:00.000Z' });
+  const cnoRev = aggregateCemsSummary({
+    cemsPayload: [...cnoTieRows].reverse(),
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+  });
+  assert.deepEqual(cnoFwd, cnoRev, '同鍵但 cno 空／非空反轉順序後物件必須相等');
+  assert.equal(JSON.stringify(cnoFwd), JSON.stringify(cnoRev), '同鍵但 cno 空／非空反轉順序後 JSON 必須完全一致');
+  assert.equal(cnoFwd.byCounty['臺中市'].exceededItems[0].cno, 'L0200476', '必須穩定保留有 cno 之紀錄');
 });
 
 test('normalizeAqfForecast 多次發布並存時只取最新一次，並剔除已過去的日期', () => {

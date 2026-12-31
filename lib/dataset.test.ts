@@ -5,6 +5,7 @@ import {
   clearPowerHistoryCache,
   DATA_INDEX,
   describeObservationStatus,
+  fetchAirCemsSummaryWithStatus,
   fetchAirForecast,
   fetchDailyDataset,
   fetchDataIndex,
@@ -16,7 +17,9 @@ import {
   getLatestAvailableSlot,
   getPreviousAvailableSlot,
   getTaiwanTodayIsoDate,
+  isValidCemsSummaryFile,
 } from './dataset';
+import cemsSeedJson from '../public/data/air/cems-summary.json';
 
 test('getLatestAvailableSlot 自動從 availableDates 鎖定最新日期與最新有效小時', () => {
   const latestSeed = getLatestAvailableSlot(DATA_INDEX.availableDates);
@@ -293,4 +296,105 @@ test('電力歷史載入器嚴禁 seed/live 混源、區分 404 與錯誤、快�
     useSeedOnly: true,
   });
   assert.equal(refusedSeedDaily.status, 'error');
+});
+
+test('fetchAirCemsSummaryWithStatus 以 schemaVersion 1.1 攔截舊版 1.0 誤判檔，且帶 cache: no-store', async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const capturedCaches: Array<RequestCache | undefined> = [];
+  const baseValid = {
+    schemaVersion: '1.1',
+    dataMode: 'live',
+    fetchedAt: '2026-12-31T03:15:00.000Z',
+    sourceUpdatedAt: '2026-12-31T00:00:00.000Z',
+    latestDataHour: '2026-12-31 08:00',
+    totalOperatingStacks: 100,
+    totalExceededCount: 1,
+    totalNearLimitCount: 0,
+    byCounty: {},
+    byPlant: {},
+    sourceAttribution: '環境部',
+    disclaimer: '免責說明',
+  };
+
+  globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    capturedCaches.push(init?.cache);
+    return new Response(JSON.stringify({ ...baseValid, schemaVersion: '1.0' }), { status: 200 });
+  }) as typeof fetch;
+  const legacyRes = await fetchAirCemsSummaryWithStatus('https://air-data.chronicle.tw/data');
+  assert.equal(legacyRes.status, 'legacy_version');
+  assert.equal(capturedCaches[0], 'no-store');
+
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify(baseValid), { status: 200 })) as typeof fetch;
+  const okRes = await fetchAirCemsSummaryWithStatus('https://air-data.chronicle.tw/data');
+  assert.equal(okRes.status, 'ok');
+
+  globalThis.fetch = (async () => new Response(null, { status: 404 })) as typeof fetch;
+  assert.equal((await fetchAirCemsSummaryWithStatus('https://air-data.chronicle.tw/data')).status, 'not_found');
+
+  globalThis.fetch = (async () => {
+    throw new Error('offline');
+  }) as typeof fetch;
+  assert.equal((await fetchAirCemsSummaryWithStatus('https://air-data.chronicle.tw/data')).status, 'error');
+
+  // H1: 巢狀欄位損壞必須被攔截回傳 error，不可讓前端渲染崩潰
+  const sampleAnomaly = {
+    cno: 'E1',
+    abbr: '廠',
+    county: '高雄市',
+    polNo: 'P1',
+    itemDesc: 'SO2',
+    value: 10,
+    std: 20,
+    unit: 'ppm',
+    ratio: 0.5,
+    status: 'near_limit',
+    statusDesc: '正常',
+    industry: 'industry',
+  };
+  const sampleCounty = {
+    county: '高雄市',
+    operatingStacks: { power: 0, industry: 1, incinerator: 0, total: 1 },
+    exceededCount: 0,
+    exceededItems: [],
+    nearLimitCount: 0,
+    nearLimitItems: [],
+    flareActiveCount: 0,
+    flareAbnormalCount: 0,
+    flareItems: [],
+  };
+  for (const broken of [
+    { ...baseValid, latestDataHour: {} },
+    { ...baseValid, latestDataHour: 'abc' },
+    { ...baseValid, byCounty: { 高雄市: {} } },
+    { ...baseValid, byPlant: { x: null } },
+    { ...baseValid, byCounty: { 高雄市: { ...sampleCounty, exceededItems: [{ ...sampleAnomaly, ratio: {} }] } } },
+    { ...baseValid, byCounty: { 高雄市: { ...sampleCounty, exceededItems: [{ ...sampleAnomaly, industry: 1 }] } } },
+    { ...baseValid, byCounty: { 高雄市: { ...sampleCounty, exceededItems: [{ ...sampleAnomaly, statusDesc: null }] } } },
+    {
+      ...baseValid,
+      byCounty: {
+        高雄市: {
+          ...sampleCounty,
+          flareItems: [{ cno: 'E1', abbr: '廠', county: '高雄市', polNo: 'F1', status: 'active', statusDesc: '啟用', flowRate: { toString: null } }],
+        },
+      },
+    },
+  ]) {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify(broken), { status: 200 })) as typeof fetch;
+    assert.equal((await fetchAirCemsSummaryWithStatus('https://air-data.chronicle.tw/data')).status, 'error');
+  }
+
+  // L2: 內建示範 cems-summary.json 通過完整驗證，且 totalOperatingStacks 與各縣市加總一致
+  assert.equal(isValidCemsSummaryFile(cemsSeedJson), true);
+  const summed = Object.values(cemsSeedJson.byCounty).reduce(
+    (acc, c) => acc + c.operatingStacks.total,
+    0
+  );
+  assert.equal(cemsSeedJson.totalOperatingStacks, summed);
 });

@@ -75,7 +75,7 @@ node scripts/import-moenv-history.mjs --input raw_data --output public/data
 | 空品 | `aqx_p_432` 須有至少 10 個有效縣市。合併 `daily/YYYY-MM-DD.json`，更新觀測年度冷索引 `index/YYYY.json` 與近 90 天熱索引 `index.json`。取得電廠負載且既有因子檔含 `powerPlants` 陣列時，才更新 `factors/sources_and_plants.json` 的預設負載率。 | 日檔與因子檔 300，冷索引當年 1800、往年 86400，熱索引 300 加 SWR 60 |
 | 電力 | 台電 `d006001/001.json` 總發電量須大於 0。寫入 `power/live.json`，依臺灣排程時段合併 `power/daily/YYYY-MM-DD.json`。 | 即時摘要 300 加 SWR 60，日檔 300 |
 | 分區預報與沙塵 | `aqf_p_01` 有可辨識的預報紀錄或文字，或 `sandst_p_01` 有發布時間，才寫入 `air/forecast.json`。 | 1800 加 SWR 120 |
-| 煙囪與廢氣燃燒塔 | 合併 `aqx_p_187` 與 `aqx_p_493`，來源時間有效才寫入 `air/cems-summary.json`。煙囪每頁最多 1000 筆，最多五頁。彙整結果尚未串接畫面。 | 600 加 SWR 60 |
+| 煙囪與廢氣燃燒塔 | 合併 `aqx_p_187` 與 `aqx_p_493`，來源時間有效才寫入 `air/cems-summary.json`（`schemaVersion: "1.1"`）。已以預設收合方式串接至成因偵探面板。煙囪每頁最多 1000 筆，最多五頁。 | 600 加 SWR 60 |
 
 - **空品**　等待回應限時 15 秒，不含內容下載（台電相同），含首次請求最多嘗試三次。接受頂層陣列或 `records` 陣列，支援欄名大小寫差異。測站須有縣市、站名，且 AQI、PM2.5、PM10、O3 至少一項有效。擷取失敗、空資料或未達縣市門檻時，**絕不覆寫既有空品檔或新增空時段**。
 - **時間**　空品先取所有回傳紀錄中最新可解析的發布時間，無法解析才以臺灣排程時間決定時段。`sourceUpdatedAt` 記來源時間，`fetchedAt` 記排程預定時間。執行紀錄列出處理筆數與寫入路徑。

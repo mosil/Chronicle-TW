@@ -1,10 +1,10 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "dataMode": "seed",
   "fetchedAt": "2026-12-01T05:00:00.000Z",
   "sourceUpdatedAt": "2026-12-01T05:00:00.000Z",
   "latestDataHour": "2026-12-01 13:00",
-  "totalOperatingStacks": 196,
+  "totalOperatingStacks": 225,
   "totalExceededCount": 0,
   "totalNearLimitCount": 2,
   "byCounty": {

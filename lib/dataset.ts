@@ -42,7 +42,11 @@ import {
 import { normalizeCountyName } from './air-quality';
 import { markLegacyMissing } from './reading';
 import type { YearlyIndexFile } from './index-tiering';
-import type { AirForecastFile } from './moenv-normalizer';
+import {
+  CEMS_SUMMARY_SCHEMA_VERSION,
+  type AirForecastFile,
+  type CemsSummaryFile,
+} from './moenv-normalizer';
 
 export type { YearlyIndexFile };
 
@@ -246,6 +250,167 @@ export async function fetchAirForecast(
 ): Promise<AirForecastFile | null> {
   const parsed = await fetchJsonSafely<unknown>('air/forecast.json', baseUrl, { noStore: true });
   return isAirForecastFile(parsed) ? parsed : null;
+}
+
+export type CemsSummaryFetchResult =
+  | { status: 'ok'; data: CemsSummaryFile }
+  | { status: 'legacy_version' }
+  | { status: 'not_found' }
+  | { status: 'error' };
+
+const isNonNegInt = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const isNullableFiniteNum = (v: unknown): v is number | null =>
+  v === null || (typeof v === 'number' && Number.isFinite(v));
+const isOptionalNullableFiniteNum = (v: unknown): v is number | null | undefined =>
+  v === undefined || isNullableFiniteNum(v);
+const CEMS_HOUR_RE = /^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):00$/;
+
+function isValidCemsAnomalyItem(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  return (
+    typeof value.cno === 'string' &&
+    typeof value.abbr === 'string' &&
+    typeof value.county === 'string' &&
+    typeof value.polNo === 'string' &&
+    typeof value.itemDesc === 'string' &&
+    typeof value.value === 'number' &&
+    Number.isFinite(value.value) &&
+    isNullableFiniteNum(value.std) &&
+    typeof value.unit === 'string' &&
+    isNullableFiniteNum(value.ratio) &&
+    (value.status === 'near_limit' || value.status === 'exceeded') &&
+    typeof value.statusDesc === 'string' &&
+    (value.industry === 'power' || value.industry === 'industry' || value.industry === 'incinerator') &&
+    (value.plantId === undefined || typeof value.plantId === 'string')
+  );
+}
+
+function isValidFlareSummaryItem(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  return (
+    typeof value.cno === 'string' &&
+    typeof value.abbr === 'string' &&
+    typeof value.county === 'string' &&
+    typeof value.polNo === 'string' &&
+    (value.status === 'active' || value.status === 'abnormal') &&
+    typeof value.statusDesc === 'string' &&
+    isOptionalNullableFiniteNum(value.flowRate) &&
+    isOptionalNullableFiniteNum(value.temp)
+  );
+}
+
+function isValidPollutantPeak(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!isPlainObject(value)) return false;
+  return (
+    typeof value.maxValue === 'number' &&
+    Number.isFinite(value.maxValue) &&
+    isNullableFiniteNum(value.std) &&
+    typeof value.unit === 'string' &&
+    isNullableFiniteNum(value.ratio) &&
+    typeof value.polNo === 'string'
+  );
+}
+
+function isValidCountyCemsSummary(value: unknown): boolean {
+  if (!isPlainObject(value) || !isPlainObject(value.operatingStacks)) return false;
+  const os = value.operatingStacks;
+  if (
+    !isNonNegInt(os.power) ||
+    !isNonNegInt(os.industry) ||
+    !isNonNegInt(os.incinerator) ||
+    !isNonNegInt(os.total)
+  ) {
+    return false;
+  }
+  if (
+    !isNonNegInt(value.exceededCount) ||
+    !isNonNegInt(value.nearLimitCount) ||
+    !isNonNegInt(value.flareActiveCount) ||
+    !isNonNegInt(value.flareAbnormalCount)
+  ) {
+    return false;
+  }
+  return (
+    typeof value.county === 'string' &&
+    Array.isArray(value.exceededItems) &&
+    value.exceededItems.every(isValidCemsAnomalyItem) &&
+    Array.isArray(value.nearLimitItems) &&
+    value.nearLimitItems.every(isValidCemsAnomalyItem) &&
+    Array.isArray(value.flareItems) &&
+    value.flareItems.every(isValidFlareSummaryItem)
+  );
+}
+
+function isValidPlantCemsSummary(value: unknown): boolean {
+  if (!isPlainObject(value) || !isPlainObject(value.pollutants)) return false;
+  return (
+    typeof value.plantId === 'string' &&
+    (value.powerFacilityId === undefined || typeof value.powerFacilityId === 'string') &&
+    typeof value.name === 'string' &&
+    typeof value.shortName === 'string' &&
+    typeof value.county === 'string' &&
+    isNonNegInt(value.operatingStacks) &&
+    (value.status === 'normal' || value.status === 'near_limit' || value.status === 'exceeded') &&
+    isValidPollutantPeak(value.pollutants.so2) &&
+    isValidPollutantPeak(value.pollutants.nox) &&
+    isValidPollutantPeak(value.pollutants.opacity) &&
+    isNonNegInt(value.exceededCount) &&
+    isNonNegInt(value.nearLimitCount) &&
+    Array.isArray(value.anomalies) &&
+    value.anomalies.every(isValidCemsAnomalyItem)
+  );
+}
+
+export function isValidCemsSummaryFile(value: unknown): value is CemsSummaryFile {
+  if (!isPlainObject(value)) return false;
+  if (value.schemaVersion !== CEMS_SUMMARY_SCHEMA_VERSION) return false;
+  if (value.dataMode !== 'seed' && value.dataMode !== 'live') return false;
+  if (typeof value.fetchedAt !== 'string' || !Number.isFinite(Date.parse(value.fetchedAt))) {
+    return false;
+  }
+  if (
+    value.sourceUpdatedAt !== null &&
+    (typeof value.sourceUpdatedAt !== 'string' || !Number.isFinite(Date.parse(value.sourceUpdatedAt)))
+  ) {
+    return false;
+  }
+  if (
+    value.latestDataHour !== null &&
+    (typeof value.latestDataHour !== 'string' || !CEMS_HOUR_RE.test(value.latestDataHour))
+  ) {
+    return false;
+  }
+  if (
+    !isNonNegInt(value.totalOperatingStacks) ||
+    !isNonNegInt(value.totalExceededCount) ||
+    !isNonNegInt(value.totalNearLimitCount)
+  ) {
+    return false;
+  }
+  if (!isPlainObject(value.byCounty) || !isPlainObject(value.byPlant)) return false;
+  if (!Object.values(value.byCounty).every(isValidCountyCemsSummary)) return false;
+  if (!Object.values(value.byPlant).every(isValidPlantCemsSummary)) return false;
+  return typeof value.disclaimer === 'string' && typeof value.sourceAttribution === 'string';
+}
+
+/**
+ * 讀取固定污染源 CEMS 與燃燒塔摘要（`air/cems-summary.json`）：
+ * - 一律使用 `cache: 'no-store'`；失敗或格式不符不退回示範檔
+ * - 若遠端仍為舊版 `schemaVersion: '1.0'`（含「未逾限」誤判問題），回傳 `legacy_version` 擋下假超標
+ */
+export async function fetchAirCemsSummaryWithStatus(
+  baseUrl: string = DATA_BASE_URL
+): Promise<CemsSummaryFetchResult> {
+  const res = await fetchJsonWithStatus<unknown>('air/cems-summary.json', baseUrl, {
+    noStore: true,
+  });
+  if (res.status !== 'ok') return res;
+  if (isPlainObject(res.data) && res.data.schemaVersion === '1.0') {
+    return { status: 'legacy_version' };
+  }
+  return isValidCemsSummaryFile(res.data) ? { status: 'ok', data: res.data } : { status: 'error' };
 }
 
 export async function fetchSourcesAndPlants(

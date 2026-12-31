@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -31,10 +31,19 @@ import {
   STATION_TYPE_META,
 } from '@/lib/air-quality';
 import { analyzeCountyWeather, analyzePollutionSources } from '@/lib/analytics';
-import { getStationsForCounty, POWER_PLANT_HISTORY_DATA } from '@/lib/dataset';
+import {
+  getStationsForCounty,
+  POWER_PLANT_HISTORY_DATA,
+  type CemsSummaryFetchResult,
+} from '@/lib/dataset';
 import { describeStaleForecast, formatTaipeiDisplayTime } from '@/lib/freshness';
 import { readMetric, readWindDirection } from '@/lib/reading';
-import type { AirForecastFile } from '@/lib/moenv-normalizer';
+import {
+  CEMS_STANDARD_DISCLAIMER,
+  type AirForecastFile,
+  type CemsAnomalyItem,
+  type PlantCemsSummary,
+} from '@/lib/moenv-normalizer';
 import {
   getNearbyHistoryPlantForCounty,
   MILESTONE_CATEGORY_META,
@@ -52,6 +61,8 @@ interface PollutionSourceDetectiveProps {
   snapshot: HourSnapshot | null;
   timeSlot: TimeSlot;
   airForecast: AirForecastFile | null;
+  /** 今日固定污染源 CEMS 與燃燒塔摘要（歷史日期必傳 null） */
+  cemsResult?: CemsSummaryFetchResult | null;
   /** timeSlot 是否為今天（臺北時區） */
   isToday: boolean;
   /** 觀測資料為內建示範資料 */
@@ -588,6 +599,299 @@ function ChemicalFingerprintChart({
   );
 }
 
+function formatCemsRatio(item: CemsAnomalyItem): string {
+  if (item.std !== null && item.std > 0) {
+    return `${item.value} / ${item.std} ${item.unit}`.trim();
+  }
+  return `${item.value} ${item.unit}`.trim();
+}
+
+function CemsEvidenceCard({
+  countyName,
+  timeSlot,
+  cemsResult,
+  matchedPlantIds,
+}: {
+  countyName: string;
+  timeSlot: TimeSlot;
+  cemsResult: CemsSummaryFetchResult;
+  matchedPlantIds: readonly string[];
+}) {
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => setNowMs(Date.now()));
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  if (cemsResult.status === 'legacy_version') {
+    return (
+      <div
+        data-testid="detective-cems-card"
+        className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 xl:col-span-2 castle:border-[#4A3C63] castle:bg-[#191426] storybook:border-[#D9CBB6] storybook:bg-[#FAF5EB] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] xianxia:border-[#2E5466] xianxia:bg-[#122634]"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Factory className="h-4 w-4 text-[#8C5E22] castle:text-[#D8B878] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E] xianxia:text-[#F2C96B]" aria-hidden="true" />
+          <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#F2C96B]">
+            固定污染源煙道監測（CEMS）
+          </h3>
+        </div>
+        <p className="mt-2 text-left text-[0.875rem] leading-relaxed text-[#5E4E3F] castle:text-[#CFC6DE] storybook:text-[#5B483D] wuxia:text-[#3A4347] xianxia:text-[#CBE0E3]">
+          監測摘要格式升級中（遠端仍為舊版 v1.0，為避免誤判暫不顯示異常計數），待排程產出 v1.1 後將自動恢復。
+        </p>
+      </div>
+    );
+  }
+
+  if (cemsResult.status !== 'ok') {
+    return (
+      <div
+        data-testid="detective-cems-card"
+        className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 xl:col-span-2 castle:border-[#4A3C63] castle:bg-[#191426] storybook:border-[#D9CBB6] storybook:bg-[#FAF5EB] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] xianxia:border-[#2E5466] xianxia:bg-[#122634]"
+      >
+        <p className="text-left text-[0.875rem] text-[#5E4E3F] castle:text-[#CFC6DE] storybook:text-[#5B483D] wuxia:text-[#3A4347] xianxia:text-[#CBE0E3]">
+          固定污染源煙道監測（CEMS）：目前暫無可用資料，不影響空品觀測判讀。
+        </p>
+      </div>
+    );
+  }
+
+  const cems = cemsResult.data;
+  const county = cems.byCounty[countyName] ?? null;
+  const stackTotal = county?.operatingStacks.total ?? 0;
+  const exceededCount = county?.exceededCount ?? 0;
+  const nearLimitCount = county?.nearLimitCount ?? 0;
+  const flareActiveCount = county?.flareActiveCount ?? 0;
+  const flareAbnormalCount = county?.flareAbnormalCount ?? 0;
+
+  // 以當下時間計算即時資料年齡（避免 Worker 停擺時 fetchedAt 與 sourceUpdatedAt 一起停在舊值而漏報延遲）
+  const isStale = (() => {
+    if (!cems.sourceUpdatedAt || nowMs === null) return false;
+    const ms = Date.parse(cems.sourceUpdatedAt);
+    return Number.isFinite(ms) && nowMs - ms > 3 * 60 * 60 * 1000;
+  })();
+
+  const selectedHourText = `${timeSlot.date} ${timeSlot.hour}:00`;
+  const isDifferentHour = Boolean(cems.latestDataHour && cems.latestDataHour !== selectedHourText);
+
+  const relatedPlants: PlantCemsSummary[] = [];
+  const seenPlant = new Set<string>();
+  for (const id of matchedPlantIds) {
+    const p = cems.byPlant[id];
+    if (p && !seenPlant.has(p.plantId)) {
+      seenPlant.add(p.plantId);
+      relatedPlants.push(p);
+    }
+  }
+  for (const p of Object.values(cems.byPlant)) {
+    if (p.county === countyName && !seenPlant.has(p.plantId)) {
+      seenPlant.add(p.plantId);
+      relatedPlants.push(p);
+    }
+  }
+
+  const statusText =
+    exceededCount > 0
+      ? `小時值逾限 ${exceededCount} 筆`
+      : nearLimitCount > 0
+        ? `接近上限 ${nearLimitCount} 筆`
+        : stackTotal > 0
+          ? '無逾限紀錄'
+          : '本縣市目前無連線煙道';
+
+  return (
+    <div
+      data-testid="detective-cems-card"
+      className="rounded-xl border border-[#DFD1B8] bg-[#FFFBF2]/95 p-4 xl:col-span-2 castle:border-[#4A3C63] castle:bg-[#191426] storybook:border-[#D9CBB6] storybook:bg-[#FAF5EB] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] xianxia:border-[#2E5466] xianxia:bg-[#122634]"
+    >
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#EBE0CC] pb-2 castle:border-[#3D3155] xianxia:border-[#26485A]">
+        <div className="flex flex-wrap items-center gap-2">
+          <Factory className="h-4 w-4 text-[#8C5E22] castle:text-[#D8B878] storybook:text-[#4E6B58] wuxia:text-[#4D7A6E] xianxia:text-[#F2C96B]" aria-hidden="true" />
+          <h3 className="font-serif text-[0.9375rem] font-bold text-[#332419] castle:text-[#F2D591] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#F2C96B]">
+            固定污染源煙道監測（CEMS）
+          </h3>
+          {cems.dataMode === 'seed' ? (
+            <span className="rounded-md border border-[#B3833A]/50 bg-[#F5E8CE] px-2 py-0.5 text-[0.8125rem] font-semibold text-[#6F4B18] castle:border-[#6B548A] castle:bg-[#2A203E] castle:text-[#E8C984] storybook:border-[#C9B9A6] storybook:bg-[#EFE6D4] storybook:text-[#4E3D31] wuxia:border-[#C5BBA8] wuxia:bg-[#EFE8D9] wuxia:text-[#2D3538] xianxia:border-[#D8B872]/60 xianxia:bg-[#193545] xianxia:text-[#F2C96B]">
+              示範基準
+            </span>
+          ) : null}
+        </div>
+        <span className="font-mono text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] storybook:text-[#635044] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
+          最新監測資料時間：{cems.latestDataHour ?? '未提供'}
+          {isStale ? '（資料延遲逾 3 小時）' : ''}
+        </span>
+      </div>
+
+      <ExpandableNote
+        defaultOpen={false}
+        testId="detective-cems-expandable"
+        expandLabel="展開煙道與燃燒塔明細"
+        collapseLabel="收合煙道與燃燒塔明細"
+        summary={
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-left text-[0.9375rem] text-[#332419] castle:text-[#EFE6F7] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
+            <span>
+              <strong>{countyName}</strong> 連線運轉煙道 <strong>{stackTotal}</strong> 支
+              {county && stackTotal > 0
+                ? `（發電 ${county.operatingStacks.power}／工業 ${county.operatingStacks.industry}／焚化 ${county.operatingStacks.incinerator}）`
+                : ''}
+            </span>
+            <span
+              className={`rounded-md border px-2 py-0.5 text-[0.8125rem] font-bold ${
+                exceededCount > 0
+                  ? 'border-red-700/50 bg-red-100/90 text-red-900 castle:border-red-400/60 castle:bg-red-950/60 castle:text-red-100 storybook:border-red-700/50 storybook:bg-red-100 storybook:text-red-900 wuxia:border-[#B83B2E]/60 wuxia:bg-[#F5E0DC] wuxia:text-[#7D1E15] xianxia:border-red-400/60 xianxia:bg-red-950/65 xianxia:text-red-100'
+                  : nearLimitCount > 0
+                    ? 'border-amber-700/50 bg-amber-100/90 text-amber-950 castle:border-amber-400/60 castle:bg-amber-950/60 castle:text-amber-100 storybook:border-amber-700/50 storybook:bg-amber-100 storybook:text-amber-950 wuxia:border-[#9E7022]/60 wuxia:bg-[#F4EBD6] wuxia:text-[#5C3D0E] xianxia:border-amber-400/60 xianxia:bg-amber-950/65 xianxia:text-amber-100'
+                    : 'border-[#4C7A67]/45 bg-[#E7F2EC] text-[#22503D] castle:border-[#49B58C]/50 castle:bg-[#143329] castle:text-[#84E6BD] storybook:border-[#4E6B58]/50 storybook:bg-[#EAF1EC] storybook:text-[#2A4D38] wuxia:border-[#4D7A6E]/55 wuxia:bg-[#E4EFEA] wuxia:text-[#2D574C] xianxia:border-[#47B89B]/55 xianxia:bg-[#143836] xianxia:text-[#7CE0C3]'
+              }`}
+            >
+              {statusText}
+            </span>
+            {flareActiveCount > 0 ? (
+              <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#CFC6DE] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
+                燃燒塔啟用 {flareActiveCount} 座{flareAbnormalCount > 0 ? `（異常 ${flareAbnormalCount}）` : ''}
+              </span>
+            ) : null}
+          </div>
+        }
+      >
+        <div className="space-y-3.5 text-left text-[0.875rem] text-[#3B3026] castle:text-[#E5DCF2] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#E5F2F3]">
+          {isDifferentHour ? (
+            <p className="rounded-lg border border-amber-700/40 bg-amber-50/90 px-3 py-2 text-[#5E3E12] castle:border-amber-400/50 castle:bg-amber-950/45 castle:text-amber-100 storybook:border-amber-700/40 storybook:bg-amber-50 storybook:text-[#5E3E12] wuxia:border-[#9E7022]/45 wuxia:bg-[#F4EBD6] wuxia:text-[#5C3D0E] xianxia:border-amber-400/50 xianxia:bg-amber-950/55 xianxia:text-amber-100">
+              提示：此為環境部最新監測資料時間（{cems.latestDataHour}），與目前檢視的空品時段（{selectedHourText}）可能不同。
+            </p>
+          ) : null}
+
+          {/* 1. 逾限與接近上限明細（響應式可換行清單，禁用寬表格） */}
+          {county && (county.exceededItems.length > 0 || county.nearLimitItems.length > 0) ? (
+            <div className="space-y-2">
+              <p className="font-bold text-[#332419] castle:text-[#F2D591] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#F2C96B]">
+                小時值異常與接近標準上限項目（小時值逾限不等於法規違法）
+              </p>
+              <div className="space-y-1.5">
+                {[...county.exceededItems, ...county.nearLimitItems].map((item, idx) => (
+                  <div
+                    key={`${item.cno}-${item.polNo}-${item.itemDesc}-${idx}`}
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-[#E6DAC5] bg-white/75 px-3 py-2 castle:border-[#3D3155] castle:bg-[#141020] storybook:border-[#D5C6AE] storybook:bg-[#FDF9F0] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] xianxia:border-[#26485A] xianxia:bg-[#0E1E29]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="font-bold text-[#332419] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
+                        {item.abbr}
+                      </span>
+                      <span className="ml-1.5 font-mono text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] storybook:text-[#5B483D] wuxia:text-[#4A5357] xianxia:text-[#B9D3D6]">
+                        {item.polNo} · {item.itemDesc}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[0.8125rem] text-[#3B3026] castle:text-[#E5DCF2] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
+                      <span className="tabular-nums">{formatCemsRatio(item)}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-bold ${
+                          item.status === 'exceeded'
+                            ? 'bg-red-100 text-red-900 castle:bg-red-950/80 castle:text-red-200 xianxia:bg-red-950/80 xianxia:text-red-100'
+                            : 'bg-amber-100 text-amber-950 castle:bg-amber-950/80 castle:text-amber-200 xianxia:bg-amber-950/80 xianxia:text-amber-100'
+                        }`}
+                      >
+                        {item.status === 'exceeded' ? '小時值逾限' : '接近上限'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="text-[#5E4E3F] castle:text-[#CFC6DE] storybook:text-[#5B483D] wuxia:text-[#3A4347] xianxia:text-[#CBE0E3]">
+              本縣市目前連線有效污染測項無逾限或接近標準上限紀錄（未訂標準或輔助監測項目不列入異常計數）。
+            </p>
+          )}
+
+          {/* 2. 廢氣燃燒塔明細 */}
+          {county && county.flareItems.length > 0 ? (
+            <div className="space-y-1.5">
+              <p className="font-bold text-[#332419] castle:text-[#F2D591] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#F2C96B]">
+                廢氣燃燒塔啟用／異常紀錄
+              </p>
+              {county.flareItems.map((flare, idx) => (
+                <div
+                  key={`${flare.cno || flare.abbr}-${flare.polNo}-${idx}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E6DAC5] bg-white/75 px-3 py-2 castle:border-[#3D3155] castle:bg-[#141020] storybook:border-[#D5C6AE] storybook:bg-[#FDF9F0] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] xianxia:border-[#26485A] xianxia:bg-[#0E1E29]"
+                >
+                  <span className="font-semibold text-[#332419] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
+                    {flare.abbr}（{flare.polNo}）
+                  </span>
+                  <span className="font-mono text-[0.8125rem] text-[#5E4E3F] castle:text-[#CFC6DE] storybook:text-[#5B483D] wuxia:text-[#3A4347] xianxia:text-[#CBE0E3]">
+                    {flare.status === 'abnormal' ? '異常：' : '啟用：'}
+                    {flare.statusDesc}
+                    {flare.flowRate !== null && flare.flowRate !== undefined ? ` · 流量 ${flare.flowRate}` : ''}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          {/* 3. 本縣市與鄰近主力電廠 CEMS 摘要 */}
+          {relatedPlants.length > 0 ? (
+            <div className="space-y-1.5">
+              <p className="font-bold text-[#332419] castle:text-[#F2D591] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#F2C96B]">
+                本縣市與鄰近主力電廠煙道最高測值
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {relatedPlants.map((plant) => (
+                  <div
+                    key={plant.plantId}
+                    className="rounded-lg border border-[#E6DAC5] bg-white/75 px-3 py-2 castle:border-[#3D3155] castle:bg-[#141020] storybook:border-[#D5C6AE] storybook:bg-[#FDF9F0] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] xianxia:border-[#26485A] xianxia:bg-[#0E1E29]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="font-bold text-[#332419] castle:text-[#F0E8D8] storybook:text-[#3D2E25] wuxia:text-[#1F2426] xianxia:text-[#EFF6F6]">
+                        {plant.name}（{plant.operatingStacks} 支）
+                      </span>
+                      <span className="text-[0.8125rem] font-semibold text-[#5E4E3F] castle:text-[#CFC6DE] storybook:text-[#5B483D] wuxia:text-[#3A4347] xianxia:text-[#7CE0C3]">
+                        {plant.status === 'exceeded'
+                          ? '有逾限項目'
+                          : plant.status === 'near_limit'
+                            ? '接近上限'
+                            : '無逾限'}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[0.8125rem] text-[#5E4E3F] castle:text-[#CFC6DE] storybook:text-[#5B483D] wuxia:text-[#3A4347] xianxia:text-[#CBE0E3]">
+                      {plant.pollutants.so2 ? (
+                        <span>
+                          SO2 {plant.pollutants.so2.maxValue}
+                          {plant.pollutants.so2.std ? `/${plant.pollutants.so2.std}` : ''} {plant.pollutants.so2.unit}
+                        </span>
+                      ) : null}
+                      {plant.pollutants.nox ? (
+                        <span>
+                          NOx {plant.pollutants.nox.maxValue}
+                          {plant.pollutants.nox.std ? `/${plant.pollutants.nox.std}` : ''} {plant.pollutants.nox.unit}
+                        </span>
+                      ) : null}
+                      {plant.pollutants.opacity ? (
+                        <span>
+                          不透光率 {plant.pollutants.opacity.maxValue}
+                          {plant.pollutants.opacity.std ? `/${plant.pollutants.opacity.std}` : ''}%
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* 4. 標準來源與免責聲明 */}
+          <p className="border-t border-[#E4D4B9] pt-2.5 text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:border-[#3A2E52] castle:text-[#BEB2D1] storybook:border-[#D5C6AE] storybook:text-[#5B483D] wuxia:border-[#C5BBA8] wuxia:text-[#4A5357] xianxia:border-[#26485A] xianxia:text-[#B9D3D6]">
+            {CEMS_STANDARD_DISCLAIMER}
+            <br />
+            出處：{cems.sourceAttribution}
+          </p>
+        </div>
+      </ExpandableNote>
+    </div>
+  );
+}
+
 export default function PollutionSourceDetective({
   countyName,
   metric,
@@ -596,6 +900,7 @@ export default function PollutionSourceDetective({
   snapshot,
   timeSlot,
   airForecast,
+  cemsResult = null,
   isToday,
   isSeedMode,
   onClose,
@@ -1159,6 +1464,16 @@ export default function PollutionSourceDetective({
               出處：台電各機組即時發電量（001.json）與測站風向
             </div>
           </div>
+
+          {/* EVIDENCE 4.5: CEMS 固定污染源煙道與廢氣燃燒塔（僅於今日顯示，且預設收合不干擾首頁） */}
+          {isToday && cemsResult ? (
+            <CemsEvidenceCard
+              countyName={countyName}
+              timeSlot={timeSlot}
+              cemsResult={cemsResult}
+              matchedPlantIds={topPlants.map((p) => p.plant.id)}
+            />
+          ) : null}
 
           {/* EVIDENCE 5 (Step 6): Nearby Thermal Power Plant Coal Reduction & Fuel Quality Card */}
           {nearbyHistoryMatch && nearbyCoalSummary && (

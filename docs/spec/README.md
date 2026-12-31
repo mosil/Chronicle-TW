@@ -138,7 +138,7 @@ Next.js 根目錄沒有 `src/`。Worker 原始碼在 `workers/air-cron/src/`。�
 │       │   └── 2026.json         # 2026 年示範日期與時段
 │       ├── daily/                # 空品與風場示範日檔
 │       ├── air/forecast.json     # 分區預報與沙塵示範資料
-│       ├── air/cems-summary.json # 固定污染源示範摘要，畫面尚未串接
+│       ├── air/cems-summary.json # 固定污染源示範摘要（v1.1），已串接至成因偵探
 │       ├── aggregates/terms_monthly.json # 任期統計與逐月空品序列
 │       ├── aggregates/yearly_trends.json # 年度空品趨勢
 │       ├── factors/sources_and_plants.json # 測站、代表電廠與 TEDS 基準
@@ -257,7 +257,7 @@ Next.js 根目錄沒有 `src/`。Worker 原始碼在 `workers/air-cron/src/`。�
 | **Step 8** | [即時電力與能源轉型](./steps/step-8-power-etl.md) | 同步與轉檔已完成 | 台電快照與逐時資料寫入 R2。能源署歷年轉檔另行執行，內建轉型資料仍為示範 |
 | **島嶼短訊** | [底部短訊列](./news-ticker.md) | 已上線 | 新聞由人工整理，每週自動檢查連結。過濾超過 45 天的短訊，每 8 秒輪播。可連回來源、暫停、隱藏與重開。記住隱藏偏好，滑鼠或鍵盤焦點移入時暫停 |
 | **資料新鮮度** | [分層索引與巡檢](./data-freshness-and-tiering.md) | 已上線 | 正式近期索引預設保留 90 天，年度索引按需載入。內建示範索引另保留跨年情境 |
-| **分區歸因** | [空品成因與監測](./air-attribution-and-cems.md) | 部分已串接 | 十個空品區的預報與觀測已用於天氣卡及成因偵探。CEMS 與燃燒塔摘要已彙整，畫面尚未串接。全臺氣流圖層規劃中 |
+| **分區歸因** | [空品成因與監測](./air-attribution-and-cems.md) | 已串接（氣流圖規劃中） | 十個空品區的預報與觀測已用於天氣卡及成因偵探。CEMS 與燃燒塔摘要（`v1.1`）已預設收合串接至成因偵探（不放首頁）。全臺氣流圖層規劃中 |
 
 **判讀與統計方式**
 
@@ -294,7 +294,6 @@ Next.js 根目錄沒有 `src/`。Worker 原始碼在 `workers/air-cron/src/`。�
 | 12 月舊日檔 | 2026-12-25 19 時以前的日檔沒有缺測標記，前端把 0 一律視為缺測，少數真正的 0 也會顯示「資料不足」。縣市風向已於 2026-12-26 用現行算法重算。 | `lib/reading.ts` |
 | 公式手札的資料模式 | 依內建索引判斷，正式站也會顯示示範模式。實際狀態以頁首為準。 | `components/DataSourcesModal.tsx` |
 | 能源轉型轉檔 | 沿用示範縣市容量或機組事件時，輸出仍標為 `live`。 | `scripts/import-power-history.mjs` |
-| 固定污染源（CEMS） | 排程已彙整，畫面尚未串接。 | `lib/air-attribution.ts` |
 | 頁面描述 | 首頁與空品頁的描述仍寫兩種主題。 | `app/page.tsx`、`app/air/page.tsx`、`app/power/page.tsx` |
 | 最小字級 | 部分年度趨勢、編年史與圖表文字仍小於規範下限。 | `components/YearlyTrendsPanel.tsx`、`components/AdvocacyChroniclePanel.tsx` |
 

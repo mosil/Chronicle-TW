@@ -145,6 +145,8 @@ export interface CemsSummaryFile {
   disclaimer: string;
 }
 
+export const CEMS_SUMMARY_SCHEMA_VERSION = '1.1';
+
 export const CEMS_STANDARD_DISCLAIMER =
   '本監測摘要係依環境部固定污染源連續自動監測（CEMS）公開小時值彙整，僅反映煙道當下即時連線數值；法規超標認定仍須依主管機關排除起停爐、設備校正與法定豁免時數後之正式查核公告為準。';
 
@@ -161,9 +163,126 @@ const SANDSTORM_ACTIVE_WINDOW_MS = 48 * 60 * 60 * 1000;
 const CEMS_LATEST_HOUR_TOLERANCE_MS = 59 * 60 * 1000;
 
 const NON_OPERATING_DESC_RE =
-  /停爐|停機|歲修|校正|零點|全幅|故障|維修|保養|無效|斷線|停止運轉|暫停|檢測中|起爐|停工|未運轉/;
+  /停爐|停機|停車(?:[（(]爐[)）])?期間|起火(?:[（(]爐[)）])?期間|歲(?:[（(]檢[)）])?修|校正|零點|全幅|故障|維修|保養|無效|斷線|停止運轉|暫停|檢測中|起爐|停工|未運轉/;
 const NON_OPERATING_CODE2 = new Set(['20', '30', '31', '32', '33', '40', '50', '90', '91', '92', '99']);
-const EXCEEDED_DESC_RE = /超標|超過標準|逾標|逾限/;
+const NEGATED_EXCEEDED_DESC_RE =
+  /(?:未|無|非|並未|尚未|並沒有|並無)(?:超過?(?:排放)?標準(?:限值)?|超標|逾標|逾限)/;
+const NEGATED_EXCEEDED_DESC_GLOBAL_RE =
+  /(?:未|無|非|並未|尚未|並沒有|並無)(?:超過?(?:排放)?標準(?:限值)?|超標|逾標|逾限)/g;
+const POSITIVE_EXCEEDED_DESC_RE = /(?:超過?(?:排放)?標準|超標|逾標|逾限)/;
+const FLARE_CLAUSE_SPLIT_RE =
+  /[，,；;。！!（）()\n]+|(?:但是?|惟|卻|不過|然而|而且|並且|同時|並|且)/;
+const FLARE_CLAUSE_NEGATION_RE =
+  /(?:尚未|未曾|沒有|未有|未見|停止|暫停|停用|未(?!知|明)|無|沒|非(?=(?:異常|超標|逾標|黑煙|警報|緊急|啟用|排放|燃燒|正常使用))|不(?!(?:斷|時|停|間斷|定期|止|可避免|免|禁|乏|穩定|正常)))/;
+const POSITIVE_FLARE_ABNORMAL_RE = /異常|超標|逾標|黑煙|警報|緊急/;
+const POSITIVE_FLARE_ACTIVE_RE = /啟用|排放|燃燒中|正常使用/;
+const FLARE_FLOW_ITEM_RE = /流[量率]|風量|flow/i;
+const FLARE_FLOW_RATE_UNIT_RE =
+  /^(?:(?:n?m[3³]|scm|l)\s*\/\s*(?:hr?|min|sec|s|d)|cmh|scmh|lpm|scfm|cfm)$/i;
+const FLARE_FLOW_VOLUME_UNIT_RE = /^(?:n?m[3³]|scm|l)$/i;
+const FLARE_TEMP_ITEM_RE = /溫度|temp/i;
+const FLARE_TEMP_UNIT_RE = /^(?:℃|℉|°\s*[cf]|deg\.?\s*[cf])$/i;
+const FLARE_NON_FLOW_ITEM_RE =
+  /熱值|濃度|硫|體積|壓力|壓差|濕度|水分|含氧|氧氣|比例|比率|時間|累計|累積/i;
+
+/**
+ * 嚴格互斥分流 AQX_P_493 通用 M_Value 所屬測項類型（單位優先、白名單放行）：
+ * 確保同一個 M_Value 絕不會同時寫入 flowRate 與 temp，且非流量單位（如 ℃、kcal/Nm3、ppm、%）
+ * 或純體積單位（無明確流率測項之 Nm3）絕不誤觸發 flowRate > 0。
+ */
+function classifyFlareMetricKind(
+  itemDesc: string,
+  itemCode: string,
+  unit: string
+): 'temp' | 'flow' | 'other' | 'legacy' {
+  const u = unit.trim();
+  const desc = `${itemDesc} ${itemCode}`.trim();
+  if (!desc && !u) return 'legacy';
+  if (u) {
+    if (FLARE_TEMP_UNIT_RE.test(u)) return 'temp';
+    if (FLARE_FLOW_RATE_UNIT_RE.test(u)) {
+      return !FLARE_TEMP_ITEM_RE.test(desc) && !FLARE_NON_FLOW_ITEM_RE.test(desc)
+        ? 'flow'
+        : 'other';
+    }
+    if (FLARE_FLOW_VOLUME_UNIT_RE.test(u)) {
+      return FLARE_FLOW_ITEM_RE.test(desc) &&
+        !FLARE_TEMP_ITEM_RE.test(desc) &&
+        !FLARE_NON_FLOW_ITEM_RE.test(desc)
+        ? 'flow'
+        : 'other';
+    }
+    // 任何未列入流率／體積／溫度白名單的非空單位（如 kcal/Nm3、mg/Nm3、ppm、%、kPa）一律歸為 other
+    return 'other';
+  }
+  if (FLARE_TEMP_ITEM_RE.test(desc)) return 'temp';
+  if (FLARE_NON_FLOW_ITEM_RE.test(desc)) return 'other';
+  if (FLARE_FLOW_ITEM_RE.test(desc)) return 'flow';
+  return 'other';
+}
+const AUXILIARY_CEMS_ITEM_RE =
+  /(?:氧氣|含氧率|(?<![A-Z0-9])O2(?![A-Z0-9])|溫度|排放流率|排氣流率|流率|濕度|含水量|水分|壓差|靜壓)/i;
+
+/**
+ * 依標點與轉折詞切分子句，並僅保留各子句中第一個否定詞之前的肯定區段。
+ * 契約邊界：針對環境部 AQX_P_493 短狀態字串採「子句切分＋否定優先」保守規則
+ * （排除高頻肯定副詞如不斷／不時／不停／不間斷／不定期／不穩定／不正常），並非通用自然語言剖析器。
+ */
+function extractAffirmativeFlareClauses(desc: string): string[] {
+  if (!desc) return [];
+  return desc
+    .split(FLARE_CLAUSE_SPLIT_RE)
+    .map((clause) => {
+      const trimmed = clause.trim();
+      if (!trimmed) return '';
+      const negIdx = trimmed.search(FLARE_CLAUSE_NEGATION_RE);
+      return negIdx === -1 ? trimmed : trimmed.slice(0, negIdx);
+    })
+    .filter(Boolean);
+}
+
+function compareCodeUnits(a: string, b: string): number {
+  return a === b ? 0 : a > b ? 1 : -1;
+}
+
+function compareNullableNum(a: number | null, b: number | null): number {
+  const x = a ?? -Infinity;
+  const y = b ?? -Infinity;
+  return x === y ? 0 : x > y ? 1 : -1;
+}
+
+/** 正規化化學式 Unicode 下標（如 SO₂ → SO2、NO₂ → NO2、CO₂ → CO2、O₂ → O2） */
+export function normalizeChemicalSubscripts(text: string): string {
+  return text
+    .replace(/₀/g, '0')
+    .replace(/₁/g, '1')
+    .replace(/₂/g, '2')
+    .replace(/₃/g, '3')
+    .replace(/₄/g, '4');
+}
+
+/** 判斷官方狀態文字是否真的表示超標／逾限（先排除「未逾限／無超標」等否定用語） */
+export function isExceededCemsDesc(desc: string): boolean {
+  if (!desc) return false;
+  const cleaned = desc.replace(NEGATED_EXCEEDED_DESC_GLOBAL_RE, '');
+  return POSITIVE_EXCEEDED_DESC_RE.test(cleaned);
+}
+
+/** 辨識燃燒塔是否真正異常（以子句否定區段截斷，排除複合否定語句） */
+export function isAbnormalFlareDesc(desc: string): boolean {
+  return extractAffirmativeFlareClauses(desc).some((part) => POSITIVE_FLARE_ABNORMAL_RE.test(part));
+}
+
+/** 辨識燃燒塔是否真正啟用（以子句否定區段截斷，排除複合否定語句） */
+export function isActiveFlareDesc(desc: string): boolean {
+  return extractAffirmativeFlareClauses(desc).some((part) => POSITIVE_FLARE_ACTIVE_RE.test(part));
+}
+
+/** 辨識氧氣、溫度、排放流率等非污染物輔助監測測項（共用下標正規化，絕不誤排 SO₂/NO₂/CO₂ 與不透光率） */
+export function isAuxiliaryCemsItem(itemDesc: string): boolean {
+  if (!itemDesc) return false;
+  return AUXILIARY_CEMS_ITEM_RE.test(normalizeChemicalSubscripts(itemDesc));
+}
 
 function roundTo(value: number, decimals = 2): number {
   const factor = Math.pow(10, decimals);
@@ -546,7 +665,7 @@ export function normalizeSandstormForecast(
 }
 
 function normalizePollutantBucket(itemDesc: string): 'so2' | 'nox' | 'opacity' | null {
-  const text = itemDesc.trim().toUpperCase();
+  const text = normalizeChemicalSubscripts(itemDesc).trim().toUpperCase();
   if (!text) return null;
   if (/SO2|二氧化硫/.test(text)) return 'so2';
   if (/NOX|氮氧化物|NO2|一氧化氮/.test(text)) return 'nox';
@@ -554,9 +673,13 @@ function normalizePollutantBucket(itemDesc: string): 'so2' | 'nox' | 'opacity' |
   return null;
 }
 
+/**
+ * 判斷是否為非正常運轉／無效小時紀錄：
+ * 一律優先過濾停機、停車(爐)期間、起火(爐)期間、歲(檢)修、校正等狀態，
+ * 不得因後段含「數值未逾限」或相關字詞而誤放行。
+ */
 function isNonOperatingCemsRecord(code2: string, code2Desc: string): boolean {
   const desc = code2Desc.trim();
-  if (desc && EXCEEDED_DESC_RE.test(desc)) return false;
   if (desc && NON_OPERATING_DESC_RE.test(desc)) return true;
   const normCode = code2.trim();
   if (normCode && NON_OPERATING_CODE2.has(normCode) && !/正常|連線/.test(desc)) {
@@ -565,24 +688,45 @@ function isNonOperatingCemsRecord(code2: string, code2Desc: string): boolean {
   return false;
 }
 
+/**
+ * 依原始精度判定 CEMS 單筆測項狀態（四捨五入僅留給輸出顯示）：
+ * 1. 輔助測項（氧氣、溫度、流率、濕度、壓差）一律列 normal，不計入超標或接近上限。
+ * 2. 官方明確指出超標／逾限（已排除「未逾限」）或代碼 11，列 exceeded。
+ * 3. 官方明示「未逾限／未超標」時，不因 rawValue > rawStd 誤判為 exceeded（防折算基準差異）。
+ */
 function classifyCemsReadingStatus(
-  value: number,
-  std: number | null,
+  rawValue: number,
+  rawStd: number | null,
   code2: string,
-  code2Desc: string
+  code2Desc: string,
+  itemDesc: string
 ): { status: CemsStatusLevel; ratio: number | null } {
-  const ratio = std !== null && std > 0 ? roundTo(value / std, 2) : null;
-  if (
-    (std !== null && std > 0 && value > std) ||
-    EXCEEDED_DESC_RE.test(code2Desc) ||
-    code2.trim() === '11'
-  ) {
-    return { status: 'exceeded', ratio };
+  const hasStd = rawStd !== null && rawStd > 0;
+  const rawRatio = hasStd ? rawValue / rawStd : null;
+  const displayRatio = rawRatio !== null ? roundTo(rawRatio, 2) : null;
+
+  if (isAuxiliaryCemsItem(itemDesc)) {
+    return { status: 'normal', ratio: displayRatio };
   }
-  if (ratio !== null && ratio >= 0.8) {
-    return { status: 'near_limit', ratio };
+  if (isExceededCemsDesc(code2Desc) || code2.trim() === '11') {
+    return { status: 'exceeded', ratio: displayRatio };
   }
-  return { status: 'normal', ratio };
+
+  const explicitlyNotExceeded = NEGATED_EXCEEDED_DESC_RE.test(code2Desc);
+  if (explicitlyNotExceeded) {
+    if (rawRatio !== null && rawRatio >= 0.8 && rawValue <= (rawStd ?? 0)) {
+      return { status: 'near_limit', ratio: displayRatio };
+    }
+    return { status: 'normal', ratio: displayRatio };
+  }
+
+  if (hasStd && rawValue > rawStd) {
+    return { status: 'exceeded', ratio: displayRatio };
+  }
+  if (rawRatio !== null && rawRatio >= 0.8) {
+    return { status: 'near_limit', ratio: displayRatio };
+  }
+  return { status: 'normal', ratio: displayRatio };
 }
 
 function createEmptyCountyCems(county: string): CountyCemsSummary {
@@ -605,6 +749,8 @@ interface ParsedCemsRow {
   abbr: string;
   polNo: string;
   itemDesc: string;
+  rawValue: number;
+  rawStd: number | null;
   value: number;
   std: number | null;
   unit: string;
@@ -670,6 +816,8 @@ export function aggregateCemsSummary(params: {
       abbr,
       polNo,
       itemDesc,
+      rawValue: value,
+      rawStd: std,
       value: roundTo(value, 2),
       std: std !== null ? roundTo(std, 2) : null,
       unit,
@@ -680,10 +828,63 @@ export function aggregateCemsSummary(params: {
     });
   }
 
-  // 只保留最新有效小時資料（剔除超過 59 分鐘以前之過期小時）
-  const latestRows = Number.isFinite(maxTimeMs)
+  // 只保留最新有效小時資料（剔除超過 59 分鐘以前之過期小時），並在聚合前依測項身分去重避免灌水計數
+  const latestRowsRaw = Number.isFinite(maxTimeMs)
     ? parsedRows.filter((row) => maxTimeMs - row.timestampMs <= CEMS_LATEST_HOUR_TOLERANCE_MS)
     : [];
+
+  const statusSeverity = (s: CemsStatusLevel) => (s === 'exceeded' ? 2 : s === 'near_limit' ? 1 : 0);
+  const dedupedRowMap = new Map<string, ParsedCemsRow>();
+  for (const row of latestRowsRaw) {
+    const normalizedItemKey = normalizeChemicalSubscripts(row.itemDesc)
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, '');
+    const key = `${row.county}|${row.cno || row.abbr}|${row.polNo}|${normalizedItemKey}`;
+    const prev = dedupedRowMap.get(key);
+    if (!prev) {
+      dedupedRowMap.set(key, row);
+      continue;
+    }
+    if (row.timestampMs > prev.timestampMs) {
+      dedupedRowMap.set(key, row);
+    } else if (row.timestampMs === prev.timestampMs) {
+      const prevSt = statusSeverity(
+        classifyCemsReadingStatus(prev.rawValue, prev.rawStd, prev.code2, prev.code2Desc, prev.itemDesc).status
+      );
+      const nextSt = statusSeverity(
+        classifyCemsReadingStatus(row.rawValue, row.rawStd, row.code2, row.code2Desc, row.itemDesc).status
+      );
+      if (nextSt > prevSt) {
+        dedupedRowMap.set(key, row);
+      } else if (nextSt === prevSt) {
+        // 同時間、同嚴重度時採嚴格全序（可遞移、不受輸入順序影響）：
+        // 有標準者優先 → 原始比率 → 原始測值 → 狀態文字 → 原始標準 → itemDesc → abbr → unit → code2
+        const prevRatio = prev.rawStd !== null && prev.rawStd > 0 ? prev.rawValue / prev.rawStd : null;
+        const nextRatio = row.rawStd !== null && row.rawStd > 0 ? row.rawValue / row.rawStd : null;
+        const prevHasRatio = prevRatio !== null ? 1 : 0;
+        const nextHasRatio = nextRatio !== null ? 1 : 0;
+        let cmp = nextHasRatio - prevHasRatio;
+        if (cmp === 0 && prevRatio !== null && nextRatio !== null && nextRatio !== prevRatio) {
+          cmp = nextRatio > prevRatio ? 1 : -1;
+        }
+        if (cmp === 0 && row.rawValue !== prev.rawValue) {
+          cmp = row.rawValue > prev.rawValue ? 1 : -1;
+        }
+        if (cmp === 0) cmp = compareCodeUnits(row.code2Desc, prev.code2Desc);
+        if (cmp === 0) cmp = compareNullableNum(row.rawStd, prev.rawStd);
+        if (cmp === 0) cmp = compareCodeUnits(row.itemDesc, prev.itemDesc);
+        if (cmp === 0) cmp = compareCodeUnits(row.cno, prev.cno);
+        if (cmp === 0) cmp = compareCodeUnits(row.abbr, prev.abbr);
+        if (cmp === 0) cmp = compareCodeUnits(row.unit, prev.unit);
+        if (cmp === 0) cmp = compareCodeUnits(row.code2, prev.code2);
+        if (cmp > 0) {
+          dedupedRowMap.set(key, row);
+        }
+      }
+    }
+  }
+  const latestRows = Array.from(dedupedRowMap.values());
 
   const byCounty: Record<string, CountyCemsSummary> = {};
   for (const county of ALL_TAIWAN_COUNTIES) {
@@ -719,7 +920,13 @@ export function aggregateCemsSummary(params: {
       stackBucket[industry].add(stackKey);
     }
 
-    const { status, ratio } = classifyCemsReadingStatus(row.value, row.std, row.code2, row.code2Desc);
+    const { status, ratio } = classifyCemsReadingStatus(
+      row.rawValue,
+      row.rawStd,
+      row.code2,
+      row.code2Desc,
+      row.itemDesc
+    );
     const countyEntry = byCounty[row.county];
 
     let anomalyItem: CemsAnomalyItem | null = null;
@@ -773,11 +980,16 @@ export function aggregateCemsSummary(params: {
       const pollutantBucket = normalizePollutantBucket(row.itemDesc);
       if (pollutantBucket) {
         const currentPeak = plantEntry.pollutants[pollutantBucket];
-        const shouldReplace =
-          !currentPeak ||
-          (ratio !== null && currentPeak.ratio !== null
-            ? ratio > currentPeak.ratio
-            : row.value > currentPeak.maxValue);
+        let shouldReplace = !currentPeak;
+        if (!shouldReplace && currentPeak) {
+          let cmp = (ratio !== null ? 1 : 0) - (currentPeak.ratio !== null ? 1 : 0);
+          if (cmp === 0) cmp = compareNullableNum(ratio, currentPeak.ratio);
+          if (cmp === 0) cmp = compareNullableNum(row.value, currentPeak.maxValue);
+          if (cmp === 0) cmp = compareNullableNum(row.std, currentPeak.std);
+          if (cmp === 0) cmp = compareCodeUnits(row.polNo, currentPeak.polNo);
+          if (cmp === 0) cmp = compareCodeUnits(row.unit, currentPeak.unit);
+          shouldReplace = cmp > 0;
+        }
         if (shouldReplace) {
           plantEntry.pollutants[pollutantBucket] = {
             maxValue: row.value,
@@ -804,14 +1016,14 @@ export function aggregateCemsSummary(params: {
     }
   }
 
-  // 解析廢氣燃燒塔（AQX_P_493）最新小時資料
+  // 解析廢氣燃燒塔（AQX_P_493）：先保留所有有效狀態（含停用），選出每座最新狀態後再篩選啟用／異常
   let flareMaxMs = Number.NEGATIVE_INFINITY;
   const parsedFlares: Array<{
     county: string;
     cno: string;
     abbr: string;
     polNo: string;
-    status: 'active' | 'abnormal';
+    status: 'active' | 'abnormal' | 'inactive';
     statusDesc: string;
     flowRate: number | null;
     temp: number | null;
@@ -824,7 +1036,7 @@ export function aggregateCemsSummary(params: {
     const county = normalizeTaiwanCounty(
       pickAliasedString(rec, ['epb', 'epb_county', 'county', 'epb_name'])
     );
-    const polNo = pickAliasedString(rec, ['polno', 'pol_no', 'pipe_no', 'flare_no']);
+    const polNo = pickAliasedString(rec, ['polno', 'pol_no', 'pipe_no', 'flareno', 'flare_no']);
     if (!county || !polNo) continue;
 
     const mTimeRaw = pickAliasedString(rec, ['m_time', 'mtime', 'datacreationdate', 'publishtime']);
@@ -836,18 +1048,37 @@ export function aggregateCemsSummary(params: {
     const cno = pickAliasedString(rec, ['cno', 'control_no']);
     const abbr = pickAliasedString(rec, ['abbr', 'fac_name', 'company']) || cno || '廢氣燃燒塔';
     const statusDesc = pickAliasedString(rec, ['code2desc', 'code2_desc', 'statusdesc', 'status']);
-    const flowRate = parseMoenvNumber(
-      pickAliasedField(rec, ['flow', 'm_val', 'm_value', 'gas_flow', 'flow_rate'])
-    );
-    const temp = parseMoenvNumber(pickAliasedField(rec, ['temp', 'temperature', 'flare_temp']));
+    const explicitFlow = parseMoenvNumber(pickAliasedField(rec, ['flow', 'gas_flow', 'flow_rate']));
+    const explicitTemp = parseMoenvNumber(pickAliasedField(rec, ['temp', 'temperature', 'flare_temp']));
+    const itemDesc = pickAliasedString(rec, ['itemdesc', 'item_desc', 'itemname', 'item_name']);
+    const itemCode = pickAliasedString(rec, ['item', 'item_code']);
+    const unit = pickAliasedString(rec, ['unit', 'itemunit', 'm_unit']);
+    const genericVal = parseMoenvNumber(pickAliasedField(rec, ['m_val', 'm_value']));
+    const metricKind = classifyFlareMetricKind(itemDesc, itemCode, unit);
+    const flowRate =
+      explicitFlow !== null
+        ? explicitFlow
+        : genericVal !== null && (metricKind === 'flow' || metricKind === 'legacy')
+          ? genericVal
+          : null;
+    const temp =
+      explicitTemp !== null
+        ? explicitTemp
+        : genericVal !== null && metricKind === 'temp'
+          ? genericVal
+          : null;
 
-    const isAbnormal = /異常|超標|逾標|黑煙|警報|緊急/.test(statusDesc);
+    const isAbnormal = isAbnormalFlareDesc(statusDesc);
     const isActive =
       isAbnormal ||
-      /啟用|排放|燃燒中|正常使用/.test(statusDesc) ||
+      isActiveFlareDesc(statusDesc) ||
       (flowRate !== null && flowRate > 0);
 
-    if (!isActive) continue;
+    const status: 'active' | 'abnormal' | 'inactive' = isAbnormal
+      ? 'abnormal'
+      : isActive
+        ? 'active'
+        : 'inactive';
 
     if (ms > flareMaxMs) {
       flareMaxMs = ms;
@@ -862,8 +1093,8 @@ export function aggregateCemsSummary(params: {
       cno,
       abbr,
       polNo,
-      status: isAbnormal ? 'abnormal' : 'active',
-      statusDesc: statusDesc || (isAbnormal ? '異常' : '啟用排放'),
+      status,
+      statusDesc: statusDesc || (isAbnormal ? '異常' : isActive ? '啟用排放' : '停用'),
       flowRate: flowRate !== null ? roundTo(flowRate, 2) : null,
       temp: temp !== null ? roundTo(temp, 1) : null,
       ms,
@@ -875,12 +1106,65 @@ export function aggregateCemsSummary(params: {
     ? parsedFlares.filter((f) => flareMaxMs - f.ms <= CEMS_LATEST_HOUR_TOLERANCE_MS)
     : [];
 
-  const seenCountyFlare = new Set<string>();
-  for (const flare of latestFlares) {
-    const key = `${flare.county}|${flare.cno}|${flare.polNo}`;
-    if (seenCountyFlare.has(key)) continue;
-    seenCountyFlare.add(key);
+  const flareSeverity = (s: 'active' | 'abnormal' | 'inactive') =>
+    s === 'abnormal' ? 2 : s === 'active' ? 1 : 0;
 
+  type FlareItemParsed = (typeof latestFlares)[number];
+  const dedupedFlareMap = new Map<
+    string,
+    { ms: number; best: FlareItemParsed; maxFlow: number | null; maxTemp: number | null }
+  >();
+  const mergeMaxNullable = (a: number | null, b: number | null): number | null => {
+    if (a === null) return b;
+    if (b === null) return a;
+    return Math.max(a, b);
+  };
+  for (const flare of latestFlares) {
+    const key = `${flare.county}|${flare.cno || flare.abbr}|${flare.polNo}`;
+    const bucket = dedupedFlareMap.get(key);
+    if (!bucket) {
+      dedupedFlareMap.set(key, {
+        ms: flare.ms,
+        best: flare,
+        maxFlow: flare.flowRate,
+        maxTemp: flare.temp,
+      });
+      continue;
+    }
+    if (flare.ms > bucket.ms) {
+      // 較新小時整組替換，絕不沿用舊小時指標
+      dedupedFlareMap.set(key, {
+        ms: flare.ms,
+        best: flare,
+        maxFlow: flare.flowRate,
+        maxTemp: flare.temp,
+      });
+    } else if (flare.ms === bucket.ms) {
+      bucket.maxFlow = mergeMaxNullable(bucket.maxFlow, flare.flowRate);
+      bucket.maxTemp = mergeMaxNullable(bucket.maxTemp, flare.temp);
+      const prev = bucket.best;
+      const prevSev = flareSeverity(prev.status);
+      const nextSev = flareSeverity(flare.status);
+      if (nextSev > prevSev) {
+        bucket.best = flare;
+      } else if (nextSev === prevSev) {
+        // 同時間、同嚴重度時採嚴格全序（可遞移、不受輸入順序影響）：
+        // 流量 → 溫度 → 狀態文字 → abbr → cno → polNo
+        let cmp = compareNullableNum(flare.flowRate, prev.flowRate);
+        if (cmp === 0) cmp = compareNullableNum(flare.temp, prev.temp);
+        if (cmp === 0) cmp = compareCodeUnits(flare.statusDesc, prev.statusDesc);
+        if (cmp === 0) cmp = compareCodeUnits(flare.abbr, prev.abbr);
+        if (cmp === 0) cmp = compareCodeUnits(flare.cno, prev.cno);
+        if (cmp === 0) cmp = compareCodeUnits(flare.polNo, prev.polNo);
+        if (cmp > 0) {
+          bucket.best = flare;
+        }
+      }
+    }
+  }
+  for (const bucket of dedupedFlareMap.values()) {
+    const flare = bucket.best;
+    if (flare.status === 'inactive') continue;
     const countyEntry = byCounty[flare.county];
     if (!countyEntry) continue;
     countyEntry.flareActiveCount += 1;
@@ -894,14 +1178,26 @@ export function aggregateCemsSummary(params: {
       polNo: flare.polNo,
       status: flare.status,
       statusDesc: flare.statusDesc,
-      ...(flare.flowRate !== null ? { flowRate: flare.flowRate } : {}),
-      ...(flare.temp !== null ? { temp: flare.temp } : {}),
+      ...(bucket.maxFlow !== null ? { flowRate: bucket.maxFlow } : {}),
+      ...(bucket.maxTemp !== null ? { temp: bucket.maxTemp } : {}),
     });
   }
 
   const sortBySeverityAndRatio = (a: CemsAnomalyItem, b: CemsAnomalyItem) => {
     if (a.status !== b.status) return a.status === 'exceeded' ? -1 : 1;
-    return (b.ratio ?? 0) - (a.ratio ?? 0);
+    let cmp = (b.ratio !== null ? 1 : 0) - (a.ratio !== null ? 1 : 0);
+    if (cmp === 0) cmp = compareNullableNum(b.ratio, a.ratio);
+    if (cmp === 0) cmp = compareNullableNum(b.value, a.value);
+    if (cmp === 0) cmp = compareNullableNum(b.std, a.std);
+    if (cmp === 0) cmp = compareCodeUnits(a.cno, b.cno);
+    if (cmp === 0) cmp = compareCodeUnits(a.abbr, b.abbr);
+    if (cmp === 0) cmp = compareCodeUnits(a.polNo, b.polNo);
+    if (cmp === 0) cmp = compareCodeUnits(a.itemDesc, b.itemDesc);
+    if (cmp === 0) cmp = compareCodeUnits(a.statusDesc, b.statusDesc);
+    if (cmp === 0) cmp = compareCodeUnits(a.unit, b.unit);
+    if (cmp === 0) cmp = compareCodeUnits(a.industry, b.industry);
+    if (cmp === 0) cmp = compareCodeUnits(a.plantId ?? '', b.plantId ?? '');
+    return cmp;
   };
 
   let totalOperatingStacks = 0;
@@ -921,7 +1217,16 @@ export function aggregateCemsSummary(params: {
     entry.exceededItems = entry.exceededItems.slice(0, 8);
     entry.nearLimitItems.sort(sortBySeverityAndRatio);
     entry.nearLimitItems = entry.nearLimitItems.slice(0, 5);
-    entry.flareItems.sort((a, b) => (a.status === b.status ? 0 : a.status === 'abnormal' ? -1 : 1));
+    entry.flareItems.sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'abnormal' ? -1 : 1;
+      let cmp = compareNullableNum(b.flowRate ?? null, a.flowRate ?? null);
+      if (cmp === 0) cmp = compareNullableNum(b.temp ?? null, a.temp ?? null);
+      if (cmp === 0) cmp = compareCodeUnits(a.cno, b.cno);
+      if (cmp === 0) cmp = compareCodeUnits(a.abbr, b.abbr);
+      if (cmp === 0) cmp = compareCodeUnits(a.polNo, b.polNo);
+      if (cmp === 0) cmp = compareCodeUnits(a.statusDesc, b.statusDesc);
+      return cmp;
+    });
     entry.flareItems = entry.flareItems.slice(0, 4);
 
     totalOperatingStacks += entry.operatingStacks.total;
@@ -935,6 +1240,19 @@ export function aggregateCemsSummary(params: {
     plantEntry.anomalies = plantEntry.anomalies.slice(0, 6);
   }
 
+  const sortedByPlant: Record<string, PlantCemsSummary> = {};
+  for (const plantId of Object.keys(byPlant).sort()) {
+    const plantEntry = byPlant[plantId];
+    const sortedPollutants: PlantCemsSummary['pollutants'] = {};
+    for (const pKey of Object.keys(plantEntry.pollutants).sort() as Array<
+      keyof PlantCemsSummary['pollutants']
+    >) {
+      sortedPollutants[pKey] = plantEntry.pollutants[pKey];
+    }
+    plantEntry.pollutants = sortedPollutants;
+    sortedByPlant[plantId] = plantEntry;
+  }
+
   const latestHourText = maxTimeIso
     ? (() => {
         const dt = formatTaipeiDisplayTime(maxTimeIso, 'datetime');
@@ -943,7 +1261,7 @@ export function aggregateCemsSummary(params: {
     : null;
 
   return {
-    schemaVersion: '1.0',
+    schemaVersion: CEMS_SUMMARY_SCHEMA_VERSION,
     dataMode: params.dataMode ?? 'live',
     fetchedAt: parseTaipeiTimeToIso(params.fetchedAt) ?? params.fetchedAt,
     sourceUpdatedAt: maxTimeIso,
@@ -952,7 +1270,7 @@ export function aggregateCemsSummary(params: {
     totalExceededCount,
     totalNearLimitCount,
     byCounty,
-    byPlant,
+    byPlant: sortedByPlant,
     sourceAttribution: CEMS_SOURCE_ATTRIBUTION,
     disclaimer: CEMS_STANDARD_DISCLAIMER,
   };
