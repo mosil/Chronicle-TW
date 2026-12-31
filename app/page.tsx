@@ -9,14 +9,14 @@ export const metadata: Metadata = {
     absolute: '島嶼編年史（Chronicle-TW）— 臺灣公共數據立體書視覺化系列',
   },
   description:
-    '以立體書紙雕美學與暖光紙雕／惡靈風雙世界觀，記錄臺灣空氣品質（VOL. 01《島嶼氣息》）與能源電力結構（VOL. 02《島嶼電流》）的開源互動圖誌平台。',
+    '以立體書紙雕美學與立體紙雕、惡靈古堡、童話繪本、水墨江湖、仙俠御劍五種世界觀，記錄臺灣空氣品質（VOL. 01《島嶼氣息》）與能源電力結構（VOL. 02《島嶼電流》）的開源互動圖誌平台。',
   alternates: {
     canonical: `${SITE_URL}/`,
   },
   openGraph: {
     title: '島嶼編年史（Chronicle-TW）— 臺灣公共數據立體書視覺化系列',
     description:
-      '打開胡桃木桌上的臺灣立體書：探索《島嶼氣息》22 縣市空品與減煤編年史，以及《島嶼電流》臺灣發電結構與能源轉型預覽。',
+      '打開胡桃木桌上的臺灣立體書：探索《島嶼氣息》22 縣市空品與減煤編年史，以及《島嶼電流》即時發電結構、能源轉型與電廠歷史出力分析。',
     url: `${SITE_URL}/`,
     siteName: '島嶼編年史（Chronicle-TW）',
     locale: 'zh_TW',
@@ -34,7 +34,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: '島嶼編年史（Chronicle-TW）— 臺灣公共數據立體書視覺化系列',
-    description: '開源臺灣公共數據立體書圖誌：VOL. 01《島嶼氣息》與 VOL. 02《島嶼電流》。',
+    description:
+      '開源臺灣公共數據立體書圖誌（五種世界觀）：VOL. 01《島嶼氣息》與 VOL. 02《島嶼電流》。',
     images: [`${SITE_URL}/og-chronicle.png`],
   },
 };
@@ -72,13 +73,15 @@ const HOME_STRUCTURED_DATA = {
       hasPart: [
         {
           '@type': 'WebApplication',
+          '@id': `${SITE_URL}/air#webapp`,
           name: 'VOL. 01 島嶼氣息 — 臺灣空品立體紙雕視覺化與時空比對平台',
           url: `${SITE_URL}/air`,
           image: `${SITE_URL}/og-cover.jpg`,
         },
         {
-          '@type': 'WebPage',
-          name: 'VOL. 02 島嶼電流 — 臺灣能源發電結構與轉型時間軸',
+          '@type': 'WebApplication',
+          '@id': `${SITE_URL}/power#webapp`,
+          name: 'VOL. 02 島嶼電流 — 臺灣電力結構、日夜鴨子曲線與能源轉型立體圖譜',
           url: `${SITE_URL}/power`,
           image: `${SITE_URL}/og-power.png`,
         },

@@ -575,7 +575,7 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
   const count = Math.max(1, series.points.length);
   const slotWidth = Math.max(66, Math.min(82, Math.floor(960 / count)));
   const marginLeft = 66;
-  const marginRight = 132;
+  const marginRight = 140;
   const chartWidth = Math.max(920, marginLeft + marginRight + count * slotWidth);
   const headerHeight = 96;
   const plotTop = headerHeight + 38;
@@ -658,14 +658,14 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
       const bx = cx - barW / 2;
       const yearY = plotBottom + 22;
       const partialBadge = pt.isPartialYear
-        ? `<rect x="${(cx - 26).toFixed(1)}" y="${(yearY + 6).toFixed(1)}" width="52" height="16" rx="8" fill="${isCastle ? '#3A2857' : '#EFE2C8'}" stroke="${isCastle ? '#C9A66B' : '#B98C46'}" stroke-width="0.9" />
-           <text x="${cx.toFixed(1)}" y="${(yearY + 17).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${isCastle ? '#F6E2B3' : '#7C4A15'}">累計至今</text>`
+        ? `<rect x="${(cx - 29).toFixed(1)}" y="${(yearY + 6).toFixed(1)}" width="58" height="18" rx="9" fill="${isCastle ? '#3A2857' : '#EFE2C8'}" stroke="${isCastle ? '#C9A66B' : '#B98C46'}" stroke-width="0.9" />
+           <text x="${cx.toFixed(1)}" y="${(yearY + 19).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${isCastle ? '#F6E2B3' : '#7C4A15'}">累計至今</text>`
         : '';
 
       if (pt.value === null) {
         return `
-          <rect x="${bx.toFixed(1)}" y="${(plotBottom - 18).toFixed(1)}" width="${barW.toFixed(1)}" height="18" rx="4" fill="none" stroke="${gridColor}" stroke-width="1.2" stroke-dasharray="3 2" />
-          <text x="${cx.toFixed(1)}" y="${(plotBottom - 5).toFixed(1)}" text-anchor="middle" font-size="10" fill="${inkSecondary}">無資料</text>
+          <rect x="${bx.toFixed(1)}" y="${(plotBottom - 22).toFixed(1)}" width="${barW.toFixed(1)}" height="22" rx="4" fill="none" stroke="${gridColor}" stroke-width="1.2" stroke-dasharray="3 2" />
+          <text x="${cx.toFixed(1)}" y="${(plotBottom - 7).toFixed(1)}" text-anchor="middle" font-size="11" fill="${inkSecondary}">無資料</text>
           <text x="${cx.toFixed(1)}" y="${yearY}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${inkPrimary}" font-family="ui-monospace, monospace">${pt.year}</text>
           ${partialBadge}
         `;
@@ -679,8 +679,8 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
       const cardH = 22;
       const cardY = Math.max(headerHeight + 8, topY - 34);
       const bestTag = pt.isBestPoint
-        ? `<rect x="${(cx - 42).toFixed(1)}" y="${Math.max(headerHeight + 2, cardY - 21).toFixed(1)}" width="84" height="17" rx="8.5" fill="${bestBadgeBg}" stroke="${bestBadgeBorder}" stroke-width="1" />
-           <text x="${cx.toFixed(1)}" y="${(Math.max(headerHeight + 2, cardY - 21) + 12).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${bestBadgeText}">${escapeXml(series.meta.bestBadgeLabel)}</text>`
+        ? `<rect x="${(cx - 48).toFixed(1)}" y="${Math.max(headerHeight + 2, cardY - 23).toFixed(1)}" width="96" height="19" rx="9.5" fill="${bestBadgeBg}" stroke="${bestBadgeBorder}" stroke-width="1" />
+           <text x="${cx.toFixed(1)}" y="${(Math.max(headerHeight + 2, cardY - 23) + 13.5).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${bestBadgeText}">${escapeXml(series.meta.bestBadgeLabel)}</text>`
         : '';
 
       return `
@@ -698,9 +698,9 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
     series.metric === 'pm25' && showPm25Standards
       ? `
         <line x1="${marginLeft}" y1="${yOf(PM25_STD_LEGACY).toFixed(1)}" x2="${plotRight}" y2="${yOf(PM25_STD_LEGACY).toFixed(1)}" stroke="${stdLegColor}" stroke-width="1.4" stroke-dasharray="6 4" stroke-opacity="0.8" />
-        <text x="${plotRight + 8}" y="${(yOf(PM25_STD_LEGACY) + 4).toFixed(1)}" font-size="10.5" font-weight="700" fill="${stdLegColor}">舊制標準 15.0</text>
+        <text x="${plotRight + 8}" y="${(yOf(PM25_STD_LEGACY) + 4).toFixed(1)}" font-size="11" font-weight="700" fill="${stdLegColor}">舊制標準 15.0</text>
         <line x1="${marginLeft}" y1="${yOf(PM25_STD_CURRENT).toFixed(1)}" x2="${plotRight}" y2="${yOf(PM25_STD_CURRENT).toFixed(1)}" stroke="${stdCurrColor}" stroke-width="1.9" stroke-dasharray="7 4" />
-        <text x="${plotRight + 8}" y="${(yOf(PM25_STD_CURRENT) + 4).toFixed(1)}" font-size="10.5" font-weight="700" fill="${stdCurrColor}">現行標準 12.0</text>
+        <text x="${plotRight + 8}" y="${(yOf(PM25_STD_CURRENT) + 4).toFixed(1)}" font-size="11" font-weight="700" fill="${stdCurrColor}">現行標準 12.0</text>
       `
       : '';
 
@@ -741,7 +741,7 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
             : 'rgba(116, 152, 128, 0.16)';
       return `
         <rect x="${x1.toFixed(1)}" y="${y}" width="${Math.max(24, x2 - x1).toFixed(1)}" height="22" rx="6" fill="${bandFill}" stroke="${borderColor}" stroke-width="0.9" />
-        <text x="${((x1 + x2) / 2).toFixed(1)}" y="${y + 14.5}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${inkSecondary}" font-family="ui-monospace, monospace">${escapeXml(band.label)}</text>
+        <text x="${((x1 + x2) / 2).toFixed(1)}" y="${y + 15}" text-anchor="middle" font-size="11" font-weight="600" fill="${inkSecondary}" font-family="ui-monospace, monospace">${escapeXml(band.label)}</text>
       `;
     })
     .join('');
@@ -751,7 +751,7 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
       ? (() => {
           const x = (xOf(series.calibrationIndex) - stepX / 2).toFixed(1);
           return `<line x1="${x}" y1="${plotTop}" x2="${x}" y2="${plotBottom}" stroke="${inkSecondary}" stroke-width="1.4" stroke-dasharray="2 4" />
-        <text x="${x}" y="${plotTop - 2}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${inkSecondary}">${CALIBRATION_LABEL}</text>`;
+        <text x="${x}" y="${plotTop - 2}" text-anchor="middle" font-size="11" font-weight="600" fill="${inkSecondary}">${CALIBRATION_LABEL}</text>`;
         })()
       : '';
 
@@ -792,8 +792,8 @@ export function buildExportableTrendSvg(options: ExportSvgOptions): string {
   ${bandMarkup}
 
   <line x1="36" y1="${footerY - 10}" x2="${chartWidth - 36}" y2="${footerY - 10}" stroke="${borderColor}" stroke-width="1" />
-  <text x="40" y="${footerY + 12}" font-size="10.5" fill="${inkSecondary}" font-family="'Noto Sans TC', system-ui, sans-serif">資料說明：${escapeXml(dataNotice)}</text>
-  <text x="40" y="${footerY + 30}" font-size="10.5" fill="${inkSecondary}" font-family="'Noto Sans TC', system-ui, sans-serif">公式與標準：PM2.5 國家年均標準（2024 修訂 12.0 / 舊制 15.0 μg/m³）；僅呈現客觀年份與監測統計。</text>
+  <text x="40" y="${footerY + 12}" font-size="11" fill="${inkSecondary}" font-family="'Noto Sans TC', system-ui, sans-serif">資料說明：${escapeXml(dataNotice)}</text>
+  <text x="40" y="${footerY + 30}" font-size="11" fill="${inkSecondary}" font-family="'Noto Sans TC', system-ui, sans-serif">公式與標準：PM2.5 國家年均標準（2024 修訂 12.0 / 舊制 15.0 μg/m³）；僅呈現客觀年份與監測統計。</text>
   <text x="${chartWidth - 40}" y="${footerY + 26}" text-anchor="end" font-size="12.5" font-weight="700" fill="${isCastle ? '#F2D591' : '#8A3B1E'}" font-family="ui-monospace, monospace">air.chronicle.tw</text>
 </svg>`;
 }

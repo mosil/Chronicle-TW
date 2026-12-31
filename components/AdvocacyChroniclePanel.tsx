@@ -428,7 +428,7 @@ export default function AdvocacyChroniclePanel({
         data-testid="advocacy-coverage-bar"
         className="flex flex-col gap-2.5 rounded-xl border border-[#D4C3A3] bg-gradient-to-r from-[#F9F2E3] via-[#FDF8EC] to-[#F6ECDA] px-4 py-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between castle:border-[#4D3D6A] castle:from-[#1B142C] castle:via-[#221936] castle:to-[#1A1329] storybook:border-[#C9B9A6] storybook:from-[#FAF5EB] storybook:via-[#FDF9F0] storybook:to-[#F2E9D8] wuxia:border-[#C5BBA8] wuxia:from-[#F7F3EA] wuxia:via-[#FAF6EE] wuxia:to-[#EFE8D9] xianxia:border-[#2E5466] xianxia:from-[#122634] xianxia:via-[#152936] xianxia:to-[#10222E]"
       >
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[#4A3B2D] castle:text-[#DCD1EA] xianxia:text-[#CBE0E3]">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.8125rem] text-[#4A3B2D] castle:text-[#DCD1EA] xianxia:text-[#CBE0E3]">
           <span className="inline-flex items-center gap-1.5 font-serif font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
             <Database
               className="h-3.5 w-3.5 shrink-0 text-[#9A3412] castle:text-[#E5C17A] xianxia:text-[#F2C96B]"
@@ -490,7 +490,7 @@ export default function AdvocacyChroniclePanel({
           target="_blank"
           rel="noopener noreferrer"
           data-testid="github-submit-event-link"
-          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#B68438]/80 bg-gradient-to-b from-[#FBF0D6] to-[#EFE0BE] px-3 py-1.5 text-xs font-semibold text-[#4A2E0D] shadow-2xs transition-colors hover:from-[#FFF6E2] hover:to-[#F3E3BD] whitespace-nowrap shrink-0 sm:self-center castle:border-[#C9A66B]/80 castle:from-[#2C2042] castle:to-[#1E1630] castle:text-[#F4D99B] castle:hover:border-[#E8C984] xianxia:border-[#D8B872]/80 xianxia:from-[#1E4457] xianxia:to-[#152F3E] xianxia:text-[#F2C96B] xianxia:hover:border-[#F2C96B]"
+          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#B68438]/80 bg-gradient-to-b from-[#FBF0D6] to-[#EFE0BE] px-3 py-1.5 text-[0.8125rem] font-semibold text-[#4A2E0D] shadow-2xs transition-colors hover:from-[#FFF6E2] hover:to-[#F3E3BD] whitespace-nowrap shrink-0 sm:self-center castle:border-[#C9A66B]/80 castle:from-[#2C2042] castle:to-[#1E1630] castle:text-[#F4D99B] castle:hover:border-[#E8C984] xianxia:border-[#D8B872]/80 xianxia:from-[#1E4457] xianxia:to-[#152F3E] xianxia:text-[#F2C96B] xianxia:hover:border-[#F2C96B]"
         >
           <FilePenLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>發現遺漏？附新聞連結協助補登</span>
@@ -526,7 +526,7 @@ export default function AdvocacyChroniclePanel({
           {/* Row 2: County Picker + Opt-in Party Bands Toggle + Curve Metric Switch */}
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 text-xs text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#CBE0E3]">
+              <label className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#CBE0E3]">
                 <span className="whitespace-nowrap">切換縣市：</span>
                 <select
                   aria-label="選擇編年史檢視縣市"
@@ -537,7 +537,7 @@ export default function AdvocacyChroniclePanel({
                     setSelectedEventId(null);
                     setHoveredEventId(null);
                   }}
-                  className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-serif text-xs font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#D8B878] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:focus:border-[#D8B872]"
+                  className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-serif text-[0.8125rem] font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#5D4C7A] castle:bg-[#191426] castle:text-[#F0E8D8] castle:focus:border-[#D8B878] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:focus:border-[#D8B872]"
                 >
                   {Object.keys(TERMS_AGGREGATE.counties).map((name) => {
                     const cnt = eventCountByCounty[name] ?? 0;
@@ -556,7 +556,7 @@ export default function AdvocacyChroniclePanel({
                 onClick={() => setShowPartyBands((prev) => !prev)}
                 aria-pressed={showPartyBands}
                 data-testid="toggle-party-bands-btn"
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   showPartyBands
                     ? 'border-[#352418] bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B] castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                     : 'border-[#CFC0A5] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4E4068] castle:bg-[#1A1428] castle:text-[#CFC3DF] castle:hover:bg-[#271F3B] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#ECE4D5] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#CBE0E3] xianxia:hover:bg-[#173242]'
@@ -587,7 +587,7 @@ export default function AdvocacyChroniclePanel({
                 onClick={() => setMetricMode('pm25')}
                 aria-pressed={metricMode === 'pm25'}
                 data-testid="chronicle-metric-pm25"
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   metricMode === 'pm25'
                     ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                     : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
@@ -600,7 +600,7 @@ export default function AdvocacyChroniclePanel({
                 onClick={() => setMetricMode('over100')}
                 aria-pressed={metricMode === 'over100'}
                 data-testid="chronicle-metric-over100"
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   metricMode === 'over100'
                     ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                     : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
@@ -631,7 +631,7 @@ export default function AdvocacyChroniclePanel({
                 }}
                 aria-pressed={active}
                 data-testid={`chronicle-quick-county-${county}`}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[0.8125rem] font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-[#352418] text-[#FCEAC6] castle:border castle:border-[#C9A66B]/75 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                     : 'border border-[#D6C7AD] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#CFC3DF] castle:hover:bg-[#261E3A] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#ECE4D5] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#CBE0E3] xianxia:hover:bg-[#173242]'
@@ -649,20 +649,20 @@ export default function AdvocacyChroniclePanel({
           className="mt-3 flex flex-wrap items-center gap-2.5"
           data-testid="chronicle-filter-bar"
         >
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4E3E30] whitespace-nowrap castle:text-[#E5D5F2] xianxia:text-[#EFF6F6]">
+          <span className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-[#4E3E30] whitespace-nowrap castle:text-[#E5D5F2] xianxia:text-[#EFF6F6]">
             <Filter className="h-3.5 w-3.5 text-[#9A3412] castle:text-[#E5C17A] xianxia:text-[#F2C96B]" aria-hidden="true" />
             <span>條件篩選：</span>
           </span>
 
           {/* Specific NGO Group */}
-          <label className="inline-flex items-center gap-1.5 text-xs text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#CBE0E3]">
+          <label className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#CBE0E3]">
             <span className="whitespace-nowrap">環團</span>
             <select
               aria-label="依特定環團名稱篩選"
               data-testid="filter-group-select"
               value={effectiveGroup}
               onChange={(e) => setSelectedGroup(e.target.value)}
-              className="max-w-[240px] rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-xs text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4E4068] castle:bg-[#191426] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]"
+              className="max-w-[240px] rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-[0.8125rem] text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4E4068] castle:bg-[#191426] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]"
             >
               <option value="all">
                 全部環保團體（本縣市 {eventCountByCounty[selectedCounty] ?? 0} 筆）
@@ -676,14 +676,14 @@ export default function AdvocacyChroniclePanel({
           </label>
 
           {/* Target Audience */}
-          <label className="inline-flex items-center gap-1.5 text-xs text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#CBE0E3]">
+          <label className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#CBE0E3]">
             <span className="whitespace-nowrap">訴求對象</span>
             <select
               aria-label="依訴求對象篩選"
               data-testid="filter-target-select"
               value={selectedTarget}
               onChange={(e) => setSelectedTarget(e.target.value as AdvocacyTarget | 'all')}
-              className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-xs text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4E4068] castle:bg-[#191426] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]"
+              className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-[0.8125rem] text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4E4068] castle:bg-[#191426] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]"
             >
               {TARGET_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -694,14 +694,14 @@ export default function AdvocacyChroniclePanel({
           </label>
 
           {/* Event Type */}
-          <label className="inline-flex items-center gap-1.5 text-xs text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#CBE0E3]">
+          <label className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#CBE0E3]">
             <span className="whitespace-nowrap">行動類型</span>
             <select
               aria-label="依事件類型篩選"
               data-testid="filter-type-select"
               value={selectedEventType}
               onChange={(e) => setSelectedEventType(e.target.value as AdvocacyEventType | 'all')}
-              className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-xs text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4E4068] castle:bg-[#191426] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]"
+              className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-[0.8125rem] text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4E4068] castle:bg-[#191426] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]"
             >
               {EVENT_TYPE_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -727,7 +727,7 @@ export default function AdvocacyChroniclePanel({
                   onClick={() => setPreElectionMode(opt.id)}
                   aria-pressed={active}
                   data-testid={`filter-preelection-${opt.id}`}
-                  className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`rounded-md px-2 py-1 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#352418] text-[#FCEAC6] castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                       : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
@@ -744,7 +744,7 @@ export default function AdvocacyChroniclePanel({
               type="button"
               onClick={resetFilters}
               data-testid="chronicle-reset-filters-btn"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#9A3412] hover:underline whitespace-nowrap shrink-0 castle:text-[#E8C984] xianxia:text-[#F2C96B]"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[0.8125rem] font-medium text-[#9A3412] hover:underline whitespace-nowrap shrink-0 castle:text-[#E8C984] xianxia:text-[#F2C96B]"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               <span>清除篩選</span>
@@ -761,8 +761,8 @@ export default function AdvocacyChroniclePanel({
         data-testid="chronicle-timeline-card"
       >
         {/* Synchronized Top Readout & Legend Row */}
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#B9D3D6]">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem]">
+          <div className="flex flex-wrap items-center gap-3 text-[0.8125rem] text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#B9D3D6]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
               <span
                 className="inline-block h-0.5 w-4 rounded-full"
@@ -797,7 +797,7 @@ export default function AdvocacyChroniclePanel({
           </div>
 
           <div
-            className="min-h-[20px] font-mono text-[11px] text-[#5C4B3B] tabular-nums castle:text-[#DFD2EE] xianxia:text-[#CBE0E3]"
+            className="min-h-[20px] font-mono text-[0.8125rem] text-[#5C4B3B] tabular-nums castle:text-[#DFD2EE] xianxia:text-[#CBE0E3]"
             data-testid="chronicle-hover-readout"
           >
             {previewMarker ? (
@@ -857,12 +857,12 @@ export default function AdvocacyChroniclePanel({
                         height={plotH}
                         fill={isCastle || isXianxia ? meta.castleFill : meta.paperFill}
                       />
-                      {segW > 46 ? (
+                      {segW > 56 ? (
                         <text
                           x={x1 + segW / 2}
-                          y={padT + 14}
+                          y={padT + 15}
                           textAnchor="middle"
-                          fontSize="9.5"
+                          fontSize="11"
                           fontWeight="600"
                           fill={isCastle ? '#E2D6EE' : isXianxia ? '#CBE0E3' : '#4E3E30'}
                         >
@@ -893,9 +893,9 @@ export default function AdvocacyChroniclePanel({
                       <rect x={x1} y={padT} width={w} height={plotH} fill={neutralFill} />
                       <text
                         x={x1 + w / 2}
-                        y={padT + 14}
+                        y={padT + 15}
                         textAnchor="middle"
-                        fontSize="10"
+                        fontSize="11"
                         fontWeight="600"
                         fill={isCastle ? '#B9ACC9' : isXianxia ? '#B9D3D6' : '#73614F'}
                       >
@@ -1004,7 +1004,7 @@ export default function AdvocacyChroniclePanel({
                     x={padL - 7}
                     y={y + 3.5}
                     textAnchor="end"
-                    fontSize="9.5"
+                    fontSize="11"
                     fontFamily="monospace"
                     fill={isCastle ? '#B8ACC9' : isXianxia ? '#B9D3D6' : '#7A6855'}
                   >
@@ -1018,7 +1018,7 @@ export default function AdvocacyChroniclePanel({
             <text
               x={padL}
               y={padT - 10}
-              fontSize="10"
+              fontSize="11"
               fontFamily="monospace"
               fill={isCastle ? '#D8B878' : isXianxia ? '#F2C96B' : '#6D5C4B'}
             >
@@ -1069,7 +1069,7 @@ export default function AdvocacyChroniclePanel({
                     x={x}
                     y={svgH - 12}
                     textAnchor="middle"
-                    fontSize="10"
+                    fontSize="11"
                     fontFamily="monospace"
                     fill={isCastle ? '#C4B7D6' : isXianxia ? '#B9D3D6' : '#5E4E3E'}
                   >
@@ -1175,9 +1175,9 @@ export default function AdvocacyChroniclePanel({
                   {/* Crisp single-character Taiwanese category cue inside pin */}
                   <text
                     x={x}
-                    y={pinY + 3.5}
+                    y={pinY + 4}
                     textAnchor="middle"
-                    fontSize="9.5"
+                    fontSize="11"
                     fontWeight="700"
                     fill={isCastle ? '#140E21' : isXianxia ? '#0E1E29' : '#FFFDF8'}
                     className="pointer-events-none select-none"
@@ -1205,7 +1205,7 @@ export default function AdvocacyChroniclePanel({
         {/* Party Band Legend (ONLY shown when user turns ON party bands) */}
         {showPartyBands ? (
           <div
-            className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DFD1B8] bg-[#F7EFE0] px-3 py-2 text-[11px] text-[#5C4B3B] castle:border-[#4A3C63] castle:bg-[#171226] castle:text-[#C8B9DC] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#CBE0E3]"
+            className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DFD1B8] bg-[#F7EFE0] px-3 py-2 text-[0.8125rem] text-[#5C4B3B] castle:border-[#4A3C63] castle:bg-[#171226] castle:text-[#C8B9DC] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#CBE0E3]"
             data-testid="party-band-legend"
           >
             <div className="flex flex-wrap items-center gap-3">
@@ -1225,12 +1225,12 @@ export default function AdvocacyChroniclePanel({
                 );
               })}
             </div>
-            <span className="text-[10px] text-[#7A6855] castle:text-[#9C8EB4] xianxia:text-[#9EC2C7]">
+            <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#9C8EB4] xianxia:text-[#9EC2C7]">
               含中途補選／代理或任內黨籍變更之客觀日期切分；2026 年底起的新任期待官方名錄查證後補上
             </span>
           </div>
         ) : (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7A6855] castle:text-[#9C8EB4] xianxia:text-[#9EC2C7]">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#7A6855] castle:text-[#9C8EB4] xianxia:text-[#9EC2C7]">
             <span>
               空品曲線到 {lastSeriesMonth}，之後的事件只標示日期。右上黃點代表投票日前 90 天內。
             </span>
@@ -1252,7 +1252,7 @@ export default function AdvocacyChroniclePanel({
                   onMouseEnter={() => setHoveredEventId(ev.id)}
                   onMouseLeave={() => setHoveredEventId(null)}
                   data-testid={`chronicle-event-chip-${ev.id}`}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[0.8125rem] transition-colors ${
                     selected
                       ? 'border-[#352418] bg-[#352418] font-semibold text-[#FCEAC6] shadow-xs castle:border-[#C9A66B] castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                       : 'border-[#D8C8AE] bg-[#FFFBF2] text-[#4E3E30] hover:bg-[#F3E9D6] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#CFC3DF] castle:hover:bg-[#251D38] storybook:border-[#C9B9A6] storybook:bg-[#FDF9F0] storybook:text-[#3D2E25] storybook:hover:bg-[#EFE7D8] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:hover:bg-[#ECE4D5] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#CBE0E3] xianxia:hover:bg-[#173242]'
@@ -1262,7 +1262,7 @@ export default function AdvocacyChroniclePanel({
                     className="h-2 w-2 rounded-full shrink-0"
                     style={{ backgroundColor: isCastle || isXianxia ? meta.castleColor : meta.paperColor }}
                   />
-                  <span className="font-mono text-[11px] tabular-nums opacity-85">
+                  <span className="font-mono text-[0.8125rem] tabular-nums opacity-85">
                     {ev.date.slice(0, 7)}
                   </span>
                   <span className="max-w-[190px] truncate">{ev.title}</span>
@@ -1285,13 +1285,13 @@ export default function AdvocacyChroniclePanel({
             {/* Left Column: Verified Event Metadata, NGOs, Targets & External News Source */}
             <div className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-md border border-[#D4C4A8] bg-[#F5ECDB] px-2 py-0.5 font-mono text-xs font-bold text-[#332419] tabular-nums castle:border-[#4E4068] castle:bg-[#231B36] castle:text-[#F6E2B3] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#F2C96B]">
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#D4C4A8] bg-[#F5ECDB] px-2 py-0.5 font-mono text-[0.8125rem] font-bold text-[#332419] tabular-nums castle:border-[#4E4068] castle:bg-[#231B36] castle:text-[#F6E2B3] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#F2C96B]">
                   <CalendarClock className="h-3.5 w-3.5 text-[#9A3412] castle:text-[#E5C17A] xianxia:text-[#F2C96B]" aria-hidden="true" />
                   {activeEvent.date.replace(/-/g, '/')}
                 </span>
 
                 <span
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.8125rem] font-semibold"
                   style={{
                     backgroundColor: isCastle || isXianxia
                       ? ADVOCACY_EVENT_TYPE_META[activeEvent.eventType].castleBg
@@ -1305,14 +1305,14 @@ export default function AdvocacyChroniclePanel({
                   <span>{ADVOCACY_EVENT_TYPE_META[activeEvent.eventType].label}</span>
                 </span>
 
-                <span className="rounded-md border border-[#DFD1B8] bg-[#FFFBF2] px-2 py-0.5 text-[11px] text-[#6D5C4B] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#BEB2D1] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#B9D3D6]">
+                <span className="rounded-md border border-[#DFD1B8] bg-[#FFFBF2] px-2 py-0.5 text-[0.8125rem] text-[#6D5C4B] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#BEB2D1] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#B9D3D6]">
                   {activeCrossRef.termLabel}
                 </span>
 
                 {activeEvent.isPreElection ? (
                   <span
                     data-testid="event-preelection-badge"
-                    className="inline-flex items-center gap-1 rounded-md border border-[#D97706]/50 bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#92400E] castle:border-[#EAB308]/60 castle:bg-[#3A2C12] castle:text-[#FDE047] xianxia:border-[#D8B872]/65 xianxia:bg-[#2F2B1D] xianxia:text-[#F2C96B]"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#D97706]/50 bg-[#FEF3C7] px-2 py-0.5 text-[0.8125rem] font-semibold text-[#92400E] castle:border-[#EAB308]/60 castle:bg-[#3A2C12] castle:text-[#FDE047] xianxia:border-[#D8B872]/65 xianxia:bg-[#2F2B1D] xianxia:text-[#F2C96B]"
                   >
                     <span>
                       選前 90 天內
@@ -1322,7 +1322,7 @@ export default function AdvocacyChroniclePanel({
                     </span>
                   </span>
                 ) : (
-                  <span className="rounded-md border border-[#DFD1B8] bg-[#FAF4E8] px-2 py-0.5 text-[11px] text-[#7A6855] castle:border-[#3D3155] castle:bg-[#161224] castle:text-[#9D90B5] xianxia:border-[#224254] xianxia:bg-[#0E1E29] xianxia:text-[#9EC2C7]">
+                  <span className="rounded-md border border-[#DFD1B8] bg-[#FAF4E8] px-2 py-0.5 text-[0.8125rem] text-[#7A6855] castle:border-[#3D3155] castle:bg-[#161224] castle:text-[#9D90B5] xianxia:border-[#224254] xianxia:bg-[#0E1E29] xianxia:text-[#9EC2C7]">
                     非選前 90 天區間
                   </span>
                 )}
@@ -1343,7 +1343,7 @@ export default function AdvocacyChroniclePanel({
               {/* Participating NGOs (clickable to filter directly by group) */}
               <div className="space-y-2 pt-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                  <span className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                     <Users className="h-3.5 w-3.5" aria-hidden="true" />
                     參與環團：
                   </span>
@@ -1353,7 +1353,7 @@ export default function AdvocacyChroniclePanel({
                       type="button"
                       onClick={() => setSelectedGroup(grp === effectiveGroup ? 'all' : grp)}
                       title="點擊可篩選該團體歷次發聲紀錄"
-                      className={`rounded-md border px-2 py-0.5 text-xs font-medium transition-colors ${
+                      className={`rounded-md border px-2 py-0.5 text-[0.8125rem] font-medium transition-colors ${
                         effectiveGroup === grp
                           ? 'border-[#352418] bg-[#352418] text-[#FCEAC6] castle:border-[#C9A66B] castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                           : 'border-[#D4C4A8] bg-[#FFFBF2] text-[#332419] hover:border-[#B68438] hover:bg-[#F5ECDB] castle:border-[#4E4068] castle:bg-[#191426] castle:text-[#E5DAF2] castle:hover:border-[#C9A66B] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:hover:border-[#D8B872]'
@@ -1366,14 +1366,14 @@ export default function AdvocacyChroniclePanel({
 
                 {/* Targets */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                  <span className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                     <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
                     訴求對象：
                   </span>
                   {activeEvent.targets.map((tgt) => (
                     <span
                       key={tgt}
-                      className="rounded-md border border-[#CBBBA0] bg-[#F3E9D6] px-2 py-0.5 text-xs font-medium text-[#4A3828] castle:border-[#5D4C7A] castle:bg-[#231B36] castle:text-[#D9C8EE] xianxia:border-[#2E5466] xianxia:bg-[#173242] xianxia:text-[#CBE0E3]"
+                      className="rounded-md border border-[#CBBBA0] bg-[#F3E9D6] px-2 py-0.5 text-[0.8125rem] font-medium text-[#4A3828] castle:border-[#5D4C7A] castle:bg-[#231B36] castle:text-[#D9C8EE] xianxia:border-[#2E5466] xianxia:bg-[#173242] xianxia:text-[#CBE0E3]"
                     >
                       {ADVOCACY_TARGET_META[tgt].label}
                     </span>
@@ -1383,7 +1383,7 @@ export default function AdvocacyChroniclePanel({
 
               {/* Verifiable Original News Link (Dual-Tier: Direct Verified vs. Trusted Media Search) */}
               <div
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DFD1B8] bg-[#FAF4E8] px-3 py-2 text-xs castle:border-[#4A3C63] castle:bg-[#161124] xianxia:border-[#2E5466] xianxia:bg-[#10222E]"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DFD1B8] bg-[#FAF4E8] px-3 py-2 text-[0.8125rem] castle:border-[#4A3C63] castle:bg-[#161124] xianxia:border-[#2E5466] xianxia:bg-[#10222E]"
                 data-testid="factcheck-source-bar"
                 data-link-verified={activeEvent.linkVerified ? 'true' : 'false'}
               >
@@ -1454,7 +1454,7 @@ export default function AdvocacyChroniclePanel({
                 <span className="font-serif text-sm font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
                   系統自動空品交叉對照
                 </span>
-                <span className="font-mono text-[11px] text-[#6D5C4B] tabular-nums castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                <span className="font-mono text-[0.8125rem] text-[#6D5C4B] tabular-nums castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                   {activeCrossRef.monthKey} 同期觀測
                 </span>
               </div>
@@ -1464,18 +1464,18 @@ export default function AdvocacyChroniclePanel({
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
                 {/* 1. County PM2.5 vs National */}
                 <div className="min-w-0 overflow-hidden rounded-lg border border-[#DFD1B8] bg-[#FFFBF2] p-2.5 castle:border-[#4A3C63] castle:bg-[#1F1830] xianxia:border-[#2E5466] xianxia:bg-[#152936]">
-                  <div className="truncate text-[11px] text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                  <div className="truncate text-[0.8125rem] text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                     該時期 {selectedCounty} PM2.5
                   </div>
                   <div className="mt-1 flex flex-wrap items-baseline gap-x-1 gap-y-0.5 font-mono tabular-nums">
                     <span className="text-base font-bold text-[#9A3412] whitespace-nowrap castle:text-[#F4B266] xianxia:text-[#F2C96B]">
                       {activeCrossRef.monthPm25.toFixed(1)}
                     </span>
-                    <span className="text-[10px] text-[#7A6855] whitespace-nowrap castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
+                    <span className="text-[0.8125rem] text-[#7A6855] whitespace-nowrap castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
                       µg/m³
                     </span>
                   </div>
-                  <div className="mt-1 text-[11px] leading-snug text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                  <div className="mt-1 text-[0.8125rem] leading-snug text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                     全臺同期均：
                     <strong className="font-mono text-[#332419] castle:text-[#F0E8D8] xianxia:text-[#EFF6F6]">
                       {activeCrossRef.nationalMonthPm25.toFixed(1)}
@@ -1485,18 +1485,18 @@ export default function AdvocacyChroniclePanel({
 
                 {/* 2. Island-wide Relative Position */}
                 <div className="min-w-0 overflow-hidden rounded-lg border border-[#DFD1B8] bg-[#FFFBF2] p-2.5 castle:border-[#4A3C63] castle:bg-[#1F1830] xianxia:border-[#2E5466] xianxia:bg-[#152936]">
-                  <div className="truncate text-[11px] text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                  <div className="truncate text-[0.8125rem] text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                     同期全臺相對位置
                   </div>
                   <div className="mt-1 flex flex-wrap items-baseline gap-x-1 gap-y-0.5 font-mono tabular-nums">
                     <span className="text-base font-bold text-[#332419] whitespace-nowrap castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
                       第 {activeCrossRef.islandRank} 高
                     </span>
-                    <span className="text-[10px] text-[#7A6855] whitespace-nowrap castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
+                    <span className="text-[0.8125rem] text-[#7A6855] whitespace-nowrap castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
                       / {activeCrossRef.totalCounties} 縣市
                     </span>
                   </div>
-                  <div className="mt-1 text-[11px] leading-snug text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                  <div className="mt-1 text-[0.8125rem] leading-snug text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                     {activeCrossRef.vsNationalPct >= 0
                       ? `高於均值 +${activeCrossRef.vsNationalPct}%`
                       : `低於均值 ${activeCrossRef.vsNationalPct}%`}
@@ -1505,7 +1505,7 @@ export default function AdvocacyChroniclePanel({
 
                 {/* 3. YoY Change vs Same Month Prior Year */}
                 <div className="min-w-0 overflow-hidden rounded-lg border border-[#DFD1B8] bg-[#FFFBF2] p-2.5 castle:border-[#4A3C63] castle:bg-[#1F1830] xianxia:border-[#2E5466] xianxia:bg-[#152936]">
-                  <div className="truncate text-[11px] text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                  <div className="truncate text-[0.8125rem] text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                     較前一年同期變化
                   </div>
                   {activeCrossRef.yoyDeltaPm25 !== null && activeCrossRef.yoyPct !== null ? (
@@ -1529,7 +1529,7 @@ export default function AdvocacyChroniclePanel({
                           {activeCrossRef.yoyDeltaPm25.toFixed(1)}
                         </span>
                       </div>
-                      <div className="mt-1 text-[11px] leading-snug text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                      <div className="mt-1 text-[0.8125rem] leading-snug text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                         {activeCrossRef.yoyDirection === 'improved'
                           ? `較前一年改善 ${Math.abs(activeCrossRef.yoyPct)}%`
                           : activeCrossRef.yoyDirection === 'worsened'
@@ -1542,7 +1542,7 @@ export default function AdvocacyChroniclePanel({
                       <div className="mt-1 font-mono text-base font-bold text-[#7A6855] whitespace-nowrap castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
                         無法比較
                       </div>
-                      <div className="mt-1 text-[11px] leading-snug text-[#7A6855] castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
+                      <div className="mt-1 text-[0.8125rem] leading-snug text-[#7A6855] castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
                         前一年同月沒有資料
                       </div>
                     </>
@@ -1550,7 +1550,7 @@ export default function AdvocacyChroniclePanel({
                 </div>
               </div>
 
-              <p className="mt-3 text-[11px] leading-relaxed text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+              <p className="mt-3 text-[0.8125rem] leading-relaxed text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                 對照說明：事件發生月份（{activeCrossRef.monthKey}）平均每站不良天數為{' '}
                 <strong className="font-mono text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
                   {activeCrossRef.monthOver100Days.toFixed(1)} 天
@@ -1573,7 +1573,7 @@ export default function AdvocacyChroniclePanel({
                   ? `${selectedCounty}在目前篩選條件下尚無符合的環團發聲紀錄`
                   : `${selectedCounty}目前尚未收錄公開環團空污事件`}
               </h3>
-              <p className="mt-1 text-xs text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
+              <p className="mt-1 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
                 {hasActiveFilter
                   ? '您可重設篩選條件，或切換至高雄市、臺中市、臺北市、彰化縣、雲林縣、屏東縣檢視完整編年史。'
                   : '歡迎透過右上角 GitHub 投稿按鈕，檢附可公開查證之新聞連結協助社群補登在地事件，或先瀏覽已建檔代表縣市。'}
@@ -1584,7 +1584,7 @@ export default function AdvocacyChroniclePanel({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#352418] px-3 py-1.5 text-xs font-semibold text-[#FCEAC6] castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#352418] px-3 py-1.5 text-[0.8125rem] font-semibold text-[#FCEAC6] castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>重設篩選</span>
@@ -1594,7 +1594,7 @@ export default function AdvocacyChroniclePanel({
                   href={githubIssueUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#B68438] bg-[#FBF0D6] px-3 py-1.5 text-xs font-semibold text-[#4A2E0D] castle:border-[#C9A66B] castle:bg-[#2C2042] castle:text-[#F4D99B] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#B68438] bg-[#FBF0D6] px-3 py-1.5 text-[0.8125rem] font-semibold text-[#4A2E0D] castle:border-[#C9A66B] castle:bg-[#2C2042] castle:text-[#F4D99B] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]"
                 >
                   <FilePenLine className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>協助補登 {selectedCounty} 事件</span>
@@ -1623,21 +1623,21 @@ export default function AdvocacyChroniclePanel({
                 {selectedCounty} · 跨任期「實際空污 vs. 環團發聲密度」客觀對照表
               </h3>
             </div>
-            <p className="mt-0.5 text-xs text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
+            <p className="mt-0.5 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
               並列各屆法定任期的四項統計，新任期待資料累積後才計算；發聲次數與密度指標會隨上方環團、訴求對象及選前 90 天篩選條件即時重算。
             </p>
           </div>
           {hasActiveFilter ? (
-            <span className="rounded-md border border-[#B68438]/60 bg-[#FBF1DB] px-2 py-0.5 text-[11px] font-semibold text-[#6D470F] castle:border-[#C9A66B]/60 castle:bg-[#2B2040] castle:text-[#F2D591] xianxia:border-[#D8B872]/65 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]">
+            <span className="rounded-md border border-[#B68438]/60 bg-[#FBF1DB] px-2 py-0.5 text-[0.8125rem] font-semibold text-[#6D470F] castle:border-[#C9A66B]/60 castle:bg-[#2B2040] castle:text-[#F2D591] xianxia:border-[#D8B872]/65 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]">
               已套用篩選條件
             </span>
           ) : null}
         </div>
 
         <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-xs">
+          <table className="w-full min-w-[640px] text-left text-[0.8125rem]">
             <thead>
-              <tr className="border-b border-[#DFD1B8] text-[11px] text-[#6D5C4B] castle:border-[#3D3155] castle:text-[#B5A8C7] xianxia:border-[#224254] xianxia:text-[#B9D3D6]">
+              <tr className="border-b border-[#DFD1B8] text-[0.8125rem] text-[#6D5C4B] castle:border-[#3D3155] castle:text-[#B5A8C7] xianxia:border-[#224254] xianxia:text-[#B9D3D6]">
                 <th className="py-2 pr-3 font-semibold">法定任期區間</th>
                 <th className="px-3 py-2 text-right font-semibold">
                   ① 任期平均 PM2.5（對照全國）
@@ -1669,7 +1669,7 @@ export default function AdvocacyChroniclePanel({
                       <div className="font-serif font-bold text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
                         {row.termLabel}
                       </div>
-                      <div className="font-mono text-[10px] text-[#7A6855] castle:text-[#9A8DB0] xianxia:text-[#9EC2C7]">
+                      <div className="font-mono text-[0.8125rem] text-[#7A6855] castle:text-[#9A8DB0] xianxia:text-[#9EC2C7]">
                         {row.period}
                       </div>
                       {row.dataEnd ? (
@@ -1682,11 +1682,11 @@ export default function AdvocacyChroniclePanel({
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
                       <div className="font-bold text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
                         {row.pm25Avg.toFixed(1)}{' '}
-                        <span className="text-[10px] font-normal text-[#7A6855] castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
+                        <span className="text-[0.8125rem] font-normal text-[#7A6855] castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">
                           µg/m³
                         </span>
                       </div>
-                      <div className="text-[10px] text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
+                      <div className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#B5A8C7] xianxia:text-[#B9D3D6]">
                         全國 {row.nationalPm25Avg.toFixed(1)}（
                         {row.pm25VsNationalDelta > 0
                           ? `+${row.pm25VsNationalDelta.toFixed(1)}`
@@ -1699,14 +1699,14 @@ export default function AdvocacyChroniclePanel({
                       <span className="text-sm font-bold text-[#B55427] castle:text-[#F4B266] xianxia:text-[#F2C96B]">
                         {row.aqiOver100Days}
                       </span>{' '}
-                      <span className="text-[11px] text-[#7A6855] castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">天</span>
+                      <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">天</span>
                     </td>
 
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
                       <span className="text-sm font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
                         {row.eventCount}
                       </span>{' '}
-                      <span className="text-[11px] text-[#7A6855] castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">次</span>
+                      <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#A89BB8] xianxia:text-[#9EC2C7]">次</span>
                     </td>
 
                     <td className="pl-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">

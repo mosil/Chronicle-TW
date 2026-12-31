@@ -155,15 +155,15 @@ export default function YearlyTrendsPanel({
   const barCount = Math.max(1, series.points.length);
   const marginLeft = 52;
   const marginRight = hasCoalOverlayActive
-    ? 78
+    ? 86
     : metric === 'pm25' && showPm25Standards
-      ? 128
+      ? 140
       : 28;
   const plotTop = 58;
   const plotHeight = 264;
   const plotBottom = plotTop + plotHeight;
-  const bandAreaHeight = showNeutralTermBands ? 34 : 0;
-  const svgHeight = plotBottom + 54 + bandAreaHeight;
+  const bandAreaHeight = showNeutralTermBands ? 36 : 0;
+  const svgHeight = plotBottom + 58 + bandAreaHeight;
 
   const baseWidth = series.needsHorizontalScroll
     ? Math.max(980, marginLeft + marginRight + barCount * 66)
@@ -482,7 +482,7 @@ export default function YearlyTrendsPanel({
             onClick={handleExportPng}
             disabled={exportState === 'exporting'}
             data-testid="trends-export-png-btn"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#C6B18E] bg-[#352418] px-3.5 py-2 text-xs font-semibold text-[#FCEAC6] shadow-xs transition-colors hover:bg-[#493222] disabled:opacity-60 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E] storybook:border-[#B24430] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#962D22] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B] xianxia:hover:bg-[#245168]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#C6B18E] bg-[#352418] px-3.5 py-2 text-[0.8125rem] font-semibold text-[#FCEAC6] shadow-xs transition-colors hover:bg-[#493222] disabled:opacity-60 castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] castle:hover:bg-[#4A346E] storybook:border-[#B24430] storybook:bg-[#C8533C] storybook:text-[#FDF9F0] storybook:hover:bg-[#B24430] wuxia:border-[#B83B2E] wuxia:bg-[#B83B2E] wuxia:text-[#FAF6EE] wuxia:hover:bg-[#962D22] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B] xianxia:hover:bg-[#245168]"
           >
             {exportState === 'done' ? (
               <>
@@ -506,7 +506,7 @@ export default function YearlyTrendsPanel({
         {/* Row 2: County Selector + Dynamic Year Range + 4 Annual Metrics */}
         <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-[#DFD1B8] pt-3.5 castle:border-[#3D3152] wuxia:border-[#D4CBB8] xianxia:border-[#224254]">
           {/* 22-County Select */}
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C4B3B] castle:text-[#CFC3E0] wuxia:text-[#1F2426] xianxia:text-[#CBE0E3]">
+          <label className="inline-flex items-center gap-2 text-[0.8125rem] font-semibold text-[#5C4B3B] castle:text-[#CFC3E0] wuxia:text-[#1F2426] xianxia:text-[#CBE0E3]">
             <span className="whitespace-nowrap">縣市</span>
             <select
               value={series.county}
@@ -516,7 +516,7 @@ export default function YearlyTrendsPanel({
               }}
               aria-label="選擇歷年趨勢縣市"
               data-testid="trends-county-select"
-              className="rounded-lg border border-[#D4C4A8] bg-[#FFFBF2] px-2.5 py-1.5 text-xs font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4F3F6B] castle:bg-[#191326] castle:text-[#F5EFE2] castle:focus:border-[#E5C17A] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:focus:border-[#4D7A6E] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:focus:border-[#D8B872]"
+              className="rounded-lg border border-[#D4C4A8] bg-[#FFFBF2] px-2.5 py-1.5 text-[0.8125rem] font-semibold text-[#332419] focus:border-[#9A3412] focus:outline-none castle:border-[#4F3F6B] castle:bg-[#191326] castle:text-[#F5EFE2] castle:focus:border-[#E5C17A] wuxia:border-[#C5BBA8] wuxia:bg-[#FAF6EE] wuxia:text-[#1F2426] wuxia:focus:border-[#4D7A6E] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:focus:border-[#D8B872]"
             >
               {ORDERED_COUNTIES.map((group) => (
                 <optgroup key={group.zoneLabel} label={`${group.zoneLabel}空品區`}>
@@ -545,7 +545,7 @@ export default function YearlyTrendsPanel({
               }}
               aria-pressed={rangeMode === 'recent_terms'}
               data-testid="trends-range-recent"
-              className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`rounded-md px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap ${
                 rangeMode === 'recent_terms'
                   ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                   : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
@@ -561,7 +561,7 @@ export default function YearlyTrendsPanel({
               }}
               aria-pressed={rangeMode === 'all'}
               data-testid="trends-range-all"
-              className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`rounded-md px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap ${
                 rangeMode === 'all'
                   ? 'bg-[#352418] text-[#FCEAC6] shadow-xs castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                   : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
@@ -589,7 +589,7 @@ export default function YearlyTrendsPanel({
                   onClick={() => setMetric(m.key)}
                   aria-pressed={active}
                   data-testid={`trends-metric-${m.key}`}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap ${
                     active
                       ? 'bg-[#FFFBF2] text-[#332419] shadow-xs castle:bg-[#3A2857] castle:text-[#F2D591] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                       : 'text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F5EFE2] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
@@ -607,7 +607,7 @@ export default function YearlyTrendsPanel({
               onClick={() => setShowNationalAvg((prev) => !prev)}
               aria-pressed={showNationalAvg}
               data-testid="trends-toggle-national"
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap ${
                 showNationalAvg
                   ? 'border-[#3C6E91]/60 bg-[#E6F0F7] text-[#1E4B6B] castle:border-[#93C5FD]/60 castle:bg-[#1A2D46] castle:text-[#BFDBFE] xianxia:border-[#8BD3E6]/60 xianxia:bg-[#133344] xianxia:text-[#8BD3E6]'
                   : 'border-[#D4C4A8] bg-[#FFFBF2]/70 text-[#6D5C4B] hover:text-[#332419] castle:border-[#44365C] castle:bg-[#1A1426] castle:text-[#A89BB8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#9EC2C7] xianxia:hover:text-[#EFF6F6]'
@@ -623,7 +623,7 @@ export default function YearlyTrendsPanel({
                 onClick={() => setShowPm25Standards((prev) => !prev)}
                 aria-pressed={showPm25Standards}
                 data-testid="trends-toggle-standards"
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap ${
                   showPm25Standards
                     ? 'border-[#C23B2B]/50 bg-[#FBEAE6] text-[#94261A] castle:border-[#FB7185]/60 castle:bg-[#3D1B28] castle:text-[#FDA4AF] xianxia:border-[#FFAE99]/60 xianxia:bg-[#38232A] xianxia:text-[#FFAE99]'
                     : 'border-[#D4C4A8] bg-[#FFFBF2]/70 text-[#6D5C4B] hover:text-[#332419] castle:border-[#44365C] castle:bg-[#1A1426] castle:text-[#A89BB8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#9EC2C7] xianxia:hover:text-[#EFF6F6]'
@@ -638,7 +638,7 @@ export default function YearlyTrendsPanel({
               onClick={() => setShowNeutralTermBands((prev) => !prev)}
               aria-pressed={showNeutralTermBands}
               data-testid="trends-toggle-term-bands"
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap ${
                 showNeutralTermBands
                   ? 'border-[#9A6B2F]/60 bg-[#F5E8CE] text-[#6B4311] castle:border-[#E5C17A]/60 castle:bg-[#34264E] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/65 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                   : 'border-[#D4C4A8] bg-[#FFFBF2]/70 text-[#6D5C4B] hover:text-[#332419] castle:border-[#44365C] castle:bg-[#1A1426] castle:text-[#A89BB8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#9EC2C7] xianxia:hover:text-[#EFF6F6]'
@@ -656,7 +656,7 @@ export default function YearlyTrendsPanel({
             data-testid="trends-coal-controls"
             className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#DFC7A0] bg-[#FBF3E2] px-3.5 py-2.5 castle:border-[#53426E] castle:bg-[#1B1429] xianxia:border-[#2E5466] xianxia:bg-[#10222E]"
           >
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
               <span className="inline-flex items-center gap-1 font-serif font-bold text-[#7A3E12] castle:text-[#F5C76B] xianxia:text-[#F2C96B]">
                 <Flame className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>大型火力電廠對照（{coalOverlay.plant.name}）</span>
@@ -699,7 +699,7 @@ export default function YearlyTrendsPanel({
                 onClick={() => setShowCoalOverlay((prev) => !prev)}
                 aria-pressed={showCoalOverlay}
                 data-testid="trends-toggle-coal-overlay"
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap ${
                   showCoalOverlay
                     ? 'border-[#B45309]/65 bg-[#FCE9CC] text-[#7A3408] castle:border-[#F59E0B]/70 castle:bg-[#3B2614] castle:text-[#FCD34D] xianxia:border-[#D8B872]/70 xianxia:bg-[#2F2B1D] xianxia:text-[#F2C96B]'
                     : 'border-[#D4C4A8] bg-[#FFFBF2]/75 text-[#6D5C4B] hover:text-[#332419] castle:border-[#44365C] castle:bg-[#161124] castle:text-[#A89BB8] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29] xianxia:text-[#9EC2C7] xianxia:hover:text-[#EFF6F6]'
@@ -714,7 +714,7 @@ export default function YearlyTrendsPanel({
                 onClick={() => setShowCoalMilestones((prev) => !prev)}
                 aria-pressed={showCoalMilestones}
                 data-testid="trends-toggle-coal-milestones"
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap ${
                   showCoalMilestones
                     ? 'border-[#2E6B52]/65 bg-[#E4F3EA] text-[#1D5636] castle:border-[#34D399]/70 castle:bg-[#133329] castle:text-[#6EE7B7] xianxia:border-[#47B89B]/65 xianxia:bg-[#123736] xianxia:text-[#7CE0C3]'
                     : 'border-[#D4C4A8] bg-[#FFFBF2]/75 text-[#6D5C4B] hover:text-[#332419] castle:border-[#44365C] castle:bg-[#161124] castle:text-[#A89BB8] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29] xianxia:text-[#9EC2C7] xianxia:hover:text-[#EFF6F6]'
@@ -734,7 +734,7 @@ export default function YearlyTrendsPanel({
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {/* KPI 1: Latest Year */}
           <div className="rounded-xl border border-[#DFD1B8] bg-[#FAF3E4]/85 px-3.5 py-2.5 castle:border-[#3E3154] castle:bg-[#191326]/90 xianxia:border-[#2E5466] xianxia:bg-[#10222E]/90">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#6D5C4B] castle:text-[#B9ADD0] xianxia:text-[#B9D3D6]">
+            <div className="flex items-center justify-between gap-2 text-[0.8125rem] font-medium text-[#6D5C4B] castle:text-[#B9ADD0] xianxia:text-[#B9D3D6]">
               <span>
                 最新年度（{series.latestValidPoint?.year ?? '—'} 年）
               </span>
@@ -748,7 +748,7 @@ export default function YearlyTrendsPanel({
               <span className="font-mono text-2xl font-bold text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
                 {formatYearlyMetricValue(series.latestValidPoint?.value, metric)}
               </span>
-              <span className="text-xs font-medium text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
+              <span className="text-[0.8125rem] font-medium text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
                 {series.meta.unit}
               </span>
             </div>
@@ -756,7 +756,7 @@ export default function YearlyTrendsPanel({
 
           {/* KPI 2: Range Long-term Delta */}
           <div className="rounded-xl border border-[#DFD1B8] bg-[#FAF3E4]/85 px-3.5 py-2.5 castle:border-[#3E3154] castle:bg-[#191326]/90 xianxia:border-[#2E5466] xianxia:bg-[#10222E]/90">
-            <div className="text-[11px] font-medium text-[#6D5C4B] castle:text-[#B9ADD0] xianxia:text-[#B9D3D6]">
+            <div className="text-[0.8125rem] font-medium text-[#6D5C4B] castle:text-[#B9ADD0] xianxia:text-[#B9D3D6]">
               區間長期變化（{series.firstValidPoint?.year ?? '—'} → {series.latestValidPoint?.year ?? '—'}）
             </div>
             <div className="mt-1 flex items-center gap-1.5">
@@ -785,7 +785,7 @@ export default function YearlyTrendsPanel({
                 {formatSignedDelta(series.rangeDelta, metric)} {series.meta.unit}
               </span>
               {series.rangeDeltaPercent !== null && (
-                <span className="font-mono text-xs text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
+                <span className="font-mono text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]">
                   ({series.rangeDeltaPercent > 0 ? '+' : ''}
                   {series.rangeDeltaPercent}%)
                 </span>
@@ -795,7 +795,7 @@ export default function YearlyTrendsPanel({
 
           {/* KPI 3: Range Best Point */}
           <div className="rounded-xl border border-[#BBD9C2] bg-[#EAF5ED]/90 px-3.5 py-2.5 castle:border-[#245C4B] castle:bg-[#112A24]/90 xianxia:border-[#47B89B]/55 xianxia:bg-[#123736]/90">
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-[#1F5C38] castle:text-[#6EE7B7] xianxia:text-[#7CE0C3]">
+            <div className="flex items-center gap-1 text-[0.8125rem] font-semibold text-[#1F5C38] castle:text-[#6EE7B7] xianxia:text-[#7CE0C3]">
               <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{series.meta.bestBadgeLabel}</span>
             </div>
@@ -803,7 +803,7 @@ export default function YearlyTrendsPanel({
               <span className="font-mono text-2xl font-bold text-[#1B4F30] castle:text-[#A7F3D0] xianxia:text-[#EFF6F6]">
                 {formatYearlyMetricValue(series.bestPoint?.value, metric)}
               </span>
-              <span className="text-xs font-semibold text-[#2E6E47] castle:text-[#6EE7B7] xianxia:text-[#7CE0C3]">
+              <span className="text-[0.8125rem] font-semibold text-[#2E6E47] castle:text-[#6EE7B7] xianxia:text-[#7CE0C3]">
                 {series.meta.unit}（{series.bestPoint?.year ?? '—'} 年）
               </span>
             </div>
@@ -812,17 +812,17 @@ export default function YearlyTrendsPanel({
 
         {/* Zero-CLS Hover / Focus Detail Inspector Bar */}
         <div
-          className="mt-3 flex min-h-[54px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2 text-xs castle:border-[#45375E] castle:bg-[#151021] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29]"
+          className="mt-3 flex min-h-[54px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2 text-[0.8125rem] castle:border-[#45375E] castle:bg-[#151021] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29]"
           data-testid="trends-hover-detail"
         >
           {activePoint ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-[#352418] px-2 py-0.5 font-mono text-xs font-bold text-[#FCEAC6] castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]">
+                <span className="rounded-md bg-[#352418] px-2 py-0.5 font-mono text-[0.8125rem] font-bold text-[#FCEAC6] castle:bg-[#3A2857] castle:text-[#F6E2B3] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]">
                   {activePoint.year} 年
                 </span>
                 {activePoint.isPartialYear && (
-                  <span className="rounded-md border border-[#C08D42]/60 bg-[#F3E5CA] px-1.5 py-0.5 text-[11px] font-semibold text-[#7A4913] castle:border-[#C9A66B]/60 castle:bg-[#2F2149] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/60 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]">
+                  <span className="rounded-md border border-[#C08D42]/60 bg-[#F3E5CA] px-1.5 py-0.5 text-[0.8125rem] font-semibold text-[#7A4913] castle:border-[#C9A66B]/60 castle:bg-[#2F2149] castle:text-[#F6E2B3] xianxia:border-[#D8B872]/60 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]">
                     累計至今
                   </span>
                 )}
@@ -841,7 +841,7 @@ export default function YearlyTrendsPanel({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-[11px] sm:text-xs">
+              <div className="flex flex-wrap items-center gap-3 text-[0.8125rem]">
                 <span className="text-[#5C4B3B] castle:text-[#C5B9D8] xianxia:text-[#B9D3D6]">
                   較前一年變化：
                   <strong
@@ -893,13 +893,13 @@ export default function YearlyTrendsPanel({
         {/* Scroll hint when > 15 bars */}
         {series.needsHorizontalScroll && (
           <div
-            className="mt-2.5 flex items-center justify-between text-[11px] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]"
+            className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 text-[0.8125rem] text-[#6D5C4B] castle:text-[#BEB2D1] xianxia:text-[#B9D3D6]"
             data-testid="trends-scroll-hint"
           >
             <span>
-              目前顯示 {series.points.length} 個年度（{series.visibleStartYear}–{series.visibleEndYear}），已自動啟用水平捲動確保數值小卡清晰不重疊。
+              目前顯示 {series.points.length} 個年度（{series.visibleStartYear}–{series.visibleEndYear}），可左右捲動檢視完整年份。
             </span>
-            <span className="hidden font-mono sm:inline">← 左右滑動檢視 →</span>
+            <span className="font-mono font-medium shrink-0">← 左右滑動檢視 →</span>
           </div>
         )}
 
@@ -1098,7 +1098,7 @@ export default function YearlyTrendsPanel({
                   x={hasCoalOverlayActive ? plotRight - 6 : plotRight + 8}
                   y={hasCoalOverlayActive ? yOf(PM25_STD_LEGACY) - 4 : yOf(PM25_STD_LEGACY) + 4}
                   textAnchor={hasCoalOverlayActive ? 'end' : 'start'}
-                  fontSize="10"
+                  fontSize="11"
                   fontWeight="700"
                   fill={palette.stdLeg}
                 >
@@ -1119,7 +1119,7 @@ export default function YearlyTrendsPanel({
                   x={hasCoalOverlayActive ? plotRight - 6 : plotRight + 8}
                   y={hasCoalOverlayActive ? yOf(PM25_STD_CURRENT) - 4 : yOf(PM25_STD_CURRENT) + 4}
                   textAnchor={hasCoalOverlayActive ? 'end' : 'start'}
-                  fontSize="10"
+                  fontSize="11"
                   fontWeight="700"
                   fill={palette.stdCurr}
                 >
@@ -1143,7 +1143,7 @@ export default function YearlyTrendsPanel({
                 <text
                   x={plotRight + 8}
                   y={plotTop - 10}
-                  fontSize="10"
+                  fontSize="11"
                   fontWeight="700"
                   fill={isCastle ? '#FCD34D' : isXianxia ? '#F2C96B' : '#9A3412'}
                 >
@@ -1164,7 +1164,7 @@ export default function YearlyTrendsPanel({
                       <text
                         x={plotRight + 8}
                         y={y + 3.5}
-                        fontSize="10"
+                        fontSize="11"
                         className="font-mono"
                         fill={isCastle ? '#FCD34D' : isXianxia ? '#F2C96B' : '#9A3412'}
                       >
@@ -1268,7 +1268,7 @@ export default function YearlyTrendsPanel({
                         x={cx}
                         y={miniY + 14}
                         textAnchor="middle"
-                        fontSize="10.8"
+                        fontSize="11"
                         fontWeight="700"
                         className="font-mono"
                         fill={pt.isBestPoint ? palette.bestMiniText : palette.miniText}
@@ -1280,20 +1280,20 @@ export default function YearlyTrendsPanel({
                       {pt.isBestPoint && (
                         <g data-testid="trends-best-badge">
                           <rect
-                            x={cx - 41}
-                            y={Math.max(4, miniY - 21)}
-                            width={82}
-                            height={17}
-                            rx="8.5"
+                            x={cx - 47}
+                            y={Math.max(4, miniY - 23)}
+                            width={94}
+                            height={19}
+                            rx="9.5"
                             fill={palette.bestMiniBg}
                             stroke={palette.bestMiniBorder}
                             strokeWidth="1"
                           />
                           <text
                             x={cx}
-                            y={Math.max(4, miniY - 21) + 12}
+                            y={Math.max(4, miniY - 23) + 13.5}
                             textAnchor="middle"
-                            fontSize="9.5"
+                            fontSize="11"
                             fontWeight="700"
                             fill={palette.bestMiniText}
                           >
@@ -1307,9 +1307,9 @@ export default function YearlyTrendsPanel({
                       {/* Graceful Null/Missing Placeholder */}
                       <rect
                         x={bx}
-                        y={plotBottom - 20}
+                        y={plotBottom - 22}
                         width={barWidth}
-                        height={20}
+                        height={22}
                         rx="4"
                         fill="none"
                         stroke={palette.grid}
@@ -1320,7 +1320,7 @@ export default function YearlyTrendsPanel({
                         x={cx}
                         y={plotBottom - 7}
                         textAnchor="middle"
-                        fontSize="9.5"
+                        fontSize="11"
                         fill={palette.axisText}
                       >
                         無資料
@@ -1345,20 +1345,20 @@ export default function YearlyTrendsPanel({
                   {pt.isPartialYear && (
                     <g data-testid="trends-partial-year-badge">
                       <rect
-                        x={cx - 25}
+                        x={cx - 28}
                         y={yearY + 6}
-                        width={50}
-                        height={15}
-                        rx="7.5"
+                        width={56}
+                        height={18}
+                        rx="9"
                         fill={palette.partialBg}
                         stroke={palette.partialBorder}
                         strokeWidth="0.9"
                       />
                       <text
                         x={cx}
-                        y={yearY + 16.5}
+                        y={yearY + 19}
                         textAnchor="middle"
-                        fontSize="9"
+                        fontSize="11"
                         fontWeight="700"
                         fill={palette.partialText}
                       >
@@ -1529,9 +1529,9 @@ export default function YearlyTrendsPanel({
                       />
                       <text
                         x={(x1 + x2) / 2}
-                        y={y + 14.5}
+                        y={y + 15}
                         textAnchor="middle"
-                        fontSize="10.5"
+                        fontSize="11"
                         fontWeight="700"
                         className="font-mono"
                         fill={palette.axisText}
@@ -1550,14 +1550,14 @@ export default function YearlyTrendsPanel({
         {coalOverlay && (hasCoalOverlayActive || hasMilestonesActive) && (
           <div
             data-testid="trends-coal-milestone-inspector"
-            className="mt-3 rounded-xl border border-[#DFC7A0] bg-[#FBF4E5] p-3.5 text-xs castle:border-[#52416C] castle:bg-[#191326] xianxia:border-[#2E5466] xianxia:bg-[#10222E]"
+            className="mt-3 rounded-xl border border-[#DFC7A0] bg-[#FBF4E5] p-3.5 text-[0.8125rem] castle:border-[#52416C] castle:bg-[#191326] xianxia:border-[#2E5466] xianxia:bg-[#10222E]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5D5B8] pb-2 castle:border-[#3A2E52] xianxia:border-[#224254]">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-serif font-bold text-[#332419] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
                   {coalOverlay.plant.name} 減煤與環保改善大事紀
                 </span>
-                <span className="rounded bg-[#EAF5ED] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1B4F30] castle:bg-[#133329] castle:text-[#6EE7B7] xianxia:bg-[#123736] xianxia:text-[#7CE0C3]">
+                <span className="rounded bg-[#EAF5ED] px-2 py-0.5 font-mono text-[0.8125rem] font-bold text-[#1B4F30] castle:bg-[#133329] castle:text-[#6EE7B7] xianxia:bg-[#123736] xianxia:text-[#7CE0C3]">
                   {coalOverlay.summary.peakYear} 高峰 {coalOverlay.summary.peakCoalMt} →{' '}
                   {coalOverlay.summary.latestYear} 年 {coalOverlay.summary.latestCoalMt} 萬噸（-
                   {coalOverlay.summary.coalReductionPct}%）
@@ -1618,7 +1618,7 @@ export default function YearlyTrendsPanel({
                       <span className="font-mono font-bold text-[#9A3412] castle:text-[#F5C76B] xianxia:text-[#F2C96B]">
                         {activeMilestoneEntry.year} 年
                       </span>
-                      <span className="rounded bg-[#F2E5CC] px-1.5 py-0.5 text-[10px] font-bold text-[#6F4B18] castle:bg-[#2A203E] castle:text-[#E8C984] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]">
+                      <span className="rounded bg-[#F2E5CC] px-1.5 py-0.5 text-[0.8125rem] font-bold text-[#6F4B18] castle:bg-[#2A203E] castle:text-[#E8C984] xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]">
                         {MILESTONE_CATEGORY_META[activeMilestoneEntry.milestone.category].label}
                       </span>
                       <strong className="text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">

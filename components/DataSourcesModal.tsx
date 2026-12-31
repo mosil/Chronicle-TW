@@ -14,12 +14,18 @@ import {
 } from 'lucide-react';
 import ThemeCoverImage from '@/components/ThemeCoverImage';
 import { DATA_INDEX } from '@/lib/dataset';
+import { formatTaipeiDisplayTime } from '@/lib/freshness';
 import type { WorldThemeId } from '@/lib/types';
 
 interface DataSourcesModalProps {
   open: boolean;
   onClose: () => void;
   worldTheme?: WorldThemeId;
+  dataMode?: 'seed' | 'live';
+  lastUpdated?: string;
+  sourceUpdatedAt?: string | null;
+  fetchedAt?: string | null;
+  isFallback?: boolean;
 }
 
 const OFFICIAL_SOURCES = [
@@ -53,6 +59,11 @@ export default function DataSourcesModal({
   open,
   onClose,
   worldTheme = 'papercraft',
+  dataMode,
+  lastUpdated,
+  sourceUpdatedAt,
+  fetchedAt,
+  isFallback = false,
 }: DataSourcesModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -65,7 +76,28 @@ export default function DataSourcesModal({
 
   if (!open) return null;
 
-  const isSeedMode = (DATA_INDEX.dataMode ?? 'seed') === 'seed';
+  const hasDynamicProps =
+    dataMode !== undefined ||
+    lastUpdated !== undefined ||
+    sourceUpdatedAt !== undefined ||
+    fetchedAt !== undefined;
+  const effectiveDataMode = dataMode ?? DATA_INDEX.dataMode ?? 'seed';
+  const isSeedMode = effectiveDataMode === 'seed';
+  const effectiveSourceUpdated = hasDynamicProps
+    ? formatTaipeiDisplayTime(sourceUpdatedAt, 'datetime')
+    : formatTaipeiDisplayTime(DATA_INDEX.sourceUpdatedAt, 'datetime');
+  const effectiveFetched = hasDynamicProps
+    ? formatTaipeiDisplayTime(fetchedAt, 'datetime')
+    : formatTaipeiDisplayTime(DATA_INDEX.fetchedAt, 'datetime');
+  const effectiveLastUpdated = hasDynamicProps
+    ? formatTaipeiDisplayTime(lastUpdated, 'datetime')
+    : formatTaipeiDisplayTime(DATA_INDEX.lastUpdated, 'datetime');
+  const timeLines = [
+    effectiveSourceUpdated ? `來源發布時間：${effectiveSourceUpdated}` : null,
+    effectiveFetched ? `排程時間：${effectiveFetched}` : null,
+    effectiveLastUpdated ? `資料基準時間：${effectiveLastUpdated}` : null,
+  ].filter((line): line is string => Boolean(line));
+  const showWarningTone = isSeedMode || isFallback;
 
   return (
     <div
@@ -138,24 +170,40 @@ export default function DataSourcesModal({
 
           {/* Current Mode Banner */}
           <div
+            data-testid="data-sources-mode-banner"
             className={`flex flex-wrap items-start gap-2.5 rounded-xl border px-3.5 py-2.5 ${
-              isSeedMode
-                ? 'border-[#C99A49]/60 bg-[#FBF2DF] text-[#5E3E12] castle:border-[#B89962]/70 castle:bg-[#2B2014] castle:text-[#F6DFB0] xianxia:border-[#D8B872]/65 xianxia:bg-[#1A3342] xianxia:text-[#F7E3AA]'
-                : 'border-[#2E6B52]/45 bg-[#E6F4E8] text-[#1F5633] castle:border-[#3C9D78]/70 castle:bg-[#132E25] castle:text-[#9AF0CD] xianxia:border-[#47B89B]/65 xianxia:bg-[#12363C] xianxia:text-[#CCF5E8]'
+              showWarningTone
+                ? 'border-[#C99A49]/60 bg-[#FBF2DF] text-[#5E3E12] castle:border-[#B89962]/70 castle:bg-[#2B2014] castle:text-[#F6DFB0] storybook:border-[#C99A49]/60 storybook:bg-[#FBF3DC] storybook:text-[#5C3D12] wuxia:border-[#B68438]/55 wuxia:bg-[#F6EFE2] wuxia:text-[#5E3E12] xianxia:border-[#D8B872]/65 xianxia:bg-[#1A3342] xianxia:text-[#F7E3AA]'
+                : 'border-[#2E6B52]/45 bg-[#E6F4E8] text-[#1F5633] castle:border-[#3C9D78]/70 castle:bg-[#132E25] castle:text-[#9AF0CD] storybook:border-[#4E6B58]/50 storybook:bg-[#E7F0EA] storybook:text-[#234732] wuxia:border-[#4D7A6E]/55 wuxia:bg-[#E8F0ED] wuxia:text-[#1F4A3D] xianxia:border-[#47B89B]/65 xianxia:bg-[#12363C] xianxia:text-[#CCF5E8]'
             }`}
           >
             <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <div className="font-semibold">
-                {isSeedMode
-                  ? '目前運行模式：擬真示範資料模式 (seed)'
-                  : '目前運行模式：即時官方資料同步模式 (live)'}
+                {isFallback
+                  ? isSeedMode
+                    ? '目前運行模式：遠端無法連線，目前使用內建示範資料 (seed)'
+                    : '目前運行模式：遠端無法連線，暫保留已載入即時資料 (live)'
+                  : isSeedMode
+                    ? '目前運行模式：擬真示範資料模式 (seed)'
+                    : '目前運行模式：即時官方資料同步模式 (live)'}
               </div>
               <p className="mt-0.5 text-[0.875rem] opacity-90">
-                {isSeedMode
-                  ? '目前讀取內建 22 縣市與 50 測站之示範觀測資料（結構 100% 相容環境部與台電官方格式）。'
-                  : `已同步最新官方觀測資料，最新基準時間：${DATA_INDEX.lastUpdated.slice(0, 16).replace('T', ' ')}。`}
+                {isFallback && isSeedMode
+                  ? '遠端即時索引暫時無法連線，改用內建 22 縣市與 50 測站之示範觀測資料。'
+                  : isFallback
+                    ? '遠端即時索引暫時無法連線，目前顯示先前已同步之官方觀測資料。'
+                    : isSeedMode
+                      ? '目前讀取內建 22 縣市與 50 測站之示範觀測資料（結構 100% 相容環境部與台電官方格式）。'
+                      : '已同步最新官方觀測資料（以下時間均為臺北時間）。'}
               </p>
+              {timeLines.length > 0 && (
+                <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[0.8125rem] opacity-90">
+                  {timeLines.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </p>
+              )}
             </div>
           </div>
 

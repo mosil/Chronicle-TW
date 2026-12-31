@@ -1948,6 +1948,11 @@ export default function AirQualityAtlas() {
         open={sourcesModalOpen}
         onClose={() => setSourcesModalOpen(false)}
         worldTheme={worldTheme}
+        dataMode={activeDataIndex.dataMode}
+        lastUpdated={activeDataIndex.lastUpdated}
+        sourceUpdatedAt={activeDataIndex.sourceUpdatedAt}
+        fetchedAt={activeDataIndex.fetchedAt}
+        isFallback={isAirFallback}
       />
     </div>
   );

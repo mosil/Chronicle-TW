@@ -95,7 +95,7 @@
 
 ## 4. 開發與驗收強制檢查清單
 
-**尚未達標的項目**包括 `YearlyTrendsPanel` 與 `AdvocacyChroniclePanel` 的 10–11px 固定文字，以及 `PollutionSourceDetective`、`MayoralTermDuel` 和事件圖表內小於 11px 的 SVG 標註。年度趨勢圖的左右滑動提示在窄螢幕會隱藏。
+`YearlyTrendsPanel`、`AdvocacyChroniclePanel`、`MayoralTermDuel`、`PollutionSourceDetective` 內之 HTML 固定小字與圖表 SVG 標註已全面升級至規範下限（HTML ≥ `0.8125rem`，圖表 SVG ≥ `11`），年度趨勢圖的水平捲動提示亦已於窄螢幕常駐顯示。裝飾性背景插畫（`XianxiaIllustrations.tsx`、`WuxiaIllustrations.tsx`）屬純背景視覺，不在文字標註規範內。
 
 每次新增元件、專冊或改寫文案送出前，必須逐項確認：
 

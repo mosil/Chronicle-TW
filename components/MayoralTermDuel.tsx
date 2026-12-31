@@ -151,11 +151,11 @@ function MonthlySeasonalitySvg({
   isXianxia?: boolean;
 }) {
   const width = 460;
-  const height = 166;
-  const padL = 36;
+  const height = 176;
+  const padL = 44;
   const padR = 16;
-  const padT = 18;
-  const padB = 26;
+  const padT = 20;
+  const padB = 30;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
@@ -240,18 +240,18 @@ function MonthlySeasonalitySvg({
         />
         <text
           x={xForMonth(1)}
-          y={padT + 11}
+          y={padT + 13}
           textAnchor="middle"
-          fontSize="8.5"
+          fontSize="11"
           fill={isCastle ? '#D8B878' : isStorybook ? '#6B4812' : isWuxia ? '#4A5357' : isXianxia ? '#F2C96B' : '#8A6128'}
         >
           冬春空污季
         </text>
         <text
           x={xForMonth(10)}
-          y={padT + 11}
+          y={padT + 13}
           textAnchor="middle"
-          fontSize="8.5"
+          fontSize="11"
           fill={isCastle ? '#D8B878' : isStorybook ? '#6B4812' : isWuxia ? '#4A5357' : isXianxia ? '#F2C96B' : '#8A6128'}
         >
           秋冬空污季
@@ -313,20 +313,20 @@ function MonthlySeasonalitySvg({
         })}
 
         <text
-          x={padL - 5}
-          y={padT + 8}
+          x={padL - 6}
+          y={padT + 10}
           textAnchor="end"
-          fontSize="9"
+          fontSize="11"
           fill={isCastle ? '#C5BACF' : isXianxia ? '#B9D3D6' : '#7A6855'}
           fontFamily="monospace"
         >
           {maxVal.toFixed(decimals)}
         </text>
         <text
-          x={padL - 5}
+          x={padL - 6}
           y={padT + plotH}
           textAnchor="end"
-          fontSize="9"
+          fontSize="11"
           fill={isCastle ? '#C5BACF' : isXianxia ? '#B9D3D6' : '#7A6855'}
           fontFamily="monospace"
         >
@@ -339,9 +339,9 @@ function MonthlySeasonalitySvg({
             <text
               key={m}
               x={xForMonth(idx)}
-              y={height - 7}
+              y={height - 8}
               textAnchor="middle"
-              fontSize="8.5"
+              fontSize="11"
               fontWeight={included ? '700' : '400'}
               fill={
                 isCastle
@@ -580,7 +580,7 @@ export default function MayoralTermDuel({
                 onClick={() => onChangeTermPerspective('citizen')}
                 aria-pressed={isCitizenView}
                 data-testid="terms-perspective-citizen"
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   isCitizenView
                     ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                     : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
@@ -594,7 +594,7 @@ export default function MayoralTermDuel({
                 onClick={() => onChangeTermPerspective('pro')}
                 aria-pressed={!isCitizenView}
                 data-testid="terms-perspective-pro"
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   !isCitizenView
                     ? 'border-transparent bg-[#352418] text-[#FCEAC6] shadow-xs castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:border-[#4E6B58] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:border-[#1F2426] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                     : 'border-transparent text-[#5C4B3B] hover:text-[#332419] castle:text-[#AEA1C4] castle:hover:text-[#F0E8D8] storybook:text-[#635044] storybook:hover:text-[#3D2E25] wuxia:text-[#4A5357] wuxia:hover:text-[#1F2426] xianxia:text-[#B9D3D6] xianxia:hover:text-[#EFF6F6]'
@@ -808,7 +808,7 @@ export default function MayoralTermDuel({
                     type="button"
                     onClick={() => toggleMonth(m)}
                     aria-pressed={on}
-                    className={`rounded-md py-1 font-mono text-xs font-semibold transition-colors ${
+                    className={`rounded-md py-1 font-mono text-[0.8125rem] font-semibold transition-colors ${
                       on
                         ? 'bg-[#352418] text-[#FCEAC6] castle:border castle:border-[#C9A66B]/80 castle:bg-[#3A2857] castle:text-[#F6E2B3] storybook:bg-[#4E6B58] storybook:text-[#FDF9F0] wuxia:bg-[#1F2426] wuxia:text-[#FAF6EE] xianxia:border xianxia:border-[#D8B872]/80 xianxia:bg-[#1E4457] xianxia:text-[#F2C96B]'
                         : 'border border-[#D4C4A8] bg-[#FFFBF2] text-[#7A6855] hover:bg-[#EFE5D3] castle:border-[#4A3C63] castle:bg-[#1E172E] castle:text-[#A99CBE] castle:hover:bg-[#2B2240] storybook:border-[#D3C4AE] storybook:bg-[#FAF5EB] storybook:text-[#5B483D] storybook:hover:bg-[#EFE6D4] wuxia:border-[#C8BFA9] wuxia:bg-[#FAF6EE] wuxia:text-[#4A5357] wuxia:hover:bg-[#ECE4D5] xianxia:border-[#2E5466] xianxia:bg-[#132634] xianxia:text-[#B9D3D6] xianxia:hover:bg-[#1B3A4C]'
@@ -961,7 +961,7 @@ export default function MayoralTermDuel({
                 <h3 className="font-serif text-lg font-bold text-[#332419] castle:text-[#F5EFE2] xianxia:text-[#EFF6F6]">
                   {comparison.countyName} · 跨任期四維度客觀體檢
                 </h3>
-                <span className="text-xs text-[#6D5C4B] castle:text-[#A89BB8] xianxia:text-[#B9D3D6]">
+                <span className="text-[0.8125rem] text-[#6D5C4B] castle:text-[#A89BB8] xianxia:text-[#B9D3D6]">
                   {comparison.zoneLabel}空品區 ·{' '}
                   {seasonMode === 'winter'
                     ? '秋冬空污季 (10–3月)'
@@ -970,7 +970,7 @@ export default function MayoralTermDuel({
                       : '全年完整統計'}
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-[#6D5C4B] castle:text-[#A89BB8] xianxia:text-[#B9D3D6]">
+              <p className="mt-0.5 text-[0.8125rem] text-[#6D5C4B] castle:text-[#A89BB8] xianxia:text-[#B9D3D6]">
                 任期 A：{comparison.mayorA}（{comparison.periodA}） vs 任期 B：{comparison.mayorB}
                 （{comparison.periodB}）
                 {termBMeta && termBMeta.dataEnd < termBMeta.end
@@ -979,13 +979,13 @@ export default function MayoralTermDuel({
               </p>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#CBE0E3]">
+            <label className="inline-flex items-center gap-2 text-[0.8125rem] text-[#5C4B3B] castle:text-[#C5B8D4] xianxia:text-[#CBE0E3]">
               <span>切換縣市：</span>
               <select
                 aria-label="選擇檢視縣市"
                 value={selectedCounty}
                 onChange={(e) => onSelectCounty(e.target.value)}
-                className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-serif text-xs font-semibold text-[#332419] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]"
+                className="rounded-lg border border-[#CFC0A5] bg-[#FFFBF2] px-2.5 py-1.5 font-serif text-[0.8125rem] font-semibold text-[#332419] castle:border-[#4A3C63] castle:bg-[#191426] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#10222E] xianxia:text-[#EFF6F6]"
               >
                 {Object.keys(TERMS_AGGREGATE.counties).map((name) => (
                   <option key={name} value={name}>
@@ -1015,7 +1015,7 @@ export default function MayoralTermDuel({
                   <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">分</span>
                 </div>
                 <div
-                  className={`mt-1.5 inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums ${
+                  className={`mt-1.5 inline-flex items-center gap-1 font-mono text-[0.8125rem] font-semibold tabular-nums ${
                     comparison.scoreDelta >= 0
                       ? 'text-[#2B6649] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]'
                       : 'text-[#A83828] castle:text-[#FF8A96] xianxia:text-[#FFAE99]'
@@ -1051,7 +1051,7 @@ export default function MayoralTermDuel({
                   <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">支/年</span>
                 </div>
                 <div
-                  className={`mt-1.5 font-mono text-xs font-semibold tabular-nums ${
+                  className={`mt-1.5 font-mono text-[0.8125rem] font-semibold tabular-nums ${
                     comparison.annualCigsDelta <= 0
                       ? 'text-[#2B6649] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]'
                       : 'text-[#A83828] castle:text-[#FF8A96] xianxia:text-[#FFAE99]'
@@ -1079,7 +1079,7 @@ export default function MayoralTermDuel({
                   <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">天/年</span>
                 </div>
                 <div
-                  className={`mt-1.5 font-mono text-xs font-semibold tabular-nums ${
+                  className={`mt-1.5 font-mono text-[0.8125rem] font-semibold tabular-nums ${
                     comparison.over100Delta <= 0
                       ? 'text-[#2B6649] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]'
                       : 'text-[#A83828] castle:text-[#FF8A96] xianxia:text-[#FFAE99]'
@@ -1106,7 +1106,7 @@ export default function MayoralTermDuel({
                 >
                   {comparison.scoreDelta - comparison.nationalScoreDelta >= 0 ? '+' : ''}
                   {comparison.scoreDelta - comparison.nationalScoreDelta}
-                  <span className="text-xs font-medium">分（超額）</span>
+                  <span className="text-[0.8125rem] font-medium">分（超額）</span>
                 </div>
                 <div className="mt-1 text-[0.8125rem] text-[#5E4A32] castle:text-[#C8B9DC] xianxia:text-[#CBE0E3]">
                   同期全國平均變化：
@@ -1137,7 +1137,7 @@ export default function MayoralTermDuel({
                   </span>
                 </div>
                 <div
-                  className={`mt-1.5 inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums ${
+                  className={`mt-1.5 inline-flex items-center gap-1 font-mono text-[0.8125rem] font-semibold tabular-nums ${
                     comparison.delta < 0
                       ? 'text-[#2B6649] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]'
                       : comparison.delta > 0
@@ -1176,7 +1176,7 @@ export default function MayoralTermDuel({
                   <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">天/年</span>
                 </div>
                 <div
-                  className={`mt-1.5 font-mono text-xs font-semibold tabular-nums ${
+                  className={`mt-1.5 font-mono text-[0.8125rem] font-semibold tabular-nums ${
                     comparison.over100Delta <= 0
                       ? 'text-[#2B6649] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]'
                       : 'text-[#A83828] castle:text-[#FF8A96] xianxia:text-[#FFAE99]'
@@ -1204,7 +1204,7 @@ export default function MayoralTermDuel({
                   <span className="text-[0.8125rem] text-[#7A6855] castle:text-[#988BA8] xianxia:text-[#9EC2C7]">天/年</span>
                 </div>
                 <div
-                  className={`mt-1.5 font-mono text-xs font-semibold tabular-nums ${
+                  className={`mt-1.5 font-mono text-[0.8125rem] font-semibold tabular-nums ${
                     comparison.over150Delta <= 0
                       ? 'text-[#2B6649] castle:text-[#5FD9A6] xianxia:text-[#7CE0C3]'
                       : 'text-[#A83828] castle:text-[#FF8A96] xianxia:text-[#FFAE99]'
@@ -1231,7 +1231,7 @@ export default function MayoralTermDuel({
                 >
                   {comparison.excessVsNationalPts >= 0 ? '+' : ''}
                   {comparison.excessVsNationalPts}
-                  <span className="text-xs font-medium">百分點</span>
+                  <span className="text-[0.8125rem] font-medium">百分點</span>
                 </div>
                 <div className="mt-1 text-[0.8125rem] text-[#5E4A32] castle:text-[#C8B9DC] xianxia:text-[#CBE0E3]">
                   相對同空品區（{comparison.zoneLabel}）：
@@ -1255,7 +1255,7 @@ export default function MayoralTermDuel({
                 正值代表濃度下降（改善），負值代表濃度上升。
               </p>
 
-              <div className="mt-3.5 space-y-3 text-xs">
+              <div className="mt-3.5 space-y-3 text-[0.8125rem]">
                 {[
                   {
                     label: `${comparison.countyName}（本縣市）`,
@@ -1345,14 +1345,14 @@ export default function MayoralTermDuel({
               {comparison.subPeriods.length >= 2 && activeSubIds && subComparison ? (
                 <div className="mt-4 rounded-lg border border-[#D4B885] bg-[#FBF2DF] p-3 castle:border-[#7A603B] castle:bg-[#241B35] xianxia:border-[#D8B872]/60 xianxia:bg-[#173242]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-serif text-xs font-bold text-[#5E3E12] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
+                    <span className="font-serif text-[0.8125rem] font-bold text-[#5E3E12] castle:text-[#F2D591] xianxia:text-[#F2C96B]">
                       補選／代理實際執政區間對照
                     </span>
                     <span className="text-[0.8125rem] text-[#7A5B2A] castle:text-[#C5B08A] xianxia:text-[#CBE0E3]">
                       消除未滿四年任期誤差
                     </span>
                   </div>
-                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
+                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 text-[0.8125rem]">
                     <select
                       aria-label="選擇子任期區間 A"
                       value={activeSubIds.a}
@@ -1362,7 +1362,7 @@ export default function MayoralTermDuel({
                           [selectedCounty]: { a: e.target.value, b: activeSubIds.b },
                         }))
                       }
-                      className="rounded-md border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-xs text-[#332419] castle:border-[#4A3C63] castle:bg-[#161221] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29] xianxia:text-[#EFF6F6]"
+                      className="rounded-md border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-[0.8125rem] text-[#332419] castle:border-[#4A3C63] castle:bg-[#161221] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29] xianxia:text-[#EFF6F6]"
                     >
                       {comparison.subPeriods.map((sp) => (
                         <option key={sp.id} value={sp.id}>
@@ -1380,7 +1380,7 @@ export default function MayoralTermDuel({
                           [selectedCounty]: { a: activeSubIds.a, b: e.target.value },
                         }))
                       }
-                      className="rounded-md border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-xs text-[#332419] castle:border-[#4A3C63] castle:bg-[#161221] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29] xianxia:text-[#EFF6F6]"
+                      className="rounded-md border border-[#CFC0A5] bg-[#FFFBF2] px-2 py-1 text-[0.8125rem] text-[#332419] castle:border-[#4A3C63] castle:bg-[#161221] castle:text-[#F0E8D8] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29] xianxia:text-[#EFF6F6]"
                     >
                       {comparison.subPeriods.map((sp) => (
                         <option key={sp.id} value={sp.id}>
@@ -1510,7 +1510,7 @@ export default function MayoralTermDuel({
         </div>
 
         <div className="overflow-x-auto rounded-lg border border-[#DDD1BC] bg-[#FFFBF2] castle:border-[#3D3152] castle:bg-[#191426] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full border-collapse text-left text-[0.8125rem]">
             <thead>
               <tr className="border-b border-[#E3D7C3] bg-[#F2E9D8] text-[#5C4E41] castle:border-[#3D3152] castle:bg-[#221A33] castle:text-[#D5C9E2] xianxia:border-[#2E5466] xianxia:bg-[#163040] xianxia:text-[#CBE0E3]">
                 <th className="px-3 py-2 font-medium">名次</th>

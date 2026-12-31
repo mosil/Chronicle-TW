@@ -145,6 +145,11 @@ function resolveDominantSource(solarMW, windMW, hydroMW) {
 
 /**
  * 將能源署歷年發電結構 CSV 與各縣市再生能源 CSV 轉換為 PowerHistoryMixFile 結構
+ * @param {object} params
+ * @param {string} params.generationMixCsv
+ * @param {string} [params.countyRenewablesCsv]
+ * @param {Record<string, any> | null} [params.fallbackBaseline]
+ * @param {any[] | null} [params.unitEvents]
  */
 export function buildPowerHistoryMixFromCsvs({
   generationMixCsv,
@@ -232,9 +237,15 @@ export function buildPowerHistoryMixFromCsvs({
   }
 
   // 解析縣市再生能源裝置容量（依最早與最新出現年份分組對應至 2014 / 2026 欄位結構）
+  const baselineIsSeed = Boolean(fallbackBaseline) && fallbackBaseline.dataMode !== 'live';
+  const hasEntries = (obj) => Boolean(obj && typeof obj === 'object' && Object.keys(obj).length > 0);
+  let usedSeedCounties = false;
+  let usedSeedUnitEvents = false;
+
   let countyRenewables2014 = fallbackBaseline?.countyRenewables2014 ?? {};
   let countyRenewables2026 = fallbackBaseline?.countyRenewables2026 ?? {};
 
+  let parsedAnyCountyRows = false;
   if (countyRenewablesCsv && countyRenewablesCsv.trim().length > 0) {
     const countyRows = parseCsvText(countyRenewablesCsv);
     const byYear = new Map();
@@ -244,15 +255,15 @@ export function buildPowerHistoryMixFromCsvs({
       const county = normalizeCountyName(pickField(row, ['county', '縣市', '縣市別', 'County']));
       if (yr === null || !Number.isInteger(yr) || !county) continue;
 
-      const solarMW = Math.round(
-        Math.max(0, parseNumeric(pickField(row, ['solarMW', 'solar_mw', '太陽能', '太陽光電'])) ?? 0)
-      );
-      const windMW = Math.round(
-        Math.max(0, parseNumeric(pickField(row, ['windMW', 'wind_mw', '風力', '風力發電'])) ?? 0)
-      );
-      const hydroMW = Math.round(
-        Math.max(0, parseNumeric(pickField(row, ['hydroMW', 'hydro_mw', '水力', '慣常水力'])) ?? 0)
-      );
+      const solarRaw = parseNumeric(pickField(row, ['solarMW', 'solar_mw', '太陽能', '太陽光電']));
+      const windRaw = parseNumeric(pickField(row, ['windMW', 'wind_mw', '風力', '風力發電']));
+      const hydroRaw = parseNumeric(pickField(row, ['hydroMW', 'hydro_mw', '水力', '慣常水力']));
+      // 三類容量皆為空值或無效字串時略過，避免把無效列轉為 0 並誤判為有效覆蓋
+      if (solarRaw === null && windRaw === null && hydroRaw === null) continue;
+
+      const solarMW = Math.round(Math.max(0, solarRaw ?? 0));
+      const windMW = Math.round(Math.max(0, windRaw ?? 0));
+      const hydroMW = Math.round(Math.max(0, hydroRaw ?? 0));
       const totalMW = solarMW + windMW + hydroMW;
 
       if (!byYear.has(yr)) byYear.set(yr, {});
@@ -267,52 +278,95 @@ export function buildPowerHistoryMixFromCsvs({
 
     const availableCountyYears = [...byYear.keys()].sort((a, b) => a - b);
     if (availableCountyYears.length > 0) {
+      parsedAnyCountyRows = true;
       const startYear = availableCountyYears[0];
       const endYear = availableCountyYears[availableCountyYears.length - 1];
+      const isSingleCountyYear = availableCountyYears.length === 1;
 
       const fillAllCounties = (sourceMap, fallbackMap) => {
         const result = {};
         for (const county of ALL_TW_COUNTIES) {
-          result[county] = sourceMap[county] ??
-            fallbackMap?.[county] ?? {
+          if (sourceMap[county]) {
+            result[county] = sourceMap[county];
+          } else if (fallbackMap?.[county]) {
+            if (baselineIsSeed) usedSeedCounties = true;
+            result[county] = fallbackMap[county];
+          } else {
+            result[county] = {
               solarMW: 0,
               windMW: 0,
               hydroMW: 0,
               totalMW: 0,
               dominantSource: '太陽能',
             };
+          }
         }
         return result;
       };
 
-      countyRenewables2014 = fillAllCounties(
-        byYear.get(startYear),
-        fallbackBaseline?.countyRenewables2014
-      );
-      countyRenewables2026 = fillAllCounties(
-        byYear.get(endYear),
-        fallbackBaseline?.countyRenewables2026
-      );
+      // 單一年度時兩端逐縣市合併採用相同基準後援，避免在同一年虛構差異或遺失單邊既有資料
+      if (isSingleCountyYear) {
+        const sharedFallback = {};
+        for (const county of ALL_TW_COUNTIES) {
+          const entry =
+            fallbackBaseline?.countyRenewables2026?.[county] ??
+            fallbackBaseline?.countyRenewables2014?.[county];
+          if (entry) sharedFallback[county] = entry;
+        }
+        const singleFilled = fillAllCounties(byYear.get(startYear), sharedFallback);
+        countyRenewables2014 = singleFilled;
+        countyRenewables2026 = singleFilled;
+      } else {
+        countyRenewables2014 = fillAllCounties(
+          byYear.get(startYear),
+          fallbackBaseline?.countyRenewables2014
+        );
+        countyRenewables2026 = fillAllCounties(
+          byYear.get(endYear),
+          fallbackBaseline?.countyRenewables2026
+        );
+      }
     }
   }
+
+  if (
+    !parsedAnyCountyRows &&
+    baselineIsSeed &&
+    (hasEntries(fallbackBaseline?.countyRenewables2014) ||
+      hasEntries(fallbackBaseline?.countyRenewables2026))
+  ) {
+    usedSeedCounties = true;
+  }
+
+  const resolvedUnitEvents = Array.isArray(unitEvents)
+    ? unitEvents
+    : Array.isArray(fallbackBaseline?.unitEvents)
+      ? fallbackBaseline.unitEvents
+      : [];
+  if (!Array.isArray(unitEvents) && baselineIsSeed && resolvedUnitEvents.length > 0) {
+    usedSeedUnitEvents = true;
+  }
+
+  const seedParts = [];
+  if (usedSeedCounties) seedParts.push('縣市再生能源裝置容量');
+  if (usedSeedUnitEvents) seedParts.push('機組事件');
+  const dataMode = seedParts.length > 0 ? 'seed' : 'live';
 
   const minYear = years[0].year;
   const maxYear = years[years.length - 1].year;
 
   return {
     schemaVersion: '1.0',
-    dataMode: 'live',
+    dataMode,
     sourceAttribution: `經濟部能源署「能源統計年報」、「電力排碳係數公告」與台灣電力公司公開統計（${minYear}–${maxYear}，OGDL 1.0）`,
     dataNotice:
-      '本檔案由 scripts/import-power-history.mjs 依據經濟部能源署與台電公開統計轉檔產製，僅供公共能源轉型科普與視覺化對照參考。',
+      dataMode === 'seed'
+        ? `本檔案由 scripts/import-power-history.mjs 轉檔產製；其中「${seedParts.join('與')}」沿用既有示範基準，故誠實維持 seed 模式。`
+        : '本檔案由 scripts/import-power-history.mjs 依據經濟部能源署與台電公開統計轉檔產製，僅供公共能源轉型科普與視覺化對照參考。',
     years,
     countyRenewables2014,
     countyRenewables2026,
-    unitEvents: Array.isArray(unitEvents)
-      ? unitEvents
-      : Array.isArray(fallbackBaseline?.unitEvents)
-        ? fallbackBaseline.unitEvents
-        : [],
+    unitEvents: resolvedUnitEvents,
   };
 }
 
@@ -380,8 +434,11 @@ function main() {
   fs.writeFileSync(resolvedOutput, `${JSON.stringify(result, null, 2)}\n`, 'utf8');
 
   console.log(
-    `[import-power-history] 轉檔完成：年份區間 ${result.years[0].year}–${result.years[result.years.length - 1].year}（共 ${result.years.length} 年），已寫入 ${resolvedOutput}`
+    `[import-power-history] 轉檔完成：年份區間 ${result.years[0].year}–${result.years[result.years.length - 1].year}（共 ${result.years.length} 年，dataMode=${result.dataMode}），已寫入 ${resolvedOutput}`
   );
+  if (result.dataMode === 'seed') {
+    console.log(`[import-power-history] 提醒：${result.dataNotice}`);
+  }
 }
 
 const currentFile = fileURLToPath(import.meta.url);

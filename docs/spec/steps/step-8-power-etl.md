@@ -89,7 +89,7 @@ node scripts/import-power-history.mjs --input raw_data/power --output public/dat
 - `generation_mix.csv` 必備。全臺資料接受 1990–2100 的整數年份，無有效年份即停止。缺少核能、燃煤、燃氣、再生能源占比或再生能源總容量時填 0。其他占比缺值時用 100% 減前四類，最低為 0。排碳係數缺值用 0.49 kg CO₂e/kWh。
 - `county_renewables.csv` 選填。縣市「台」轉「臺」，容量以 MW 計。最早、最新年度分別寫入 `countyRenewables2014`、`countyRenewables2026`。前端固定以 2014、2026 年內插。缺列或無有效年度時沿用基準。無基準時，缺列填 0，整檔無資料則用空物件。
 - `unit_events.json` 選填。缺檔或解析後非陣列時沿用基準事件，無基準則用空陣列。
-- `--baseline` 預設讀取 `public/data/power/history_mix.json`。轉檔結果一律標為 `live`，縣市容量與事件仍可能沿用示範資料。
+- `--baseline` 預設讀取 `public/data/power/history_mix.json`。若沿用了示範基準（`dataMode !== 'live'`）的縣市容量或非空機組事件，轉檔結果會誠實標記為 `seed` 並在 `dataNotice` 與主控台列出沿用區塊；僅當無示範資料混入時才標記為 `live`。縣市三欄皆無有效數值的列會略過，單一縣市年度則兩端採用一致的後援基準，避免在同一年虛構差異。
 
 ### 2.3 單元測試覆蓋
 

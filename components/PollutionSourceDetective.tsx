@@ -338,16 +338,16 @@ function TedsDonutSvg({
       />
       <text
         x="52"
-        y="49"
+        y="48"
         textAnchor="middle"
-        fontSize="10"
+        fontSize="11"
         fontWeight="700"
         fill={isCastle ? '#F0E8D8' : isXianxia ? '#EFF6F6' : '#332419'}
         fontFamily="var(--font-serif)"
       >
         TEDS
       </text>
-      <text x="52" y="61" textAnchor="middle" fontSize="8.5" fill={isCastle ? '#C4B8D4' : isXianxia ? '#B9D3D6' : '#7A6855'}>
+      <text x="52" y="63" textAnchor="middle" fontSize="11" fill={isCastle ? '#C4B8D4' : isXianxia ? '#B9D3D6' : '#7A6855'}>
         排放清冊
       </text>
     </svg>
@@ -375,11 +375,11 @@ function ChemicalFingerprintChart({
   isXianxia?: boolean;
 }) {
   const width = 380;
-  const height = 132;
-  const padL = 32;
-  const padR = 14;
-  const padT = 16;
-  const padB = 24;
+  const height = 144;
+  const padL = 38;
+  const padR = 18;
+  const padT = 18;
+  const padB = 28;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
@@ -492,18 +492,18 @@ function ChemicalFingerprintChart({
           />
           <text
             x={xForHour(8)}
-            y={padT + 10}
+            y={padT + 13}
             textAnchor="middle"
-            fontSize="8"
+            fontSize="11"
             fill={isCastle ? '#E3C27A' : isXianxia ? '#F2C96B' : '#8C5A21'}
           >
             早尖峰
           </text>
           <text
             x={xForHour(18)}
-            y={padT + 10}
+            y={padT + 13}
             textAnchor="middle"
-            fontSize="8"
+            fontSize="11"
             fill={isCastle ? '#E3C27A' : isXianxia ? '#F2C96B' : '#8C5A21'}
           >
             晚尖峰
@@ -575,10 +575,10 @@ function ChemicalFingerprintChart({
         </>
       )}
 
-      <text x={padL - 4} y={padT + 9} textAnchor="end" fontSize="9.5" fill={axisFill} fontFamily="monospace">
+      <text x={padL - 5} y={padT + 11} textAnchor="end" fontSize="11" fill={axisFill} fontFamily="monospace">
         {mode === 'traffic' ? Math.round(maxNo2) : maxSo2.toFixed(1)}
       </text>
-      <text x={padL - 4} y={padT + plotH} textAnchor="end" fontSize="9.5" fill={axisFill} fontFamily="monospace">
+      <text x={padL - 5} y={padT + plotH} textAnchor="end" fontSize="11" fill={axisFill} fontFamily="monospace">
         0
       </text>
 
@@ -586,9 +586,9 @@ function ChemicalFingerprintChart({
         <text
           key={h}
           x={xForHour(h)}
-          y={height - 5}
+          y={height - 6}
           textAnchor="middle"
-          fontSize="9.5"
+          fontSize="11"
           fill={isCastle ? '#C5BACF' : isXianxia ? '#B9D3D6' : '#5C4B3B'}
           fontFamily="monospace"
         >
@@ -1016,7 +1016,7 @@ export default function PollutionSourceDetective({
 
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 text-xs castle:border-[#4A3C63] castle:bg-[#141020] wuxia:border-[#C5BBA8] wuxia:bg-[#E9E1D2] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29]"
+            className="inline-flex rounded-lg border border-[#D4C4A8] bg-[#ECE2CE] p-0.5 text-[0.8125rem] castle:border-[#4A3C63] castle:bg-[#141020] wuxia:border-[#C5BBA8] wuxia:bg-[#E9E1D2] xianxia:border-[#2E5466] xianxia:bg-[#0E1E29]"
             role="tablist"
             aria-label="縣市檢視分頁"
           >
@@ -1051,7 +1051,7 @@ export default function PollutionSourceDetective({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#CBBBA0] bg-[#FFFBF2] px-2.5 py-1.5 text-xs font-medium text-[#332419] hover:bg-[#EFE5D3] transition-colors whitespace-nowrap shrink-0 castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E5DBEE] castle:hover:bg-[#2B2240] xianxia:border-[#D8B872]/65 xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:hover:bg-[#1B3849]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#CBBBA0] bg-[#FFFBF2] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#332419] hover:bg-[#EFE5D3] transition-colors whitespace-nowrap shrink-0 castle:border-[#5D4C7A] castle:bg-[#1E172E] castle:text-[#E5DBEE] castle:hover:bg-[#2B2240] xianxia:border-[#D8B872]/65 xianxia:bg-[#10222E] xianxia:text-[#EFF6F6] xianxia:hover:bg-[#1B3849]"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             <span>關閉</span>
@@ -1617,7 +1617,7 @@ export default function PollutionSourceDetective({
           </div>
 
           <div className="overflow-x-auto rounded-lg border border-[#DDD1BC] bg-[#FFFBF2] castle:border-[#4A3C63] castle:bg-[#171226] xianxia:border-[#2E5466] xianxia:bg-[#10222E]">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="w-full border-collapse text-left text-[0.8125rem]">
               <thead>
                 <tr className="border-b border-[#E3D7C3] bg-[#F2E9D8] text-[#5C4E41] castle:border-[#3D3155] castle:bg-[#221A34] castle:text-[#D8B878] xianxia:border-[#2E5466] xianxia:bg-[#173040] xianxia:text-[#F2C96B]">
                   <th className="px-3 py-2 font-medium">測站</th>

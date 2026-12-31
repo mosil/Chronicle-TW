@@ -219,8 +219,8 @@ Next.js 根目錄沒有 `src/`。Worker 原始碼在 `workers/air-cron/src/`。�
 **資料從哪裡來**
 
 - `lib/dataset.ts` 在建置時匯入任期、年度、倡議事件、測站與減煤等檔案。逐時空品、即時電力、電力歷史、索引及預報依 `NEXT_PUBLIC_DATA_BASE_URL` 讀取，預設 `/data`，正式來源為 `https://air-data.chronicle.tw/data`。短訊固定讀取同站 `/data/ticker.json`。
-- 即時讀取用 `cache: 'no-store'`。空品索引失敗改用內建檔，日檔失敗只用同日已載入或內建資料。預報失敗保留先前結果，不補示範預報。公式手札依內建索引判斷模式，可能與主頁不同。
-- 電力快照、日檔、歷史檔各自備援。選定小時缺資料時顯示日檔最後一筆。日檔失敗改用 2026-12-01 示範曲線，快照仍可能顯示即時狀態。歷史轉檔缺縣市或事件輸入時可能沿用示範基準，即使輸出標為 `live`。
+- 即時讀取用 `cache: 'no-store'`。空品索引失敗改用內建檔，日檔失敗只用同日已載入或內建資料。預報失敗保留先前結果，不補示範預報。公式手札同步呈現目前實際資料模式、來源發布與排程時間。
+- 電力快照、日檔、歷史檔各自備援。選定小時缺資料時顯示日檔最後一筆。日檔失敗改用 2026-12-01 示範曲線，快照仍可能顯示即時狀態。歷史轉檔沿用示範縣市容量或機組事件時會誠實標為 `seed` 並註明原因。
 - 推送至 `main` 後，Cloudflare Pages 與 Workers Builds 各自自動部署。GitHub 目前沒有版本標籤。`release-deploy.yml` 是額外的 Pages 部署流程，未設部署掛鉤時只驗證，不含巡檢測試。
 - Worker 每小時第 15 分分別同步空品、電力、預報與沙塵、煙囪與廢氣燃燒塔。每月 1 日臺灣時間 09:30 將上月測站日統計寫入 R2 的 `data/aggregates/station_days/YYYY-MM.json`，更新近期與年度索引。此檔不隨專案提供。月結不更新任期與年度統計。
 
@@ -292,10 +292,6 @@ Next.js 根目錄沒有 `src/`。Worker 原始碼在 `workers/air-cron/src/`。�
 | 範圍 | 現在的行為 | 相關程式 |
 | :--- | :--- | :--- |
 | 12 月舊日檔 | 2026-12-25 19 時以前的日檔沒有缺測標記，前端把 0 一律視為缺測，少數真正的 0 也會顯示「資料不足」。縣市風向已於 2026-12-26 用現行算法重算。 | `lib/reading.ts` |
-| 公式手札的資料模式 | 依內建索引判斷，正式站也會顯示示範模式。實際狀態以頁首為準。 | `components/DataSourcesModal.tsx` |
-| 能源轉型轉檔 | 沿用示範縣市容量或機組事件時，輸出仍標為 `live`。 | `scripts/import-power-history.mjs` |
-| 頁面描述 | 首頁與空品頁的描述仍寫兩種主題。 | `app/page.tsx`、`app/air/page.tsx`、`app/power/page.tsx` |
-| 最小字級 | 部分年度趨勢、編年史與圖表文字仍小於規範下限。 | `components/YearlyTrendsPanel.tsx`、`components/AdvocacyChroniclePanel.tsx` |
 
 ---
 
