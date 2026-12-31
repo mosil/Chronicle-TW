@@ -1,5 +1,20 @@
 import type { WorldThemeId } from './types';
 import { normalizeCountyName } from './air-quality';
+import type {
+  PowerDailyPlantAggregate,
+  PowerHistoryFuelKey,
+  PowerHistoryIndexFile,
+  PowerMonthlyDailyAggregateFile,
+  PowerPlantHourReading,
+} from './power-history';
+
+export type {
+  PowerDailyPlantAggregate,
+  PowerHistoryFuelKey,
+  PowerHistoryIndexFile,
+  PowerMonthlyDailyAggregateFile,
+  PowerPlantHourReading,
+};
 
 export type PowerEnergyCategory =
   | 'gas'
@@ -83,6 +98,10 @@ export interface PowerHourlyRecord {
   cogenMW: number;
   storageMW: number;
   pumpedMode: PumpedHydroMode;
+  /** 選填：當小時全臺裝置容量合計（MW），舊日檔沒有此欄位 */
+  totalInstalledMW?: number;
+  /** 選填：各直讀電廠當小時依燃料拆分之實測出力，舊日檔沒有此欄位 */
+  plants?: Record<string, PowerPlantHourReading>;
 }
 
 export interface PowerDailyFile {

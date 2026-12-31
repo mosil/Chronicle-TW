@@ -19,6 +19,11 @@ import workerHandler, {
   type PowerLiveFile,
 } from './index';
 import type { YearlyIndexFile } from '../../../lib/index-tiering';
+import {
+  POWER_HISTORY_ALL_KEY,
+  type PowerHistoryIndexFile,
+  type PowerMonthlyDailyAggregateFile,
+} from '../../../lib/power-history';
 import type { StationDaysFile } from '../../../scripts/air-history-stats.mjs';
 
 /**
@@ -50,13 +55,22 @@ function createMemoryR2Bucket() {
         cacheControl: options?.httpMetadata?.cacheControl,
       });
     },
-    async list(options?: { prefix?: string }) {
+    async list(options?: { prefix?: string; limit?: number; cursor?: string }) {
       const prefix = options?.prefix ?? '';
-      const objects = Array.from(store.keys())
+      const all = Array.from(store.keys())
         .filter((k) => k.startsWith(prefix))
         .sort()
         .map((key) => ({ key }));
-      return { objects };
+      const offset = options?.cursor ? Number(options.cursor) : 0;
+      const pageSize = options?.limit ?? all.length;
+      const slice = all.slice(offset, offset + pageSize);
+      const nextOffset = offset + slice.length;
+      const truncated = nextOffset < all.length;
+      return {
+        objects: slice,
+        truncated,
+        ...(truncated ? { cursor: String(nextOffset) } : {}),
+      };
     },
   } as unknown as R2Bucket;
 
@@ -406,6 +420,8 @@ test('runHourlySync 錯誤隔離與電力雙時間戳記：環境部 API 失敗�
     assert.deepEqual(result.powerWrittenKeys, [
       'data/power/live.json',
       'data/power/daily/2026-12-01.json',
+      'data/power/aggregates/daily/2026-12.json',
+      'data/power/index.json',
     ]);
 
     const liveEntry = store.get('data/power/live.json');
@@ -590,7 +606,7 @@ test('Worker fetch() 健康檢查僅回傳唯讀布林狀態且絕不外洩金�
     status: 'ok',
     hasApiKey: true,
     hasR2: true,
-    pipelines: ['air-hourly', 'power-hourly', 'air-monthly-rollup'],
+    pipelines: ['air-hourly', 'power-hourly', 'air-monthly-rollup', 'power-monthly-rollup'],
     crons: ['15 * * * *', '30 1 1 * *'],
   });
 });
@@ -797,5 +813,377 @@ test('runHourlySync 故障隔離：四支新環境部 API 全部失敗時，主�
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('parseTaipowerPowerSnapshot 正確拆分混合燃料電廠 plantReadings、排除負載容量並標記未公告容量機組', () => {
+  const rows: unknown[] = [
+    ['<b>燃煤(Coal)</b>', '台中#1', '550.0', '440.0', '80.0%', ''],
+    ['<b>燃氣(LNG)</b>', '臺中新燃氣#1', '-', '910.0', '-', '試運轉'],
+    ['<b>輕油(Diesel)</b>', '台中輕油#1', '70.0', '0.0', '0.0%', ''],
+    ['<b>風力(Wind)</b>', '台中港風力', '100.0', '80.0', '80.0%', ''],
+    ['<b>燃油(Oil)</b>', '協和#3', '500.0', '100.0', '20.0%', ''],
+    ['<b>燃氣(LNG)</b>', '南部#1', '280.0', '200.0', '71.4%', ''],
+    ['<b>燃煤(Coal)</b>', '和平#1', '648.6', '500.0', '77.1%', ''],
+    ['<b>燃煤(Coal)</b>', '大林#1', '800.0', '640.0', '80.0%', ''],
+    ['<b>燃料油(Fuel Oil)</b>', '核二氣渦輪', '60.0', '15.0', '25.0%', ''],
+    ['<b>核能(Nuclear)</b>', '核二#1', '985.0', '0.0', '0.0%', '除役'],
+    ['<b>水力(Hydro)</b>', '大觀一#1', '100.0', '40.0', '40.0%', ''],
+    ['<b>抽蓄發電(Pumping Gen)</b>', '大觀二#1', '250.0', '120.0', '48.0%', ''],
+    ['<b>水力(Hydro)</b>', '谷關#3', '45.0', '30.0', '66.7%', ''],
+    ['<b>水力(Hydro)</b>', '德基#1', '78.0', '32.8', '42.1%', ''],
+    ['<b>抽蓄發電(Pumping Gen)</b>', '明潭#1', '267.0', '200.0', '74.9%', ''],
+    ['<b>抽蓄負載(Pumping Load)</b>', '明潭抽水', '1,600.0', '-320.0', '-20.0%', ''],
+  ];
+
+  const snapshot = parseTaipowerPowerSnapshot(rows);
+  // 未公告容量之「臺中新燃氣#1」不得以出力 910 灌入 capMW，應記為 unratedUnits: 1
+  assert.deepEqual(snapshot.plantReadings['coal-taichung'], {
+    capMW: 620,
+    unratedUnits: 1,
+    byFuel: { coal: 440, gas: 910, oil: 0 },
+  });
+  assert.deepEqual(snapshot.plantReadings['thermal-hsiehho'], {
+    capMW: 500,
+    byFuel: { oil: 100 },
+  });
+  assert.deepEqual(snapshot.plantReadings['gas-nanpu'], {
+    capMW: 280,
+    byFuel: { gas: 200 },
+  });
+  assert.deepEqual(snapshot.plantReadings['coal-hoping'], {
+    capMW: 648.6,
+    byFuel: { coal: 500 },
+  });
+  assert.deepEqual(snapshot.plantReadings['thermal-dalin'], {
+    capMW: 800,
+    byFuel: { coal: 640 },
+  });
+  // 核二備用燃油氣渦輪不得混入 nuclear-npp2
+  assert.deepEqual(snapshot.plantReadings['nuclear-npp2'], {
+    capMW: 985,
+    byFuel: { nuclear: 0 },
+  });
+  // 大觀二排除大觀一；德基排除谷關
+  assert.deepEqual(snapshot.plantReadings['hydro-daguan'], {
+    capMW: 250,
+    byFuel: { hydro_pumped: 120 },
+  });
+  assert.deepEqual(snapshot.plantReadings['hydro-deji'], {
+    capMW: 78,
+    byFuel: { hydro_pumped: 32.8 },
+  });
+  // 明潭抽蓄負載不得混入 hydro-mingtan，也不得重複計入全臺 totalInstalledMW
+  assert.deepEqual(snapshot.plantReadings['hydro-mingtan'], {
+    capMW: 267,
+    byFuel: { hydro_pumped: 200 },
+  });
+  const expectedInstalled =
+    550 + 0 + 70 + 100 + 500 + 280 + 648.6 + 800 + 60 + 985 + 100 + 250 + 45 + 78 + 267;
+  assert.equal(snapshot.totalInstalledMW, Math.round(expectedInstalled));
+});
+
+test('runHourlySync 連續兩小時寫入日檔 plants、月彙整與電力索引並正確累計峰值', async () => {
+  const originalFetch = globalThis.fetch;
+  const { bucket, store } = createMemoryR2Bucket();
+  let taichungCoalOutput = 440;
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (urlStr.includes('/aqx_p_432')) {
+      return new Response('down', { status: 503 });
+    }
+    if (urlStr.includes('d006001/001.json')) {
+      return new Response(
+        JSON.stringify({
+          '': '2026-12-01 13:10',
+          aaData: [
+            ['<b>燃煤(Coal)</b>', '台中#1', '550.0', String(taichungCoalOutput), '80.0%', ''],
+            ['<b>燃氣(LNG)</b>', '臺中新燃氣#1', '1,300.0', '910.0', '70.0%', ''],
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    return new Response('Not Found', { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    await runHourlySync(
+      { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+      Date.UTC(2026, 11, 1, 5, 15, 0) // 13:15 UTC+8
+    );
+
+    taichungCoalOutput = 520;
+    await runHourlySync(
+      { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+      Date.UTC(2026, 11, 1, 6, 15, 0) // 14:15 UTC+8
+    );
+
+    const daily = JSON.parse(store.get('data/power/daily/2026-12-01.json')!.body) as PowerDailyFile;
+    assert.equal(daily.hours.length, 2);
+    assert.equal(daily.hours[0].totalInstalledMW, 1850);
+    assert.deepEqual(daily.hours[1].plants?.['coal-taichung'], {
+      capMW: 1850,
+      byFuel: { coal: 520, gas: 910 },
+    });
+
+    const aggEntry = store.get('data/power/aggregates/daily/2026-12.json');
+    assert.ok(aggEntry);
+    assert.equal(aggEntry.cacheControl, 'public, max-age=300, stale-while-revalidate=60');
+    const agg = JSON.parse(aggEntry.body) as PowerMonthlyDailyAggregateFile;
+    const tcDay = agg.days['2026-12-01']['coal-taichung'];
+    assert.equal(tcDay.validHours, 2);
+    assert.equal(tcDay.maxHourlyMW, 1430);
+    assert.equal(tcDay.sumMWhByFuel.coal, 960);
+    assert.ok(agg.days['2026-12-01'][POWER_HISTORY_ALL_KEY]);
+
+    const idxEntry = store.get('data/power/index.json');
+    assert.ok(idxEntry);
+    const idx = JSON.parse(idxEntry.body) as PowerHistoryIndexFile;
+    assert.equal(idx.firstDate, '2026-12-01');
+    assert.equal(idx.lastDate, '2026-12-01');
+    assert.deepEqual(idx.months, ['2026-12']);
+    assert.deepEqual(idx.recentDates, ['2026-12-01']);
+    const tcMeta = idx.plants.find((p) => p.id === 'coal-taichung');
+    assert.deepEqual(tcMeta?.fuels, ['coal', 'gas']);
+    assert.equal(tcMeta?.firstMeasuredDate, '2026-12-01');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('runHourlySync B-3 遇既有損毀月彙整與索引時略過覆寫以保護歷史資料', async () => {
+  const originalFetch = globalThis.fetch;
+  const { bucket, store } = createMemoryR2Bucket();
+  await bucket.put('data/power/aggregates/daily/2026-12.json', '{broken-json');
+  await bucket.put('data/power/index.json', '{broken-index');
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (urlStr.includes('/aqx_p_432')) return new Response('down', { status: 503 });
+    if (urlStr.includes('d006001/001.json')) {
+      return new Response(
+        JSON.stringify({
+          '': '2026-12-01 13:10',
+          aaData: [['<b>燃煤(Coal)</b>', '台中#1', '550.0', '440.0', '80.0%', '']],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    return new Response('Not Found', { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const res = await runHourlySync(
+      { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+      Date.UTC(2026, 11, 1, 5, 15, 0)
+    );
+    assert.equal(res.powerWrittenKeys.includes('data/power/live.json'), true);
+    assert.equal(res.powerWrittenKeys.includes('data/power/daily/2026-12-01.json'), true);
+    assert.equal(res.powerWrittenKeys.includes('data/power/aggregates/daily/2026-12.json'), false);
+    assert.equal(res.powerWrittenKeys.includes('data/power/index.json'), false);
+    assert.equal(store.get('data/power/aggregates/daily/2026-12.json')?.body, '{broken-json');
+    assert.equal(store.get('data/power/index.json')?.body, '{broken-index');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('runMonthlyRollup 在無空品日檔時仍獨立完成上月電力月結、排除無效日檔並刷新 lastUpdated', async () => {
+  const { bucket, store } = createMemoryR2Bucket();
+  // 預置較舊的 index.json，驗證月結會刷新 lastUpdated 並正確排序 recentDates
+  const olderIndex: PowerHistoryIndexFile = {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    lastUpdated: '2026-11-29T10:00:00+08:00',
+    firstDate: '2026-11-29',
+    lastDate: '2026-11-29',
+    recentDates: ['2026-11-29'],
+    months: ['2026-11'],
+    plants: [],
+  };
+  await bucket.put('data/power/index.json', JSON.stringify(olderIndex));
+
+  const validDay: PowerDailyFile = {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    date: '2026-11-30',
+    scenarioTitle: '2026/11/30 全臺即時電力逐時紀錄',
+    scenarioNote: 'test',
+    hours: [
+      {
+        hour: '10',
+        totalLoadMW: 30000,
+        reserveMarginPct: 12,
+        gasMW: 14000,
+        coalMW: 10000,
+        solarMW: 3000,
+        windMW: 2000,
+        hydroPumpedMW: 500,
+        nuclearMW: 0,
+        cogenMW: 400,
+        storageMW: 100,
+        pumpedMode: 'standby',
+        totalInstalledMW: 55000,
+        plants: {
+          'coal-taichung': { capMW: 7078, byFuel: { coal: 3200, gas: 1800 } },
+        },
+      },
+    ],
+  };
+  // 無效日檔：空 hours、seed 模式、跨月日期
+  const emptyDay: PowerDailyFile = { ...validDay, date: '2026-11-28', hours: [] };
+  const seedDay: PowerDailyFile = { ...validDay, date: '2026-11-27', dataMode: 'seed' };
+  const wrongMonthDay: PowerDailyFile = { ...validDay, date: '2026-12-01' };
+
+  await bucket.put('data/power/daily/2026-11-30.json', JSON.stringify(validDay));
+  await bucket.put('data/power/daily/2026-11-28.json', JSON.stringify(emptyDay));
+  await bucket.put('data/power/daily/2026-11-27.json', JSON.stringify(seedDay));
+  await bucket.put('data/power/daily/2026-11-26.json', JSON.stringify(wrongMonthDay));
+
+  await runMonthlyRollup(
+    { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+    Date.UTC(2026, 11, 1, 1, 30, 0) // 2026-12-01 09:30 UTC+8
+  );
+
+  const archivedDaily = store.get('data/power/daily/2026-11-30.json');
+  assert.equal(archivedDaily?.cacheControl, 'public, max-age=604800');
+  // 無效日檔不應被升級封存
+  assert.equal(store.get('data/power/daily/2026-11-28.json')?.cacheControl, undefined);
+  assert.equal(store.get('data/power/daily/2026-11-27.json')?.cacheControl, undefined);
+  assert.equal(store.get('data/power/daily/2026-11-26.json')?.cacheControl, undefined);
+
+  const monthlyAggEntry = store.get('data/power/aggregates/daily/2026-11.json');
+  assert.ok(monthlyAggEntry);
+  assert.equal(monthlyAggEntry.cacheControl, 'public, max-age=86400');
+  const monthlyAgg = JSON.parse(monthlyAggEntry.body) as PowerMonthlyDailyAggregateFile;
+  assert.deepEqual(Object.keys(monthlyAgg.days), ['2026-11-30']);
+  assert.equal(monthlyAgg.days['2026-11-30']['coal-taichung'].sumMWhByFuel.coal, 3200);
+
+  const powerIdxEntry = store.get('data/power/index.json');
+  assert.ok(powerIdxEntry);
+  const powerIdx = JSON.parse(powerIdxEntry.body) as PowerHistoryIndexFile;
+  assert.deepEqual(powerIdx.months, ['2026-11']);
+  assert.equal(powerIdx.firstDate, '2026-11-29');
+  assert.equal(powerIdx.lastDate, '2026-11-30');
+  assert.deepEqual(powerIdx.recentDates, ['2026-11-29', '2026-11-30']);
+  assert.equal(powerIdx.lastUpdated, '2026-12-01T09:00:00+08:00');
+});
+
+test('runHourlySync B-3 遇合法 JSON 但結構損毀之 {} 與 [] 時仍判 corrupt 並保護原檔', async () => {
+  const originalFetch = globalThis.fetch;
+  const { bucket, store } = createMemoryR2Bucket();
+  await bucket.put('data/power/aggregates/daily/2026-12.json', '{}');
+  await bucket.put('data/power/index.json', '[]');
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (urlStr.includes('/aqx_p_432')) return new Response('down', { status: 503 });
+    if (urlStr.includes('d006001/001.json')) {
+      return new Response(
+        JSON.stringify({
+          '': '2026-12-01 13:10',
+          aaData: [['<b>燃煤(Coal)</b>', '台中#1', '550.0', '440.0', '80.0%', '']],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    return new Response('Not Found', { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const res = await runHourlySync(
+      { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+      Date.UTC(2026, 11, 1, 5, 15, 0)
+    );
+    assert.equal(res.powerWrittenKeys.includes('data/power/aggregates/daily/2026-12.json'), false);
+    assert.equal(res.powerWrittenKeys.includes('data/power/index.json'), false);
+    assert.equal(store.get('data/power/aggregates/daily/2026-12.json')?.body, '{}');
+    assert.equal(store.get('data/power/index.json')?.body, '[]');
+
+    // 再測：有部分欄位但缺必填欄位（schemaVersion/dataMode/updatedAt、firstDate/lastDate）
+    const partialAgg = JSON.stringify({ month: '2026-12', days: {} });
+    const partialIdx = JSON.stringify({
+      lastUpdated: '2026-12-01T10:00:00+08:00',
+      recentDates: [],
+      months: [],
+      plants: [],
+    });
+    await bucket.put('data/power/aggregates/daily/2026-12.json', partialAgg);
+    await bucket.put('data/power/index.json', partialIdx);
+
+    const res2 = await runHourlySync(
+      { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+      Date.UTC(2026, 11, 1, 5, 15, 0)
+    );
+    assert.equal(res2.powerWrittenKeys.includes('data/power/aggregates/daily/2026-12.json'), false);
+    assert.equal(res2.powerWrittenKeys.includes('data/power/index.json'), false);
+    assert.equal(store.get('data/power/aggregates/daily/2026-12.json')?.body, partialAgg);
+    assert.equal(store.get('data/power/index.json')?.body, partialIdx);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('runMonthlyRollup 支援 R2 cursor 完整分頁封存且不讓較新的 index.lastUpdated 倒退', async () => {
+  const { bucket, store } = createMemoryR2Bucket();
+  // 預置比排程時間（09:00）更新的 lastUpdated
+  const newerIndex: PowerHistoryIndexFile = {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    lastUpdated: '2026-12-01T12:00:00+08:00',
+    firstDate: '2026-11-29',
+    lastDate: '2026-11-30',
+    recentDates: ['2026-11-29', '2026-11-30'],
+    months: ['2026-11'],
+    plants: [],
+  };
+  await bucket.put('data/power/index.json', JSON.stringify(newerIndex));
+
+  const dayTemplate: PowerDailyFile = {
+    schemaVersion: '1.0',
+    dataMode: 'live',
+    date: '2026-11-29',
+    scenarioTitle: 'test',
+    scenarioNote: 'test',
+    hours: [
+      {
+        hour: '10',
+        totalLoadMW: 30000,
+        reserveMarginPct: 12,
+        gasMW: 14000,
+        coalMW: 10000,
+        solarMW: 3000,
+        windMW: 2000,
+        hydroPumpedMW: 500,
+        nuclearMW: 0,
+        cogenMW: 400,
+        storageMW: 100,
+        pumpedMode: 'standby',
+        totalInstalledMW: 55000,
+      },
+    ],
+  };
+  await bucket.put('data/power/daily/2026-11-29.json', JSON.stringify({ ...dayTemplate, date: '2026-11-29' }));
+  await bucket.put('data/power/daily/2026-11-30.json', JSON.stringify({ ...dayTemplate, date: '2026-11-30' }));
+
+  // 強制模擬每頁只回 1 筆並附 cursor / truncated
+  const origList = bucket.list.bind(bucket);
+  bucket.list = (async (options?: R2ListOptions) => {
+    return origList({ ...options, limit: 1 });
+  }) as typeof bucket.list;
+
+  await runMonthlyRollup(
+    { AIR_DATA: bucket, MOENV_API_KEY: 'TEST_KEY_NOT_REAL' } as Env,
+    Date.UTC(2026, 11, 1, 1, 30, 0)
+  );
+
+  assert.equal(store.get('data/power/daily/2026-11-29.json')?.cacheControl, 'public, max-age=604800');
+  assert.equal(store.get('data/power/daily/2026-11-30.json')?.cacheControl, 'public, max-age=604800');
+  const agg = JSON.parse(store.get('data/power/aggregates/daily/2026-11.json')!.body) as PowerMonthlyDailyAggregateFile;
+  assert.deepEqual(Object.keys(agg.days), ['2026-11-29', '2026-11-30']);
+  const idx = JSON.parse(store.get('data/power/index.json')!.body) as PowerHistoryIndexFile;
+  // 不得倒退回 09:00
+  assert.equal(idx.lastUpdated, '2026-12-01T12:00:00+08:00');
 });
 

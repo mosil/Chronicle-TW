@@ -38,6 +38,18 @@ import {
   aggregateCemsSummary,
   extractMoenvRecords as extractMoenvRecordsShared,
 } from '../../../lib/moenv-normalizer';
+import {
+  classifyTaipowerPlantFuel,
+  matchPowerHistoryPlant,
+  mergePowerHistoryIndex,
+  mergePowerMonthlyAggregate,
+  summarizePowerDailyForAggregate,
+  type PowerDailyPlantAggregate,
+  type PowerHistoryFuelKey,
+  type PowerHistoryIndexFile,
+  type PowerMonthlyDailyAggregateFile,
+  type PowerPlantHourReading,
+} from '../../../lib/power-history';
 import type { ReadingMetricKey } from '../../../lib/types';
 import { resolveCountyWindDirection, type StationWindSample } from '../../../lib/wind';
 import {
@@ -189,6 +201,10 @@ export interface PowerHourlyRecord {
   cogenMW: number;
   storageMW: number;
   pumpedMode: 'charging' | 'discharging' | 'standby';
+  /** 選填：當小時全臺裝置容量合計（MW） */
+  totalInstalledMW?: number;
+  /** 選填：16 座直讀實測電廠當小時依燃料拆分之出力 */
+  plants?: Record<string, PowerPlantHourReading>;
 }
 
 export interface PowerDailyFile {
@@ -209,6 +225,8 @@ export interface ParsedTaipowerPowerSnapshot {
   storageChargingMW: number;
   pumpedMode: 'charging' | 'discharging' | 'standby';
   plantLoads: Record<string, number>;
+  /** 16 座直讀實測電廠之當小時容量與分燃料出力（MW） */
+  plantReadings: Record<string, PowerPlantHourReading>;
   facilities: PowerFacilityRecord[];
   validUnitRows: number;
   skippedSummaryRows: number;
@@ -764,6 +782,10 @@ export function parseTaipowerPowerSnapshot(rows: unknown[]): ParsedTaipowerPower
 
   const plantAcc = new Map<string, { net: number; cap: number }>();
   const facilityAcc = new Map<string, { net: number; cap: number; unratedUnits: number }>();
+  const plantHistoryAcc = new Map<
+    string,
+    { capMW: number; unratedUnits: number; byFuel: Partial<Record<PowerHistoryFuelKey, number>> }
+  >();
 
   for (const rawRow of rows) {
     const row = normalizeTaipowerRow(rawRow);
@@ -789,7 +811,6 @@ export function parseTaipowerPowerSnapshot(rows: unknown[]): ParsedTaipowerPower
     if (!fuelClass) continue;
 
     validUnitRows += 1;
-    totalInstalledMW += capVal;
 
     if (fuelClass.isLoad || rawNet < 0) {
       if (fuelClass.category === 'hydro_pumped') pumpedChargingMW += Math.abs(rawNet);
@@ -798,6 +819,28 @@ export function parseTaipowerPowerSnapshot(rows: unknown[]): ParsedTaipowerPower
       categoriesMW[fuelClass.category] += rawNet;
     }
     if (fuelClass.isLoad) continue;
+
+    // 排除抽蓄／儲能負載列，避免發電與抽水重複計入全臺發電裝置容量
+    totalInstalledMW += capVal;
+
+    // 1b. 累積 16 座直讀實測電廠之當小時容量與分燃料出力（供電力歷史月彙整）
+    const plantFuel = classifyTaipowerPlantFuel(cols.fuelText, cols.unitText);
+    if (plantFuel && !plantFuel.isLoad) {
+      const matchedHistoryPlant = matchPowerHistoryPlant(cols.unitText, plantFuel.fuel);
+      if (matchedHistoryPlant) {
+        const prev = plantHistoryAcc.get(matchedHistoryPlant.id) ?? {
+          capMW: 0,
+          unratedUnits: 0,
+          byFuel: {},
+        };
+        const net = Math.max(0, rawNet);
+        // 未公告容量機組不以出力充當容量，另計 unratedUnits 保留真實未知狀態
+        prev.capMW += capVal;
+        if (capVal === 0 && net > 0) prev.unratedUnits += 1;
+        prev.byFuel[plantFuel.fuel] = (prev.byFuel[plantFuel.fuel] ?? 0) + net;
+        plantHistoryAcc.set(matchedHistoryPlant.id, prev);
+      }
+    }
 
     // 2. 彙總 7 座主要火力電廠負載率（供 /air）；沒有公告容量的機組無法計算負載率，不列入
     const matchedPlant = THERMAL_CATEGORIES.has(fuelClass.category)
@@ -918,6 +961,21 @@ export function parseTaipowerPowerSnapshot(rows: unknown[]): ParsedTaipowerPower
     };
   });
 
+  const plantReadings: Record<string, PowerPlantHourReading> = {};
+  for (const [id, acc] of plantHistoryAcc.entries()) {
+    const fuelEntries = Object.entries(acc.byFuel);
+    if (acc.capMW <= 0 && fuelEntries.length === 0) continue;
+    const byFuel: Partial<Record<PowerHistoryFuelKey, number>> = {};
+    for (const [fuelKey, value] of fuelEntries) {
+      byFuel[fuelKey as PowerHistoryFuelKey] = roundTo(value ?? 0, 1);
+    }
+    plantReadings[id] = {
+      capMW: roundTo(acc.capMW, 1),
+      ...(acc.unratedUnits > 0 ? { unratedUnits: acc.unratedUnits } : {}),
+      byFuel,
+    };
+  }
+
   return {
     totalGenerationMW,
     totalInstalledMW: Math.round(totalInstalledMW),
@@ -926,6 +984,7 @@ export function parseTaipowerPowerSnapshot(rows: unknown[]): ParsedTaipowerPower
     storageChargingMW: Math.round(storageChargingMW),
     pumpedMode,
     plantLoads,
+    plantReadings,
     facilities,
     validUnitRows,
     skippedSummaryRows,
@@ -1207,6 +1266,100 @@ async function readR2Json<T>(bucket: R2Bucket, key: string): Promise<T | null> {
     return (await obj.json()) as T;
   } catch {
     return null;
+  }
+}
+
+type ReadR2JsonResult<T> =
+  | { status: 'ok'; data: T }
+  | { status: 'missing' }
+  | { status: 'corrupt'; error: unknown };
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isValidPowerMonthlyAggregateFile(
+  value: unknown
+): value is PowerMonthlyDailyAggregateFile {
+  if (!isPlainObject(value)) return false;
+  if (value.schemaVersion !== '1.0') return false;
+  if (value.dataMode !== 'live' && value.dataMode !== 'seed') return false;
+  if (typeof value.updatedAt !== 'string' || value.updatedAt.length === 0) return false;
+  if (typeof value.month !== 'string' || !/^\d{4}-\d{2}$/.test(value.month)) return false;
+  if (!isPlainObject(value.days)) return false;
+  return Object.values(value.days).every((dayEntry) => isPlainObject(dayEntry));
+}
+
+function isValidPowerHistoryIndexFile(value: unknown): value is PowerHistoryIndexFile {
+  if (!isPlainObject(value)) return false;
+  return (
+    value.schemaVersion === '1.0' &&
+    (value.dataMode === 'live' || value.dataMode === 'seed') &&
+    typeof value.lastUpdated === 'string' &&
+    (value.firstDate === null || typeof value.firstDate === 'string') &&
+    (value.lastDate === null || typeof value.lastDate === 'string') &&
+    Array.isArray(value.recentDates) &&
+    Array.isArray(value.months) &&
+    Array.isArray(value.plants)
+  );
+}
+
+function pickLaterIsoTimestamp(a: string | undefined, b: string): string {
+  if (!a) return b;
+  const msA = Date.parse(a);
+  const msB = Date.parse(b);
+  if (Number.isFinite(msA) && Number.isFinite(msB)) {
+    return msA > msB ? a : b;
+  }
+  return a > b ? a : b;
+}
+
+/** 完整分頁列出 R2 物件；若達上限仍 truncated 則標記 incomplete，避免以不完整清單覆寫彙整 */
+async function listAllR2Objects(
+  bucket: R2Bucket,
+  prefix: string,
+  maxPages = 20
+): Promise<{ objects: R2Object[]; incomplete: boolean }> {
+  const objects: R2Object[] = [];
+  let cursor: string | undefined;
+  let incomplete = false;
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const res = await bucket.list({
+      prefix,
+      limit: 100,
+      ...(cursor ? { cursor } : {}),
+    });
+    objects.push(...res.objects);
+    if (!res.truncated) {
+      incomplete = false;
+      break;
+    }
+    if (page === maxPages - 1 || !res.cursor) {
+      incomplete = true;
+      break;
+    }
+    cursor = res.cursor;
+  }
+  return { objects, incomplete };
+}
+
+/** 嚴格區分「檔案不存在」與「讀取／JSON 解析／結構損毀」，防止覆寫既有歷史彙整或索引 */
+async function readR2JsonStrict<T>(
+  bucket: R2Bucket,
+  key: string,
+  validator: (value: unknown) => value is T
+): Promise<ReadR2JsonResult<T>> {
+  const obj = await bucket.get(key);
+  if (!obj) return { status: 'missing' };
+  try {
+    const data: unknown = await obj.json();
+    if (!validator(data)) {
+      return { status: 'corrupt', error: new Error(`Invalid JSON schema for ${key}`) };
+    }
+    return { status: 'ok', data };
+  } catch (error) {
+    return { status: 'corrupt', error };
   }
 }
 
@@ -1819,6 +1972,7 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
       // B-2. 讀取並逐時合併寫入 data/power/daily/YYYY-MM-DD.json
       const powerDailyKey = `${prefix}/power/daily/${powerDateStr}.json`;
       const existingPowerDaily = await readR2Json<PowerDailyFile>(env.AIR_DATA, powerDailyKey);
+      const hasPlantReadings = Object.keys(taipowerSnapshot.plantReadings).length > 0;
       const hourRecord: PowerHourlyRecord = {
         hour: powerHourStr,
         totalLoadMW: livePayload.totalLoadMW,
@@ -1833,6 +1987,8 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
         cogenMW: taipowerSnapshot.categoriesMW.cogen,
         storageMW: taipowerSnapshot.categoriesMW.storage,
         pumpedMode: taipowerSnapshot.pumpedMode,
+        totalInstalledMW: taipowerSnapshot.totalInstalledMW,
+        ...(hasPlantReadings ? { plants: taipowerSnapshot.plantReadings } : {}),
       };
 
       const mergedPowerDaily = mergePowerDailyHour(existingPowerDaily, powerDateStr, hourRecord);
@@ -1841,6 +1997,75 @@ export async function runHourlySync(env: Env, scheduledTime: number): Promise<{
       console.log(
         `[air-cron][r2] 已寫入 ${powerDailyKey}（時段=${powerHourStr}:00，累積時段數=${mergedPowerDaily.hours.length}）`
       );
+
+      // B-3. 更新電力日彙整月檔與歷史索引（獨立 try/catch，失敗不影響 B-1 / B-2）
+      try {
+        const powerMonth = powerDateStr.slice(0, 7);
+        const dayAgg = summarizePowerDailyForAggregate(
+          mergedPowerDaily,
+          taipowerSnapshot.totalInstalledMW
+        );
+
+        const monthlyAggKey = `${prefix}/power/aggregates/daily/${powerMonth}.json`;
+        const existingMonthlyAggRes = await readR2JsonStrict(
+          env.AIR_DATA,
+          monthlyAggKey,
+          isValidPowerMonthlyAggregateFile
+        );
+        if (existingMonthlyAggRes.status === 'corrupt') {
+          console.error(
+            `[air-cron][power] 既有月彙整 ${monthlyAggKey} 解析失敗，略過覆寫以保護歷史資料：${String(existingMonthlyAggRes.error)}`
+          );
+        } else {
+          const mergedMonthlyAgg = mergePowerMonthlyAggregate(
+            existingMonthlyAggRes.status === 'ok' ? existingMonthlyAggRes.data : null,
+            {
+              month: powerMonth,
+              dateStr: powerDateStr,
+              dayAgg,
+              updatedAt: fetchedAt,
+              dataMode: 'live',
+            }
+          );
+          await writeR2Json(env.AIR_DATA, monthlyAggKey, mergedMonthlyAgg, HOT_INDEX_CACHE);
+          powerWrittenKeys.push(monthlyAggKey);
+        }
+
+        const powerIndexKey = `${prefix}/power/index.json`;
+        const existingPowerIndexRes = await readR2JsonStrict(
+          env.AIR_DATA,
+          powerIndexKey,
+          isValidPowerHistoryIndexFile
+        );
+        if (existingPowerIndexRes.status === 'corrupt') {
+          console.error(
+            `[air-cron][power] 既有電力索引 ${powerIndexKey} 解析失敗，略過覆寫以保護索引資料：${String(existingPowerIndexRes.error)}`
+          );
+        } else {
+          const mergedPowerIndex = mergePowerHistoryIndex(
+            existingPowerIndexRes.status === 'ok' ? existingPowerIndexRes.data : null,
+            {
+              dateStr: powerDateStr,
+              month: powerMonth,
+              lastUpdated: livePayload.lastUpdated,
+              fetchedAt,
+              sourceUpdatedAt: taipowerSourceUpdatedAt,
+              dayAgg,
+              dataMode: 'live',
+            }
+          );
+          await writeR2Json(env.AIR_DATA, powerIndexKey, mergedPowerIndex, HOT_INDEX_CACHE);
+          powerWrittenKeys.push(powerIndexKey);
+        }
+
+        console.log(
+          `[air-cron][r2] 電力月彙整／索引步驟完成（直讀電廠數=${Object.keys(taipowerSnapshot.plantReadings).length}）`
+        );
+      } catch (aggErr) {
+        console.error(
+          `[air-cron][power] 電力月彙整／索引更新失敗（已隔離，不影響 live 與 daily 寫入）：${String(aggErr)}`
+        );
+      }
     }
   } catch (err) {
     console.error(
@@ -1987,51 +2212,159 @@ export async function runMonthlyRollup(env: Env, scheduledTime: number): Promise
   const prevYear = nowTw.month === 1 ? nowTw.year - 1 : nowTw.year;
   const prevMonth = nowTw.month === 1 ? 12 : nowTw.month - 1;
   const prevMonthPrefix = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
-  const listPrefix = `${prefix}/daily/${prevMonthPrefix}-`;
+  // 區塊 A：空品上月測站日統計與長快取升級（與電力月結獨立隔離）
+  try {
+    const listPrefix = `${prefix}/daily/${prevMonthPrefix}-`;
+    const listed = await env.AIR_DATA.list({ prefix: listPrefix, limit: 100 });
+    if (listed.objects.length === 0) {
+      console.log(`[air-cron] 上月（${prevMonthPrefix}）尚無 daily 資料，略過空品月度彙整。`);
+    } else {
+      const rolledUpDates: Record<string, string[]> = {};
+      const stationDays: StationDay[] = [];
 
-  const listed = await env.AIR_DATA.list({ prefix: listPrefix, limit: 100 });
-  if (listed.objects.length === 0) {
-    console.log(`[air-cron] 上月（${prevMonthPrefix}）尚無 daily 資料，略過月度彙整。`);
-    return;
+      for (const obj of listed.objects) {
+        const daily = await readR2Json<DailyAirQualityFile>(env.AIR_DATA, obj.key);
+        if (!daily?.date || !daily.hours) continue;
+        rolledUpDates[daily.date] = Object.keys(daily.hours);
+        stationDays.push(...buildStationDays(daily));
+        await writeR2Json(env.AIR_DATA, obj.key, daily, ARCHIVE_CACHE);
+      }
+
+      // 整月覆寫，重跑結果相同
+      const stationDaysFile: StationDaysFile = { month: prevMonthPrefix, stationDays };
+      await writeR2Json(
+        env.AIR_DATA,
+        `${prefix}/aggregates/station_days/${prevMonthPrefix}.json`,
+        stationDaysFile,
+        AGGREGATE_CACHE
+      );
+
+      // 同步上月所屬年度冷索引與熱索引（確保跨年 1 月 1 日將前一年完整收斂為 86400s 長快取）
+      if (Object.keys(rolledUpDates).length > 0) {
+        const existingIndex = await readR2Json<DataIndexFile>(env.AIR_DATA, `${prefix}/index.json`);
+        await syncTieredAirIndex(env.AIR_DATA, prefix, {
+          targetYear: prevYear,
+          currentTaipeiYear: nowTw.year,
+          referenceDate: nowTw.dateStr,
+          addedDates: rolledUpDates,
+          lastUpdated: existingIndex?.lastUpdated ?? `${nowTw.dateStr}T${nowTw.hourStr}:00:00+08:00`,
+          fetchedAt,
+          sourceUpdatedAt: existingIndex?.sourceUpdatedAt ?? null,
+        });
+      }
+
+      console.log(
+        `[air-cron] 已完成 ${prevMonthPrefix} 空品月度彙整（${listed.objects.length} 個日檔升級長快取並同步年度冷索引）。`
+      );
+    }
+  } catch (err) {
+    console.error(`[air-cron][moenv] 空品月度彙整失敗（已隔離，不影響電力月結）：${String(err)}`);
   }
 
-  const rolledUpDates: Record<string, string[]> = {};
-  const stationDays: StationDay[] = [];
+  // 區塊 B：電力上月日檔長快取升級、月彙整重算與索引同步（獨立隔離）
+  try {
+    const powerListPrefix = `${prefix}/power/daily/${prevMonthPrefix}-`;
+    const powerListed = await listAllR2Objects(env.AIR_DATA, powerListPrefix);
+    if (powerListed.incomplete) {
+      console.error(
+        `[air-cron][power] 上月（${prevMonthPrefix}）R2 分頁未完整列出（達上限或缺少 cursor），中止電力月結封存以保護既有歷史。`
+      );
+    } else if (powerListed.objects.length === 0) {
+      console.log(`[air-cron] 上月（${prevMonthPrefix}）尚無 power/daily 資料，略過電力月度彙整。`);
+    } else {
+      const powerIndexKey = `${prefix}/power/index.json`;
+      const existingPowerIndexRes = await readR2JsonStrict(
+        env.AIR_DATA,
+        powerIndexKey,
+        isValidPowerHistoryIndexFile
+      );
+      const monthlyAggKey = `${prefix}/power/aggregates/daily/${prevMonthPrefix}.json`;
+      const existingMonthlyAggRes = await readR2JsonStrict(
+        env.AIR_DATA,
+        monthlyAggKey,
+        isValidPowerMonthlyAggregateFile
+      );
 
-  for (const obj of listed.objects) {
-    const daily = await readR2Json<DailyAirQualityFile>(env.AIR_DATA, obj.key);
-    if (!daily?.date || !daily.hours) continue;
-    rolledUpDates[daily.date] = Object.keys(daily.hours);
-    stationDays.push(...buildStationDays(daily));
-    await writeR2Json(env.AIR_DATA, obj.key, daily, ARCHIVE_CACHE);
+      if (existingPowerIndexRes.status === 'corrupt') {
+        console.error(
+          `[air-cron][power] 月結時既有電力索引 ${powerIndexKey} 解析失敗，將略過覆寫索引：${String(existingPowerIndexRes.error)}`
+        );
+      }
+      if (existingMonthlyAggRes.status === 'corrupt') {
+        console.error(
+          `[air-cron][power] 月結時既有月彙整 ${monthlyAggKey} 解析失敗，將略過覆寫月彙整：${String(existingMonthlyAggRes.error)}`
+        );
+      }
+
+      let mergedMonthlyAgg: PowerMonthlyDailyAggregateFile | null =
+        existingMonthlyAggRes.status === 'ok' ? existingMonthlyAggRes.data : null;
+      let nextPowerIndex: PowerHistoryIndexFile | null =
+        existingPowerIndexRes.status === 'ok' ? existingPowerIndexRes.data : null;
+      const rollupLastUpdated = `${nowTw.dateStr}T${nowTw.hourStr}:00:00+08:00`;
+      const effectiveLastUpdated = pickLaterIsoTimestamp(
+        nextPowerIndex?.lastUpdated,
+        rollupLastUpdated
+      );
+      let archivedCount = 0;
+
+      for (const obj of powerListed.objects) {
+        const daily = await readR2Json<PowerDailyFile>(env.AIR_DATA, obj.key);
+        if (
+          !daily ||
+          daily.dataMode !== 'live' ||
+          !daily.date?.startsWith(`${prevMonthPrefix}-`) ||
+          !Array.isArray(daily.hours) ||
+          daily.hours.length === 0
+        ) {
+          continue;
+        }
+        const dayAgg: Record<string, PowerDailyPlantAggregate> =
+          summarizePowerDailyForAggregate(daily);
+        if (Object.keys(dayAgg).length === 0) continue;
+
+        await writeR2Json(env.AIR_DATA, obj.key, daily, ARCHIVE_CACHE);
+        archivedCount += 1;
+
+        if (existingMonthlyAggRes.status !== 'corrupt') {
+          mergedMonthlyAgg = mergePowerMonthlyAggregate(mergedMonthlyAgg, {
+            month: prevMonthPrefix,
+            dateStr: daily.date,
+            dayAgg,
+            updatedAt: fetchedAt,
+            dataMode: 'live',
+          });
+        }
+        if (existingPowerIndexRes.status !== 'corrupt') {
+          nextPowerIndex = mergePowerHistoryIndex(nextPowerIndex, {
+            dateStr: daily.date,
+            month: prevMonthPrefix,
+            lastUpdated: effectiveLastUpdated,
+            fetchedAt,
+            sourceUpdatedAt: nextPowerIndex?.sourceUpdatedAt ?? null,
+            dayAgg,
+            dataMode: 'live',
+          });
+        }
+      }
+
+      if (existingMonthlyAggRes.status !== 'corrupt' && mergedMonthlyAgg) {
+        await writeR2Json(
+          env.AIR_DATA,
+          monthlyAggKey,
+          mergedMonthlyAgg,
+          HISTORICAL_YEAR_INDEX_CACHE
+        );
+      }
+      if (existingPowerIndexRes.status !== 'corrupt' && nextPowerIndex) {
+        await writeR2Json(env.AIR_DATA, powerIndexKey, nextPowerIndex, HOT_INDEX_CACHE);
+      }
+      console.log(
+        `[air-cron] 已完成 ${prevMonthPrefix} 電力月度彙整（${archivedCount} 個日檔升級長快取並封存月彙整）。`
+      );
+    }
+  } catch (err) {
+    console.error(`[air-cron][power] 電力月度彙整失敗（已隔離，不影響空品月結）：${String(err)}`);
   }
-
-  // 整月覆寫，重跑結果相同
-  const stationDaysFile: StationDaysFile = { month: prevMonthPrefix, stationDays };
-  await writeR2Json(
-    env.AIR_DATA,
-    `${prefix}/aggregates/station_days/${prevMonthPrefix}.json`,
-    stationDaysFile,
-    AGGREGATE_CACHE
-  );
-
-  // 同步上月所屬年度冷索引與熱索引（確保跨年 1 月 1 日將前一年完整收斂為 86400s 長快取）
-  if (Object.keys(rolledUpDates).length > 0) {
-    const existingIndex = await readR2Json<DataIndexFile>(env.AIR_DATA, `${prefix}/index.json`);
-    await syncTieredAirIndex(env.AIR_DATA, prefix, {
-      targetYear: prevYear,
-      currentTaipeiYear: nowTw.year,
-      referenceDate: nowTw.dateStr,
-      addedDates: rolledUpDates,
-      lastUpdated: existingIndex?.lastUpdated ?? `${nowTw.dateStr}T${nowTw.hourStr}:00:00+08:00`,
-      fetchedAt,
-      sourceUpdatedAt: existingIndex?.sourceUpdatedAt ?? null,
-    });
-  }
-
-  console.log(
-    `[air-cron] 已完成 ${prevMonthPrefix} 月度彙整（${listed.objects.length} 個日檔升級長快取並同步年度冷索引）。`
-  );
 }
 
 const workerHandler: ExportedHandler<Env> = {
@@ -2051,7 +2384,7 @@ const workerHandler: ExportedHandler<Env> = {
         status: 'ok',
         hasApiKey: Boolean(env.MOENV_API_KEY),
         hasR2: Boolean(env.AIR_DATA),
-        pipelines: ['air-hourly', 'power-hourly', 'air-monthly-rollup'],
+        pipelines: ['air-hourly', 'power-hourly', 'air-monthly-rollup', 'power-monthly-rollup'],
         crons: ['15 * * * *', '30 1 1 * *'],
       }),
       {

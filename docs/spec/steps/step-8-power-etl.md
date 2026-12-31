@@ -39,7 +39,18 @@
 | 預設路徑 | 寫入內容 | `Cache-Control` |
 | --- | --- | --- |
 | `data/power/live.json` | 先寫快照。`lastUpdated` 取整點，`fetchedAt` 為排程時間，`sourceUpdatedAt` 為台電發布時間，無法解析則填 `null` | `public, max-age=300, stale-while-revalidate=60` |
-| `data/power/daily/YYYY-MM-DD.json` | 同小時覆寫，按小時排序，不補缺漏時段 | `public, max-age=300` |
+| `data/power/daily/YYYY-MM-DD.json` | 同小時覆寫，按小時排序，不補缺漏時段；另附選填 `totalInstalledMW` 與 `plants`（16 座直讀電廠分燃料出力，排除區域推估案場） | `public, max-age=300`（月結升級 `604800`） |
+| `data/power/aggregates/daily/YYYY-MM.json` | 每小時重算當日並覆寫全臺（`__all__`）與各直讀電廠日統計（`capacityMW`、`validHours`、`maxHourlyMW`、`zeroOutputHours`、`sumMWhByFuel`、`avgMWByFuel`），供長區間 KPI 與趨勢查詢 | 當月 `public, max-age=300, stale-while-revalidate=60`；封存月 `public, max-age=86400` |
+| `data/power/index.json` | 電力分層索引（`firstDate`、`lastDate`、近期 90 天 `recentDates`、`months`、16 座直讀電廠燃料與 `firstMeasuredDate` 目錄） | `public, max-age=300, stale-while-revalidate=60` |
+
+**電力歷史直讀電廠範圍與月結**
+
+- 透過共用模組 `lib/power-history.ts` 納入 16 座台電 `d006001/001.json` 可直讀機組之電廠：10 座主力火力（臺中、林口、麥寮、大潭、通霄、興達、大林、協和、南部、和平）、3 座水力與抽蓄（明潭、大觀二、德基）、3 座核能（核一、核二、核三）。
+- 若台電即時檔未列出某電廠機組（例如目前未揭露的已除役核能或民營麥寮機組），該小時 `plants` 不會建立對應鍵值，屬於**缺測**，不得宣稱實測零出力。
+- 燃油／輕油／柴油／燃料油獨立記為 `oil`（僅於單廠 `plants` 與電廠層月彙整獨立；全臺 8 大能源別仍併入 `cogen`），並排除核二／核三備用燃油氣渦輪誤歸核能；同名不同能源（如「台中港」風力）、大觀一慣常水力、大甲溪其他水力及抽蓄／儲能負載一律排除。
+- 全臺 `totalInstalledMW` 排除 `isLoad` 抽蓄／儲能負載列，避免發電與抽水重複計入；單廠未公告裝置容量但有發電之機組不以出力充當容量，改以選填 `unratedUnits` 標示。
+- B-3 與月結讀取既有 R2 月彙整／索引時區分「不存在」與「解析／讀取失敗」，若損毀則略過寫入以保護既有歷史。
+- 每月 1 日 `runMonthlyRollup` 以獨立錯誤隔離執行空品與電力月結：僅收錄上月 `live` 且非空之日檔，升級為 `max-age=604800`、重算並封存月彙整（`max-age=86400`）與同步 `data/power/index.json`（刷新 `lastUpdated` 且不倒退）。
 
 **前端選時與設施換算**
 

@@ -25,6 +25,8 @@ public/data/
 └── power/
     ├── live.json                    # 電力快照
     ├── daily/YYYY-MM-DD.json        # 逐時發電結構與淨負載曲線
+    ├── aggregates/daily/YYYY-MM.json # 電力月彙整（Worker 遠端寫入）
+    ├── index.json                   # 電力歷史分層索引（Worker 遠端寫入）
     └── history_mix.json             # 發電配比、排碳係數、綠電容量與機組事件
 ```
 
@@ -256,7 +258,10 @@ Worker 每月 1 日彙整上月日檔，根欄位為 `month`、`stationDays`，�
    - 部分設施按能源別總出力乘區域權重推估。
    - 能源別為 `gas`、`coal`、`solar`、`wind`、`hydro_pumped`、`cogen`、`storage`、`nuclear`。設施列出位置、狀態、容量、出力、負載率與選填的 `airLinkCounty`。
 2. **`daily/YYYY-MM-DD.json`** 的 `hours` 按排程的臺北小時（`00`–`23`）合併，同小時覆寫，每日最多 24 筆。每筆含負載、備轉容量率與來源、各能源出力與 `pumpedMode`（`charging`、`discharging`、`standby`）。淨負載為 `max(0, totalLoadMW − solarMW − windMW)`。日檔讀取失敗或沒有時段時，`fetchPowerDaily()` 回傳 `null`。快照為即時資料時，畫面只用快照組成一個時段。快照也是示範時才用 2026-12-01 示範日。
-3. **`history_mix.json`** 含 2014–2026 年 `years`（發電占比、`carbonFactorKgPerKwh`、再生能源總裝置容量 `totalRenewableMW`）、縣市基準與機組商轉、除役事件 `unitEvents`。內建 2026 年為累計推估（`isPartialYear: true`）。
+   - 選填擴充欄位（舊日檔無此欄位）：`totalInstalledMW`（當小時全臺發電裝置容量 MW，已排除抽蓄／儲能負載列）與 `plants`（16 座台電直讀實測電廠當小時之 `{ capMW, unratedUnits?, byFuel }`；`oil` 僅在單廠 `plants` 與電廠層月彙整獨立拆分，全臺 8 大能源別仍併入 `cogen`；未公告容量機組不以出力充當 `capMW`，改以 `unratedUnits` 標示；台電未揭露之機組視為缺測，不出現在 `plants`）。
+3. **`aggregates/daily/YYYY-MM.json`**（電力月彙整檔，Worker 每小時更新當日、每月 1 日封存上月）：`days[YYYY-MM-DD][entityId]` 記錄全臺總計（`__all__`）與各直讀電廠之 `capacityMW`、`validHours`、`maxHourlyMW`、`zeroOutputHours`、`sumMWhByFuel`、`avgMWByFuel`。`validHours` 與 `zeroOutputHours` 嚴格排除缺測小時。
+4. **`index.json`**（電力歷史分層索引）：記錄 `firstDate`、`lastDate`、近期 90 天 `recentDates`、可用 `months`、雙時間戳記（`fetchedAt`、`sourceUpdatedAt`）與 16 座直讀電廠清單 `plants[]`（含 `fuels` 與 `firstMeasuredDate`）。
+5. **`history_mix.json`** 含 2014–2026 年 `years`（發電占比、`carbonFactorKgPerKwh`、再生能源總裝置容量 `totalRenewableMW`）、縣市基準與機組商轉、除役事件 `unitEvents`。內建 2026 年為累計推估（`isPartialYear: true`）。
    - 2015–2025 年縣市裝置容量（MW）由 `countyRenewables2014`、`countyRenewables2026` 內插。以 R 表示各年全臺 `totalRenewableMW`，進度 `t = clamp((R當年 − R2014) / max(1, R2026 − R2014), 0, 1)`。太陽能、水力用 t，風力用 t 的 1.35 次方。各項取 `round(起值 + (終值 − 起值) × 進度)` 再加總。
    - `scripts/import-power-history.mjs` 缺縣市或事件資料時可沿用基準檔。即使輸出標為 `live`，也可能含示範值。
 
